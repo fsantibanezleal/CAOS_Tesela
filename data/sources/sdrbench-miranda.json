@@ -1,0 +1,43 @@
+{
+  "access": "https",
+  "citation": {
+    "doi": "10.48550/arXiv.2101.03201",
+    "text": "Zhao, K., Di, S., Liang, X., Li, S., Tao, D., Bessac, J., Chen, Z. and Cappello, F. (2020). SDRBench: Scientific Data Reduction Benchmark for Lossy Compressors. IEEE International Workshop on Big Data Reduction (IWBDR). arXiv:2101.03201."
+  },
+  "dataset_id": "sdrbench-miranda",
+  "files": [
+    {
+      "bytes": 301989888,
+      "md5": null,
+      "name": "256x384x384/density.d64",
+      "role": "all",
+      "sha256": "efa4b4120f8dd63734b026538e1cc6ea4fadc7fc2d7b8d14ae1ba81629eb6237",
+      "url": "https://huggingface.co/datasets/sdrbench/miranda/resolve/main/256x384x384/density.d64"
+    }
+  ],
+  "licence": {
+    "attribution": "SDRBench asks users to cite Zhao et al. (SDRBench, IWBDR 2020, arXiv:2101.03201), to acknowledge the dataset source and the DOE NNSA ECP CODAR project, and to check publication conditions. Miranda data provider: Lawrence Livermore National Laboratory.",
+    "id": "none-stated",
+    "publish_fields": false,
+    "share_alike": false,
+    "url": null
+  },
+  "publisher": "SDRBench (Hugging Face mirror sdrbench/miranda)",
+  "retrieved": "2026-12-18",
+  "schema": "tesela.source/v1",
+  "title": {
+    "en": "SDRBench: Miranda turbulence, density",
+    "es": "SDRBench: turbulencia Miranda, densidad"
+  },
+  "url": "https://huggingface.co/datasets/sdrbench/miranda",
+  "variables": [
+    {
+      "description": {
+        "en": "Density on a 256 x 384 x 384 grid, float64, C order.",
+        "es": "Densidad en una malla de 256 x 384 x 384, float64, orden C."
+      },
+      "name": "density",
+      "unit": "dimensionless"
+    }
+  ]
+}

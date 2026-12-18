@@ -1,0 +1,43 @@
+{
+  "access": "https",
+  "citation": {
+    "doi": "10.48550/arXiv.2310.05963",
+    "text": "Luo, Y., Chen, Y. and Zhang, Z. (2023). CFDBench: A Large-Scale Benchmark for Machine Learning Methods in Fluid Dynamics. arXiv:2310.05963."
+  },
+  "dataset_id": "cfdbench-cavity",
+  "files": [
+    {
+      "bytes": 786403674,
+      "md5": null,
+      "name": "cavity.zip",
+      "role": "all",
+      "sha256": "30db3e7db825fe30b5d762f397387fa349b862e5aa6407661d08a65810e223d0",
+      "url": "https://huggingface.co/datasets/chen-yingfa/CFDBench/resolve/main/cavity.zip"
+    }
+  ],
+  "licence": {
+    "attribution": "Luo, Y., Chen, Y. and Zhang, Z., CFDBench: A Large-Scale Benchmark for Machine Learning Methods in Fluid Dynamics (arXiv:2310.05963); dataset chen-yingfa/CFDBench, licence tag Apache-2.0 on Hugging Face.",
+    "id": "Apache-2.0",
+    "publish_fields": true,
+    "share_alike": false,
+    "url": "https://www.apache.org/licenses/LICENSE-2.0"
+  },
+  "publisher": "CFDBench authors (Hugging Face chen-yingfa/CFDBench)",
+  "retrieved": "2026-12-18",
+  "schema": "tesela.source/v1",
+  "title": {
+    "en": "CFDBench: lid-driven cavity flow",
+    "es": "CFDBench: flujo en cavidad con tapa deslizante"
+  },
+  "url": "https://huggingface.co/datasets/chen-yingfa/CFDBench",
+  "variables": [
+    {
+      "description": {
+        "en": "x-component of the velocity on a 64 x 64 grid, one array per time step of each case.",
+        "es": "Componente x de la velocidad en una malla de 64 x 64, un arreglo por paso de tiempo de cada caso."
+      },
+      "name": "u",
+      "unit": "m/s"
+    }
+  ]
+}

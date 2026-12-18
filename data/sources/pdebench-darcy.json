@@ -1,0 +1,51 @@
+{
+  "access": "https",
+  "citation": {
+    "doi": "10.48550/arXiv.2210.07182",
+    "text": "Takamoto, M., Praditia, T., Leiteritz, R., MacKinlay, D., Alesiani, F., Pfluger, D. and Niepert, M. (2022). PDEBench: An Extensive Benchmark for Scientific Machine Learning. NeurIPS 2022 Datasets and Benchmarks Track. arXiv:2210.07182."
+  },
+  "dataset_id": "pdebench-darcy",
+  "files": [
+    {
+      "bytes": 1310724488,
+      "md5": "81694ed31306ff2e5f6b76349b0b4389",
+      "name": "2D_DarcyFlow_beta1.0_Train.hdf5",
+      "role": "all",
+      "sha256": "bef7c3659e67fe04907db34890148eb21be093bd282079819cc053d0c8cf5ac9",
+      "url": "https://darus.uni-stuttgart.de/api/access/datafile/133219"
+    }
+  ],
+  "licence": {
+    "attribution": "Takamoto et al., PDEBench: An Extensive Benchmark for Scientific Machine Learning, NeurIPS 2022 Datasets and Benchmarks (arXiv:2210.07182); PDEBench Datasets, DaRUS, doi:10.18419/darus-2986, CC BY 4.0.",
+    "id": "CC-BY-4.0",
+    "publish_fields": true,
+    "share_alike": false,
+    "url": "https://creativecommons.org/licenses/by/4.0/"
+  },
+  "publisher": "University of Stuttgart (DaRUS), PDEBench authors",
+  "retrieved": "2026-12-18",
+  "schema": "tesela.source/v1",
+  "title": {
+    "en": "PDEBench: two-dimensional Darcy flow, beta 1.0",
+    "es": "PDEBench: flujo de Darcy bidimensional, beta 1.0"
+  },
+  "url": "https://darus.uni-stuttgart.de/dataset.xhtml?persistentId=doi:10.18419/darus-2986",
+  "variables": [
+    {
+      "description": {
+        "en": "Pressure field of one draw of the random permeability on a 128 x 128 grid (the array `tensor` of the file).",
+        "es": "Campo de presión de una realización de la permeabilidad aleatoria en una malla de 128 x 128 (el arreglo `tensor` del archivo)."
+      },
+      "name": "pressure",
+      "unit": "dimensionless"
+    },
+    {
+      "description": {
+        "en": "The random permeability coefficient of the same draw (not measured here).",
+        "es": "El coeficiente de permeabilidad aleatorio de la misma realización (no se mide aquí)."
+      },
+      "name": "nu",
+      "unit": "dimensionless"
+    }
+  ]
+}

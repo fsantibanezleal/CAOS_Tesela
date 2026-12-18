@@ -1,0 +1,43 @@
+{
+  "access": "https",
+  "citation": {
+    "doi": "10.48550/arXiv.2101.03201",
+    "text": "Zhao, K., Di, S., Liang, X., Li, S., Tao, D., Bessac, J., Chen, Z. and Cappello, F. (2020). SDRBench: Scientific Data Reduction Benchmark for Lossy Compressors. IEEE International Workshop on Big Data Reduction (IWBDR). arXiv:2101.03201."
+  },
+  "dataset_id": "sdrbench-isabel",
+  "files": [
+    {
+      "bytes": 100000000,
+      "md5": null,
+      "name": "100x500x500/Pf48.bin.f32",
+      "role": "all",
+      "sha256": "aeab396bf9c565544880ddeb665a4d98f9aeb65619a869adfea3936b46c2aff3",
+      "url": "https://huggingface.co/datasets/sdrbench/hurricane-isabel/resolve/main/100x500x500/Pf48.bin.f32"
+    }
+  ],
+  "licence": {
+    "attribution": "SDRBench asks users to cite Zhao et al. (SDRBench, IWBDR 2020, arXiv:2101.03201), to acknowledge the dataset source and the DOE NNSA ECP CODAR project, and to check publication conditions. Hurricane Isabel data produced by the Weather Research and Forecast (WRF) model, courtesy of NCAR and the U.S. National Science Foundation (NSF); released for the IEEE Visualization 2004 Contest.",
+    "id": "none-stated",
+    "publish_fields": false,
+    "share_alike": false,
+    "url": null
+  },
+  "publisher": "SDRBench (Hugging Face mirror sdrbench/hurricane-isabel)",
+  "retrieved": "2026-12-18",
+  "schema": "tesela.source/v1",
+  "title": {
+    "en": "SDRBench: Hurricane ISABEL, pressure at time step 48",
+    "es": "SDRBench: huracán ISABEL, presión en el paso 48"
+  },
+  "url": "https://huggingface.co/datasets/sdrbench/hurricane-isabel",
+  "variables": [
+    {
+      "description": {
+        "en": "Pressure on a 100 x 500 x 500 grid (z, y, x), float32, C order, time step 48 (the file Pf48).",
+        "es": "Presión en una malla de 100 x 500 x 500 (z, y, x), float32, orden C, paso de tiempo 48 (el archivo Pf48)."
+      },
+      "name": "pressure",
+      "unit": "Pa"
+    }
+  ]
+}

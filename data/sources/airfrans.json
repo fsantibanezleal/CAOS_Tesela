@@ -1,0 +1,43 @@
+{
+  "access": "https",
+  "citation": {
+    "doi": "10.48550/arXiv.2212.07564",
+    "text": "Bonnet, F., Mazari, A. J., Cinnella, P. and Gallinari, P. (2022). AirfRANS: High Fidelity Computational Fluid Dynamics Dataset for Approximating Reynolds-Averaged Navier-Stokes Solutions. NeurIPS 2022 Datasets and Benchmarks Track. arXiv:2212.07564."
+  },
+  "dataset_id": "airfrans",
+  "files": [
+    {
+      "bytes": 10029067577,
+      "md5": null,
+      "name": "Dataset.zip",
+      "role": "all",
+      "sha256": "6b301d75dee77fc6c7de6e551c44332be4acc84e30b253e9c60cfa756f6c96db",
+      "url": "https://data.isir.upmc.fr/extrality/NeurIPS_2022/Dataset.zip"
+    }
+  ],
+  "licence": {
+    "attribution": "Contains information from AirfRANS (Bonnet et al., NeurIPS 2022 Datasets and Benchmarks, arXiv:2212.07564), made available under the Open Database License (ODbL) 1.0. Any publicly used adaptation of this database stays under the ODbL.",
+    "id": "ODbL-1.0",
+    "publish_fields": true,
+    "share_alike": true,
+    "url": "https://opendatacommons.org/licenses/odbl/1-0/"
+  },
+  "publisher": "ISIR, Sorbonne Universite (Extrality)",
+  "retrieved": "2026-12-18",
+  "schema": "tesela.source/v1",
+  "title": {
+    "en": "AirfRANS: Reynolds-averaged flows around airfoils",
+    "es": "AirfRANS: flujos promediados de Reynolds alrededor de perfiles"
+  },
+  "url": "https://github.com/Extrality/AirfRANS",
+  "variables": [
+    {
+      "description": {
+        "en": "Kinematic pressure (p / rho) at the nodes of the internal mesh of each simulation.",
+        "es": "Presión cinemática (p / rho) en los nodos de la malla interna de cada simulación."
+      },
+      "name": "pressure",
+      "unit": "m2/s2"
+    }
+  ]
+}
