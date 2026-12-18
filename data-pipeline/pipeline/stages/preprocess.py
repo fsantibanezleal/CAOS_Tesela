@@ -62,18 +62,20 @@ def training_statistics(case: Case, source: dict, split: dict, tree: Tesela) -> 
         path = _raw_path(tree, source, name)
         for start in range(0, len(group), BATCH):
             idx = [s.index for s in group[start:start + BATCH]]
-            batch = case.reader.read(path, idx).astype(np.float64)
-            if not np.isfinite(batch).all():
-                raise FieldRecordError(f"non-finite value in {name} (samples {idx[0]} to {idx[-1]}) of the {origin} selection")
-            k = batch.size
-            b_mean = float(batch.mean())
-            b_m2 = float(((batch - b_mean) ** 2).sum())
-            delta = b_mean - mean
-            total = n + k
-            mean += delta * k / total
-            m2 += b_m2 + delta * delta * n * k / total
-            n = total
-            lo, hi = min(lo, float(batch.min())), max(hi, float(batch.max()))
+            read = case.reader.read(path, idx)
+            for batch in ([read] if isinstance(read, np.ndarray) else read):  # a case with a mesh per sample reads a list
+                batch = np.asarray(batch, dtype=np.float64)
+                if not np.isfinite(batch).all():
+                    raise FieldRecordError(f"non-finite value in {name} (samples {idx[0]} to {idx[-1]}) of the {origin} selection")
+                k = batch.size
+                b_mean = float(batch.mean())
+                b_m2 = float(((batch - b_mean) ** 2).sum())
+                delta = b_mean - mean
+                total = n + k
+                mean += delta * k / total
+                m2 += b_m2 + delta * delta * n * k / total
+                n = total
+                lo, hi = min(lo, float(batch.min())), max(hi, float(batch.max()))
     stats = {
         "schema": STATS_SCHEMA, "case_id": case.id, "range_from": origin, "n_fields": len(chosen), "n_values": n,
         "min": lo, "max": hi, "mean": mean, "std": math.sqrt(m2 / n),
@@ -107,13 +109,14 @@ def _write_record(case: Case, source: dict, tree: Tesela, sample: Sample, values
     if not np.isfinite(values).all():
         raise FieldRecordError(f"non-finite value in {sample.file} sample {sample.index} ({sample.sample_id})")
     json_path, bin_path = _record_paths(tree, case.id, sample.sample_id)
-    meta = formats.write_raw(bin_path, values.astype("<f4"))
-    v = values.astype(np.float64)
+    dtype = "float64" if np.asarray(values).dtype == np.float64 else "float32"
+    meta = formats.write_raw(bin_path, np.asarray(values).astype("<f8" if dtype == "float64" else "<f4"))
+    v = np.asarray(values).astype(np.float64)
     header = {
         "schema": "tesela.field/v1", "case_id": case.id, "sample_id": sample.sample_id, "split": sample.split,
         "source": {"dataset_id": source["dataset_id"], "file": sample.file, "index": [sample.index]},
         "domain": {"shape": None, **domain.to_header()},
-        "variable": {"name": case.variable, "unit": case.unit}, "dtype": "float32",
+        "variable": {"name": case.variable, "unit": case.unit}, "dtype": dtype,
         "stats": {"min": float(v.min()), "max": float(v.max()), "mean": float(v.mean()), "std": float(v.std())},
         "array": {"path": bin_path.relative_to(tree.root).as_posix(), "format": "raw-le", "bytes": meta["bytes"],
                   "sha256": meta["sha256"]},
@@ -129,9 +132,8 @@ def run(case: Case, source: dict, split: dict, tree: Tesela) -> dict[str, dict]:
     for name, group in _by_file(sample_ids(split, source)["evaluate"]).items():
         path = _raw_path(tree, source, name)
         fields = case.reader.read(path, [s.index for s in group])
-        domain = case.reader.domain(path)
         for sample, values in zip(group, fields):
-            out[sample.sample_id] = _write_record(case, source, tree, sample, values, domain)
+            out[sample.sample_id] = _write_record(case, source, tree, sample, values, case.domain_at(path, sample.index))
     return out
 
 
@@ -152,7 +154,9 @@ def load_record(tree: Tesela, case_id: str, sample_id: str) -> Record:
     raw = path.read_bytes()
     if hashlib.sha256(raw).hexdigest() != header["array"]["sha256"]:
         raise FieldRecordError(f"{sample_id}: array sha256 differs from the record's")
-    values = np.frombuffer(raw, dtype="<f4").reshape(header["domain"]["shape"]).astype(np.float32)
+    dtype = "<f8" if header["dtype"] == "float64" else "<f4"
+    shape = header["domain"]["shape"] or [header["domain"]["n_values"]]
+    values = np.frombuffer(raw, dtype=dtype).reshape(shape).astype(np.float64 if header["dtype"] == "float64" else np.float32)
     if not np.isfinite(values).all():
         raise FieldRecordError(f"{sample_id}: the array holds non-finite values")
     return Record(header, values)
@@ -173,7 +177,6 @@ def ensure_records(case: Case, source: dict, split: dict, tree: Tesela, log=None
         if redo:
             path = _raw_path(tree, source, name)
             fields = case.reader.read(path, [s.index for s in redo])
-            domain = case.reader.domain(path)
             for s, values in zip(redo, fields):
-                out[s.sample_id] = _write_record(case, source, tree, s, values, domain)
+                out[s.sample_id] = _write_record(case, source, tree, s, values, case.domain_at(path, s.index))
     return dict(sorted(out.items()))

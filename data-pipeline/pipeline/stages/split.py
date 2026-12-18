@@ -7,8 +7,11 @@ position (``<split>-<i>``, four digits)."""
 from __future__ import annotations
 
 import json
+import math
 from dataclasses import dataclass
 from pathlib import Path
+
+import numpy as np
 
 from ..io import contract
 
@@ -36,7 +39,7 @@ class Sample:
 
 def _expand(split: dict, source: dict) -> dict[str, list[Sample]]:
     position = {f["name"]: k for k, f in enumerate(source["files"])}
-    single = len(position) == 1  # a one-file dataset has no file position to state
+    single = len({sel["file"] for key in SPLIT_NAMES for sel in split[key]}) == 1  # one data file: no position to state
     out: dict[str, list[Sample]] = {}
     for name in SPLIT_NAMES:
         label = "test" if name == "evaluate" else name
@@ -102,3 +105,116 @@ def load_source(dataset_id: str, directory: str | Path | None = None) -> dict:
     doc = json.loads(path.read_text(encoding="utf-8"))
     contract.require(doc, "source-manifest", path.name)
     return doc
+
+
+# ---- the builder: a split manifest derived from the files by the policy a case declares -------------------------------------
+
+VAL_SHARE = 0.1
+
+
+def runs(start: int, stop: int, bad: list[int]) -> list[tuple[int, int]]:
+    """The sample runs of ``[start, stop)`` that remain when the samples in ``bad`` are left out."""
+    out: list[tuple[int, int]] = []
+    cur = start
+    for b in sorted(x for x in bad if start <= x < stop):
+        if b > cur:
+            out.append((cur, b))
+        cur = b + 1
+    if cur < stop:
+        out.append((cur, stop))
+    return out
+
+
+def evaluate_selector(file: str, start: int, stop: int, n: int, bad: list[int]) -> dict:
+    """The held-out choice as one range ``start, start+step, ...`` of the test samples ``[start, stop)``: ``n`` samples spread by
+    a constant step (all of them when the test selection is smaller), the start moved up until no stepped sample is excluded."""
+    total = stop - start
+    if total <= n:
+        step, count = 1, total
+    else:
+        step, count = total // n, n
+    badset = set(bad)
+    first = start
+    while first + step * (count - 1) < stop:
+        picked = range(first, first + step * (count - 1) + 1, step)
+        if not badset.intersection(picked):
+            return {"file": file, "start": first, "stop": first + step * (count - 1) + 1, "step": step}
+        first += 1
+    raise ValueError(f"{file}: no range of {count} samples with step {step} avoids the excluded samples inside [{start}, {stop})")
+
+
+def scan_non_finite(reader, path: str | Path, batch: int = 64) -> list[int]:
+    """The samples of the file with a non-finite value, in index order (the file is read once, ``batch`` samples at a time)."""
+    n = reader.n_samples(path)
+    bad: list[int] = []
+    for first in range(0, n, batch):
+        idx = list(range(first, min(n, first + batch)))
+        for i, a in zip(idx, reader.read(path, idx)):
+            if not np.isfinite(a).all():
+                bad.append(i)
+    return bad
+
+
+def _share(n: int, fractions: tuple[float, float]) -> tuple[int, int, int]:
+    n_train, n_val = round(fractions[0] * n), round(fractions[1] * n)
+    return n_train, n_val, n - n_train - n_val
+
+
+def _ranges(policy: str, reader, path: Path, spec: dict) -> dict[str, tuple[int, int]]:
+    """The ``[start, stop)`` sample range of train, val and test before the excluded samples are removed."""
+    if policy == "contiguous":
+        sizes = reader.group_sizes(path)
+        n_train, n_val, _ = _share(len(sizes), (0.8, 0.1))
+        edge = [0, sum(sizes[:n_train]), sum(sizes[:n_train + n_val]), sum(sizes)]
+        return {"train": (edge[0], edge[1]), "val": (edge[1], edge[2]), "test": (edge[2], edge[3])}
+    if policy == "temporal":
+        return {k: reader.index_range(path, *spec[k]) for k in ("train", "val", "test")}
+    if policy == "official":
+        n_train_all, n_test = reader.split_sizes(path)
+        n_val = round(spec.get("val_share", VAL_SHARE) * n_train_all)
+        return {"train": (0, n_train_all - n_val), "val": (n_train_all - n_val, n_train_all),
+                "test": (n_train_all, n_train_all + n_test)}
+    if policy == "spatial":
+        grid = reader.block_grid
+        axis = spec["axis"]
+        per = int(np.prod(grid[axis + 1:]))  # blocks in one slab of the split axis, in C order
+        half = grid[axis] // 2
+        if axis != 0 and int(np.prod(grid[:axis])) != 1:
+            raise ValueError(f"a spatial split along axis {axis} needs one block along the axes before it, the grid is {grid}")
+        lower = half * per
+        n_val = max(1, math.floor(VAL_SHARE * lower))
+        return {"train": (0, lower - n_val), "val": (lower - n_val, lower), "test": (lower, int(np.prod(grid)))}
+    raise ValueError(f"unknown split policy {policy!r}; known: contiguous, temporal, official, spatial")
+
+
+def build_split(case_id: str, source: dict, reader, path: str | Path, spec: dict, *, bad: list[int], n_evaluate: int = 36) -> dict:
+    """The split manifest of a one-file case: ``spec`` names the policy and its parameters and the file; ``bad`` lists the
+    samples with a non-finite value, which no selection contains. ``spec['evaluate'] == 'all'`` evaluates every test sample."""
+    policy, file = spec["policy"], spec["file"]
+    ranges = _ranges(policy, reader, Path(path), spec)
+    sel = {k: [{"file": file, "start": a, "stop": b, "step": 1} for a, b in runs(lo, hi, bad)] for k, (lo, hi) in ranges.items()}
+    test_runs = runs(*ranges["test"], bad)
+    if not test_runs:
+        raise ValueError(f"{case_id}: no test sample is left after the exclusions")
+    if spec.get("evaluate") == "all" or sum(b - a for a, b in test_runs) <= n_evaluate:
+        evaluate = [{"file": file, "start": a, "stop": b, "step": 1} for a, b in test_runs]
+    else:
+        evaluate = [evaluate_selector(file, ranges["test"][0], ranges["test"][1], n_evaluate, bad)]
+    doc = {
+        "schema": "tesela.split/v1", "case_id": case_id, "dataset_id": source["dataset_id"], "policy": policy, "seed": None,
+        "train": sel["train"], "val": sel["val"], "test": sel["test"], "evaluate": evaluate,
+        "counts": {k: sum(len(range(s["start"], s["stop"], s["step"])) for s in sel[k]) for k in ("train", "val", "test")}
+        | {"evaluate": sum(len(range(s["start"], s["stop"], s["step"])) for s in evaluate)},
+        "note": spec.get("note") or {"en": f"Split by the {policy} policy.", "es": f"Partición de política {policy}."},
+    }
+    if bad:
+        shown = ", ".join(str(b) for b in bad[:20]) + (f" and {len(bad) - 20} more" if len(bad) > 20 else "")
+        doc["note"] = {"en": doc["note"]["en"] + f" Samples with a non-finite value are in no selection: {shown}.",
+                       "es": doc["note"]["es"] + f" Las muestras con un valor no finito no están en ninguna selección: {shown}."}
+    return doc
+
+
+def write_split(path: str | Path, doc: dict) -> None:
+    from ..io import formats
+
+    formats.write_json(path, doc)

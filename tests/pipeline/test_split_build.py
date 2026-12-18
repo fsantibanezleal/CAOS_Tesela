@@ -1,0 +1,132 @@
+"""The split builder (data-pipeline/pipeline/stages/split.py): the committed split manifests of the nine remaining cases are
+derived from the files by the policy each case declares; they expand to the declared counts, are disjoint, hold the evaluate
+choice as one range of the test selection and leave out every sample with a non-finite value."""
+from __future__ import annotations
+
+import pytest
+from hostfiles import (write_airfrans, write_cfdbench, write_era5, write_pdebench_flat, write_pdebench_trajectories,
+                       write_sdrbench)
+
+from pipeline.datasets.airfrans import AirfRANSReader
+from pipeline.datasets.cfdbench import CFDBenchReader
+from pipeline.datasets.pdebench import PDEBenchReader
+from pipeline.datasets.sdrbench import SDRBenchReader
+from pipeline.datasets.weatherbench2 import WeatherBench2Reader
+from pipeline.stages import split
+
+
+def source_for(name: str) -> dict:
+    return {"dataset_id": "toy", "access": "https", "files": [{"name": name, "url": "https://example.invalid/x", "bytes": 1,
+                                                                "sha256": None, "md5": None, "role": "all"}]}
+
+
+def build(reader, path, name, spec, bad=(), n_eval=4):
+    src = source_for(name)
+    doc = split.build_split("toy-case", src, reader, path, spec | {"file": name}, bad=list(bad), n_evaluate=n_eval)
+    samples = split.check(doc, src)  # the committed form validates and expands to its counts
+    return doc, samples
+
+
+def indices(samples, name):
+    return [s.index for s in samples[name]]
+
+
+def test_the_evaluate_choice_is_a_range_of_the_test_selection() -> None:
+    assert split.evaluate_selector("f", 100, 200, 36, bad=[]) == {"file": "f", "start": 100, "stop": 100 + 2 * 35 + 1, "step": 2}
+    sel = split.evaluate_selector("f", 0, 10, 36, bad=[])
+    assert (sel["step"], len(range(sel["start"], sel["stop"], sel["step"]))) == (1, 10)  # fewer test samples than asked: all
+    sel = split.evaluate_selector("f", 0, 100, 4, bad=[0, 25, 50])  # a planted sample on the stepped indices moves the start
+    picked = list(range(sel["start"], sel["stop"], sel["step"]))
+    assert len(picked) == 4 and not set(picked) & {0, 25, 50}
+
+
+def test_runs_around_the_excluded_samples() -> None:
+    assert split.runs(0, 10, [3, 4, 9]) == [(0, 3), (5, 9)]
+    assert split.runs(0, 10, []) == [(0, 10)] and split.runs(2, 4, [2, 3]) == []
+
+
+def test_contiguous_draws_are_80_10_10_in_file_order(tmp_path) -> None:
+    path = tmp_path / "darcy.hdf5"
+    write_pdebench_flat(path, n=20)
+    doc, s = build(PDEBenchReader("flat", "tensor"), path, "darcy.hdf5", {"policy": "contiguous"})
+    assert doc["policy"] == "contiguous" and doc["counts"]["train"] == 16 and doc["counts"]["val"] == 2 and doc["counts"]["test"] == 2
+    assert indices(s, "train") == list(range(16)) and indices(s, "val") == [16, 17] and indices(s, "test") == [18, 19]
+    assert doc["counts"]["evaluate"] == 2 and set(indices(s, "evaluate")) <= set(indices(s, "test"))
+
+
+def test_contiguous_trajectories_keep_every_time_step_in_one_split(tmp_path) -> None:
+    path = tmp_path / "swe.h5"
+    write_pdebench_trajectories(path, n_traj=10, n_time=4)
+    doc, s = build(PDEBenchReader("trajectories", "data"), path, "swe.h5", {"policy": "contiguous"})
+    assert (doc["counts"]["train"], doc["counts"]["val"], doc["counts"]["test"]) == (32, 4, 4)
+    for name in ("train", "val", "test"):
+        trajs = {i // 4 for i in indices(s, name)}
+        assert all(len([i for i in indices(s, name) if i // 4 == t]) == 4 for t in trajs)
+    assert not {i // 4 for i in indices(s, "train")} & {i // 4 for i in indices(s, "test")}
+
+
+def test_cases_are_the_groups_of_cfdbench_in_listed_order(tmp_path) -> None:
+    path = tmp_path / "cavity.zip"
+    write_cfdbench(path, cases=tuple((f"c{k}", 2 + k % 3) for k in range(10)))
+    doc, s = build(CFDBenchReader("u"), path, "cavity.zip", {"policy": "contiguous"})
+    sizes = CFDBenchReader("u").group_sizes(path)
+    assert doc["counts"]["train"] == sum(sizes[:8]) and doc["counts"]["val"] == sizes[8] and doc["counts"]["test"] == sizes[9]
+
+
+def test_temporal_ranges_come_from_the_time_coordinate(tmp_path) -> None:
+    root = tmp_path / "era5"
+    write_era5(root, n_time=40, start_hours=0)  # 6-hourly from 1959-01-01: ten days
+    path = root / "2m_temperature" / ".zarray"
+    spec = {"policy": "temporal", "train": ["1959-01-01", "1959-01-05"], "val": ["1959-01-05", "1959-01-07"], "test": ["1959-01-07", "1959-01-11"]}
+    doc, s = build(WeatherBench2Reader(), path, "era5/2m_temperature/.zarray", spec)
+    assert doc["policy"] == "temporal" and indices(s, "train") == list(range(0, 16)) and indices(s, "val") == list(range(16, 24))
+    assert indices(s, "test") == list(range(24, 40))
+
+
+def test_official_airfrans_takes_the_train_list_then_the_test_list(tmp_path) -> None:
+    path = tmp_path / "Dataset.zip"
+    write_airfrans(path, names=tuple(f"s{k}" for k in range(10)), n_train=8)
+    doc, s = build(AirfRANSReader("p"), path, "Dataset.zip", {"policy": "official", "val_share": 0.25})
+    assert doc["policy"] == "official" and (doc["counts"]["train"], doc["counts"]["val"], doc["counts"]["test"]) == (6, 2, 2)
+    assert indices(s, "train") == list(range(6)) and indices(s, "val") == [6, 7] and indices(s, "test") == [8, 9]
+
+
+@pytest.mark.parametrize("axis, shape, block, lower, upper", [
+    (0, (8, 12, 12), (4, 6, 6), [0, 1, 2, 3], [4, 5, 6, 7]),
+    (1, (4, 24, 24), (4, 6, 6), [0, 1, 2, 3, 4, 5, 6, 7], [8, 9, 10, 11, 12, 13, 14, 15]),
+])
+def test_spatial_blocks_are_the_halves_either_side_of_the_mid_plane(tmp_path, axis, shape, block, lower, upper) -> None:
+    path = tmp_path / "v.f32"
+    write_sdrbench(path, shape=shape)
+    doc, s = build(SDRBenchReader(shape, block, "<f4", "density"), path, "v.f32", {"policy": "spatial", "axis": axis, "evaluate": "all"})
+    assert doc["policy"] == "spatial"
+    assert indices(s, "test") == upper
+    assert indices(s, "train") + indices(s, "val") == lower
+    assert len(indices(s, "val")) == max(1, int(0.1 * len(lower)))
+    assert indices(s, "val") == lower[-len(indices(s, "val")):]
+    assert doc["counts"]["evaluate"] == len(upper)  # every test block is evaluated
+
+
+def test_a_non_finite_sample_is_in_no_split_and_is_named_in_the_note(tmp_path) -> None:
+    path = tmp_path / "darcy.hdf5"
+    write_pdebench_flat(path, n=20)
+    doc, s = build(PDEBenchReader("flat", "tensor"), path, "darcy.hdf5", {"policy": "contiguous"}, bad=[3, 19])
+    every = indices(s, "train") + indices(s, "val") + indices(s, "test")
+    assert 3 not in every and 19 not in every and len(every) == 18
+    assert "3" in doc["note"]["en"] and "19" in doc["note"]["en"] and "3" in doc["note"]["es"]
+
+
+def test_the_scan_finds_the_samples_with_non_finite_values(tmp_path) -> None:
+    path = tmp_path / "v.f32"
+    write_sdrbench(path, plant_nan_at=(5, 7, 7))  # in block (1, 1, 1) = 7
+    assert split.scan_non_finite(SDRBenchReader((8, 12, 12), (4, 6, 6), "<f4", "density"), path) == [7]
+    clean = tmp_path / "w.f32"
+    write_sdrbench(clean)
+    assert split.scan_non_finite(SDRBenchReader((8, 12, 12), (4, 6, 6), "<f4", "density"), clean) == []
+
+
+def test_an_unknown_policy_is_refused(tmp_path) -> None:
+    path = tmp_path / "darcy.hdf5"
+    write_pdebench_flat(path)
+    with pytest.raises(ValueError, match="policy"):
+        split.build_split("c", source_for("darcy.hdf5"), PDEBenchReader("flat", "tensor"), path, {"policy": "shuffled", "file": "darcy.hdf5"}, bad=[])
