@@ -1,0 +1,711 @@
+{
+  "bounds": [
+    {
+      "bound_rel": 0.01,
+      "tag": "e1e-2"
+    },
+    {
+      "bound_rel": 0.001,
+      "tag": "e1e-3"
+    },
+    {
+      "bound_rel": 0.0001,
+      "tag": "e1e-4"
+    }
+  ],
+  "cases": [
+    {
+      "case_id": "trl2d",
+      "domain_kind": "grid",
+      "n_evaluate": 36,
+      "publish": "fields",
+      "title": {
+        "en": "Turbulent radiative layer, 2D",
+        "es": "Capa radiativa turbulenta, 2D"
+      }
+    }
+  ],
+  "cells": [
+    {
+      "bound": "e1e-2",
+      "bound_violations": 0,
+      "bpv": {
+        "ci_high": 0.5398946126302082,
+        "ci_low": 0.427734375,
+        "median": 0.4912109375
+      },
+      "case_id": "trl2d",
+      "decode_ms": {
+        "ci_high": 2.09,
+        "ci_low": 1.71,
+        "median": 1.94
+      },
+      "encode_ms": {
+        "ci_high": 6.89,
+        "ci_low": 5.5,
+        "median": 6.33
+      },
+      "integral_err_over_tau": 88.34228128713971,
+      "max_err_over_eps": 0.9999980592214611,
+      "method_id": "lorenzo",
+      "n": 36,
+      "psnr": {
+        "ci_high": 45.79020397743156,
+        "ci_low": 45.43681533597223,
+        "median": 45.61544375237574
+      },
+      "reason": null,
+      "rel_l2": {
+        "ci_high": 0.018816738042912024,
+        "ci_low": 0.01788150555644685,
+        "median": 0.018162001224415553
+      },
+      "status": "measured"
+    },
+    {
+      "bound": "e1e-3",
+      "bound_violations": 0,
+      "bpv": {
+        "ci_high": 1.3374837239583335,
+        "ci_low": 1.1048177083333333,
+        "median": 1.2310384114583335
+      },
+      "case_id": "trl2d",
+      "decode_ms": {
+        "ci_high": 4.93,
+        "ci_low": 3.58,
+        "median": 4.0
+      },
+      "encode_ms": {
+        "ci_high": 17.1,
+        "ci_low": 13.3,
+        "median": 14.0
+      },
+      "integral_err_over_tau": 99.9741118727236,
+      "max_err_over_eps": 0.9999998224601085,
+      "method_id": "lorenzo",
+      "n": 36,
+      "psnr": {
+        "ci_high": 62.28232395531769,
+        "ci_low": 61.78055106038619,
+        "median": 61.9717111231115
+      },
+      "reason": null,
+      "rel_l2": {
+        "ci_high": 0.0028425490263044007,
+        "ci_low": 0.0026460611910358784,
+        "median": 0.0027752703991360626
+      },
+      "status": "measured"
+    },
+    {
+      "bound": "e1e-4",
+      "bound_violations": 0,
+      "bpv": {
+        "ci_high": 2.5322265625,
+        "ci_low": 2.3194986979166665,
+        "median": 2.459391276041667
+      },
+      "case_id": "trl2d",
+      "decode_ms": {
+        "ci_high": 5.6,
+        "ci_low": 4.63,
+        "median": 5.1
+      },
+      "encode_ms": {
+        "ci_high": 14.7,
+        "ci_low": 12.2,
+        "median": 13.7
+      },
+      "integral_err_over_tau": 97.6093372592215,
+      "max_err_over_eps": 0.9999995184534451,
+      "method_id": "lorenzo",
+      "n": 36,
+      "psnr": {
+        "ci_high": 86.47496312236652,
+        "ci_low": 84.61725359176212,
+        "median": 85.48287667286846
+      },
+      "reason": null,
+      "rel_l2": {
+        "ci_high": 0.00020984299316294342,
+        "ci_low": 0.00016411596613244767,
+        "median": 0.00018665265244731442
+      },
+      "status": "measured"
+    },
+    {
+      "bound": "e1e-2",
+      "bound_violations": 0,
+      "bpv": {
+        "ci_high": 1.2643229166666665,
+        "ci_low": 1.1629231770833335,
+        "median": 1.2298177083333335
+      },
+      "case_id": "trl2d",
+      "decode_ms": {
+        "ci_high": 45.8,
+        "ci_low": 38.8,
+        "median": 41.6
+      },
+      "encode_ms": {
+        "ci_high": 569.0,
+        "ci_low": 497.0,
+        "median": 535.0
+      },
+      "integral_err_over_tau": 0.989187521467559,
+      "max_err_over_eps": 0.9996828651128904,
+      "method_id": "certified",
+      "n": 36,
+      "psnr": {
+        "ci_high": 52.200454192066545,
+        "ci_low": 50.15734543376071,
+        "median": 51.0316750063123
+      },
+      "reason": null,
+      "rel_l2": {
+        "ci_high": 0.01079161971888844,
+        "ci_low": 0.008533695041338097,
+        "median": 0.009699270977198774
+      },
+      "status": "measured"
+    },
+    {
+      "bound": "e1e-3",
+      "bound_violations": 0,
+      "bpv": {
+        "ci_high": 1.7799479166666665,
+        "ci_low": 1.5958658854166667,
+        "median": 1.6774088541666665
+      },
+      "case_id": "trl2d",
+      "decode_ms": {
+        "ci_high": 40.1,
+        "ci_low": 33.1,
+        "median": 37.1
+      },
+      "encode_ms": {
+        "ci_high": 524.0,
+        "ci_low": 445.0,
+        "median": 475.0
+      },
+      "integral_err_over_tau": 0.8969716602290595,
+      "max_err_over_eps": 0.9978444152168925,
+      "method_id": "certified",
+      "n": 36,
+      "psnr": {
+        "ci_high": 68.83100788135815,
+        "ci_low": 67.54035738432027,
+        "median": 67.72928522606273
+      },
+      "reason": null,
+      "rel_l2": {
+        "ci_high": 0.001475008680080861,
+        "ci_low": 0.001255056645431002,
+        "median": 0.0014190957813931349
+      },
+      "status": "measured"
+    },
+    {
+      "bound": "e1e-4",
+      "bound_violations": 0,
+      "bpv": {
+        "ci_high": 3.0245768229166665,
+        "ci_low": 2.74169921875,
+        "median": 2.871988932291667
+      },
+      "case_id": "trl2d",
+      "decode_ms": {
+        "ci_high": 34.1,
+        "ci_low": 27.7,
+        "median": 31.0
+      },
+      "encode_ms": {
+        "ci_high": 399.0,
+        "ci_low": 345.0,
+        "median": 371.0
+      },
+      "integral_err_over_tau": 0.8843553830242514,
+      "max_err_over_eps": 0.9974093816816256,
+      "method_id": "certified",
+      "n": 36,
+      "psnr": {
+        "ci_high": 88.62407335034626,
+        "ci_low": 87.2313223801986,
+        "median": 88.0510091378913
+      },
+      "reason": null,
+      "rel_l2": {
+        "ci_high": 0.0001512531812003443,
+        "ci_low": 0.00012912052422524314,
+        "median": 0.00013945970380426474
+      },
+      "status": "measured"
+    },
+    {
+      "bound": "e1e-2",
+      "bound_violations": 36,
+      "bpv": {
+        "ci_high": 0.569580078125,
+        "ci_low": 0.45865885416666663,
+        "median": 0.5194498697916667
+      },
+      "case_id": "trl2d",
+      "decode_ms": {
+        "ci_high": 13.5,
+        "ci_low": 11.9,
+        "median": 12.9
+      },
+      "encode_ms": {
+        "ci_high": 39.0,
+        "ci_low": 34.2,
+        "median": 36.5
+      },
+      "integral_err_over_tau": 0.9891358403429116,
+      "max_err_over_eps": 1.873459303350296,
+      "method_id": "lsq-projection",
+      "n": 36,
+      "psnr": {
+        "ci_high": 51.15692727114558,
+        "ci_low": 48.98519157312285,
+        "median": 50.36664305977824
+      },
+      "reason": null,
+      "rel_l2": {
+        "ci_high": 0.012401849741608463,
+        "ci_low": 0.009671616849267699,
+        "median": 0.010558196460753344
+      },
+      "status": "measured"
+    },
+    {
+      "bound": "e1e-3",
+      "bound_violations": 36,
+      "bpv": {
+        "ci_high": 1.363037109375,
+        "ci_low": 1.1336263020833333,
+        "median": 1.2621256510416665
+      },
+      "case_id": "trl2d",
+      "decode_ms": {
+        "ci_high": 13.6,
+        "ci_low": 11.2,
+        "median": 11.7
+      },
+      "encode_ms": {
+        "ci_high": 37.2,
+        "ci_low": 33.6,
+        "median": 35.6
+      },
+      "integral_err_over_tau": 0.8973820690286526,
+      "max_err_over_eps": 1.997497974087435,
+      "method_id": "lsq-projection",
+      "n": 36,
+      "psnr": {
+        "ci_high": 68.20122464984573,
+        "ci_low": 67.94734126524943,
+        "median": 68.09386006184386
+      },
+      "reason": null,
+      "rel_l2": {
+        "ci_high": 0.0014067583450244148,
+        "ci_low": 0.001343695931890794,
+        "median": 0.001373613047839179
+      },
+      "status": "measured"
+    },
+    {
+      "bound": "e1e-4",
+      "bound_violations": 36,
+      "bpv": {
+        "ci_high": 2.55810546875,
+        "ci_low": 2.3567708333333335,
+        "median": 2.485921223958333
+      },
+      "case_id": "trl2d",
+      "decode_ms": {
+        "ci_high": 18.4,
+        "ci_low": 15.1,
+        "median": 15.7
+      },
+      "encode_ms": {
+        "ci_high": 60.3,
+        "ci_low": 46.9,
+        "median": 52.6
+      },
+      "integral_err_over_tau": 0.8794912769767873,
+      "max_err_over_eps": 1.9572709003717679,
+      "method_id": "lsq-projection",
+      "n": 36,
+      "psnr": {
+        "ci_high": 88.31757897274643,
+        "ci_low": 87.7289728844375,
+        "median": 88.04375947335603
+      },
+      "reason": null,
+      "rel_l2": {
+        "ci_high": 0.00014330456366318532,
+        "ci_low": 0.00013296444566416907,
+        "median": 0.00013718570234467695
+      },
+      "status": "measured"
+    },
+    {
+      "bound": "e1e-2",
+      "bound_violations": 0,
+      "bpv": {
+        "ci_high": 2.5501302083333335,
+        "ci_low": 2.32275390625,
+        "median": 2.4650065104166665
+      },
+      "case_id": "trl2d",
+      "decode_ms": {
+        "ci_high": 10.1,
+        "ci_low": 7.79,
+        "median": 8.63
+      },
+      "encode_ms": {
+        "ci_high": 28.5,
+        "ci_low": 22.4,
+        "median": 25.1
+      },
+      "integral_err_over_tau": 0.9836833145775085,
+      "max_err_over_eps": 0.009896876124323044,
+      "method_id": "tightened-bound",
+      "n": 36,
+      "psnr": {
+        "ci_high": 85.20449766585992,
+        "ci_low": 83.80423461652104,
+        "median": 84.26037593189092
+      },
+      "reason": null,
+      "rel_l2": {
+        "ci_high": 0.00022994538826134648,
+        "ci_low": 0.000194596965280953,
+        "median": 0.00021277173024111546
+      },
+      "status": "measured"
+    },
+    {
+      "bound": "e1e-3",
+      "bound_violations": 0,
+      "bpv": {
+        "ci_high": 4.730631510416667,
+        "ci_low": 4.300211588541667,
+        "median": 4.520182291666666
+      },
+      "case_id": "trl2d",
+      "decode_ms": {
+        "ci_high": 12.7,
+        "ci_low": 10.4,
+        "median": 11.8
+      },
+      "encode_ms": {
+        "ci_high": 34.0,
+        "ci_low": 27.7,
+        "median": 32.2
+      },
+      "integral_err_over_tau": 0.8658031395735859,
+      "max_err_over_eps": 0.008970628622400516,
+      "method_id": "tightened-bound",
+      "n": 36,
+      "psnr": {
+        "ci_high": 105.79760979953056,
+        "ci_low": 105.62314485868698,
+        "median": 105.73713222168705
+      },
+      "reason": null,
+      "rel_l2": {
+        "ci_high": 1.8420483377970663e-05,
+        "ci_low": 1.8012608578001327e-05,
+        "median": 1.828608520449342e-05
+      },
+      "status": "measured"
+    },
+    {
+      "bound": "e1e-4",
+      "bound_violations": 0,
+      "bpv": {
+        "ci_high": 7.397312418619788,
+        "ci_low": 6.890863037109375,
+        "median": 7.159749348958334
+      },
+      "case_id": "trl2d",
+      "decode_ms": {
+        "ci_high": 16.1,
+        "ci_low": 13.0,
+        "median": 14.4
+      },
+      "encode_ms": {
+        "ci_high": 45.6,
+        "ci_low": 37.5,
+        "median": 40.4
+      },
+      "integral_err_over_tau": 0.7781038673114853,
+      "max_err_over_eps": 0.008706750838604813,
+      "method_id": "tightened-bound",
+      "n": 36,
+      "psnr": {
+        "ci_high": 126.01073322561719,
+        "ci_low": 125.97129533370946,
+        "median": 125.99747197939791
+      },
+      "reason": null,
+      "rel_l2": {
+        "ci_high": 1.7616568574655563e-06,
+        "ci_low": 1.7399596146896512e-06,
+        "median": 1.756278610329081e-06
+      },
+      "status": "measured"
+    }
+  ],
+  "comparisons": [
+    {
+      "bound": "e1e-2",
+      "case_id": "trl2d",
+      "median_ratio": 2.586890483715455,
+      "method_a": "certified",
+      "method_b": "lorenzo",
+      "n": 36,
+      "wilcoxon_p": 1.6795621714783797e-07
+    },
+    {
+      "bound": "e1e-2",
+      "case_id": "trl2d",
+      "median_ratio": 2.4348364623112513,
+      "method_a": "certified",
+      "method_b": "lsq-projection",
+      "n": 36,
+      "wilcoxon_p": 2.9103830456733704e-11
+    },
+    {
+      "bound": "e1e-2",
+      "case_id": "trl2d",
+      "median_ratio": 0.5176633451846033,
+      "method_a": "certified",
+      "method_b": "tightened-bound",
+      "n": 36,
+      "wilcoxon_p": 1.6795621714783797e-07
+    },
+    {
+      "bound": "e1e-3",
+      "case_id": "trl2d",
+      "median_ratio": 1.3743867845058608,
+      "method_a": "certified",
+      "method_b": "lorenzo",
+      "n": 36,
+      "wilcoxon_p": 2.9103830456733704e-11
+    },
+    {
+      "bound": "e1e-3",
+      "case_id": "trl2d",
+      "median_ratio": 1.3454887670764064,
+      "method_a": "certified",
+      "method_b": "lsq-projection",
+      "n": 36,
+      "wilcoxon_p": 1.6795621714783797e-07
+    },
+    {
+      "bound": "e1e-3",
+      "case_id": "trl2d",
+      "median_ratio": 0.3704615156437799,
+      "method_a": "certified",
+      "method_b": "tightened-bound",
+      "n": 36,
+      "wilcoxon_p": 2.9103830456733704e-11
+    },
+    {
+      "bound": "e1e-4",
+      "case_id": "trl2d",
+      "median_ratio": 1.196103191434759,
+      "method_a": "certified",
+      "method_b": "lorenzo",
+      "n": 36,
+      "wilcoxon_p": 2.9103830456733704e-11
+    },
+    {
+      "bound": "e1e-4",
+      "case_id": "trl2d",
+      "median_ratio": 1.1795384347505977,
+      "method_a": "certified",
+      "method_b": "lsq-projection",
+      "n": 36,
+      "wilcoxon_p": 2.9103830456733704e-11
+    },
+    {
+      "bound": "e1e-4",
+      "case_id": "trl2d",
+      "median_ratio": 0.4026189449120285,
+      "method_a": "certified",
+      "method_b": "tightened-bound",
+      "n": 36,
+      "wilcoxon_p": 2.9103830456733704e-11
+    }
+  ],
+  "criteria": [
+    {
+      "id": "certified-bound-cpu",
+      "measured": {
+        "en": "Largest error 0.9997 eps over 108 field-bound pairs; 0 violations.",
+        "es": "Mayor error 0.9997 eps en 108 pares campo-cota; 0 violaciones."
+      },
+      "met": true,
+      "method_id": "certified",
+      "statement": {
+        "en": "The certified recovery decodes every value within the pointwise bound on the CPU decoder.",
+        "es": "La recuperación certificada decodifica cada valor dentro de la cota puntual en el decodificador de CPU."
+      }
+    },
+    {
+      "id": "certified-bound-cuda",
+      "measured": {
+        "en": "The CUDA decoder is not yet measured.",
+        "es": "El decodificador de CUDA aún no se mide."
+      },
+      "met": false,
+      "method_id": "certified",
+      "statement": {
+        "en": "The certified recovery decodes every value within the pointwise bound on the CUDA decoder.",
+        "es": "La recuperación certificada decodifica cada valor dentro de la cota puntual en el decodificador CUDA."
+      }
+    },
+    {
+      "id": "certified-bound-browser",
+      "measured": {
+        "en": "The browser decoder is not yet measured.",
+        "es": "El decodificador del navegador aún no se mide."
+      },
+      "met": false,
+      "method_id": "certified",
+      "statement": {
+        "en": "The certified recovery decodes every value within the pointwise bound in the browser decoder.",
+        "es": "La recuperación certificada decodifica cada valor dentro de la cota puntual en el decodificador del navegador."
+      }
+    },
+    {
+      "id": "certified-integrals",
+      "measured": {
+        "en": "Largest region-integral error 0.9892 tau over 108 field-bound pairs.",
+        "es": "Mayor error de integral por región 0.9892 tau en 108 pares campo-cota."
+      },
+      "met": true,
+      "method_id": "certified",
+      "statement": {
+        "en": "Every region integral of the certified recovery is within its tolerance.",
+        "es": "Cada integral por región de la recuperación certificada está dentro de su tolerancia."
+      }
+    },
+    {
+      "id": "certified-overhead",
+      "measured": {
+        "en": "Median rate ratio 1.374 against the Lorenzo predictor over 3 comparisons.",
+        "es": "Razón mediana de tasa 1.374 frente al predictor de Lorenzo en 3 comparaciones."
+      },
+      "met": false,
+      "method_id": "certified",
+      "statement": {
+        "en": "The median rate of the certified recovery exceeds the Lorenzo predictor's by at most 5%.",
+        "es": "La tasa mediana de la recuperación certificada supera la del predictor de Lorenzo en a lo más 5%."
+      }
+    },
+    {
+      "id": "certified-rate-vs-tightened",
+      "measured": {
+        "en": "Median rate ratio 0.4026 against the tightened pointwise bound over 3 comparisons.",
+        "es": "Razón mediana de tasa 0.4026 frente a la cota puntual ajustada en 3 comparaciones."
+      },
+      "met": true,
+      "method_id": "certified",
+      "statement": {
+        "en": "The median rate of the certified recovery is at least 30% below the tightened pointwise bound's.",
+        "es": "La tasa mediana de la recuperación certificada es al menos 30% menor que la de la cota puntual ajustada."
+      }
+    }
+  ],
+  "engine_version": "0.01.000",
+  "methods": [
+    {
+      "conservation": false,
+      "domains": [
+        "grid"
+      ],
+      "family": "predictive",
+      "method_id": "lorenzo",
+      "model_bytes": 0,
+      "name": {
+        "en": "Lorenzo predictor",
+        "es": "Predictor de Lorenzo"
+      },
+      "reference": {
+        "doi": null,
+        "text": "Tao, Di, Chen and Cappello (2017). Significantly improving lossy compression for scientific data sets based on multidimensional prediction and error-controlled quantization. IEEE IPDPS. arXiv:1706.03791.",
+        "url": "https://arxiv.org/abs/1706.03791"
+      }
+    },
+    {
+      "conservation": true,
+      "domains": [
+        "grid",
+        "latlon",
+        "mesh2d",
+        "pointcloud"
+      ],
+      "family": "certified",
+      "method_id": "certified",
+      "model_bytes": 0,
+      "name": {
+        "en": "Certified conservative recovery",
+        "es": "Recuperación conservativa certificada"
+      },
+      "reference": {
+        "doi": null,
+        "text": "This product's technical report: the Lorenzo description at a tightened pointwise bound, quantized region integrals, and a closed-form projection that restores every integral within its tolerance without leaving the pointwise bound.",
+        "url": "https://github.com/fsantibanezleal/CAOS_Tesela"
+      }
+    },
+    {
+      "conservation": true,
+      "domains": [
+        "grid",
+        "latlon",
+        "mesh2d",
+        "pointcloud"
+      ],
+      "family": "constraint",
+      "method_id": "lsq-projection",
+      "model_bytes": 0,
+      "name": {
+        "en": "Least-squares integral projection",
+        "es": "Proyección de integrales por mínimos cuadrados"
+      },
+      "reference": {
+        "doi": null,
+        "text": "Hansen, Maddix, Alizadeh, Gupta and Mahoney (2023). Learning physical models that can respect conservation laws (ProbConserv). ICML. arXiv:2302.11002. Equality-constrained least-squares correction in closed form.",
+        "url": "https://arxiv.org/abs/2302.11002"
+      }
+    },
+    {
+      "conservation": true,
+      "domains": [
+        "grid",
+        "latlon",
+        "mesh2d",
+        "pointcloud"
+      ],
+      "family": "constraint",
+      "method_id": "tightened-bound",
+      "model_bytes": 0,
+      "name": {
+        "en": "Tightened pointwise bound",
+        "es": "Cota puntual ajustada"
+      },
+      "reference": {
+        "doi": null,
+        "text": "This product's technical report: the base codec at the pointwise bound that makes every region integral fall within its tolerance, with no side stream.",
+        "url": "https://github.com/fsantibanezleal/CAOS_Tesela"
+      }
+    }
+  ],
+  "schema": "tesela.matrix/v1",
+  "teselado_version": "0.1.0"
+}

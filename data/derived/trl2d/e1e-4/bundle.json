@@ -1,0 +1,263 @@
+{
+  "arrays": [
+    {
+      "bytes": 196608,
+      "dtype": "float32",
+      "name": "truth",
+      "offset": 0,
+      "origin": null,
+      "scale": null,
+      "shape": [
+        128,
+        384
+      ]
+    },
+    {
+      "bytes": 196608,
+      "dtype": "float32",
+      "name": "recovered",
+      "offset": 196608,
+      "origin": null,
+      "scale": null,
+      "shape": [
+        128,
+        384
+      ]
+    },
+    {
+      "bytes": 98304,
+      "dtype": "uint16",
+      "name": "labels",
+      "offset": 393216,
+      "origin": null,
+      "scale": null,
+      "shape": [
+        128,
+        384
+      ]
+    },
+    {
+      "bytes": 49152,
+      "dtype": "uint8",
+      "name": "error.lorenzo",
+      "offset": 491520,
+      "origin": 0.0,
+      "scale": 0.00392156862745098,
+      "shape": [
+        128,
+        384
+      ]
+    },
+    {
+      "bytes": 49152,
+      "dtype": "uint8",
+      "name": "error.certified",
+      "offset": 540672,
+      "origin": 0.0,
+      "scale": 0.00392156862745098,
+      "shape": [
+        128,
+        384
+      ]
+    },
+    {
+      "bytes": 49152,
+      "dtype": "uint8",
+      "name": "error.lsq-projection",
+      "offset": 589824,
+      "origin": 0.0,
+      "scale": 0.00392156862745098,
+      "shape": [
+        128,
+        384
+      ]
+    },
+    {
+      "bytes": 49152,
+      "dtype": "uint8",
+      "name": "error.tightened-bound",
+      "offset": 638976,
+      "origin": 0.0,
+      "scale": 0.00392156862745098,
+      "shape": [
+        128,
+        384
+      ]
+    },
+    {
+      "bytes": 393216,
+      "dtype": "float64",
+      "name": "v0",
+      "offset": 688128,
+      "origin": null,
+      "scale": null,
+      "shape": [
+        128,
+        384
+      ]
+    },
+    {
+      "bytes": 49152,
+      "dtype": "uint8",
+      "name": "box",
+      "offset": 1081344,
+      "origin": 0.0,
+      "scale": 0.001568508903503418,
+      "shape": [
+        128,
+        384
+      ]
+    },
+    {
+      "bytes": 49152,
+      "dtype": "uint8",
+      "name": "weights",
+      "offset": 1130496,
+      "origin": 0.0,
+      "scale": 6.16763635616044e-05,
+      "shape": [
+        128,
+        384
+      ]
+    },
+    {
+      "bytes": 1536,
+      "dtype": "float64",
+      "name": "targets",
+      "offset": 1179648,
+      "origin": null,
+      "scale": null,
+      "shape": [
+        192,
+        1
+      ]
+    },
+    {
+      "bytes": 393216,
+      "dtype": "float64",
+      "name": "expected_v",
+      "offset": 1181184,
+      "origin": null,
+      "scale": null,
+      "shape": [
+        128,
+        384
+      ]
+    },
+    {
+      "bytes": 1536,
+      "dtype": "float64",
+      "name": "expected_lambda",
+      "offset": 1574400,
+      "origin": null,
+      "scale": null,
+      "shape": [
+        192,
+        1
+      ]
+    }
+  ],
+  "binary": {
+    "bytes": 1575936,
+    "path": "trl2d/e1e-4/bundle.bin",
+    "sha256": "6b557c9892407c8f4c391c88be94fcb76c58af713d3bbfd0caf11f785d2e812f"
+  },
+  "bound": {
+    "bound_rel": 0.0001,
+    "delta": 1.9606361293792726e-05,
+    "eps": 0.019606361293792725,
+    "eps_q": 0.018012361411269,
+    "tag": "e1e-4",
+    "tau": 3.095677612226889e-06
+  },
+  "case_id": "trl2d",
+  "description": {
+    "codec_id": "certified",
+    "payload_bits": 141384,
+    "streams": [
+      {
+        "bits": 127064,
+        "name": "base.residual",
+        "role": "residual"
+      },
+      {
+        "bits": 88,
+        "name": "base.escapes",
+        "role": "escapes"
+      },
+      {
+        "bits": 1368,
+        "name": "targets",
+        "role": "side"
+      },
+      {
+        "bits": 1400,
+        "name": "refine",
+        "role": "side"
+      },
+      {
+        "bits": 11144,
+        "name": "refine.positions",
+        "role": "side"
+      },
+      {
+        "bits": 320,
+        "name": "refine.residual",
+        "role": "residual"
+      }
+    ]
+  },
+  "domain": {
+    "kind": "grid",
+    "n_values": 49152,
+    "sha256": "88ce802c56e47335e3305b26aaf2382dec43cf84e14e38d145313d7003f1c7ab",
+    "shape": [
+      128,
+      384
+    ]
+  },
+  "methods": [
+    {
+      "bpv": 2.5322265625,
+      "error_array": "error.lorenzo",
+      "max_err_over_eps": 0.9999113565210711,
+      "method_id": "lorenzo",
+      "payload_bits": 124464
+    },
+    {
+      "bpv": 2.87646484375,
+      "error_array": "error.certified",
+      "max_err_over_eps": 0.9972087372838085,
+      "method_id": "certified",
+      "payload_bits": 141384
+    },
+    {
+      "bpv": 2.55810546875,
+      "error_array": "error.lsq-projection",
+      "max_err_over_eps": 1.410007225192605,
+      "method_id": "lsq-projection",
+      "payload_bits": 125736
+    },
+    {
+      "bpv": 7.284830729166667,
+      "error_array": "error.tightened-bound",
+      "max_err_over_eps": 0.008697630638704039,
+      "method_id": "tightened-bound",
+      "payload_bits": 358064
+    }
+  ],
+  "prefixes": [],
+  "sample_id": "test-07-00050",
+  "schema": "tesela.bundle/v1",
+  "tessellation": {
+    "kind": "uniform",
+    "leaves": "labels",
+    "n_leaves": 192
+  },
+  "variable": {
+    "max": 98.70789337158203,
+    "min": 0.9873287081718445,
+    "name": "density",
+    "unit": "code units"
+  }
+}

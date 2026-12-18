@@ -1,0 +1,324 @@
+{
+  "artifacts": [
+    {
+      "bound": "e1e-2",
+      "bytes": 5118,
+      "format": "json",
+      "gate": {
+        "lane": "precompute",
+        "pure_python": true,
+        "reasons": [
+          "the encoders run offline"
+        ],
+        "run_ms_budget": 1500.0,
+        "trace_bytes": 5118,
+        "trace_bytes_budget": 8388608,
+        "wheels": [
+          "numpy"
+        ]
+      },
+      "lane": "precompute",
+      "path": "trl2d/e1e-2/bundle.json",
+      "schema": "tesela.bundle/v1"
+    },
+    {
+      "bound": "e1e-2",
+      "bytes": 1575936,
+      "format": "binary",
+      "gate": {
+        "lane": "precompute",
+        "pure_python": true,
+        "reasons": [
+          "the encoders run offline"
+        ],
+        "run_ms_budget": 1500.0,
+        "trace_bytes": 1575936,
+        "trace_bytes_budget": 8388608,
+        "wheels": [
+          "numpy"
+        ]
+      },
+      "lane": "precompute",
+      "path": "trl2d/e1e-2/bundle.bin",
+      "schema": "binary"
+    },
+    {
+      "bound": "e1e-2",
+      "bytes": 2203,
+      "format": "json",
+      "gate": {
+        "lane": "live",
+        "pure_python": true,
+        "reasons": [],
+        "run_ms_budget": 1500.0,
+        "trace_bytes": 1575936,
+        "trace_bytes_budget": 8388608,
+        "wheels": [
+          "numpy"
+        ]
+      },
+      "lane": "live",
+      "path": "trl2d/e1e-2/recovery.json",
+      "schema": "tesela.recovery/v1"
+    },
+    {
+      "bound": "e1e-3",
+      "bytes": 5099,
+      "format": "json",
+      "gate": {
+        "lane": "precompute",
+        "pure_python": true,
+        "reasons": [
+          "the encoders run offline"
+        ],
+        "run_ms_budget": 1500.0,
+        "trace_bytes": 5099,
+        "trace_bytes_budget": 8388608,
+        "wheels": [
+          "numpy"
+        ]
+      },
+      "lane": "precompute",
+      "path": "trl2d/e1e-3/bundle.json",
+      "schema": "tesela.bundle/v1"
+    },
+    {
+      "bound": "e1e-3",
+      "bytes": 1575936,
+      "format": "binary",
+      "gate": {
+        "lane": "precompute",
+        "pure_python": true,
+        "reasons": [
+          "the encoders run offline"
+        ],
+        "run_ms_budget": 1500.0,
+        "trace_bytes": 1575936,
+        "trace_bytes_budget": 8388608,
+        "wheels": [
+          "numpy"
+        ]
+      },
+      "lane": "precompute",
+      "path": "trl2d/e1e-3/bundle.bin",
+      "schema": "binary"
+    },
+    {
+      "bound": "e1e-3",
+      "bytes": 2208,
+      "format": "json",
+      "gate": {
+        "lane": "live",
+        "pure_python": true,
+        "reasons": [],
+        "run_ms_budget": 1500.0,
+        "trace_bytes": 1575936,
+        "trace_bytes_budget": 8388608,
+        "wheels": [
+          "numpy"
+        ]
+      },
+      "lane": "live",
+      "path": "trl2d/e1e-3/recovery.json",
+      "schema": "tesela.recovery/v1"
+    },
+    {
+      "bound": "e1e-4",
+      "bytes": 5111,
+      "format": "json",
+      "gate": {
+        "lane": "precompute",
+        "pure_python": true,
+        "reasons": [
+          "the encoders run offline"
+        ],
+        "run_ms_budget": 1500.0,
+        "trace_bytes": 5111,
+        "trace_bytes_budget": 8388608,
+        "wheels": [
+          "numpy"
+        ]
+      },
+      "lane": "precompute",
+      "path": "trl2d/e1e-4/bundle.json",
+      "schema": "tesela.bundle/v1"
+    },
+    {
+      "bound": "e1e-4",
+      "bytes": 1575936,
+      "format": "binary",
+      "gate": {
+        "lane": "precompute",
+        "pure_python": true,
+        "reasons": [
+          "the encoders run offline"
+        ],
+        "run_ms_budget": 1500.0,
+        "trace_bytes": 1575936,
+        "trace_bytes_budget": 8388608,
+        "wheels": [
+          "numpy"
+        ]
+      },
+      "lane": "precompute",
+      "path": "trl2d/e1e-4/bundle.bin",
+      "schema": "binary"
+    },
+    {
+      "bound": "e1e-4",
+      "bytes": 2206,
+      "format": "json",
+      "gate": {
+        "lane": "live",
+        "pure_python": true,
+        "reasons": [],
+        "run_ms_budget": 1500.0,
+        "trace_bytes": 1575936,
+        "trace_bytes_budget": 8388608,
+        "wheels": [
+          "numpy"
+        ]
+      },
+      "lane": "live",
+      "path": "trl2d/e1e-4/recovery.json",
+      "schema": "tesela.recovery/v1"
+    }
+  ],
+  "bounds": [
+    {
+      "bound_rel": 0.01,
+      "eps": 1.9606361293792725,
+      "tag": "e1e-2",
+      "tau": 0.0003095677612226889
+    },
+    {
+      "bound_rel": 0.001,
+      "eps": 0.19606361293792726,
+      "tag": "e1e-3",
+      "tau": 3.095677612226889e-05
+    },
+    {
+      "bound_rel": 0.0001,
+      "eps": 0.019606361293792725,
+      "tag": "e1e-4",
+      "tau": 3.095677612226889e-06
+    }
+  ],
+  "case_id": "trl2d",
+  "category": {
+    "en": "Simulation on a regular grid",
+    "es": "Simulación en malla regular"
+  },
+  "default_bound": "e1e-3",
+  "domain": {
+    "kind": "grid",
+    "n_values": 49152,
+    "per_sample": false,
+    "sha256": "88ce802c56e47335e3305b26aaf2382dec43cf84e14e38d145313d7003f1c7ab",
+    "shape": [
+      128,
+      384
+    ],
+    "weights": "cell-volume"
+  },
+  "engine": {
+    "package": "teselado",
+    "pipeline": "0.01.000",
+    "version": "0.1.0"
+  },
+  "expect": {
+    "bpv.certified": [
+      0.0,
+      32.0
+    ],
+    "bpv.lorenzo": [
+      0.0,
+      32.0
+    ],
+    "bpv.lsq-projection": [
+      0.0,
+      32.0
+    ],
+    "bpv.tightened-bound": [
+      0.0,
+      32.0
+    ],
+    "integral_err_over_tau.certified": [
+      0.0,
+      1.0
+    ],
+    "integral_err_over_tau.tightened-bound": [
+      0.0,
+      1.0
+    ],
+    "max_err_over_eps.certified": [
+      0.0,
+      1.0
+    ],
+    "max_err_over_eps.lorenzo": [
+      0.0,
+      1.0
+    ],
+    "max_err_over_eps.tightened-bound": [
+      0.0,
+      1.0
+    ]
+  },
+  "metrics": {
+    "certified_bpv": 1.6774088541666665,
+    "certified_integral_err_over_tau": 0.8969716602290595,
+    "certified_max_err_over_eps": 0.9978444152168925,
+    "certified_rate_vs_lorenzo": 1.3743867845058608,
+    "certified_rate_vs_lsq_projection": 1.3454887670764064,
+    "certified_rate_vs_tightened_bound": 0.3704615156437799,
+    "lorenzo_bpv": 1.2310384114583335,
+    "lorenzo_integral_err_over_tau": 99.9741118727236,
+    "lorenzo_max_err_over_eps": 0.9999998224601085,
+    "lsq_projection_bpv": 1.2621256510416665,
+    "lsq_projection_integral_err_over_tau": 0.8973820690286526,
+    "lsq_projection_max_err_over_eps": 1.997497974087435,
+    "tightened_bound_bpv": 4.520182291666666,
+    "tightened_bound_integral_err_over_tau": 0.8658031395735859,
+    "tightened_bound_max_err_over_eps": 0.008970628622400516,
+    "tokenizer_baseline_rel_l2": 0.07649787113445751
+  },
+  "models": {
+    "tokenizer": "baseline"
+  },
+  "real_or_synthetic": "real",
+  "schema": "tesela.manifest/v1",
+  "seed": 42,
+  "source": {
+    "attribution": "Ohana et al., The Well: a Large-Scale Collection of Diverse Physics Simulations for Machine Learning, NeurIPS 2024 Datasets and Benchmarks; dataset turbulent_radiative_layer_2D (Polymathic AI).",
+    "citation": "Ohana, R. et al. (2024). The Well: a Large-Scale Collection of Diverse Physics Simulations for Machine Learning. NeurIPS 2024 Datasets and Benchmarks Track. arXiv:2412.00568.",
+    "dataset_id": "the-well-trl2d",
+    "doi": "10.48550/arXiv.2412.00568",
+    "licence_id": "CC-BY-4.0",
+    "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+    "share_alike": false,
+    "title": {
+      "en": "The Well: turbulent radiative layer in two dimensions",
+      "es": "The Well: capa turbulenta radiativa en dos dimensiones"
+    },
+    "url": "https://huggingface.co/datasets/polymathic-ai/turbulent_radiative_layer_2D"
+  },
+  "split": {
+    "evaluate": 36,
+    "policy": "official",
+    "test": 909,
+    "train": 5454,
+    "val": 909
+  },
+  "title": {
+    "en": "Turbulent radiative layer, 2D",
+    "es": "Capa radiativa turbulenta, 2D"
+  },
+  "variable": {
+    "name": "density",
+    "range": [
+      0.3216867446899414,
+      196.3852996826172
+    ],
+    "unit": "code units"
+  }
+}
