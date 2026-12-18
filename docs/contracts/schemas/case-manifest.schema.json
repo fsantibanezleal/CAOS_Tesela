@@ -113,7 +113,8 @@
         "shape",
         "n_values",
         "sha256",
-        "weights"
+        "weights",
+        "per_sample"
       ],
       "properties": {
         "kind": {
@@ -149,6 +150,10 @@
             "lumped-area",
             "given"
           ]
+        },
+        "per_sample": {
+          "type": "boolean",
+          "description": "True when every sample carries its own domain (the AirfRANS meshes): kind and weights hold for every sample, shape is null, and n_values and sha256 are those of the sample the bundles show; each field record states its own domain."
         }
       }
     },

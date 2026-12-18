@@ -240,7 +240,7 @@ ingest.
 | case | source and licence | field and domain | split |
 |---|---|---|---|
 | trl2d | The Well turbulent_radiative_layer_2D, CC BY 4.0 | density on a 384 x 128 grid (stored x by y, 128 x 384) | official train, valid and test files |
-| darcy | PDEBench 2D Darcy, beta 1.0, CC BY 4.0 | pressure on a 128 x 128 grid | samples 80/10/10, seed 20261218 |
+| darcy | PDEBench 2D Darcy, beta 1.0, CC BY 4.0 | pressure on a 128 x 128 grid | samples 80/10/10 in file order (independent draws) |
 | swe | PDEBench 2D shallow water, CC BY 4.0 | water depth on a 128 x 128 grid | trajectories 80/10/10 |
 | diffreact | PDEBench 2D diffusion-reaction, CC BY 4.0 | activator on a 128 x 128 grid | trajectories 80/10/10 |
 | cavity | CFDBench cavity, Apache-2.0 tag | x-velocity u on a 64 x 64 grid | cases 80/10/10 |
