@@ -318,7 +318,7 @@
               "number",
               "null"
             ],
-            "description": "The largest over the held-out fields; null when the method keeps no integrals."
+            "description": "The largest over the held-out fields of the largest region integral error divided by tau, measured for every method (a method that does not certify integrals shows how far it misses them); null only when the case declares no integral tolerance."
           },
           "bound_violations": {
             "type": [
