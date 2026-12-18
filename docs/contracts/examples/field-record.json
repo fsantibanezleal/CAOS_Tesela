@@ -1,0 +1,39 @@
+{
+  "array": {
+    "bytes": 4096,
+    "format": "raw-le",
+    "path": "fields/fx-grid/test-0000.bin",
+    "sha256": "9954be7754e6cb07c93fdc4bf77b5a8b447aa74ec4a58f658959be98f047ca80"
+  },
+  "case_id": "fx-grid",
+  "domain": {
+    "kind": "grid",
+    "n_values": 1024,
+    "sha256": "dded4508308b953cdcf1e1b6a7542e280c605942c4f1c2e1a93b641046a876a4",
+    "shape": [
+      32,
+      32
+    ]
+  },
+  "dtype": "float32",
+  "sample_id": "test-0000",
+  "schema": "tesela.field/v1",
+  "source": {
+    "dataset_id": "fx-grid",
+    "file": "fx-grid.f32",
+    "index": [
+      0
+    ]
+  },
+  "split": "test",
+  "stats": {
+    "max": 3.4979207515716553,
+    "mean": 1.999950815399643,
+    "min": 0.5018427968025208,
+    "std": 0.7905459535708756
+  },
+  "variable": {
+    "name": "field",
+    "unit": "arbitrary"
+  }
+}

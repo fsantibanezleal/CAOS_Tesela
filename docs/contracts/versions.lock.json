@@ -1,37 +1,67 @@
 {
-  "params-record": {
+  "source-manifest": {
     "version": "1.0.0",
-    "schema": "docs/contracts/schemas/params-record.schema.json",
-    "sha256": "9bb67b0438a99919879390e60ed4c4fa5622d954b671b4fe65d0c84fa58c08d7"
+    "schema": "docs/contracts/schemas/source-manifest.schema.json",
+    "sha256": "25b68928253a3fe88bfdee3da47372d766b279744ebf11a81d3958b486f66be0"
+  },
+  "split-manifest": {
+    "version": "1.0.0",
+    "schema": "docs/contracts/schemas/split-manifest.schema.json",
+    "sha256": "677e81fcf61a8df721ed41efbfc79881dced8b098f8880eedf13483a451d770f"
+  },
+  "field-record": {
+    "version": "1.0.0",
+    "schema": "docs/contracts/schemas/field-record.schema.json",
+    "sha256": "937273e922b90d00c57d1901db1efcbf452e39f61b98f484b48a788d89db0648"
+  },
+  "description": {
+    "version": "1.1.0",
+    "schema": "docs/contracts/schemas/description.schema.json",
+    "sha256": "d3c8d0b5091c9ca3cb85ad9de9a7217d3264dbdb6f1c8715760c4188be748d3e"
+  },
+  "tokenizer": {
+    "version": "1.0.0",
+    "schema": "docs/contracts/schemas/checkpoint-manifest.schema.json",
+    "sha256": "4579d732e3993928bf7b0cd97235b90f435d2d76b8978c76f33d03037d190d0e"
+  },
+  "result-record": {
+    "version": "1.0.0",
+    "schema": "docs/contracts/schemas/result-record.schema.json",
+    "sha256": "25674862af119790ddf415ef29d9aa441bb8a98fad3672e839bfa348ea174492"
+  },
+  "method-matrix": {
+    "version": "1.0.0",
+    "schema": "docs/contracts/schemas/method-matrix.schema.json",
+    "sha256": "00cac3779a5fa358ee9172034eb0e5545b249f59dabf0c658692d12c10073acc"
   },
   "case-index": {
-    "version": "2.0.0",
+    "version": "3.0.0",
     "schema": "docs/contracts/schemas/case-index.schema.json",
-    "sha256": "251a03c8b3443fbca43d836f6c3a317612bc0024cae17bd2eb0115ad8474e1b4"
+    "sha256": "e0f27f27534a5a10063dc0d6ee4c49ca9a7199300e3f195980a331df4bed29e2"
   },
   "case-manifest": {
-    "version": "4.0.0",
+    "version": "5.0.0",
     "schema": "docs/contracts/schemas/case-manifest.schema.json",
-    "sha256": "ee989d8e0168baadeea2ee8b4636217456cd295a8c9934319cccc7de6698d257"
+    "sha256": "8ebf6acf8245ab58a936f10120ec45151c149f251f3fe2c8fd32aa0a2d93f69a"
   },
-  "trace": {
+  "case-bundle": {
     "version": "1.0.0",
-    "schema": "docs/contracts/schemas/trace.schema.json",
-    "sha256": "289a6a33872155448b1c8b41d39d26606e828f90f7d7b8447d8614d49b26202d"
+    "schema": "docs/contracts/schemas/case-bundle.schema.json",
+    "sha256": "70248056b0c06831e2dc3d928d7f1e8b5d5d50fde0f7a9c3168a33e0ed9bbd44"
   },
-  "surrogate-model": {
+  "recovery-fixture": {
     "version": "1.0.0",
-    "schema": "docs/contracts/schemas/surrogate-model.schema.json",
-    "sha256": "8c4389be72823246f840283ceb2a2d1ee0527d30b089559a11dc052ed75eb814"
+    "schema": "docs/contracts/schemas/recovery-fixture.schema.json",
+    "sha256": "70d95aa4558621cbd50edb05d241abcee07427693dc0a55c45c13875d88624f6"
   },
   "readiness": {
-    "version": "1.0.0",
+    "version": "2.0.0",
     "schema": "docs/contracts/schemas/readiness.schema.json",
-    "sha256": "de86ae161c0f333c11b95884ef07fd3e7f59b54f74d513cb823a093889f76d5a"
+    "sha256": "008785c4be19314deeb3a68c7b64d6508e02850289b8cd1eb5bd74aa0e72aae9"
   },
   "api": {
-    "version": "1.0.0",
+    "version": "2.0.0",
     "schema": "docs/contracts/api.openapi.json",
-    "sha256": "46a68a0faf5256d3e39e51316f645ce1593c6f2da77c76b2188d05cdb21b14e5"
+    "sha256": "ffb02c1b51f5803f8c258361629a438fa25187465e43af18a1c95e7950950b0d"
   }
 }

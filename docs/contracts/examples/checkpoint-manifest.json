@@ -1,0 +1,39 @@
+{
+  "architecture": {
+    "n_parameters": 1085440,
+    "name": "residual vector quantizer",
+    "params": {
+      "codes": 256,
+      "levels": 8,
+      "patch": 16,
+      "width": 64
+    }
+  },
+  "case_id": "trl2d",
+  "engine": {
+    "package": "teselado",
+    "version": "0.1.0"
+  },
+  "method_id": "residual-vq",
+  "metrics": {
+    "val_codebook_use": 0.97,
+    "val_rel_l2": 0.0042
+  },
+  "schema": "tesela.checkpoint/v1",
+  "slot": "tokenizer",
+  "training": {
+    "batch": 64,
+    "device": "cuda",
+    "epochs": 40,
+    "lr": 0.0003,
+    "precision": "bf16",
+    "seed": 0,
+    "split_sha256": "aa59ab04b2a53b1d894553139221eadf7200d907724de0bc47c4bf68c4901034",
+    "steps": 8000
+  },
+  "weights": {
+    "bytes": 4341760,
+    "file": "trl2d-residual-vq.pt",
+    "sha256": "64b91ca7fe644b145a842e1006d9709c2178300072b068ca382399e95536e646"
+  }
+}

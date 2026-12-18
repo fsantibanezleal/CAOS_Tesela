@@ -1,0 +1,263 @@
+{
+  "arrays": [
+    {
+      "bytes": 4096,
+      "dtype": "float32",
+      "name": "truth",
+      "offset": 0,
+      "origin": null,
+      "scale": null,
+      "shape": [
+        32,
+        32
+      ]
+    },
+    {
+      "bytes": 4096,
+      "dtype": "float32",
+      "name": "recovered",
+      "offset": 4096,
+      "origin": null,
+      "scale": null,
+      "shape": [
+        32,
+        32
+      ]
+    },
+    {
+      "bytes": 2048,
+      "dtype": "uint16",
+      "name": "labels",
+      "offset": 8192,
+      "origin": null,
+      "scale": null,
+      "shape": [
+        32,
+        32
+      ]
+    },
+    {
+      "bytes": 1024,
+      "dtype": "uint8",
+      "name": "error.lorenzo",
+      "offset": 10240,
+      "origin": 0.0,
+      "scale": 0.00392156862745098,
+      "shape": [
+        32,
+        32
+      ]
+    },
+    {
+      "bytes": 1024,
+      "dtype": "uint8",
+      "name": "error.certified",
+      "offset": 11264,
+      "origin": 0.0,
+      "scale": 0.00392156862745098,
+      "shape": [
+        32,
+        32
+      ]
+    },
+    {
+      "bytes": 1024,
+      "dtype": "uint8",
+      "name": "error.lsq-projection",
+      "offset": 12288,
+      "origin": 0.0,
+      "scale": 0.00392156862745098,
+      "shape": [
+        32,
+        32
+      ]
+    },
+    {
+      "bytes": 1024,
+      "dtype": "uint8",
+      "name": "error.tightened-bound",
+      "offset": 13312,
+      "origin": 0.0,
+      "scale": 0.00392156862745098,
+      "shape": [
+        32,
+        32
+      ]
+    },
+    {
+      "bytes": 8192,
+      "dtype": "float64",
+      "name": "v0",
+      "offset": 14336,
+      "origin": null,
+      "scale": null,
+      "shape": [
+        32,
+        32
+      ]
+    },
+    {
+      "bytes": 1024,
+      "dtype": "uint8",
+      "name": "box",
+      "offset": 22528,
+      "origin": 0.0,
+      "scale": 0.00023968623638153077,
+      "shape": [
+        32,
+        32
+      ]
+    },
+    {
+      "bytes": 1024,
+      "dtype": "uint8",
+      "name": "weights",
+      "offset": 23552,
+      "origin": 0.0,
+      "scale": 1.0,
+      "shape": [
+        32,
+        32
+      ]
+    },
+    {
+      "bytes": 32,
+      "dtype": "float64",
+      "name": "targets",
+      "offset": 24576,
+      "origin": null,
+      "scale": null,
+      "shape": [
+        4,
+        1
+      ]
+    },
+    {
+      "bytes": 8192,
+      "dtype": "float64",
+      "name": "expected_v",
+      "offset": 24608,
+      "origin": null,
+      "scale": null,
+      "shape": [
+        32,
+        32
+      ]
+    },
+    {
+      "bytes": 32,
+      "dtype": "float64",
+      "name": "expected_lambda",
+      "offset": 32800,
+      "origin": null,
+      "scale": null,
+      "shape": [
+        4,
+        1
+      ]
+    }
+  ],
+  "binary": {
+    "bytes": 32832,
+    "path": "fx-grid/e1e-3/bundle.bin",
+    "sha256": "e582227831ea220c2d0edf1e2f49bb912f7763ed8bd371cc3efb0d2d282d0e2b"
+  },
+  "bound": {
+    "bound_rel": 0.001,
+    "delta": 2.9960779547691346e-06,
+    "eps": 0.0029960779547691346,
+    "eps_q": 0.0027531869695226036,
+    "tag": "e1e-3",
+    "tau": 0.007669959564208985
+  },
+  "case_id": "fx-grid",
+  "description": {
+    "codec_id": "certified",
+    "payload_bits": 3184,
+    "streams": [
+      {
+        "bits": 3048,
+        "name": "base.residual",
+        "role": "residual"
+      },
+      {
+        "bits": 0,
+        "name": "base.escapes",
+        "role": "escapes"
+      },
+      {
+        "bits": 88,
+        "name": "targets",
+        "role": "side"
+      },
+      {
+        "bits": 24,
+        "name": "refine",
+        "role": "side"
+      },
+      {
+        "bits": 8,
+        "name": "refine.positions",
+        "role": "side"
+      },
+      {
+        "bits": 16,
+        "name": "refine.residual",
+        "role": "residual"
+      }
+    ]
+  },
+  "domain": {
+    "kind": "grid",
+    "n_values": 1024,
+    "sha256": "dded4508308b953cdcf1e1b6a7542e280c605942c4f1c2e1a93b641046a876a4",
+    "shape": [
+      32,
+      32
+    ]
+  },
+  "methods": [
+    {
+      "bpv": 2.8671875,
+      "error_array": "error.lorenzo",
+      "max_err_over_eps": 0.999764313132931,
+      "method_id": "lorenzo",
+      "payload_bits": 2936
+    },
+    {
+      "bpv": 3.109375,
+      "error_array": "error.certified",
+      "max_err_over_eps": 0.9452143520032598,
+      "method_id": "certified",
+      "payload_bits": 3184
+    },
+    {
+      "bpv": 2.96875,
+      "error_array": "error.lsq-projection",
+      "max_err_over_eps": 1.0739697671860577,
+      "method_id": "lsq-projection",
+      "payload_bits": 3040
+    },
+    {
+      "bpv": 11.3359375,
+      "error_array": "error.tightened-bound",
+      "max_err_over_eps": 0.008912612175817906,
+      "method_id": "tightened-bound",
+      "payload_bits": 11608
+    }
+  ],
+  "prefixes": [],
+  "sample_id": "test-0000",
+  "schema": "tesela.bundle/v1",
+  "tessellation": {
+    "kind": "uniform",
+    "leaves": "labels",
+    "n_leaves": 4
+  },
+  "variable": {
+    "max": 3.4979207515716553,
+    "min": 0.5018427968025208,
+    "name": "field",
+    "unit": "arbitrary"
+  }
+}

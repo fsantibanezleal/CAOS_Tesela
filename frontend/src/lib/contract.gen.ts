@@ -76,10 +76,27 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * An artifact a manifest names (catalog row trace), by its path under data/derived.
-         * @description rel_path may contain slashes (for example EX02_epidemic/trace.json); only a path an indexed manifest names is served; anything else is not found, and an artifact that cannot be read is unavailable.
+         * An artifact a manifest names (catalog rows case-bundle and recovery-fixture, and the binary file of a bound), by its path under data/derived.
+         * @description rel_path may contain slashes (for example trl2d/e1e-3/bundle.json); only a path an indexed manifest names is served; anything else is not found, and an artifact that cannot be read is unavailable. The JSON documents are the bundle and the recovery fixture; the binary file their arrays live in is served as application/octet-stream, unchanged.
          */
         get: operations["getArtifact"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/matrix": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The method matrix (catalog row method-matrix). */
+        get: operations["getMatrix"];
         put?: never;
         post?: never;
         delete?: never;
@@ -113,101 +130,113 @@ export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
         /**
-         * ParamsRecord
-         * @description Contract 1 (ingestion), catalog row params-record 1.0.0: one operating point as accepted by data-pipeline/pipeline/io/contract.py validate_rows. The raw source is a table (CSV) with the columns case_id, beta, gamma, N, I0 and an optional days; values arrive as text and are parsed, never coerced: a row that fails a rule below is rejected with a reason, and a row with R0 = beta / gamma above 20 is accepted and flagged. Cross-field rule the schema cannot state: I0 <= N. EXAMPLE domain: an SIR epidemic; a product replaces the fields.
-         */
-        ParamsRecord: {
-            /** @description The case identifier. */
-            case_id: string;
-            /** @description Effective contact rate, 1/day. */
-            beta: number;
-            /** @description Recovery rate, 1/day. */
-            gamma: number;
-            /** @description Population, individuals. */
-            N: number;
-            /** @description Initial infected, individuals; at most N. */
-            I0: number;
-            /** @description Horizon in days; 160 when the source leaves it empty. */
-            days: number;
-        };
-        /**
          * CaseIndex
-         * @description Contract 2 (artifact), catalog row case-index 2.0.0: the flat inventory of every baked case, written by data-pipeline/pipeline/core/manifest.py build_index to data/derived/manifests/index.json. Rules the schema cannot state, checked by the producer and consumer tests: n_cases equals the number of entries, default_case is one of their case_id values, and the entries are sorted by case_id.
+         * @description Contract 2 (artifact), catalog row case-index 3.0.0: the flat inventory of every baked case, written by data-pipeline/pipeline/core/manifest.py build_index to data/derived/manifests/index.json. Rules the schema cannot state, checked by the producer and consumer tests: n_cases equals the number of entries, default_case is one of their case_id values, the entries are sorted by case_id, and every path in files exists under data/derived.
          */
         CaseIndex: {
             /** @constant */
-            schema: "example.index/v2";
+            schema: "tesela.index/v1";
             /** @description The product version that baked the index; older than VERSION means the bake is stale. */
             engine_version: components["schemas"]["version"];
+            teselado_version: components["schemas"]["semver"];
             n_cases: number;
-            default_case: string;
+            default_case: components["schemas"]["id"];
             cases: {
-                case_id: string;
+                case_id: components["schemas"]["id"];
                 title: components["schemas"]["text"];
                 category: components["schemas"]["text"];
                 manifest_path: string;
+                domain_kind: components["schemas"]["kind"];
+                n_bounds: number;
             }[];
+            /** @description Further documents the site serves: the method matrix. */
+            files: components["schemas"]["relpath"][];
         };
         /**
          * CaseManifest
-         * @description Contract 2 (artifact), catalog row case-manifest 4.0.0: the authoritative record of one baked case, written by data-pipeline/pipeline/core/manifest.py build_case_manifest to data/derived/manifests/<case>.json. A pure function of (params, seed): no wall-clock time. Rules the schema cannot state, checked by scripts/check_artifacts.py: artifact.bytes equals the size of the file at artifact.path, and lane equals gate.lane.
+         * @description Contract 2 (artifact), catalog row case-manifest 5.0.0: the authoritative record of one baked case, written by data-pipeline/pipeline/core/manifest.py build_case_manifest to data/derived/manifests/<case_id>.json. A pure function of the inputs and the seed: no wall-clock time. Rules the schema cannot state, checked by scripts/check_artifacts.py and the contract tests: every artifact's bytes equal the size of its file, lane equals gate.lane, every artifact's bound is a tag of bounds, default_bound is one of them.
          */
         CaseManifest: {
             /** @constant */
-            schema: "example.manifest/v4";
-            case_id: string;
+            schema: "tesela.manifest/v1";
+            case_id: components["schemas"]["id"];
             title: components["schemas"]["text"];
             category: components["schemas"]["text"];
             /** @enum {unknown} */
             real_or_synthetic: "real" | "synthetic";
-            expected_band: components["schemas"]["text"];
-            engine: {
-                package: string;
-                version: components["schemas"]["version"];
-                model: string;
+            source: {
+                dataset_id: components["schemas"]["id"];
+                title: components["schemas"]["text"];
+                licence_id: string;
+                licence_url: null | components["schemas"]["https"];
+                attribution: string;
+                share_alike: boolean;
+                citation: string;
+                doi: null | string;
+                url: components["schemas"]["https"];
             };
-            params: {
-                beta: number;
-                gamma: number;
-                N: number;
-                I0: number;
-                days: number;
+            domain: {
+                kind: components["schemas"]["kind"];
+                shape: null | number[];
+                n_values: number;
+                sha256: components["schemas"]["sha256"];
+                /** @enum {unknown} */
+                weights: "cell-volume" | "cos-latitude" | "lumped-area" | "given";
+                /** @description True when every sample carries its own domain (the AirfRANS meshes): kind and weights hold for every sample, shape is null, and n_values and sha256 are those of the sample the bundles show; each field record states its own domain. */
+                per_sample: boolean;
+            };
+            variable: {
+                name: string;
+                unit: string;
+                /** @description The value range of the training split, the reference of every relative bound. */
+                range: [
+                    number,
+                    number
+                ];
+            };
+            split: {
+                /** @enum {unknown} */
+                policy: "official" | "seeded-random" | "temporal";
+                train: number;
+                val: number;
+                test: number;
+                evaluate: number;
+            };
+            bounds: {
+                tag: components["schemas"]["tag"];
+                bound_rel: number;
+                eps: number;
+                tau: number;
+            }[];
+            default_bound: components["schemas"]["tag"];
+            engine: {
+                /** @constant */
+                package: "teselado";
+                version: components["schemas"]["semver"];
+                pipeline: components["schemas"]["version"];
             };
             seed: number;
-            artifact: {
-                /** @description Relative to data/derived; no leading slash, no '..', no backslash. */
-                path: string;
-                /** @constant */
-                format: "json";
-                /** @constant */
-                trace_schema: "example.trace/v1";
+            artifacts: {
+                path: components["schemas"]["relpath"];
                 bytes: number;
-            };
-            /** @enum {unknown} */
-            lane: "live" | "precompute";
-            gate: {
+                /** @enum {unknown} */
+                format: "json" | "binary";
+                /** @enum {unknown} */
+                schema: "tesela.bundle/v1" | "tesela.recovery/v1" | "binary";
+                bound: components["schemas"]["tag"];
                 /** @enum {unknown} */
                 lane: "live" | "precompute";
-                pure_python: boolean;
-                wheels: string[];
-                trace_bytes: number;
-                run_ms_budget: number;
-                trace_bytes_budget: number;
-                reasons: string[];
-            };
-            /** @description The rows contract 1 accepted with a flag. */
-            flags: {
-                [key: string]: string;
+                gate: components["schemas"]["gate"];
             }[];
-            /** @description Evaluation metrics of this bake (the surrogate model slot's held-out error, among others). */
+            /** @description Headline numbers of this case at its default bound; the full table is the method matrix. */
             metrics: {
                 [key: string]: number;
             };
-            /** @description Per model slot (catalog row id), what produced this bake's metrics: the released bundle (real) or the slot's baseline. */
+            /** @description Per model slot (catalog row id), what produced this bake's learned descriptions: the released checkpoint (real) or the slot's baseline. */
             models: {
                 [key: string]: "real" | "baseline";
             };
-            /** @description The checked expectation of the case: [low, high] per result metric. */
+            /** @description The checked expectation of the case: [low, high] per metric; a bake outside it fails. */
             expect: {
                 [key: string]: [
                     number,
@@ -216,57 +245,198 @@ export interface components {
             };
         };
         /**
-         * Trace
-         * @description Contract 2 (artifact), catalog row trace 1.0.0: the compact replay artifact of one case, written by data-pipeline/pipeline/core/trace.py to data/derived/<case>/trace.json. The trajectory is decimated to at most 200 points; t, S, I and R have the same length (a rule the schema cannot state; the producer test checks it).
+         * CaseBundle
+         * @description Contract case-bundle 1.0.0 (boundary B8, export stage to the web): what the web needs to show and recover one held-out field of a case at one bound, written by data-pipeline/pipeline/stages/export.py to data/derived/<case_id>/<tag>/bundle.json with its arrays in the binary file it names. Rules the schema cannot state, checked by the producer and consumer tests: the binary file's size and SHA-256 match; arrays do not overlap and lie inside the file, offsets are multiples of 8; arrays truth, recovered and labels exist with domain.n_values entries; every name a method, a prefix or the tessellation refers to is an array; prefixes are as in the description contract.
          */
-        Trace: {
+        CaseBundle: {
             /** @constant */
-            schema: "example.trace/v1";
-            case_id: string;
-            /** @description Time, days. */
-            t: components["schemas"]["series"];
-            /** @description Susceptible, individuals. */
-            S: components["schemas"]["series"];
-            /** @description Infected, individuals. */
-            I: components["schemas"]["series"];
-            /** @description Recovered, individuals. */
-            R: components["schemas"]["series"];
-            summary: {
-                /** @description Largest infected count, individuals. */
-                peak_I: number;
-                /** @description Time of the peak, days. */
-                t_peak: number;
-                /** @description Share of the population ever infected. */
-                attack_rate: number;
+            schema: "tesela.bundle/v1";
+            case_id: components["schemas"]["id"];
+            sample_id: string;
+            bound: {
+                tag: components["schemas"]["tag"];
+                bound_rel: number;
+                eps: number;
+                eps_q: number;
+                tau: number;
+                delta: number;
+            };
+            domain: components["schemas"]["domain"];
+            variable: {
+                name: string;
+                unit: string;
+                min: number;
+                max: number;
+            };
+            binary: components["schemas"]["binary"];
+            arrays: components["schemas"]["array"][];
+            tessellation: {
+                /** @enum {unknown} */
+                kind: "uniform" | "quadtree" | "octree" | "kdtree";
+                n_leaves: number;
+                /** @description The array of leaf descriptors (level, key) or, for a k-d tree, the per-value leaf labels. */
+                leaves: string;
+            };
+            prefixes: {
+                level: number;
+                bits: number;
+                bound: number;
+                /** @description The field decoded from this prefix. */
+                array: string;
+            }[];
+            methods: {
+                method_id: components["schemas"]["id"];
+                payload_bits: number;
+                bpv: number;
+                max_err_over_eps: number;
+                /** @description A uint8 array of |error| / eps scaled to 0..255, or null. */
+                error_array: string | null;
+            }[];
+            description: {
+                codec_id: components["schemas"]["id"];
+                payload_bits: number;
+                streams: {
+                    name: string;
+                    role: string;
+                    bits: number;
+                }[];
             };
         };
         /**
-         * SurrogateModel
-         * @description Model slot, catalog row surrogate-model 1.0.0: the released surrogate bundle models/surrogate.json written by data-pipeline/pipeline/stages/train.py and read by stages/evaluate.py. Slot input: r0 = beta / gamma (dimensionless, > 0). Slot output: the peak infected fraction peak_I / N, in [0, 1] (the predictor clamps). When no valid bundle exists the baseline data-pipeline/pipeline/model/baseline.py answers: 1 - (1 + ln r0) / r0 for r0 > 1, else 0 (the SIR peak with S0 = 1 and I0 near 0). EXAMPLE: a real product's bundle is its exported model (ONNX, say) plus a card like this one.
+         * RecoveryFixture
+         * @description Contract recovery-fixture 1.0.0 (boundary B9, the engine's reference recovery to the browser's recovery): the inputs and the reference output of the certified recovery for one field at one bound, written by data-pipeline/pipeline/stages/export.py to data/derived/<case_id>/<tag>/recovery.json, its arrays in the case bundle's binary file. The browser recomputes v from v0, box, weights, labels and targets and must match expected_v within tolerance; it then checks the bound and the integrals itself. Rules the schema cannot state, checked by the producer and consumer tests: arrays v0, box, weights, labels, targets, expected_v and expected_lambda exist; labels take values 0..n_regions-1; targets and expected_lambda have n_regions times functionals entries.
          */
-        SurrogateModel: {
+        RecoveryFixture: {
             /** @constant */
-            kind: "linear-lstsq";
-            /**
-             * @description The design-matrix columns, in order.
-             * @constant
-             */
-            basis: [
-                "1",
-                "r0",
-                "ln(r0)",
-                "1/r0"
-            ];
-            /** @description One coefficient per basis column. */
-            coeffs: number[];
+            schema: "tesela.recovery/v1";
+            case_id: components["schemas"]["id"];
+            sample_id: string;
+            bound: {
+                tag: components["schemas"]["tag"];
+                eps: number;
+                eps_q: number;
+                delta: number;
+                tau: number;
+            };
+            n_values: number;
+            n_regions: number;
+            /** @description Linear functionals per region: 1 is the integral; more add first moments. */
+            functionals: number;
+            solver: {
+                /** @enum {unknown} */
+                method: "closed-form" | "bisection" | "semismooth-newton";
+                tol: number;
+                max_iter: number;
+            };
+            binary: components["schemas"]["binary"];
+            arrays: components["schemas"]["array"][];
+            expected: {
+                max_err_over_eps: number;
+                integral_err_over_tau: number;
+                iterations: number;
+            };
+            /** @description The largest |v_browser - expected_v| accepted: the declared decoder tolerance delta. */
+            tolerance: number;
+        };
+        /**
+         * MethodMatrix
+         * @description Contract method-matrix 1.0.0 (boundary B7, evaluate and export stages to the web's replay lane): every method on every case at every bound, with medians and bootstrap intervals over the held-out fields, the paired comparisons and the declared criteria of the proposed methods, written by data-pipeline/pipeline/stages/export.py to data/derived/matrix.json. Rules the schema cannot state, checked by the producer and consumer tests: one cell per (case, method, bound); every method_id and case_id a cell names is listed; a measured cell has bpv and max_err_over_eps; a not-applicable or failed cell has a reason.
+         */
+        MethodMatrix: {
+            /** @constant */
+            schema: "tesela.matrix/v1";
+            engine_version: components["schemas"]["version"];
+            teselado_version: components["schemas"]["semver"];
+            bounds: {
+                tag: components["schemas"]["tag"];
+                bound_rel: number;
+            }[];
+            methods: {
+                method_id: components["schemas"]["id"];
+                name: components["schemas"]["text"];
+                /** @enum {unknown} */
+                family: "lossless" | "predictive" | "transform" | "patch" | "learned" | "constraint" | "certified" | "tessellation";
+                domains: components["schemas"]["kind"][];
+                conservation: boolean;
+                /** @description Bytes of the shared decoder state (codebooks, network weights), not counted in the per-field rate. */
+                model_bytes: number | null;
+                reference: {
+                    text: string;
+                    doi: null | string;
+                    url: null | components["schemas"]["https"];
+                };
+            }[];
+            cases: {
+                case_id: components["schemas"]["id"];
+                title: components["schemas"]["text"];
+                domain_kind: components["schemas"]["kind"];
+                n_evaluate: number;
+                /** @enum {unknown} */
+                publish: "fields" | "metrics-only";
+            }[];
+            cells: {
+                case_id: components["schemas"]["id"];
+                method_id: components["schemas"]["id"];
+                bound: components["schemas"]["tag"];
+                /** @enum {unknown} */
+                status: "measured" | "not-applicable" | "failed";
+                reason: null | components["schemas"]["text"];
+                n: number;
+                bpv: null | {
+                    median: number;
+                    ci_low: number;
+                    ci_high: number;
+                };
+                max_err_over_eps: number | null;
+                rel_l2: null | {
+                    median: number;
+                    ci_low: number;
+                    ci_high: number;
+                };
+                psnr: null | {
+                    median: number;
+                    ci_low: number;
+                    ci_high: number;
+                };
+                /** @description The largest over the held-out fields of the largest region integral error divided by tau, measured for every method (a method that does not certify integrals shows how far it misses them); null only when the case declares no integral tolerance. */
+                integral_err_over_tau: number | null;
+                bound_violations: number | null;
+                encode_ms: null | {
+                    median: number;
+                    ci_low: number;
+                    ci_high: number;
+                };
+                decode_ms: null | {
+                    median: number;
+                    ci_low: number;
+                    ci_high: number;
+                };
+            }[];
+            comparisons: {
+                case_id: components["schemas"]["id"];
+                bound: components["schemas"]["tag"];
+                method_a: components["schemas"]["id"];
+                method_b: components["schemas"]["id"];
+                n: number;
+                /** @description Median over fields of bits(a) / bits(b). */
+                median_ratio: number;
+                wilcoxon_p: number;
+            }[];
+            criteria: {
+                id: components["schemas"]["id"];
+                method_id: components["schemas"]["id"];
+                statement: components["schemas"]["text"];
+                measured: components["schemas"]["text"];
+                met: boolean;
+            }[];
         };
         /**
          * Readiness
-         * @description Catalog row readiness 1.0.0 (ADR-0080 decision 4): what is real in this build, per catalog row except readiness itself, written by data-pipeline/pipeline/core/readiness.py to data/derived/readiness.json from docs/contracts/catalog.md and the repository state, and read by the frontend and the dormant API. Deterministic: the product version and the catalog's SHA-256 identify it, no wall-clock time. The states and what each surface does with them: docs/contracts/catalog.md, section Missing-data states.
+         * @description Catalog row readiness 2.0.0 (ADR-0080 decision 4): what is real in this build, per catalog row except readiness itself, written by data-pipeline/pipeline/core/readiness.py to data/derived/readiness.json from docs/contracts/catalog.md and the repository state, and read by the frontend and the dormant API. Deterministic: the product version and the catalog's SHA-256 identify it, no wall-clock time. The states and what each surface does with them: docs/contracts/catalog.md, section Missing-data states.
          */
         Readiness: {
             /** @constant */
-            schema: "example.readiness/v1";
+            schema: "tesela.readiness/v1";
             product_version: components["schemas"]["version"];
             /** @description SHA-256 of docs/contracts/catalog.md (its UTF-8 bytes with CRLF normalised to LF) the document was computed from. */
             catalog_sha256: string;
@@ -296,7 +466,50 @@ export interface components {
         };
         /** @description The product version format X.XX.XXX. */
         version: string;
-        series: number[];
+        /** @description A package version (semver). */
+        semver: string;
+        id: string;
+        /** @description A relative path with forward slashes; no leading slash, no '..'. */
+        relpath: string;
+        /** @enum {unknown} */
+        kind: "grid" | "latlon" | "mesh2d" | "pointcloud";
+        sha256: string;
+        https: string;
+        /** @description A bound tag: e1e-3 is a pointwise bound of 1e-3 of the case's value range. */
+        tag: string;
+        gate: {
+            /** @enum {unknown} */
+            lane: "live" | "precompute";
+            pure_python: boolean;
+            wheels: string[];
+            trace_bytes: number;
+            run_ms_budget: number;
+            trace_bytes_budget: number;
+            reasons: string[];
+        };
+        domain: {
+            kind: components["schemas"]["kind"];
+            shape: null | number[];
+            n_values: number;
+            sha256: components["schemas"]["sha256"];
+        };
+        array: {
+            name: string;
+            /** @enum {unknown} */
+            dtype: "float64" | "float32" | "int32" | "uint32" | "uint16" | "uint8";
+            shape: number[];
+            /** @description Byte offset in the binary file, a multiple of 8. */
+            offset: number;
+            bytes: number;
+            /** @description For an integer array that stores a real quantity: value = origin + scale * stored; null otherwise. */
+            scale: number | null;
+            origin: number | null;
+        };
+        binary: {
+            path: components["schemas"]["relpath"];
+            bytes: number;
+            sha256: components["schemas"]["sha256"];
+        };
         entry: {
             /** @description The catalog row id. */
             id: string;
@@ -453,10 +666,32 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Trace"];
+                    "application/json": components["schemas"]["CaseBundle"] | components["schemas"]["RecoveryFixture"];
+                    "application/octet-stream": string;
                 };
             };
             404: components["responses"]["NotFound"];
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    getMatrix: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The committed matrix. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MethodMatrix"];
+                };
+            };
             503: components["responses"]["Unavailable"];
         };
     };

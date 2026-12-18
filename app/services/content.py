@@ -4,9 +4,9 @@ Only what the index lists is served: a manifest of an indexed case, an artifact 
 index, the readiness or a manifest as an "artifact"), so no route answers with a body its OpenAPI response does not
 declare. A document that exists but is not JSON raises ``Unreadable``, which the router answers as a declared 503.
 
-Nothing here knows a product's manifest shape beyond contract 2's two forms: one artifact (`artifact: {path}` at the
-manifest's top level) or several (`artifacts: [{path, ...}]`, one per variant). The documents are served unchanged;
-their shapes are checked by scripts/check_artifacts.py and the web's contract test, never re-declared here.
+A manifest names its artifacts as ``artifacts: [{path, format, ...}]``: a JSON document (a bundle, a recovery fixture) or the
+binary file their arrays live in. The documents are served unchanged, the binary as bytes; their shapes are checked by
+scripts/check_artifacts.py and the web's contract test, never re-declared here.
 """
 from __future__ import annotations
 
@@ -74,22 +74,36 @@ def load_manifest(case_id: str) -> dict | None:
     return None
 
 
-def artifact_paths(manifest: dict) -> list[str]:
-    """The artifact paths a manifest names, in either form of contract 2."""
-    if isinstance(manifest.get("artifacts"), list):
-        return [a["path"] for a in manifest["artifacts"] if isinstance(a, dict) and "path" in a]
-    single = manifest.get("artifact")
-    return [single["path"]] if isinstance(single, dict) and "path" in single else []
+def load_matrix() -> dict | None:
+    """The method matrix, or None when it has not been exported."""
+    return _read("matrix.json")
+
+
+def artifact_entries(manifest: dict) -> list[dict]:
+    """The artifacts a manifest names: ``{path, format, ...}`` each."""
+    arts = manifest.get("artifacts")
+    return [a for a in arts if isinstance(a, dict) and isinstance(a.get("path"), str)] if isinstance(arts, list) else []
 
 
 def load_artifact(rel: str) -> Any | None:
-    """An artifact some indexed manifest names, by exactly that path, or None. A manifest that cannot be read names
-    nothing here (it is reported on its own route)."""
+    """An artifact some indexed manifest names, by exactly that path: its parsed JSON, or the bytes of a binary one; None
+    when no manifest names it or the file is absent. A manifest that cannot be read names nothing here (it is reported on its
+    own route); a JSON artifact that cannot be read raises ``Unreadable``."""
     for entry in _entries():
         try:
             manifest = _read(entry["manifest_path"])
         except Unreadable:
             continue
-        if isinstance(manifest, dict) and rel in artifact_paths(manifest):
+        if not isinstance(manifest, dict):
+            continue
+        for art in artifact_entries(manifest):
+            if art["path"] != rel:
+                continue
+            if art.get("format") == "binary":
+                root = _derived()
+                p = (root / rel).resolve()
+                if root not in p.parents or not p.is_file():
+                    return None
+                return p.read_bytes()
             return _read(rel)
     return None

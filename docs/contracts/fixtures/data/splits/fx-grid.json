@@ -1,0 +1,35 @@
+{
+  "case_id": "fx-grid",
+  "counts": {
+    "evaluate": 1,
+    "test": 1,
+    "train": 0,
+    "val": 0
+  },
+  "dataset_id": "fx-grid",
+  "evaluate": [
+    {
+      "file": "fx-grid.f32",
+      "start": 0,
+      "step": 1,
+      "stop": 1
+    }
+  ],
+  "note": {
+    "en": "One generated field: it is the only held-out field, and the range of the case is its own.",
+    "es": "Un campo generado: es el único campo reservado y el rango del caso es el suyo."
+  },
+  "policy": "official",
+  "schema": "tesela.split/v1",
+  "seed": null,
+  "test": [
+    {
+      "file": "fx-grid.f32",
+      "start": 0,
+      "step": 1,
+      "stop": 1
+    }
+  ],
+  "train": [],
+  "val": []
+}

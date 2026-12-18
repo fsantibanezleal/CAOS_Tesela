@@ -1,0 +1,52 @@
+{
+  "bound": {
+    "eps": 0.0029960779547691346,
+    "eps_rel": 0.001,
+    "norm": "linf"
+  },
+  "codec": {
+    "engine_version": "0.1.0",
+    "id": "lorenzo",
+    "params": {
+      "order": 1
+    }
+  },
+  "conservation": null,
+  "domain": {
+    "kind": "grid",
+    "n_values": 1024,
+    "sha256": "dded4508308b953cdcf1e1b6a7542e280c605942c4f1c2e1a93b641046a876a4",
+    "shape": [
+      32,
+      32
+    ]
+  },
+  "payload_bits": 2936,
+  "prefixes": [],
+  "schema": "teselado.description/v1",
+  "streams": [
+    {
+      "bytes": 367,
+      "coder": "ans-static",
+      "count": 1024,
+      "crc32": 3176769176,
+      "name": "residual",
+      "offset": 0,
+      "role": "residual"
+    },
+    {
+      "bytes": 0,
+      "coder": "raw",
+      "count": 0,
+      "crc32": 0,
+      "name": "escapes",
+      "offset": 367,
+      "role": "escapes"
+    }
+  ],
+  "value": {
+    "dtype": "float32",
+    "max": 3.4979207515716553,
+    "min": 0.5018427968025208
+  }
+}

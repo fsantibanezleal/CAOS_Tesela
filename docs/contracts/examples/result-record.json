@@ -1,0 +1,26 @@
+{
+  "bound": "e1e-3",
+  "bpv": 2.8671875,
+  "case_id": "fx-grid",
+  "decode_ms": 1.3,
+  "decoders": {
+    "browser": null,
+    "cpu": 0.999764313132931,
+    "cuda": null
+  },
+  "description_sha256": "e36dac3b920983e7d9af83f241b529545aaf921ec736432a76d9ae4f737cdf63",
+  "encode_ms": 3.5,
+  "engine_version": "0.1.0",
+  "eps": 0.0029960779547691346,
+  "integral_err_over_tau": 7.683817478495886,
+  "max_err_over_eps": 0.999764313132931,
+  "method_id": "lorenzo",
+  "n_values": 1024,
+  "payload_bits": 2936,
+  "psnr": 64.7714994157563,
+  "rel_l2": 0.0008043281131253154,
+  "sample_id": "test-0000",
+  "schema": "tesela.result/v1",
+  "seed": 0,
+  "tau": 0.007669959564208985
+}

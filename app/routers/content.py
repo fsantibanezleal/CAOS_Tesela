@@ -5,13 +5,14 @@ from __future__ import annotations
 
 from typing import Any
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Response
 
 from ..services import content
 
 router = APIRouter(prefix="/api")
 
 NOT_BAKED = {"en": "The pipeline has not baked this build.", "es": "El pipeline no ha generado esta versión."}
+NO_MATRIX = {"en": "The method matrix has not been exported.", "es": "La matriz de métodos no se ha exportado."}
 NO_READINESS = {"en": "The readiness document is not in this build.",
                 "es": "El documento de disponibilidad no está en esta versión."}
 
@@ -51,14 +52,29 @@ def get_manifest(case_id: str) -> Any:
 
 @router.get("/artifacts/{rel_path:path}")
 def get_artifact(rel_path: str) -> Any:
-    """Any artifact a manifest names, by its path under data/derived (for example `<case>/<variant>.json`)."""
+    """Any artifact a manifest names, by its path under data/derived (for example `<case>/<bound>/bundle.json`); the
+    binary file of a bound is served as application/octet-stream."""
     try:
         art = content.load_artifact(rel_path)
     except content.Unreadable as exc:
         raise _unreadable(exc) from exc
     if art is None:
         raise HTTPException(status_code=404, detail="no such artifact")
+    if isinstance(art, bytes):
+        return Response(content=art, media_type="application/octet-stream")
     return art
+
+
+@router.get("/matrix")
+def get_matrix() -> Any:
+    """The method matrix (contract method-matrix): every method at every bound with its intervals and criteria."""
+    try:
+        doc = content.load_matrix()
+    except content.Unreadable as exc:
+        raise _unreadable(exc) from exc
+    if doc is None:
+        raise _unavailable(NO_MATRIX)
+    return doc
 
 
 @router.get("/readiness")

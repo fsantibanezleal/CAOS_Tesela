@@ -1,0 +1,329 @@
+{
+  "bounds": [
+    {
+      "bound_rel": 0.001,
+      "tag": "e1e-3"
+    }
+  ],
+  "cases": [
+    {
+      "case_id": "fx-grid",
+      "domain_kind": "grid",
+      "n_evaluate": 1,
+      "publish": "fields",
+      "title": {
+        "en": "Fixture field on a unit grid",
+        "es": "Campo de prueba en una malla unitaria"
+      }
+    }
+  ],
+  "cells": [
+    {
+      "bound": "e1e-3",
+      "bound_violations": 0,
+      "bpv": {
+        "ci_high": 2.8671875,
+        "ci_low": 2.8671875,
+        "median": 2.8671875
+      },
+      "case_id": "fx-grid",
+      "decode_ms": null,
+      "encode_ms": null,
+      "integral_err_over_tau": 7.683817478495886,
+      "max_err_over_eps": 0.999764313132931,
+      "method_id": "lorenzo",
+      "n": 1,
+      "psnr": {
+        "ci_high": 64.7714994157563,
+        "ci_low": 64.7714994157563,
+        "median": 64.7714994157563
+      },
+      "reason": null,
+      "rel_l2": {
+        "ci_high": 0.0008043281131253154,
+        "ci_low": 0.0008043281131253154,
+        "median": 0.0008043281131253154
+      },
+      "status": "measured"
+    },
+    {
+      "bound": "e1e-3",
+      "bound_violations": 0,
+      "bpv": {
+        "ci_high": 3.109375,
+        "ci_low": 3.109375,
+        "median": 3.109375
+      },
+      "case_id": "fx-grid",
+      "decode_ms": null,
+      "encode_ms": null,
+      "integral_err_over_tau": 0.8880828045133706,
+      "max_err_over_eps": 0.9452143520032598,
+      "method_id": "certified",
+      "n": 1,
+      "psnr": {
+        "ci_high": 65.71868695084932,
+        "ci_low": 65.71868695084932,
+        "median": 65.71868695084932
+      },
+      "reason": null,
+      "rel_l2": {
+        "ci_high": 0.0007212301472030878,
+        "ci_low": 0.0007212301472030878,
+        "median": 0.0007212301472030878
+      },
+      "status": "measured"
+    },
+    {
+      "bound": "e1e-3",
+      "bound_violations": 1,
+      "bpv": {
+        "ci_high": 2.96875,
+        "ci_low": 2.96875,
+        "median": 2.96875
+      },
+      "case_id": "fx-grid",
+      "decode_ms": null,
+      "encode_ms": null,
+      "integral_err_over_tau": 0.8874222541201782,
+      "max_err_over_eps": 1.0739697671860577,
+      "method_id": "lsq-projection",
+      "n": 1,
+      "psnr": {
+        "ci_high": 64.79849090560056,
+        "ci_low": 64.79849090560056,
+        "median": 64.79849090560056
+      },
+      "reason": null,
+      "rel_l2": {
+        "ci_high": 0.0008018325349094105,
+        "ci_low": 0.0008018325349094105,
+        "median": 0.0008018325349094105
+      },
+      "status": "measured"
+    },
+    {
+      "bound": "e1e-3",
+      "bound_violations": 0,
+      "bpv": {
+        "ci_high": 11.3359375,
+        "ci_low": 11.3359375,
+        "median": 11.3359375
+      },
+      "case_id": "fx-grid",
+      "decode_ms": null,
+      "encode_ms": null,
+      "integral_err_over_tau": 0.026080083759456,
+      "max_err_over_eps": 0.008912612175817906,
+      "method_id": "tightened-bound",
+      "n": 1,
+      "psnr": {
+        "ci_high": 105.63117251210515,
+        "ci_low": 105.63117251210515,
+        "median": 105.63117251210515
+      },
+      "reason": null,
+      "rel_l2": {
+        "ci_high": 7.285336125781515e-06,
+        "ci_low": 7.285336125781515e-06,
+        "median": 7.285336125781515e-06
+      },
+      "status": "measured"
+    }
+  ],
+  "comparisons": [
+    {
+      "bound": "e1e-3",
+      "case_id": "fx-grid",
+      "median_ratio": 1.0844686648501363,
+      "method_a": "certified",
+      "method_b": "lorenzo",
+      "n": 1,
+      "wilcoxon_p": 1.0
+    },
+    {
+      "bound": "e1e-3",
+      "case_id": "fx-grid",
+      "median_ratio": 1.0473684210526315,
+      "method_a": "certified",
+      "method_b": "lsq-projection",
+      "n": 1,
+      "wilcoxon_p": 1.0
+    },
+    {
+      "bound": "e1e-3",
+      "case_id": "fx-grid",
+      "median_ratio": 0.2742935906271537,
+      "method_a": "certified",
+      "method_b": "tightened-bound",
+      "n": 1,
+      "wilcoxon_p": 1.0
+    }
+  ],
+  "criteria": [
+    {
+      "id": "certified-bound-cpu",
+      "measured": {
+        "en": "Largest error 0.9452 eps over 1 field-bound pairs; 0 violations.",
+        "es": "Mayor error 0.9452 eps en 1 pares campo-cota; 0 violaciones."
+      },
+      "met": true,
+      "method_id": "certified",
+      "statement": {
+        "en": "The certified recovery decodes every value within the pointwise bound on the CPU decoder.",
+        "es": "La recuperación certificada decodifica cada valor dentro de la cota puntual en el decodificador de CPU."
+      }
+    },
+    {
+      "id": "certified-bound-cuda",
+      "measured": {
+        "en": "The CUDA decoder is not yet measured.",
+        "es": "El decodificador de CUDA aún no se mide."
+      },
+      "met": false,
+      "method_id": "certified",
+      "statement": {
+        "en": "The certified recovery decodes every value within the pointwise bound on the CUDA decoder.",
+        "es": "La recuperación certificada decodifica cada valor dentro de la cota puntual en el decodificador CUDA."
+      }
+    },
+    {
+      "id": "certified-bound-browser",
+      "measured": {
+        "en": "The browser decoder is not yet measured.",
+        "es": "El decodificador del navegador aún no se mide."
+      },
+      "met": false,
+      "method_id": "certified",
+      "statement": {
+        "en": "The certified recovery decodes every value within the pointwise bound in the browser decoder.",
+        "es": "La recuperación certificada decodifica cada valor dentro de la cota puntual en el decodificador del navegador."
+      }
+    },
+    {
+      "id": "certified-integrals",
+      "measured": {
+        "en": "Largest region-integral error 0.8881 tau over 1 field-bound pairs.",
+        "es": "Mayor error de integral por región 0.8881 tau en 1 pares campo-cota."
+      },
+      "met": true,
+      "method_id": "certified",
+      "statement": {
+        "en": "Every region integral of the certified recovery is within its tolerance.",
+        "es": "Cada integral por región de la recuperación certificada está dentro de su tolerancia."
+      }
+    },
+    {
+      "id": "certified-overhead",
+      "measured": {
+        "en": "Median rate ratio 1.084 against the Lorenzo predictor over 1 comparisons.",
+        "es": "Razón mediana de tasa 1.084 frente al predictor de Lorenzo en 1 comparaciones."
+      },
+      "met": false,
+      "method_id": "certified",
+      "statement": {
+        "en": "The median rate of the certified recovery exceeds the Lorenzo predictor's by at most 5%.",
+        "es": "La tasa mediana de la recuperación certificada supera la del predictor de Lorenzo en a lo más 5%."
+      }
+    },
+    {
+      "id": "certified-rate-vs-tightened",
+      "measured": {
+        "en": "Median rate ratio 0.2743 against the tightened pointwise bound over 1 comparisons.",
+        "es": "Razón mediana de tasa 0.2743 frente a la cota puntual ajustada en 1 comparaciones."
+      },
+      "met": true,
+      "method_id": "certified",
+      "statement": {
+        "en": "The median rate of the certified recovery is at least 30% below the tightened pointwise bound's.",
+        "es": "La tasa mediana de la recuperación certificada es al menos 30% menor que la de la cota puntual ajustada."
+      }
+    }
+  ],
+  "engine_version": "0.01.000",
+  "methods": [
+    {
+      "conservation": false,
+      "domains": [
+        "grid"
+      ],
+      "family": "predictive",
+      "method_id": "lorenzo",
+      "model_bytes": 0,
+      "name": {
+        "en": "Lorenzo predictor",
+        "es": "Predictor de Lorenzo"
+      },
+      "reference": {
+        "doi": null,
+        "text": "Tao, Di, Chen and Cappello (2017). Significantly improving lossy compression for scientific data sets based on multidimensional prediction and error-controlled quantization. IEEE IPDPS. arXiv:1706.03791.",
+        "url": "https://arxiv.org/abs/1706.03791"
+      }
+    },
+    {
+      "conservation": true,
+      "domains": [
+        "grid",
+        "latlon",
+        "mesh2d",
+        "pointcloud"
+      ],
+      "family": "certified",
+      "method_id": "certified",
+      "model_bytes": 0,
+      "name": {
+        "en": "Certified conservative recovery",
+        "es": "Recuperación conservativa certificada"
+      },
+      "reference": {
+        "doi": null,
+        "text": "This product's technical report: the Lorenzo description at a tightened pointwise bound, quantized region integrals, and a closed-form projection that restores every integral within its tolerance without leaving the pointwise bound.",
+        "url": "https://github.com/fsantibanezleal/CAOS_Tesela"
+      }
+    },
+    {
+      "conservation": true,
+      "domains": [
+        "grid",
+        "latlon",
+        "mesh2d",
+        "pointcloud"
+      ],
+      "family": "constraint",
+      "method_id": "lsq-projection",
+      "model_bytes": 0,
+      "name": {
+        "en": "Least-squares integral projection",
+        "es": "Proyección de integrales por mínimos cuadrados"
+      },
+      "reference": {
+        "doi": null,
+        "text": "Hansen, Maddix, Alizadeh, Gupta and Mahoney (2023). Learning physical models that can respect conservation laws (ProbConserv). ICML. arXiv:2302.11002. Equality-constrained least-squares correction in closed form.",
+        "url": "https://arxiv.org/abs/2302.11002"
+      }
+    },
+    {
+      "conservation": true,
+      "domains": [
+        "grid",
+        "latlon",
+        "mesh2d",
+        "pointcloud"
+      ],
+      "family": "constraint",
+      "method_id": "tightened-bound",
+      "model_bytes": 0,
+      "name": {
+        "en": "Tightened pointwise bound",
+        "es": "Cota puntual ajustada"
+      },
+      "reference": {
+        "doi": null,
+        "text": "This product's technical report: the base codec at the pointwise bound that makes every region integral fall within its tolerance, with no side stream.",
+        "url": "https://github.com/fsantibanezleal/CAOS_Tesela"
+      }
+    }
+  ],
+  "schema": "tesela.matrix/v1",
+  "teselado_version": "0.1.0"
+}
