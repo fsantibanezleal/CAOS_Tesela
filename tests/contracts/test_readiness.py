@@ -18,7 +18,7 @@ from contract_schemas import ROOT, errors, run_readiness_guard
 CATALOG = ROOT / "docs" / "contracts" / "catalog.md"
 VERSION = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
 OLDER = VERSION.rsplit(".", 1)[0] + ".999"  # an engine version that is not VERSION
-ROWS = ["source-manifest", "split-manifest", "field-record", "description", "tokenizer", "result-record", "method-matrix",
+ROWS = ["source-manifest", "split-manifest", "field-record", "description-container", "tokenizer", "result-record", "method-matrix",
         "case-index", "case-manifest", "case-bundle", "recovery-fixture", "api"]
 
 

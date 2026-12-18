@@ -14,7 +14,7 @@
     "schema": "docs/contracts/schemas/field-record.schema.json",
     "sha256": "937273e922b90d00c57d1901db1efcbf452e39f61b98f484b48a788d89db0648"
   },
-  "description": {
+  "description-container": {
     "version": "1.1.0",
     "schema": "docs/contracts/schemas/description.schema.json",
     "sha256": "d3c8d0b5091c9ca3cb85ad9de9a7217d3264dbdb6f1c8715760c4188be748d3e"
@@ -45,9 +45,9 @@
     "sha256": "8ebf6acf8245ab58a936f10120ec45151c149f251f3fe2c8fd32aa0a2d93f69a"
   },
   "case-bundle": {
-    "version": "1.0.0",
+    "version": "1.1.0",
     "schema": "docs/contracts/schemas/case-bundle.schema.json",
-    "sha256": "70248056b0c06831e2dc3d928d7f1e8b5d5d50fde0f7a9c3168a33e0ed9bbd44"
+    "sha256": "268f85844535171b8ceaefec5643da89f0522f15b861a0ac111e4130250585bd"
   },
   "recovery-fixture": {
     "version": "1.0.0",
