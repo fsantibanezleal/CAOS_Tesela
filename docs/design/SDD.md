@@ -237,6 +237,11 @@ Ten cases from six sources, each run at eps of 1e-2, 1e-3 and 1e-4 of the field'
 (30 case variants). The test members are never used for tuning; every shape and count is re-read from the files at
 ingest.
 
+The region tolerance is tau = 0.01 eps W, with W the weight of a region of 16 x 16 values. On a regular grid W is the
+cell area times 256. On the sphere grid and on meshes, the weights vary from region to region, so W is the weight of
+the heaviest region. The certified recovery needs tau above its decoder tolerance times every region's weight, and a
+mesh graded toward its far field breaks that when tau is scaled by the mean weight.
+
 | case | source and licence | field and domain | split |
 |---|---|---|---|
 | trl2d | The Well turbulent_radiative_layer_2D, CC BY 4.0 | density on a 384 x 128 grid (stored x by y, 128 x 384) | official train, valid and test files |
