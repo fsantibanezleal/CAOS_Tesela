@@ -40,9 +40,9 @@
     "sha256": "e0f27f27534a5a10063dc0d6ee4c49ca9a7199300e3f195980a331df4bed29e2"
   },
   "case-manifest": {
-    "version": "5.0.0",
+    "version": "5.1.0",
     "schema": "docs/contracts/schemas/case-manifest.schema.json",
-    "sha256": "8ebf6acf8245ab58a936f10120ec45151c149f251f3fe2c8fd32aa0a2d93f69a"
+    "sha256": "f4a34dc219d6669a3e960d5a02eb0cbec6f20e46c3f7e34821f1c2694bf779fe"
   },
   "case-bundle": {
     "version": "1.1.0",

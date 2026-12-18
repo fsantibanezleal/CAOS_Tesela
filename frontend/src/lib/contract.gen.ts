@@ -154,7 +154,7 @@ export interface components {
         };
         /**
          * CaseManifest
-         * @description Contract 2 (artifact), catalog row case-manifest 5.0.0: the authoritative record of one baked case, written by data-pipeline/pipeline/core/manifest.py build_case_manifest to data/derived/manifests/<case_id>.json. A pure function of the inputs and the seed: no wall-clock time. Rules the schema cannot state, checked by scripts/check_artifacts.py and the contract tests: every artifact's bytes equal the size of its file, lane equals gate.lane, every artifact's bound is a tag of bounds, default_bound is one of them.
+         * @description Contract 2 (artifact), catalog row case-manifest 5.1.0: the authoritative record of one baked case, written by data-pipeline/pipeline/core/manifest.py build_case_manifest to data/derived/manifests/<case_id>.json. A pure function of the inputs and the seed: no wall-clock time. Rules the schema cannot state, checked by scripts/check_artifacts.py and the contract tests: every artifact's bytes equal the size of its file, lane equals gate.lane, every artifact's bound is a tag of bounds, default_bound is one of them.
          */
         CaseManifest: {
             /** @constant */
@@ -196,7 +196,7 @@ export interface components {
             };
             split: {
                 /** @enum {unknown} */
-                policy: "official" | "seeded-random" | "temporal";
+                policy: "official" | "contiguous" | "spatial" | "seeded-random" | "temporal";
                 train: number;
                 val: number;
                 test: number;
@@ -242,6 +242,15 @@ export interface components {
                     number,
                     number
                 ];
+            };
+            /** @description What the build publishes of this case: bundle (the default when absent) or metrics (the measured metrics only, never a field or a reconstruction); a metrics case states why. */
+            publish?: {
+                /** @enum {unknown} */
+                mode: "bundle" | "metrics";
+                reason?: {
+                    en: string;
+                    es: string;
+                };
             };
         };
         /**
