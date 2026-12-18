@@ -1,0 +1,5 @@
+- Bring nine more cases through the pipeline: darcy, swe, diffreact (PDEBench), cavity (CFDBench), era5 (WeatherBench 2), airfrans (AirfRANS), nyx, miranda and isabel (SDRBench), each with a source manifest, a split manifest, a case module and a canonical bake.
+- Add readers for the PDEBench, CFDBench, WeatherBench 2, AirfRANS and SDRBench formats under `data-pipeline/pipeline/datasets/`, with synthetic host-format tests.
+- Extend ingest with MD5 verification, a recorded first-download SHA-256, one retry, archive extraction that refuses paths outside the target, and `--dataset` for a whole source manifest.
+- Add `run.py splits <case>` and a split builder (contiguous, temporal, official, spatial) that scans every sample and leaves out non-finite ones.
+- Support latitude-longitude, per-sample triangle mesh and 3D block domains in preprocess, evaluate and export; keep field records in float64; export geometry arrays; export metrics only for the 3D cases.

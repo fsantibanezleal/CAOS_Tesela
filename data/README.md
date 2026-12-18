@@ -8,11 +8,11 @@ outside the repository, in the data root.
 
 | Path | What | Git |
 |---|---|---|
-| `sources/<dataset_id>.json` | the source manifest of a public dataset: host, licence, citation, files with size and SHA-256 (contract `source-manifest`) | committed |
+| `sources/<dataset_id>.json` | the source manifest of a public dataset: host, licence, citation, files with size and SHA-256 (contract `source-manifest`); the SHA-256 of each file is recorded by the first download | committed |
 | `splits/<case_id>.json` | the split of a case: selectors over the dataset's samples, with counts (contract `split-manifest`) | committed |
 | `derived/manifests/` | `index.json` (the inventory of baked cases) and `<case_id>.json` (contract `case-manifest`) | committed |
 | `derived/matrix.json` | the method matrix: every method at every bound with intervals, comparisons and criteria (contract `method-matrix`) | committed |
-| `derived/<case_id>/<bound>/` | `bundle.json`, `bundle.bin` and `recovery.json` of one bound (contracts `case-bundle` and `recovery-fixture`) | committed |
+| `derived/<case_id>/<bound>/` | `bundle.json`, `bundle.bin` and `recovery.json` of one bound (contracts `case-bundle` and `recovery-fixture`); not written by the metrics-only cases (`nyx`, `miranda`, `isabel`) | committed |
 | `derived/readiness.json` | what is real in this build, computed from `docs/contracts/catalog.md` (contract `readiness`) | committed |
 | `raw/`, `artifacts/`, `demo/`, `examples/`, `samples/` | placeholders kept by the template; the pipeline does not write them | `.gitkeep` only |
 
@@ -44,6 +44,31 @@ the tolerance `tau` on the integral of a 16 x 16 block is one hundredth of what 
 python data-pipeline/run.py ingest trl2d        # download and check the 27 files (add --plan-only to see what is needed)
 python data-pipeline/run.py preprocess trl2d    # training statistics and the 36 held-out field records
 python data-pipeline/run.py trl2d               # bake: evaluate, export, readiness (the canonical bake; --output for a sandbox)
+```
+
+## The other nine cases
+
+| Case | Dataset (host, licence) | Download | Field |
+|---|---|---|---|
+| `darcy` | PDEBench Darcy flow, beta 1.0 (DaRUS, CC-BY-4.0) | 1.31 GB | pressure |
+| `swe` | PDEBench 2D shallow water (DaRUS, CC-BY-4.0) | see `sources/pdebench-swe.json` | water depth |
+| `diffreact` | PDEBench 2D diffusion-reaction (DaRUS, CC-BY-4.0) | see `sources/pdebench-diffreact.json` | activator |
+| `cavity` | CFDBench cavity flow (Hugging Face, Apache-2.0) | `cavity.zip` | velocity u |
+| `era5` | WeatherBench 2 ERA5 at 64 x 32 (Google Cloud Storage, Copernicus licence) | 951 files of one Zarr array | 2 m temperature |
+| `airfrans` | AirfRANS (data.isir.upmc.fr, ODbL-1.0, share-alike) | 10.03 GB | pressure |
+| `nyx`, `miranda`, `isabel` | SDRBench (Hugging Face mirrors, no licence stated, so the fields are not published) | one raw file each | baryon density, density, pressure |
+
+DaRUS and Google Cloud Storage publish MD5 only and AirfRANS publishes no hash: `ingest` verifies size and MD5 where there is
+one, and writes the SHA-256 of the first download into the source manifest, which is the pin every later run checks. Archives
+are unpacked beside the download (`<archive>.members/`) and are not committed. `python data-pipeline/run.py splits <case>`
+writes `splits/<case>.json` from the case's declaration, scanning every sample and leaving out any with a non-finite value
+(none were found).
+
+```
+python data-pipeline/run.py ingest --dataset pdebench-darcy   # every file of a source manifest
+python data-pipeline/run.py splits darcy                      # build the split
+python data-pipeline/run.py preprocess darcy
+python data-pipeline/run.py darcy
 ```
 
 ## Provenance and licence
