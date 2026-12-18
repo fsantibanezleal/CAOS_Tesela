@@ -30,8 +30,9 @@ Non-goals, each something a reader could reasonably assume:
 - Forecasting. The descriptions are not used to predict the next state of a field; downstream models are out of scope.
 - 3D learned tokenizers. 3D grids are covered by the codec-agnostic recovery layer (BS-1) on top of the established
   codecs; the learned tokenizers run on 2D grids, the sphere grid and 2D meshes, within one 8 GB GPU.
-- Divergence-free reconstruction of vector fields. Vector fields keep the integrals of each component; a solenoidal
-  constraint is recorded as future work.
+- Divergence-free reconstruction of vector fields. A vector field is described component by component, each component
+  a scalar field that keeps its own integrals (a case evaluates one scalar variable, as its manifest states); a
+  solenoidal constraint is recorded as future work.
 - Lossless coding. The zstandard row is a reference for the rate scale, not a product feature.
 
 ## Executive brief
@@ -238,13 +239,13 @@ ingest.
 
 | case | source and licence | field and domain | split |
 |---|---|---|---|
-| trl2d | The Well turbulent_radiative_layer_2D, CC BY 4.0 | density and pressure on a 384 x 128 grid | official train, valid and test files |
+| trl2d | The Well turbulent_radiative_layer_2D, CC BY 4.0 | density on a 384 x 128 grid (stored x by y, 128 x 384) | official train, valid and test files |
 | darcy | PDEBench 2D Darcy, beta 1.0, CC BY 4.0 | pressure on a 128 x 128 grid | samples 80/10/10, seed 20261218 |
 | swe | PDEBench 2D shallow water, CC BY 4.0 | water depth on a 128 x 128 grid | trajectories 80/10/10 |
 | diffreact | PDEBench 2D diffusion-reaction, CC BY 4.0 | activator on a 128 x 128 grid | trajectories 80/10/10 |
-| cavity | CFDBench cavity, Apache-2.0 tag | velocity u and v on a 64 x 64 grid | cases 80/10/10 |
+| cavity | CFDBench cavity, Apache-2.0 tag | x-velocity u on a 64 x 64 grid | cases 80/10/10 |
 | era5 | WeatherBench 2 ERA5, Copernicus licence | 2 m temperature on the 64 x 32 sphere grid, cos-latitude weights | years 1979-2015, 2016-2017, 2018-2022 |
-| airfrans | AirfRANS, ODbL 1.0 | pressure and velocity on unstructured meshes, cell-area weights | the official full task |
+| airfrans | AirfRANS, ODbL 1.0 | pressure on unstructured meshes, cell-area weights | the official full task |
 | nyx | SDRBench Nyx, no licence stated | baryon density on a 512^3 grid | spatial halves; metrics only |
 | miranda | SDRBench Miranda, no licence stated | density on a 256 x 384 x 384 grid | spatial halves; metrics only |
 | isabel | SDRBench Hurricane ISABEL, no licence stated | pressure on a 100 x 500 x 500 grid | spatial halves; metrics only |
