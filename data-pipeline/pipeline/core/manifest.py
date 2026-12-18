@@ -34,7 +34,7 @@ def build_case_manifest(*, case: Case, source: dict, split: dict, domain_header:
             "doi": source["citation"].get("doi"), "url": source["url"],
         },
         "domain": {"kind": domain_header["kind"], "shape": domain_header.get("shape"), "n_values": domain_header["n_values"],
-                   "sha256": domain_header["sha256"], "weights": "cell-volume", "per_sample": False},
+                   "sha256": domain_header["sha256"], "weights": case.weights, "per_sample": case.per_sample},
         "variable": {"name": case.variable, "unit": case.unit, "range": variable_range},
         "split": {"policy": split["policy"], **{k: split["counts"][k] for k in ("train", "val", "test", "evaluate")}},
         "bounds": bounds,

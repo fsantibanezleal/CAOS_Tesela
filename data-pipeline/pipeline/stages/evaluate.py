@@ -35,6 +35,15 @@ class EvaluationError(RuntimeError):
     """A result is outside its guarantee, or a description is unusable."""
 
 
+@dataclass(frozen=True)
+class Context:
+    domain: Domain
+    labels: np.ndarray
+    n_regions: int
+    weights: np.ndarray
+    spacing: tuple
+
+
 @dataclass
 class Evaluation:
     results: dict[tuple[str, str], list[dict]] = field(default_factory=dict)
@@ -77,17 +86,27 @@ def run(case: Case, source: dict, split: dict, tree: Tesela, stats: dict, *, see
         log: Callable[[str], None] | None = None) -> Evaluation:
     """Measure ``method_ids`` (default: the case's) at ``bounds`` (default: the case's) on every evaluate field."""
     samples = sorted(sample_ids(split, source)["evaluate"], key=lambda s: s.sample_id)
-    raw = tree.raw_dir(source["dataset_id"]) / samples[0].file
-    domain = case.domain(raw)
-    labels, n_regions = certify.regions_for(domain, "blocks", bounds_mod.BLOCK)
-    weights = domain.weights()
+    raw_dir = tree.raw_dir(source["dataset_id"])
     span = preprocess.value_range(stats)
     vrange = (float(stats["min"]), float(stats["max"]))
     records = {s.sample_id: preprocess.load_record(tree, case.id, s.sample_id) for s in samples}
+    contexts: dict[str, Context] = {}
+
+    def context(s) -> Context:
+        """The domain, regions and weights of a sample: one for the case, or one per sample when every sample has a mesh."""
+        key = s.sample_id if case.per_sample else ""
+        if key not in contexts:
+            domain = case.domain_at(raw_dir / s.file, s.index)
+            labels, n_regions = certify.regions_for(domain, "blocks", bounds_mod.BLOCK)
+            contexts[key] = Context(domain, labels, n_regions, domain.weights(), case.bound_spacing(domain))
+        return contexts[key]
+
     out = Evaluation()
     tags = bounds if bounds is not None else [t for t, _ in case.bounds]
     for tag in tags:
-        bound = bounds_mod.Bound.make(tag, case.bound_rel(tag), span=span, spacing=domain.spacing or (1.0,) * len(domain.shape))
+        def bound_of(s, tag=tag) -> bounds_mod.Bound:
+            return bounds_mod.Bound.make(tag, case.bound_rel(tag), span=span, spacing=context(s).spacing)
+
         for mid in (method_ids if method_ids is not None else list(case.methods)):
             method = methods_mod.get(mid)
             key = (mid, tag)
@@ -96,7 +115,7 @@ def run(case: Case, source: dict, split: dict, tree: Tesela, stats: dict, *, see
                 out.not_applicable[key] = reason
                 out.results[key] = []
                 continue
-            codec, kwargs = method.build(bound)
+            built: dict[str, tuple] = {}
             rows: list[dict] = []
             failed = 0
             first_reason = ""
@@ -104,6 +123,13 @@ def run(case: Case, source: dict, split: dict, tree: Tesela, stats: dict, *, see
             desc_dir.mkdir(parents=True, exist_ok=True)
             for s in samples:
                 where = f"{case.id} {mid} {tag} {s.sample_id}"
+                ctx = context(s)
+                bound = bound_of(s)
+                bkey = s.sample_id if case.per_sample else ""
+                if bkey not in built:
+                    built[bkey] = method.build(bound)
+                codec, kwargs = built[bkey]
+                domain, labels, n_regions, weights = ctx.domain, ctx.labels, ctx.n_regions, ctx.weights
                 values = records[s.sample_id].values
                 t0 = time.perf_counter()
                 try:

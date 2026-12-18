@@ -9,6 +9,10 @@ records become the documents the site reads.
   default bound: the truth, the certified decode, the regions, the error of every method and the inputs of the
   projection, in one binary file of 8-byte aligned arrays.
 * The case manifest and the index.
+
+The bundle of a case that publishes fields carries the geometry of its domain as named arrays (case-bundle 1.1.0): grid
+``axis.<d>``, latitude-longitude ``lat`` and ``lon``, mesh ``points`` and ``cells``, point cloud ``points``. A case that publishes
+metrics only writes no bundle, no binary and no recovery fixture: its manifest lists no artifact.
 """
 from __future__ import annotations
 
@@ -262,10 +266,20 @@ class Binary:
         return [e for e, _ in self.parts]
 
 
-def _uniform_weight(w: np.ndarray) -> float:
-    if not np.all(w == w[0]):
-        raise ValueError("the recovery fixture stores uniform weights only; this domain's weights vary")
-    return float(w[0])
+def geometry_arrays(case: Case, raw_file: Path, domain: Domain) -> list[tuple[str, np.ndarray]]:
+    """The named geometry arrays of the domain, in the dtypes of case-bundle 1.1.0."""
+    if domain.kind == "grid":
+        axes = case.reader.axes(raw_file) if hasattr(case.reader, "axes") else None
+        if axes is None:
+            axes = [np.arange(n, dtype=np.float64) * step for n, step in zip(domain.shape, domain.spacing)]
+        if [len(a) for a in axes] != list(domain.shape):
+            raise ValueError(f"{case.id}: the coordinates have lengths {[len(a) for a in axes]}, the domain {list(domain.shape)}")
+        return [(f"axis.{d}", np.asarray(a, dtype=np.float64)) for d, a in enumerate(axes)]
+    if domain.kind == "latlon":
+        return [("lat", np.asarray(domain.lat, dtype=np.float64)), ("lon", np.asarray(domain.lon, dtype=np.float64))]
+    if domain.kind == "mesh2d":
+        return [("points", np.asarray(domain.coords, dtype=np.float32)), ("cells", np.asarray(domain.triangles, dtype=np.uint32))]
+    return [("points", np.asarray(domain.coords, dtype=np.float32))]
 
 
 def _box_scale(box: np.ndarray) -> float:
@@ -278,7 +292,8 @@ def _box_scale(box: np.ndarray) -> float:
 
 
 def build_bound_documents(case: Case, tree: Tesela, derived_root: Path, bound: bounds_mod.Bound, sample_id: str,
-                          domain: Domain, rows_by_method: dict[str, dict], record: preprocess.Record, run_ms: list[float]) -> dict:
+                          domain: Domain, rows_by_method: dict[str, dict], record: preprocess.Record, run_ms: list[float],
+                          geometry: list[tuple[str, np.ndarray]] | None = None) -> dict:
     """Write bundle.json, bundle.bin and recovery.json of one bound; return their sizes and the gate verdicts."""
     tag = bound.tag
     out_dir = derived_root / case.id / tag
@@ -293,6 +308,8 @@ def build_bound_documents(case: Case, tree: Tesela, derived_root: Path, bound: b
     binary.add("truth", truth)
     binary.add("recovered", recovered)
     binary.add("labels", inputs["labels"].reshape(truth.shape).astype(np.uint16))
+    for name, array in geometry or []:
+        binary.add(name, array)
     error_names: dict[str, str | None] = {}
     for mid in case.methods:
         if mid not in rows_by_method:
@@ -306,10 +323,13 @@ def build_bound_documents(case: Case, tree: Tesela, derived_root: Path, bound: b
         error_names[mid] = f"error.{mid}"
     box = inputs["box"]
     scale_box = _box_scale(box)
-    weight = _uniform_weight(inputs["weights"])
     binary.add("v0", inputs["v0"].reshape(truth.shape))
     binary.add("box", np.rint(box / scale_box).astype(np.uint8).reshape(truth.shape), scale=scale_box, origin=0.0)
-    binary.add("weights", np.ones(truth.shape, dtype=np.uint8), scale=weight, origin=0.0)
+    w_all = np.asarray(inputs["weights"], dtype=np.float64)
+    if np.all(w_all == w_all[0]):  # one weight everywhere: a stored ones mask and its scale
+        binary.add("weights", np.ones(truth.shape, dtype=np.uint8), scale=float(w_all[0]), origin=0.0)
+    else:  # a sphere grid or a mesh: the weight of every value
+        binary.add("weights", w_all.reshape(truth.shape))
     binary.add("targets", inputs["targets"])
     binary.add("expected_v", inputs["expected_v"].reshape(truth.shape))
     binary.add("expected_lambda", inputs["expected_lambda"])
@@ -404,26 +424,33 @@ def run(case: Case, source: dict, split: dict, tree: Tesela, stats: dict, ev: ev
     matrix = write_matrix(derived, case, cells, comparisons, n_eval, existing)
     expect_ranges = evaluate.check_expectations(case, ev.results)
 
-    default_rows = ev.results.get(("lorenzo", case.default_bound)) or ev.results.get((CERTIFIED, case.default_bound)) or []
-    if not default_rows or any(not ev.results.get((CERTIFIED, t)) for t, _ in case.bounds):
-        raise evaluate.EvaluationError(f"{case.id}: the bundles need the certified recovery measured at every bound")
-    sample_id = median_sample(default_rows)
-    raw = tree.raw_dir(source["dataset_id"]) / next(s.file for s in samples["evaluate"] if s.sample_id == sample_id)
-    domain = case.domain(raw)
-    record = preprocess.load_record(tree, case.id, sample_id)
     span = preprocess.value_range(stats)
     artifacts: list[dict] = []
     bounds_doc: list[dict] = []
+    if case.publish == "fields":
+        default_rows = ev.results.get(("lorenzo", case.default_bound)) or ev.results.get((CERTIFIED, case.default_bound)) or []
+        if not default_rows or any(not ev.results.get((CERTIFIED, t)) for t, _ in case.bounds):
+            raise evaluate.EvaluationError(f"{case.id}: the bundles need the certified recovery measured at every bound")
+        sample_id = median_sample(default_rows)
+        shown = next(s for s in samples["evaluate"] if s.sample_id == sample_id)
+    else:  # metrics only: no field value leaves the data root; the manifest states the domain of the first held-out field
+        sample_id = None
+        shown = samples["evaluate"][0]
+    raw = tree.raw_dir(source["dataset_id"]) / shown.file
+    domain = case.domain_at(raw, shown.index)
     run_ms: list[float] = []
+    geometry = geometry_arrays(case, raw, domain) if case.publish == "fields" else []
+    record = preprocess.load_record(tree, case.id, sample_id) if sample_id else None
     for tag, rel in case.bounds:
-        bound = bounds_mod.Bound.make(tag, rel, span=span, spacing=domain.spacing)
-        rows = {mid: next(r for r in ev.results[(mid, tag)] if r["sample_id"] == sample_id)
-                for mid in case.methods if ev.results.get((mid, tag))}
-        made = build_bound_documents(case, tree, derived, bound, sample_id, domain, rows, record, run_ms)
-        artifacts += made["artifacts"]
+        bound = bounds_mod.Bound.make(tag, rel, span=span, spacing=case.bound_spacing(domain))
+        if case.publish == "fields":
+            rows = {mid: next(r for r in ev.results[(mid, tag)] if r["sample_id"] == sample_id)
+                    for mid in case.methods if ev.results.get((mid, tag))}
+            made = build_bound_documents(case, tree, derived, bound, sample_id, domain, rows, record, run_ms, geometry)
+            artifacts += made["artifacts"]
+            if log:
+                log(f"export {case.id} {tag}: bundle for {sample_id}")
         bounds_doc.append({"tag": tag, "bound_rel": rel, "eps": bound.eps, "tau": bound.tau})
-        if log:
-            log(f"export {case.id} {tag}: bundle for {sample_id}")
     metrics = headline_metrics(case, cells, comparisons) | (extra_metrics or {})
     man = manifest.build_case_manifest(
         case=case, source=source, split=split, domain_header=domain.to_header(),

@@ -2,11 +2,20 @@
 cross-case summaries by category."""
 from __future__ import annotations
 
+from .cases.airfrans import CASE as AIRFRANS
 from .cases.base import Case
+from .cases.cavity import CASE as CAVITY
+from .cases.darcy import CASE as DARCY
+from .cases.diffreact import CASE as DIFFREACT
+from .cases.era5 import CASE as ERA5
+from .cases.isabel import CASE as ISABEL
+from .cases.miranda import CASE as MIRANDA
+from .cases.nyx import CASE as NYX
+from .cases.swe import CASE as SWE
 from .cases.trl2d import CASE as TRL2D
 from .cases.trl2d import DEFAULT_CASE
 
-CASES: tuple[Case, ...] = (TRL2D,)
+CASES: tuple[Case, ...] = (TRL2D, DARCY, SWE, DIFFREACT, CAVITY, ERA5, AIRFRANS, NYX, MIRANDA, ISABEL)
 _BY_ID: dict[str, Case] = {c.id: c for c in CASES}
 
 

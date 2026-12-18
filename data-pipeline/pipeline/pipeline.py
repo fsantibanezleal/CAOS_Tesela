@@ -4,6 +4,8 @@ The canonical bake is an explicit release operation. Tests and CI smoke runs mus
 case through ``pipeline.fixtures``) so they cannot mutate committed scientific evidence.
 
     python data-pipeline/run.py ingest trl2d            # download the raw files of the case (``--plan-only``, ``--verify``)
+    python data-pipeline/run.py ingest --dataset airfrans   # every file of a source manifest; records first-download hashes
+    python data-pipeline/run.py splits darcy            # derive data/splits/darcy.json from the raw file and the case's policy
     python data-pipeline/run.py preprocess trl2d        # training statistics and the held-out field records
     python data-pipeline/run.py trl2d                   # bake the case: split, preprocess, evaluate, export, readiness
     python data-pipeline/run.py all --output build/smoke
@@ -64,7 +66,7 @@ def bake_case(case: Case, source: dict, spl: dict, tree: Tesela, derived_root: s
     stats = preprocess.ensure_statistics(case, source, spl, tree)
     preprocess.ensure_records(case, source, spl, tree, log=log)
     extra: dict[str, float] = {}
-    if baseline_dir is not None:
+    if baseline_dir is not None and case.baseline_tokenizer:
         info = train_stage.run(case, source, spl, tree, stats, baseline_dir, seed)
         tok = infer.load_baseline(info["path"])
         fields = [preprocess.load_record(tree, case.id, s.sample_id).values for s in split.sample_ids(spl, source)["evaluate"]]
@@ -107,32 +109,80 @@ def run_all(seed: int = 42, *, output_root: str | Path | None = None, train: boo
     return entries
 
 
-def _cmd_ingest(case_id: str, plan_only: bool, verify: bool) -> int:
-    case = registry.get_case(case_id)
-    source = split.load_source(case.dataset_id)
-    spl = split.load(case.id)
-    raw = roots.raw_dir(case.dataset_id)
+MIN_FREE_GB = 20.0  # stop below this on the data root's drive (the disks rule)
+
+
+def _free_gb(path: Path) -> float:
+    import shutil
+
+    probe = path
+    while not probe.exists() and probe != probe.parent:
+        probe = probe.parent
+    return shutil.disk_usage(probe).free / 1e9
+
+
+def _cmd_ingest(case_id: str | None, dataset_id: str | None, plan_only: bool, verify: bool) -> int:
+    """Fetch the raw files of a case's split, or every file of a dataset's source manifest (``--dataset``); the SHA-256 of a
+    first download is written back into the source manifest."""
+    if dataset_id:
+        source, spl = split.load_source(dataset_id), None
+    else:
+        case = registry.get_case(case_id or registry.default_case())
+        source, spl = split.load_source(case.dataset_id), split.load(case.id)
+    raw = roots.raw_dir(source["dataset_id"])
+    todo = ingest.plan(source, spl, raw).total_bytes / 1e9
+    if not plan_only and _free_gb(raw) - todo < MIN_FREE_GB:
+        print(f"ingest {source['dataset_id']}: {_free_gb(raw):.1f} GB free for {todo:.1f} GB, under the {MIN_FREE_GB:.0f} GB floor; nothing downloaded",
+              file=sys.stderr)
+        return 1
     plan = ingest.run(source, spl, raw, download=not plan_only, verify=verify)
+    if not plan_only:
+        ingest.write_manifest(split.SOURCES_DIR / f"{source['dataset_id']}.json", source)
     print(plan.report())
     return 0 if plan.complete or plan_only else 1
+
+
+def _cmd_splits(case_id: str) -> int:
+    """Write the split manifest of a case from its raw file and the policy it declares; the samples with a non-finite value are
+    found by reading the file once and are left out of every selection."""
+    case = registry.get_case(case_id)
+    source = split.load_source(case.dataset_id)
+    spec = case.split_spec
+    if not spec:
+        print(f"{case.id}: the case declares no split policy (its split manifest is committed by hand)", file=sys.stderr)
+        return 1
+    raw = roots.raw_dir(case.dataset_id) / spec["file"]
+    if not raw.is_file():
+        print(f"{case.id}: {spec['file']} is absent from the raw directory of {case.dataset_id}: run ingest first", file=sys.stderr)
+        return 1
+    bad = split.scan_non_finite(case.reader, raw)
+    doc = split.build_split(case.id, source, case.reader, raw, spec, bad=bad)
+    split.check(doc, source)
+    split.write_split(split.SPLITS_DIR / f"{case.id}.json", doc)
+    print(f"splits {case.id}: policy {doc['policy']}, counts {doc['counts']}, {len(bad)} samples with a non-finite value left out" +
+          (f" ({bad[:10]})" if bad else ""))
+    return 0
 
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="pipeline.pipeline")
     ap.add_argument("command", nargs="?", default="all",
-                    help="ingest, preprocess, fixtures, readiness, a case id, or 'all'")
+                    help="ingest, splits, preprocess, fixtures, readiness, a case id, or 'all'")
     ap.add_argument("case", nargs="?", help="the case of ingest and preprocess")
     ap.add_argument("--seed", type=int, default=42)
     ap.add_argument("--output", type=Path, help="sandbox output root; omit only for an intentional canonical release bake")
     ap.add_argument("--no-train", action="store_true", help="do not fit the baseline tokenizer")
     ap.add_argument("--bounds", help="comma-separated bound tags to measure (default: the case's)")
+    ap.add_argument("--dataset", help="ingest: every file of this source manifest instead of a case's split")
     ap.add_argument("--plan-only", action="store_true", help="ingest: report what is needed, download nothing")
     ap.add_argument("--verify", action="store_true", help="ingest: hash the files already present")
     args = ap.parse_args(argv)
     paths = PipelinePaths.from_output(args.output)
     bounds = args.bounds.split(",") if args.bounds else None
     if args.command == "ingest":
-        return _cmd_ingest(args.case or registry.default_case(), args.plan_only, args.verify)
+        return _cmd_ingest(args.case, args.dataset, args.plan_only, args.verify)
+    if args.command == "splits":
+        return _cmd_splits(args.case or registry.default_case())
     if args.command == "preprocess":
         case = registry.get_case(args.case or registry.default_case())
         source, spl = split.load_source(case.dataset_id), split.load(case.id)
