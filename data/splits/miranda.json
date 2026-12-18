@@ -1,0 +1,49 @@
+{
+  "case_id": "miranda",
+  "counts": {
+    "evaluate": 9,
+    "test": 9,
+    "train": 8,
+    "val": 1
+  },
+  "dataset_id": "sdrbench-miranda",
+  "evaluate": [
+    {
+      "file": "256x384x384/density.d64",
+      "start": 9,
+      "step": 1,
+      "stop": 18
+    }
+  ],
+  "note": {
+    "en": "SDRBench Miranda: the 256x384x384 volume cut into blocks of 128x128x128; spatial split at the mid plane of axis 0: the lower blocks train and validation (validation: the last 10%, at least one block), the upper blocks test. Every test block is evaluated. Metrics only: the dataset states no licence for field copies.",
+    "es": "SDRBench Miranda: el volumen de 256x384x384 cortado en bloques de 128x128x128; partición espacial en el plano medio del eje 0: los bloques inferiores son entrenamiento y validación (validación: el último 10%, al menos un bloque), los superiores son prueba. Se evalúa cada bloque de prueba. Solo métricas: el conjunto no declara licencia para copias de los campos."
+  },
+  "policy": "spatial",
+  "schema": "tesela.split/v1",
+  "seed": null,
+  "test": [
+    {
+      "file": "256x384x384/density.d64",
+      "start": 9,
+      "step": 1,
+      "stop": 18
+    }
+  ],
+  "train": [
+    {
+      "file": "256x384x384/density.d64",
+      "start": 0,
+      "step": 1,
+      "stop": 8
+    }
+  ],
+  "val": [
+    {
+      "file": "256x384x384/density.d64",
+      "start": 8,
+      "step": 1,
+      "stop": 9
+    }
+  ]
+}

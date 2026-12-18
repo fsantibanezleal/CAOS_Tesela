@@ -1,0 +1,49 @@
+{
+  "case_id": "diffreact",
+  "counts": {
+    "evaluate": 36,
+    "test": 10100,
+    "train": 80800,
+    "val": 10100
+  },
+  "dataset_id": "pdebench-diffreact",
+  "evaluate": [
+    {
+      "file": "2D_diff-react_NA_NA.h5",
+      "start": 90900,
+      "step": 280,
+      "stop": 100701
+    }
+  ],
+  "note": {
+    "en": "PDEBench diffusion-reaction: 1,000 trajectories of 101 time steps, 80/10/10 by trajectory in file order. 36 held-out activator fields: a constant step over the test samples.",
+    "es": "Difusión-reacción de PDEBench: 1 000 trayectorias de 101 pasos de tiempo, 80/10/10 por trayectoria en el orden del archivo. 36 campos de activador reservados: un paso constante sobre las muestras de prueba."
+  },
+  "policy": "contiguous",
+  "schema": "tesela.split/v1",
+  "seed": null,
+  "test": [
+    {
+      "file": "2D_diff-react_NA_NA.h5",
+      "start": 90900,
+      "step": 1,
+      "stop": 101000
+    }
+  ],
+  "train": [
+    {
+      "file": "2D_diff-react_NA_NA.h5",
+      "start": 0,
+      "step": 1,
+      "stop": 80800
+    }
+  ],
+  "val": [
+    {
+      "file": "2D_diff-react_NA_NA.h5",
+      "start": 80800,
+      "step": 1,
+      "stop": 90900
+    }
+  ]
+}

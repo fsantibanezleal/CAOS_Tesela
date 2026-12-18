@@ -1,0 +1,49 @@
+{
+  "case_id": "era5",
+  "counts": {
+    "evaluate": 36,
+    "test": 7304,
+    "train": 54056,
+    "val": 2924
+  },
+  "dataset_id": "wb2-era5-t2m",
+  "evaluate": [
+    {
+      "file": "era5/2m_temperature/.zarray",
+      "start": 86200,
+      "step": 202,
+      "stop": 93271
+    }
+  ],
+  "note": {
+    "en": "WeatherBench 2 ERA5, 64 x 32 grid, 6-hourly: 1979-2015 train, 2016-2017 validation, 2018-2022 test (2022 ends at the last step before 2023-01-01). 36 held-out fields: a constant step over the test time steps.",
+    "es": "ERA5 de WeatherBench 2, malla de 64 x 32, cada 6 horas: 1979-2015 entrenamiento, 2016-2017 validación, 2018-2022 prueba (2022 termina en el último paso antes de 2023-01-01). 36 campos reservados: un paso constante sobre los pasos de tiempo de prueba."
+  },
+  "policy": "temporal",
+  "schema": "tesela.split/v1",
+  "seed": null,
+  "test": [
+    {
+      "file": "era5/2m_temperature/.zarray",
+      "start": 86200,
+      "step": 1,
+      "stop": 93504
+    }
+  ],
+  "train": [
+    {
+      "file": "era5/2m_temperature/.zarray",
+      "start": 29220,
+      "step": 1,
+      "stop": 83276
+    }
+  ],
+  "val": [
+    {
+      "file": "era5/2m_temperature/.zarray",
+      "start": 83276,
+      "step": 1,
+      "stop": 86200
+    }
+  ]
+}

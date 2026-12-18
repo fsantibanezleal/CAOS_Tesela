@@ -1,0 +1,49 @@
+{
+  "case_id": "airfrans",
+  "counts": {
+    "evaluate": 36,
+    "test": 200,
+    "train": 720,
+    "val": 80
+  },
+  "dataset_id": "airfrans",
+  "evaluate": [
+    {
+      "file": "Dataset.zip",
+      "start": 800,
+      "step": 5,
+      "stop": 976
+    }
+  ],
+  "note": {
+    "en": "AirfRANS official full task: the train list (its last 10% for validation) then the test list, in the order of the dataset's manifest. 36 held-out simulations: a constant step over the test list.",
+    "es": "Tarea full oficial de AirfRANS: la lista de entrenamiento (su último 10% para validación) y luego la de prueba, en el orden del manifiesto del conjunto. 36 simulaciones reservadas: un paso constante sobre la lista de prueba."
+  },
+  "policy": "official",
+  "schema": "tesela.split/v1",
+  "seed": null,
+  "test": [
+    {
+      "file": "Dataset.zip",
+      "start": 800,
+      "step": 1,
+      "stop": 1000
+    }
+  ],
+  "train": [
+    {
+      "file": "Dataset.zip",
+      "start": 0,
+      "step": 1,
+      "stop": 720
+    }
+  ],
+  "val": [
+    {
+      "file": "Dataset.zip",
+      "start": 720,
+      "step": 1,
+      "stop": 800
+    }
+  ]
+}

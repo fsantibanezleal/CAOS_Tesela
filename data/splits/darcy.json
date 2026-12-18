@@ -1,0 +1,49 @@
+{
+  "case_id": "darcy",
+  "counts": {
+    "evaluate": 36,
+    "test": 1000,
+    "train": 8000,
+    "val": 1000
+  },
+  "dataset_id": "pdebench-darcy",
+  "evaluate": [
+    {
+      "file": "2D_DarcyFlow_beta1.0_Train.hdf5",
+      "start": 9000,
+      "step": 27,
+      "stop": 9946
+    }
+  ],
+  "note": {
+    "en": "PDEBench Darcy flow, beta 1.0: 10,000 independent draws of the random permeability, 80/10/10 in file order. 36 held-out fields: a constant step over the test draws.",
+    "es": "Flujo de Darcy de PDEBench, beta 1.0: 10 000 realizaciones independientes de la permeabilidad aleatoria, 80/10/10 en el orden del archivo. 36 campos reservados: un paso constante sobre las realizaciones de prueba."
+  },
+  "policy": "contiguous",
+  "schema": "tesela.split/v1",
+  "seed": null,
+  "test": [
+    {
+      "file": "2D_DarcyFlow_beta1.0_Train.hdf5",
+      "start": 9000,
+      "step": 1,
+      "stop": 10000
+    }
+  ],
+  "train": [
+    {
+      "file": "2D_DarcyFlow_beta1.0_Train.hdf5",
+      "start": 0,
+      "step": 1,
+      "stop": 8000
+    }
+  ],
+  "val": [
+    {
+      "file": "2D_DarcyFlow_beta1.0_Train.hdf5",
+      "start": 8000,
+      "step": 1,
+      "stop": 9000
+    }
+  ]
+}

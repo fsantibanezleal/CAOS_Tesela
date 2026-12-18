@@ -1,0 +1,49 @@
+{
+  "case_id": "nyx",
+  "counts": {
+    "evaluate": 32,
+    "test": 32,
+    "train": 29,
+    "val": 3
+  },
+  "dataset_id": "sdrbench-nyx",
+  "evaluate": [
+    {
+      "file": "512x512x512/baryon_density.f32",
+      "start": 32,
+      "step": 1,
+      "stop": 64
+    }
+  ],
+  "note": {
+    "en": "SDRBench Nyx: the 512x512x512 volume cut into blocks of 128x128x128; spatial split at the mid plane of axis 0: the lower blocks train and validation (validation: the last 10%, at least one block), the upper blocks test. Every test block is evaluated. Metrics only: the dataset states no licence for field copies.",
+    "es": "SDRBench Nyx: el volumen de 512x512x512 cortado en bloques de 128x128x128; partición espacial en el plano medio del eje 0: los bloques inferiores son entrenamiento y validación (validación: el último 10%, al menos un bloque), los superiores son prueba. Se evalúa cada bloque de prueba. Solo métricas: el conjunto no declara licencia para copias de los campos."
+  },
+  "policy": "spatial",
+  "schema": "tesela.split/v1",
+  "seed": null,
+  "test": [
+    {
+      "file": "512x512x512/baryon_density.f32",
+      "start": 32,
+      "step": 1,
+      "stop": 64
+    }
+  ],
+  "train": [
+    {
+      "file": "512x512x512/baryon_density.f32",
+      "start": 0,
+      "step": 1,
+      "stop": 29
+    }
+  ],
+  "val": [
+    {
+      "file": "512x512x512/baryon_density.f32",
+      "start": 29,
+      "step": 1,
+      "stop": 32
+    }
+  ]
+}

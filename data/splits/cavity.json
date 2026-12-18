@@ -1,0 +1,49 @@
+{
+  "case_id": "cavity",
+  "counts": {
+    "evaluate": 36,
+    "test": 92,
+    "train": 10895,
+    "val": 1694
+  },
+  "dataset_id": "cfdbench-cavity",
+  "evaluate": [
+    {
+      "file": "cavity.zip",
+      "start": 12589,
+      "step": 2,
+      "stop": 12660
+    }
+  ],
+  "note": {
+    "en": "CFDBench cavity: the cases in the archive's listed order (boundary conditions, geometries, fluid properties), then the time steps of each case; 80/10/10 by case, so a case is in one split. 36 held-out fields: a constant step over the test samples.",
+    "es": "Cavidad de CFDBench: los casos en el orden en que el archivo los lista (condiciones de borde, geometrías, propiedades del fluido) y luego los pasos de tiempo de cada caso; 80/10/10 por caso, de modo que un caso está en una partición. 36 campos reservados: un paso constante sobre las muestras de prueba."
+  },
+  "policy": "contiguous",
+  "schema": "tesela.split/v1",
+  "seed": null,
+  "test": [
+    {
+      "file": "cavity.zip",
+      "start": 12589,
+      "step": 1,
+      "stop": 12681
+    }
+  ],
+  "train": [
+    {
+      "file": "cavity.zip",
+      "start": 0,
+      "step": 1,
+      "stop": 10895
+    }
+  ],
+  "val": [
+    {
+      "file": "cavity.zip",
+      "start": 10895,
+      "step": 1,
+      "stop": 12589
+    }
+  ]
+}
