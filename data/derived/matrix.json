@@ -15,6 +15,96 @@
   ],
   "cases": [
     {
+      "case_id": "airfrans",
+      "domain_kind": "mesh2d",
+      "n_evaluate": 36,
+      "publish": "fields",
+      "title": {
+        "en": "Flow around an airfoil",
+        "es": "Flujo alrededor de un perfil"
+      }
+    },
+    {
+      "case_id": "cavity",
+      "domain_kind": "grid",
+      "n_evaluate": 36,
+      "publish": "fields",
+      "title": {
+        "en": "Lid-driven cavity flow",
+        "es": "Flujo en cavidad con tapa deslizante"
+      }
+    },
+    {
+      "case_id": "darcy",
+      "domain_kind": "grid",
+      "n_evaluate": 36,
+      "publish": "fields",
+      "title": {
+        "en": "Darcy flow, 2D",
+        "es": "Flujo de Darcy, 2D"
+      }
+    },
+    {
+      "case_id": "diffreact",
+      "domain_kind": "grid",
+      "n_evaluate": 36,
+      "publish": "fields",
+      "title": {
+        "en": "Diffusion-reaction, 2D",
+        "es": "Difusión-reacción, 2D"
+      }
+    },
+    {
+      "case_id": "era5",
+      "domain_kind": "latlon",
+      "n_evaluate": 36,
+      "publish": "fields",
+      "title": {
+        "en": "ERA5 2 m temperature",
+        "es": "Temperatura a 2 m de ERA5"
+      }
+    },
+    {
+      "case_id": "isabel",
+      "domain_kind": "grid",
+      "n_evaluate": 8,
+      "publish": "metrics-only",
+      "title": {
+        "en": "Hurricane ISABEL pressure",
+        "es": "Presión del huracán ISABEL"
+      }
+    },
+    {
+      "case_id": "miranda",
+      "domain_kind": "grid",
+      "n_evaluate": 9,
+      "publish": "metrics-only",
+      "title": {
+        "en": "Miranda density",
+        "es": "Densidad de Miranda"
+      }
+    },
+    {
+      "case_id": "nyx",
+      "domain_kind": "grid",
+      "n_evaluate": 32,
+      "publish": "metrics-only",
+      "title": {
+        "en": "Nyx baryon density",
+        "es": "Densidad bariónica de Nyx"
+      }
+    },
+    {
+      "case_id": "swe",
+      "domain_kind": "grid",
+      "n_evaluate": 36,
+      "publish": "fields",
+      "title": {
+        "en": "Shallow water, radial dam break",
+        "es": "Aguas someras, rotura radial de presa"
+      }
+    },
+    {
       "case_id": "trl2d",
       "domain_kind": "grid",
       "n_evaluate": 36,
@@ -26,6 +116,3678 @@
     }
   ],
   "cells": [
+    {
+      "bound": "e1e-2",
+      "bound_violations": 0,
+      "bpv": {
+        "ci_high": 0.07559711608207095,
+        "ci_low": 0.03339700496698681,
+        "median": 0.05707948623661514
+      },
+      "case_id": "airfrans",
+      "decode_ms": {
+        "ci_high": 443.0,
+        "ci_low": 418.0,
+        "median": 426.0
+      },
+      "encode_ms": {
+        "ci_high": 3960.0,
+        "ci_low": 3760.0,
+        "median": 3860.0
+      },
+      "integral_err_over_tau": 0.9899520681606906,
+      "max_err_over_eps": 0.9998972361629264,
+      "method_id": "certified",
+      "n": 36,
+      "psnr": {
+        "ci_high": 48.41852564656864,
+        "ci_low": 47.465678771600274,
+        "median": 47.854030128783286
+      },
+      "reason": null,
+      "rel_l2": {
+        "ci_high": 0.5502215988918417,
+        "ci_low": 0.28378630623464485,
+        "median": 0.40471490742540295
+      },
+      "status": "measured"
+    },
+    {
+      "bound": "e1e-3",
+      "bound_violations": 0,
+      "bpv": {
+        "ci_high": 0.4750130351659811,
+        "ci_low": 0.3469377557422285,
+        "median": 0.39583301048481745
+      },
+      "case_id": "airfrans",
+      "decode_ms": {
+        "ci_high": 434.0,
+        "ci_low": 396.0,
+        "median": 418.0
+      },
+      "encode_ms": {
+        "ci_high": 3980.0,
+        "ci_low": 3760.0,
+        "median": 3840.0
+      },
+      "integral_err_over_tau": 0.8996132876309136,
+      "max_err_over_eps": 0.9989983682455227,
+      "method_id": "certified",
+      "n": 36,
+      "psnr": {
+        "ci_high": 65.73324514322616,
+        "ci_low": 65.38377797753705,
+        "median": 65.59878599562526
+      },
+      "reason": null,
+      "rel_l2": {
+        "ci_high": 0.07840205361082757,
+        "ci_low": 0.03637145355239159,
+        "median": 0.0533911792275482
+      },
+      "status": "measured"
+    },
+    {
+      "bound": "e1e-4",
+      "bound_violations": 0,
+      "bpv": {
+        "ci_high": 1.4925933859513256,
+        "ci_low": 1.19613798004586,
+        "median": 1.3381650460011314
+      },
+      "case_id": "airfrans",
+      "decode_ms": {
+        "ci_high": 570.0,
+        "ci_low": 442.0,
+        "median": 545.0
+      },
+      "encode_ms": {
+        "ci_high": 5120.0,
+        "ci_low": 3560.0,
+        "median": 4980.0
+      },
+      "integral_err_over_tau": 0.8992259816882802,
+      "max_err_over_eps": 0.9989888479857473,
+      "method_id": "certified",
+      "n": 36,
+      "psnr": {
+        "ci_high": 84.99707587869092,
+        "ci_low": 84.95549278559187,
+        "median": 84.97996920939438
+      },
+      "reason": null,
+      "rel_l2": {
+        "ci_high": 0.008164354552908475,
+        "ci_low": 0.0038177211728454953,
+        "median": 0.005702291688728921
+      },
+      "status": "measured"
+    },
+    {
+      "bound": "e1e-2",
+      "bound_violations": 29,
+      "bpv": {
+        "ci_high": 0.051168283610917964,
+        "ci_low": 0.027316184839517414,
+        "median": 0.036447125693615495
+      },
+      "case_id": "airfrans",
+      "decode_ms": {
+        "ci_high": 428.0,
+        "ci_low": 409.0,
+        "median": 419.0
+      },
+      "encode_ms": {
+        "ci_high": 982.0,
+        "ci_low": 930.0,
+        "median": 970.0
+      },
+      "integral_err_over_tau": 0.9899519654794596,
+      "max_err_over_eps": 20.94534531862892,
+      "method_id": "lsq-projection",
+      "n": 36,
+      "psnr": {
+        "ci_high": 43.10687943415324,
+        "ci_low": 36.64623941161245,
+        "median": 39.99574699024339
+      },
+      "reason": null,
+      "rel_l2": {
+        "ci_high": 1.0,
+        "ci_low": 0.9920086133859416,
+        "median": 0.9992143511710296
+      },
+      "status": "measured"
+    },
+    {
+      "bound": "e1e-3",
+      "bound_violations": 36,
+      "bpv": {
+        "ci_high": 0.3417334288268181,
+        "ci_low": 0.22914503672694364,
+        "median": 0.2718590706104517
+      },
+      "case_id": "airfrans",
+      "decode_ms": {
+        "ci_high": 574.0,
+        "ci_low": 544.0,
+        "median": 554.0
+      },
+      "encode_ms": {
+        "ci_high": 1310.0,
+        "ci_low": 1240.0,
+        "median": 1280.0
+      },
+      "integral_err_over_tau": 0.8998149299580982,
+      "max_err_over_eps": 203.75002076221685,
+      "method_id": "lsq-projection",
+      "n": 36,
+      "psnr": {
+        "ci_high": 43.37142934948455,
+        "ci_low": 36.79966090598089,
+        "median": 40.25105197971868
+      },
+      "reason": null,
+      "rel_l2": {
+        "ci_high": 0.9794346160031513,
+        "ci_low": 0.9663550790240942,
+        "median": 0.973151702979355
+      },
+      "status": "measured"
+    },
+    {
+      "bound": "e1e-4",
+      "bound_violations": 36,
+      "bpv": {
+        "ci_high": 1.4472913817440831,
+        "ci_low": 1.1453254345882862,
+        "median": 1.2844074504742484
+      },
+      "case_id": "airfrans",
+      "decode_ms": {
+        "ci_high": 341.0,
+        "ci_low": 325.0,
+        "median": 333.0
+      },
+      "encode_ms": {
+        "ci_high": 778.0,
+        "ci_low": 744.0,
+        "median": 766.0
+      },
+      "integral_err_over_tau": 0.8994935587808993,
+      "max_err_over_eps": 2028.1910560968488,
+      "method_id": "lsq-projection",
+      "n": 36,
+      "psnr": {
+        "ci_high": 43.93935308750195,
+        "ci_low": 37.593644203484104,
+        "median": 40.847306485546106
+      },
+      "reason": null,
+      "rel_l2": {
+        "ci_high": 0.9284025754507113,
+        "ci_low": 0.8942346096444301,
+        "median": 0.913077594978478
+      },
+      "status": "measured"
+    },
+    {
+      "bound": "e1e-2",
+      "bound_violations": 0,
+      "bpv": {
+        "ci_high": 1.4536626626461686,
+        "ci_low": 1.1450589352239984,
+        "median": 1.288998373768028
+      },
+      "case_id": "airfrans",
+      "decode_ms": {
+        "ci_high": 390.0,
+        "ci_low": 367.0,
+        "median": 375.0
+      },
+      "encode_ms": {
+        "ci_high": 813.0,
+        "ci_low": 785.0,
+        "median": 801.0
+      },
+      "integral_err_over_tau": 0.5985557121336559,
+      "max_err_over_eps": 0.009899894409673624,
+      "method_id": "tightened-bound",
+      "n": 36,
+      "psnr": {
+        "ci_high": 84.87031661967089,
+        "ci_low": 84.8339904864922,
+        "median": 84.85219610664385
+      },
+      "reason": null,
+      "rel_l2": {
+        "ci_high": 0.008331174080947768,
+        "ci_low": 0.0038669458986578717,
+        "median": 0.00577728232756868
+      },
+      "status": "measured"
+    },
+    {
+      "bound": "e1e-3",
+      "bound_violations": 0,
+      "bpv": {
+        "ci_high": 3.865565972965996,
+        "ci_low": 3.34755467732519,
+        "median": 3.5863695158819096
+      },
+      "case_id": "airfrans",
+      "decode_ms": {
+        "ci_high": 526.0,
+        "ci_low": 501.0,
+        "median": 516.0
+      },
+      "encode_ms": {
+        "ci_high": 1150.0,
+        "ci_low": 1050.0,
+        "median": 1110.0
+      },
+      "integral_err_over_tau": 0.1721887422362215,
+      "max_err_over_eps": 0.008999556796316473,
+      "method_id": "tightened-bound",
+      "n": 36,
+      "psnr": {
+        "ci_high": 105.706962361849,
+        "ci_low": 105.68557024756421,
+        "median": 105.69830923892516
+      },
+      "reason": null,
+      "rel_l2": {
+        "ci_high": 0.0007496212631323237,
+        "ci_low": 0.0003501153501829249,
+        "median": 0.0005237466079731409
+      },
+      "status": "measured"
+    },
+    {
+      "bound": "e1e-4",
+      "bound_violations": 0,
+      "bpv": {
+        "ci_high": 6.909017010221512,
+        "ci_low": 6.2629451654915345,
+        "median": 6.521214509688108
+      },
+      "case_id": "airfrans",
+      "decode_ms": {
+        "ci_high": 357.0,
+        "ci_low": 328.0,
+        "median": 337.0
+      },
+      "encode_ms": {
+        "ci_high": 769.0,
+        "ci_low": 715.0,
+        "median": 742.0
+      },
+      "integral_err_over_tau": 0.09882209346981102,
+      "max_err_over_eps": 0.008996785904582428,
+      "method_id": "tightened-bound",
+      "n": 36,
+      "psnr": {
+        "ci_high": 125.72530719194654,
+        "ci_low": 125.69993212050221,
+        "median": 125.71006127150143
+      },
+      "reason": null,
+      "rel_l2": {
+        "ci_high": 7.484011045285037e-05,
+        "ci_low": 3.487931967377716e-05,
+        "median": 5.239352333019508e-05
+      },
+      "status": "measured"
+    },
+    {
+      "bound": "e1e-2",
+      "bound_violations": 0,
+      "bpv": {
+        "ci_high": 0.51953125,
+        "ci_low": 0.47265625,
+        "median": 0.50390625
+      },
+      "case_id": "cavity",
+      "decode_ms": {
+        "ci_high": 0.574,
+        "ci_low": 0.444,
+        "median": 0.508
+      },
+      "encode_ms": {
+        "ci_high": 1.56,
+        "ci_low": 1.28,
+        "median": 1.4
+      },
+      "integral_err_over_tau": 47.09912959364813,
+      "max_err_over_eps": 0.9999993291714714,
+      "method_id": "lorenzo",
+      "n": 36,
+      "psnr": {
+        "ci_high": 45.55473880692095,
+        "ci_low": 45.419341890947656,
+        "median": 45.45768831653119
+      },
+      "reason": null,
+      "rel_l2": {
+        "ci_high": 0.16144271122419143,
+        "ci_low": 0.1557926481735564,
+        "median": 0.15760284831982196
+      },
+      "status": "measured"
+    },
+    {
+      "bound": "e1e-3",
+      "bound_violations": 0,
+      "bpv": {
+        "ci_high": 1.453125,
+        "ci_low": 1.3984375,
+        "median": 1.43359375
+      },
+      "case_id": "cavity",
+      "decode_ms": {
+        "ci_high": 0.476,
+        "ci_low": 0.422,
+        "median": 0.456
+      },
+      "encode_ms": {
+        "ci_high": 1.39,
+        "ci_low": 0.979,
+        "median": 1.19
+      },
+      "integral_err_over_tau": 16.197772161502105,
+      "max_err_over_eps": 0.9999895539204792,
+      "method_id": "lorenzo",
+      "n": 36,
+      "psnr": {
+        "ci_high": 65.0759397525155,
+        "ci_low": 65.03239045000782,
+        "median": 65.06288868719885
+      },
+      "reason": null,
+      "rel_l2": {
+        "ci_high": 0.016782205508298998,
+        "ci_low": 0.016547601145164546,
+        "median": 0.016615050806099672
+      },
+      "status": "measured"
+    },
+    {
+      "bound": "e1e-4",
+      "bound_violations": 0,
+      "bpv": {
+        "ci_high": 2.890625,
+        "ci_low": 2.845703125,
+        "median": 2.859375
+      },
+      "case_id": "cavity",
+      "decode_ms": {
+        "ci_high": 0.705,
+        "ci_low": 0.602,
+        "median": 0.646
+      },
+      "encode_ms": {
+        "ci_high": 1.73,
+        "ci_low": 1.45,
+        "median": 1.57
+      },
+      "integral_err_over_tau": 13.239056431191393,
+      "max_err_over_eps": 0.999980270561679,
+      "method_id": "lorenzo",
+      "n": 36,
+      "psnr": {
+        "ci_high": 84.82842155771505,
+        "ci_low": 84.7908423423159,
+        "median": 84.79556790946947
+      },
+      "reason": null,
+      "rel_l2": {
+        "ci_high": 0.0017285213693456973,
+        "ci_low": 0.0016958797410026938,
+        "median": 0.0017109255444582817
+      },
+      "status": "measured"
+    },
+    {
+      "bound": "e1e-2",
+      "bound_violations": 0,
+      "bpv": {
+        "ci_high": 0.908203125,
+        "ci_low": 0.830078125,
+        "median": 0.875
+      },
+      "case_id": "cavity",
+      "decode_ms": {
+        "ci_high": 3.1,
+        "ci_low": 2.59,
+        "median": 2.94
+      },
+      "encode_ms": {
+        "ci_high": 37.2,
+        "ci_low": 28.9,
+        "median": 31.7
+      },
+      "integral_err_over_tau": 0.989826424497535,
+      "max_err_over_eps": 0.9995231789814947,
+      "method_id": "certified",
+      "n": 36,
+      "psnr": {
+        "ci_high": 46.56431384120508,
+        "ci_low": 46.20499194827367,
+        "median": 46.3522549829005
+      },
+      "reason": null,
+      "rel_l2": {
+        "ci_high": 0.1455343388224595,
+        "ci_low": 0.1389698899966117,
+        "median": 0.14091378326177081
+      },
+      "status": "measured"
+    },
+    {
+      "bound": "e1e-3",
+      "bound_violations": 0,
+      "bpv": {
+        "ci_high": 1.6162109375,
+        "ci_low": 1.5625,
+        "median": 1.58984375
+      },
+      "case_id": "cavity",
+      "decode_ms": {
+        "ci_high": 2.99,
+        "ci_low": 2.69,
+        "median": 2.77
+      },
+      "encode_ms": {
+        "ci_high": 33.4,
+        "ci_low": 28.4,
+        "median": 30.2
+      },
+      "integral_err_over_tau": 0.8982639443834083,
+      "max_err_over_eps": 0.9969144179535858,
+      "method_id": "certified",
+      "n": 36,
+      "psnr": {
+        "ci_high": 65.78311862340986,
+        "ci_low": 65.72242320568584,
+        "median": 65.76083139825823
+      },
+      "reason": null,
+      "rel_l2": {
+        "ci_high": 0.015492295658379738,
+        "ci_low": 0.015231756761632872,
+        "median": 0.015305384894349556
+      },
+      "status": "measured"
+    },
+    {
+      "bound": "e1e-4",
+      "bound_violations": 0,
+      "bpv": {
+        "ci_high": 3.11328125,
+        "ci_low": 3.01953125,
+        "median": 3.0498046875
+      },
+      "case_id": "cavity",
+      "decode_ms": {
+        "ci_high": 3.12,
+        "ci_low": 2.57,
+        "median": 2.85
+      },
+      "encode_ms": {
+        "ci_high": 32.5,
+        "ci_low": 27.8,
+        "median": 30.3
+      },
+      "integral_err_over_tau": 0.8995143919965933,
+      "max_err_over_eps": 0.9976813374275288,
+      "method_id": "certified",
+      "n": 36,
+      "psnr": {
+        "ci_high": 85.58160485688515,
+        "ci_low": 85.49275724937281,
+        "median": 85.5364067010698
+      },
+      "reason": null,
+      "rel_l2": {
+        "ci_high": 0.0016065027503508844,
+        "ci_low": 0.0015616022725106584,
+        "median": 0.001575554166358053
+      },
+      "status": "measured"
+    },
+    {
+      "bound": "e1e-2",
+      "bound_violations": 36,
+      "bpv": {
+        "ci_high": 0.587890625,
+        "ci_low": 0.544921875,
+        "median": 0.5703125
+      },
+      "case_id": "cavity",
+      "decode_ms": {
+        "ci_high": 1.83,
+        "ci_low": 1.61,
+        "median": 1.71
+      },
+      "encode_ms": {
+        "ci_high": 4.75,
+        "ci_low": 4.17,
+        "median": 4.45
+      },
+      "integral_err_over_tau": 0.9898264244974273,
+      "max_err_over_eps": 1.4623769983983947,
+      "method_id": "lsq-projection",
+      "n": 36,
+      "psnr": {
+        "ci_high": 45.87764200700936,
+        "ci_low": 45.56671889853799,
+        "median": 45.839844817434226
+      },
+      "reason": null,
+      "rel_l2": {
+        "ci_high": 0.15616099577180537,
+        "ci_low": 0.15054986116529842,
+        "median": 0.1540370786856528
+      },
+      "status": "measured"
+    },
+    {
+      "bound": "e1e-3",
+      "bound_violations": 36,
+      "bpv": {
+        "ci_high": 1.505859375,
+        "ci_low": 1.455078125,
+        "median": 1.48828125
+      },
+      "case_id": "cavity",
+      "decode_ms": {
+        "ci_high": 2.02,
+        "ci_low": 1.74,
+        "median": 1.87
+      },
+      "encode_ms": {
+        "ci_high": 5.06,
+        "ci_low": 4.16,
+        "median": 4.78
+      },
+      "integral_err_over_tau": 0.8982639443861763,
+      "max_err_over_eps": 1.1686002364990746,
+      "method_id": "lsq-projection",
+      "n": 36,
+      "psnr": {
+        "ci_high": 65.1099528114031,
+        "ci_low": 65.06276422057766,
+        "median": 65.09457344433366
+      },
+      "reason": null,
+      "rel_l2": {
+        "ci_high": 0.016720881885909422,
+        "ci_low": 0.016503224254415406,
+        "median": 0.016560904493533382
+      },
+      "status": "measured"
+    },
+    {
+      "bound": "e1e-4",
+      "bound_violations": 36,
+      "bpv": {
+        "ci_high": 2.947265625,
+        "ci_low": 2.89453125,
+        "median": 2.916015625
+      },
+      "case_id": "cavity",
+      "decode_ms": {
+        "ci_high": 2.23,
+        "ci_low": 1.77,
+        "median": 1.88
+      },
+      "encode_ms": {
+        "ci_high": 5.29,
+        "ci_low": 4.76,
+        "median": 5.02
+      },
+      "integral_err_over_tau": 0.8995143919965933,
+      "max_err_over_eps": 1.134638381075626,
+      "method_id": "lsq-projection",
+      "n": 36,
+      "psnr": {
+        "ci_high": 84.85728603651165,
+        "ci_low": 84.81475750286847,
+        "median": 84.8241383843538
+      },
+      "reason": null,
+      "rel_l2": {
+        "ci_high": 0.0017223900816224658,
+        "ci_low": 0.0016922028376323795,
+        "median": 0.0017050090287238475
+      },
+      "status": "measured"
+    },
+    {
+      "bound": "e1e-2",
+      "bound_violations": 0,
+      "bpv": {
+        "ci_high": 2.931640625,
+        "ci_low": 2.849609375,
+        "median": 2.880859375
+      },
+      "case_id": "cavity",
+      "decode_ms": {
+        "ci_high": 1.37,
+        "ci_low": 1.23,
+        "median": 1.31
+      },
+      "encode_ms": {
+        "ci_high": 3.39,
+        "ci_low": 3.14,
+        "median": 3.24
+      },
+      "integral_err_over_tau": 0.1314167618398571,
+      "max_err_over_eps": 0.009899960745099287,
+      "method_id": "tightened-bound",
+      "n": 36,
+      "psnr": {
+        "ci_high": 84.92641219677145,
+        "ci_low": 84.85654474625866,
+        "median": 84.88280347882181
+      },
+      "reason": null,
+      "rel_l2": {
+        "ci_high": 0.001718182358609227,
+        "ci_low": 0.001676009225734855,
+        "median": 0.0016902459134338775
+      },
+      "status": "measured"
+    },
+    {
+      "bound": "e1e-3",
+      "bound_violations": 0,
+      "bpv": {
+        "ci_high": 6.6953125,
+        "ci_low": 6.4205810546875,
+        "median": 6.560546875
+      },
+      "case_id": "cavity",
+      "decode_ms": {
+        "ci_high": 1.8,
+        "ci_low": 1.59,
+        "median": 1.68
+      },
+      "encode_ms": {
+        "ci_high": 4.67,
+        "ci_low": 4.01,
+        "median": 4.38
+      },
+      "integral_err_over_tau": 0.14063921958794084,
+      "max_err_over_eps": 0.008999947392141452,
+      "method_id": "tightened-bound",
+      "n": 36,
+      "psnr": {
+        "ci_high": 105.81510033324906,
+        "ci_low": 105.78264361939998,
+        "median": 105.80543231153098
+      },
+      "reason": null,
+      "rel_l2": {
+        "ci_high": 0.0001537658817020614,
+        "ci_low": 0.00015202590115843072,
+        "median": 0.00015275346677347886
+      },
+      "status": "measured"
+    },
+    {
+      "bound": "e1e-4",
+      "bound_violations": 0,
+      "bpv": {
+        "ci_high": 12.052734375,
+        "ci_low": 11.533203125,
+        "median": 11.791015625
+      },
+      "case_id": "cavity",
+      "decode_ms": {
+        "ci_high": 2.46,
+        "ci_low": 2.27,
+        "median": 2.35
+      },
+      "encode_ms": {
+        "ci_high": 6.62,
+        "ci_low": 5.4,
+        "median": 5.98
+      },
+      "integral_err_over_tau": 0.1169764469422539,
+      "max_err_over_eps": 0.008999976225548921,
+      "method_id": "tightened-bound",
+      "n": 36,
+      "psnr": {
+        "ci_high": 125.86260674191797,
+        "ci_low": 125.8042401478474,
+        "median": 125.85046670343274
+      },
+      "reason": null,
+      "rel_l2": {
+        "ci_high": 1.532406812342084e-05,
+        "ci_low": 1.508685754175684e-05,
+        "median": 1.5192933386613112e-05
+      },
+      "status": "measured"
+    },
+    {
+      "bound": "e1e-2",
+      "bound_violations": 0,
+      "bpv": {
+        "ci_high": 0.568359375,
+        "ci_low": 0.4365234375,
+        "median": 0.490234375
+      },
+      "case_id": "darcy",
+      "decode_ms": {
+        "ci_high": 0.842,
+        "ci_low": 0.653,
+        "median": 0.756
+      },
+      "encode_ms": {
+        "ci_high": 3.08,
+        "ci_low": 1.98,
+        "median": 2.29
+      },
+      "integral_err_over_tau": 76.90522471141256,
+      "max_err_over_eps": 0.9999977007556159,
+      "method_id": "lorenzo",
+      "n": 36,
+      "psnr": {
+        "ci_high": 44.762536100177414,
+        "ci_low": 44.695161174479225,
+        "median": 44.71666398382534
+      },
+      "reason": null,
+      "rel_l2": {
+        "ci_high": 0.05588176830824858,
+        "ci_low": 0.04486376182475953,
+        "median": 0.048625781363518125
+      },
+      "status": "measured"
+    },
+    {
+      "bound": "e1e-3",
+      "bound_violations": 0,
+      "bpv": {
+        "ci_high": 1.3349609375,
+        "ci_low": 1.2919921875,
+        "median": 1.30712890625
+      },
+      "case_id": "darcy",
+      "decode_ms": {
+        "ci_high": 1.01,
+        "ci_low": 0.851,
+        "median": 0.91
+      },
+      "encode_ms": {
+        "ci_high": 3.13,
+        "ci_low": 2.41,
+        "median": 2.87
+      },
+      "integral_err_over_tau": 33.95380028324942,
+      "max_err_over_eps": 0.999996494174302,
+      "method_id": "lorenzo",
+      "n": 36,
+      "psnr": {
+        "ci_high": 64.7924200282917,
+        "ci_low": 64.77102084729714,
+        "median": 64.7791341217295
+      },
+      "reason": null,
+      "rel_l2": {
+        "ci_high": 0.005545873327766509,
+        "ci_low": 0.004454147533617246,
+        "median": 0.004835523104530257
+      },
+      "status": "measured"
+    },
+    {
+      "bound": "e1e-4",
+      "bound_violations": 0,
+      "bpv": {
+        "ci_high": 2.01025390625,
+        "ci_low": 1.820068359375,
+        "median": 1.916748046875
+      },
+      "case_id": "darcy",
+      "decode_ms": {
+        "ci_high": 1.21,
+        "ci_low": 1.03,
+        "median": 1.11
+      },
+      "encode_ms": {
+        "ci_high": 2.84,
+        "ci_low": 2.06,
+        "median": 2.56
+      },
+      "integral_err_over_tau": 13.172917036682087,
+      "max_err_over_eps": 0.9999844283611639,
+      "method_id": "lorenzo",
+      "n": 36,
+      "psnr": {
+        "ci_high": 84.78497358326216,
+        "ci_low": 84.75250379458359,
+        "median": 84.76171640386092
+      },
+      "reason": null,
+      "rel_l2": {
+        "ci_high": 0.0005550435630769486,
+        "ci_low": 0.00044585022793376206,
+        "median": 0.0004843313961947673
+      },
+      "status": "measured"
+    },
+    {
+      "bound": "e1e-2",
+      "bound_violations": 0,
+      "bpv": {
+        "ci_high": 0.7646484375,
+        "ci_low": 0.63525390625,
+        "median": 0.706298828125
+      },
+      "case_id": "darcy",
+      "decode_ms": {
+        "ci_high": 7.27,
+        "ci_low": 6.0,
+        "median": 6.76
+      },
+      "encode_ms": {
+        "ci_high": 88.3,
+        "ci_low": 79.5,
+        "median": 84.3
+      },
+      "integral_err_over_tau": 0.9892208746644032,
+      "max_err_over_eps": 0.999655031662491,
+      "method_id": "certified",
+      "n": 36,
+      "psnr": {
+        "ci_high": 45.6644445408918,
+        "ci_low": 45.54477395632101,
+        "median": 45.602423578666176
+      },
+      "reason": null,
+      "rel_l2": {
+        "ci_high": 0.05056342301095794,
+        "ci_low": 0.0408977674681702,
+        "median": 0.043698296999687095
+      },
+      "status": "measured"
+    },
+    {
+      "bound": "e1e-3",
+      "bound_violations": 0,
+      "bpv": {
+        "ci_high": 1.369140625,
+        "ci_low": 1.34130859375,
+        "median": 1.3515625
+      },
+      "case_id": "darcy",
+      "decode_ms": {
+        "ci_high": 7.43,
+        "ci_low": 6.46,
+        "median": 6.94
+      },
+      "encode_ms": {
+        "ci_high": 75.2,
+        "ci_low": 65.7,
+        "median": 71.9
+      },
+      "integral_err_over_tau": 0.8987711089646949,
+      "max_err_over_eps": 0.9970222712357357,
+      "method_id": "certified",
+      "n": 36,
+      "psnr": {
+        "ci_high": 65.53171999613788,
+        "ci_low": 65.51011815820708,
+        "median": 65.5165870709377
+      },
+      "reason": null,
+      "rel_l2": {
+        "ci_high": 0.005170658159233911,
+        "ci_low": 0.004094033883578159,
+        "median": 0.004420666188694512
+      },
+      "status": "measured"
+    },
+    {
+      "bound": "e1e-4",
+      "bound_violations": 0,
+      "bpv": {
+        "ci_high": 2.11083984375,
+        "ci_low": 1.904541015625,
+        "median": 2.00341796875
+      },
+      "case_id": "darcy",
+      "decode_ms": {
+        "ci_high": 7.74,
+        "ci_low": 6.66,
+        "median": 7.02
+      },
+      "encode_ms": {
+        "ci_high": 80.2,
+        "ci_low": 72.5,
+        "median": 77.8
+      },
+      "integral_err_over_tau": 0.8890053414559643,
+      "max_err_over_eps": 0.9973601140036054,
+      "method_id": "certified",
+      "n": 36,
+      "psnr": {
+        "ci_high": 85.53772303756571,
+        "ci_low": 85.5073113667597,
+        "median": 85.52190339521776
+      },
+      "reason": null,
+      "rel_l2": {
+        "ci_high": 0.0005094834618489259,
+        "ci_low": 0.0004069761503312473,
+        "median": 0.0004452855263141617
+      },
+      "status": "measured"
+    },
+    {
+      "bound": "e1e-2",
+      "bound_violations": 36,
+      "bpv": {
+        "ci_high": 0.599609375,
+        "ci_low": 0.46923828125,
+        "median": 0.52587890625
+      },
+      "case_id": "darcy",
+      "decode_ms": {
+        "ci_high": 3.7,
+        "ci_low": 3.05,
+        "median": 3.35
+      },
+      "encode_ms": {
+        "ci_high": 9.58,
+        "ci_low": 7.87,
+        "median": 8.7
+      },
+      "integral_err_over_tau": 0.9892677710865615,
+      "max_err_over_eps": 1.7702586996159637,
+      "method_id": "lsq-projection",
+      "n": 36,
+      "psnr": {
+        "ci_high": 44.860304651487695,
+        "ci_low": 44.7825052923376,
+        "median": 44.81151265965085
+      },
+      "reason": null,
+      "rel_l2": {
+        "ci_high": 0.05538447694558538,
+        "ci_low": 0.04448552464701234,
+        "median": 0.04832681865188822
+      },
+      "status": "measured"
+    },
+    {
+      "bound": "e1e-3",
+      "bound_violations": 36,
+      "bpv": {
+        "ci_high": 1.35888671875,
+        "ci_low": 1.31396484375,
+        "median": 1.33056640625
+      },
+      "case_id": "darcy",
+      "decode_ms": {
+        "ci_high": 3.3,
+        "ci_low": 2.85,
+        "median": 3.03
+      },
+      "encode_ms": {
+        "ci_high": 9.01,
+        "ci_low": 7.97,
+        "median": 8.41
+      },
+      "integral_err_over_tau": 0.8986984960999839,
+      "max_err_over_eps": 1.340210194325556,
+      "method_id": "lsq-projection",
+      "n": 36,
+      "psnr": {
+        "ci_high": 64.80598754919586,
+        "ci_low": 64.78304436357618,
+        "median": 64.79500721813721
+      },
+      "reason": null,
+      "rel_l2": {
+        "ci_high": 0.005530693369376109,
+        "ci_low": 0.004446145633647588,
+        "median": 0.004820784307967793
+      },
+      "status": "measured"
+    },
+    {
+      "bound": "e1e-4",
+      "bound_violations": 36,
+      "bpv": {
+        "ci_high": 2.03515625,
+        "ci_low": 1.843505859375,
+        "median": 1.939697265625
+      },
+      "case_id": "darcy",
+      "decode_ms": {
+        "ci_high": 3.56,
+        "ci_low": 3.14,
+        "median": 3.35
+      },
+      "encode_ms": {
+        "ci_high": 9.69,
+        "ci_low": 8.64,
+        "median": 9.09
+      },
+      "integral_err_over_tau": 0.8919746626579432,
+      "max_err_over_eps": 1.1134332363930886,
+      "method_id": "lsq-projection",
+      "n": 36,
+      "psnr": {
+        "ci_high": 84.80082872909152,
+        "ci_low": 84.7659327299184,
+        "median": 84.7793876713801
+      },
+      "reason": null,
+      "rel_l2": {
+        "ci_high": 0.0005540913223383336,
+        "ci_low": 0.0004450120570011378,
+        "median": 0.000483151964918176
+      },
+      "status": "measured"
+    },
+    {
+      "bound": "e1e-2",
+      "bound_violations": 0,
+      "bpv": {
+        "ci_high": 2.01025390625,
+        "ci_low": 1.82177734375,
+        "median": 1.91796875
+      },
+      "case_id": "darcy",
+      "decode_ms": {
+        "ci_high": 2.61,
+        "ci_low": 2.17,
+        "median": 2.32
+      },
+      "encode_ms": {
+        "ci_high": 7.12,
+        "ci_low": 6.08,
+        "median": 6.76
+      },
+      "integral_err_over_tau": 0.22746415842512985,
+      "max_err_over_eps": 0.009898793098579214,
+      "method_id": "tightened-bound",
+      "n": 36,
+      "psnr": {
+        "ci_high": 84.87188416570612,
+        "ci_low": 84.84425803324427,
+        "median": 84.85999017087096
+      },
+      "reason": null,
+      "rel_l2": {
+        "ci_high": 0.0005506123851424632,
+        "ci_low": 0.00044026018590667074,
+        "median": 0.00047957398314363054
+      },
+      "status": "measured"
+    },
+    {
+      "bound": "e1e-3",
+      "bound_violations": 0,
+      "bpv": {
+        "ci_high": 4.8505859375,
+        "ci_low": 4.3330078125,
+        "median": 4.59619140625
+      },
+      "case_id": "darcy",
+      "decode_ms": {
+        "ci_high": 3.08,
+        "ci_low": 2.71,
+        "median": 2.88
+      },
+      "encode_ms": {
+        "ci_high": 8.62,
+        "ci_low": 6.98,
+        "median": 7.71
+      },
+      "integral_err_over_tau": 0.1272919720038806,
+      "max_err_over_eps": 0.00899506369452804,
+      "method_id": "tightened-bound",
+      "n": 36,
+      "psnr": {
+        "ci_high": 105.71944669005374,
+        "ci_low": 105.68950750023339,
+        "median": 105.69603765191621
+      },
+      "reason": null,
+      "rel_l2": {
+        "ci_high": 4.999534112623865e-05,
+        "ci_low": 4.001871297020793e-05,
+        "median": 4.365055425256152e-05
+      },
+      "status": "measured"
+    },
+    {
+      "bound": "e1e-4",
+      "bound_violations": 0,
+      "bpv": {
+        "ci_high": 8.8046875,
+        "ci_low": 8.13037109375,
+        "median": 8.444580078125
+      },
+      "case_id": "darcy",
+      "decode_ms": {
+        "ci_high": 4.34,
+        "ci_low": 3.94,
+        "median": 4.09
+      },
+      "encode_ms": {
+        "ci_high": 12.2,
+        "ci_low": 10.3,
+        "median": 10.6
+      },
+      "integral_err_over_tau": 0.11173838475541975,
+      "max_err_over_eps": 0.00895886625511344,
+      "method_id": "tightened-bound",
+      "n": 36,
+      "psnr": {
+        "ci_high": 125.8675879872162,
+        "ci_low": 125.80108444962653,
+        "median": 125.82129850927723
+      },
+      "reason": null,
+      "rel_l2": {
+        "ci_high": 4.94407923776461e-06,
+        "ci_low": 3.938426396794028e-06,
+        "median": 4.294565161588672e-06
+      },
+      "status": "measured"
+    },
+    {
+      "bound": "e1e-2",
+      "bound_violations": 0,
+      "bpv": {
+        "ci_high": 0.5283203125,
+        "ci_low": 0.384765625,
+        "median": 0.447265625
+      },
+      "case_id": "diffreact",
+      "decode_ms": {
+        "ci_high": 0.457,
+        "ci_low": 0.4,
+        "median": 0.424
+      },
+      "encode_ms": {
+        "ci_high": 1.58,
+        "ci_low": 1.27,
+        "median": 1.38
+      },
+      "integral_err_over_tau": 54.64908445575975,
+      "max_err_over_eps": 0.9999995616521786,
+      "method_id": "lorenzo",
+      "n": 36,
+      "psnr": {
+        "ci_high": 45.17765951886625,
+        "ci_low": 44.76896515240887,
+        "median": 44.86753146731731
+      },
+      "reason": null,
+      "rel_l2": {
+        "ci_high": 0.7795904774176676,
+        "ci_low": 0.5057625036374483,
+        "median": 0.6351329192532205
+      },
+      "status": "measured"
+    },
+    {
+      "bound": "e1e-3",
+      "bound_violations": 0,
+      "bpv": {
+        "ci_high": 1.36279296875,
+        "ci_low": 1.33203125,
+        "median": 1.3486328125
+      },
+      "case_id": "diffreact",
+      "decode_ms": {
+        "ci_high": 0.444,
+        "ci_low": 0.417,
+        "median": 0.434
+      },
+      "encode_ms": {
+        "ci_high": 1.1,
+        "ci_low": 0.965,
+        "median": 1.01
+      },
+      "integral_err_over_tau": 13.406678867009928,
+      "max_err_over_eps": 0.9999986425357794,
+      "method_id": "lorenzo",
+      "n": 36,
+      "psnr": {
+        "ci_high": 64.78858374187539,
+        "ci_low": 64.76087522601901,
+        "median": 64.77116565342575
+      },
+      "reason": null,
+      "rel_l2": {
+        "ci_high": 0.08092131132256056,
+        "ci_low": 0.050026635011897184,
+        "median": 0.06440892251357394
+      },
+      "status": "measured"
+    },
+    {
+      "bound": "e1e-4",
+      "bound_violations": 0,
+      "bpv": {
+        "ci_high": 2.9609375,
+        "ci_low": 2.75146484375,
+        "median": 2.869384765625
+      },
+      "case_id": "diffreact",
+      "decode_ms": {
+        "ci_high": 0.574,
+        "ci_low": 0.545,
+        "median": 0.551
+      },
+      "encode_ms": {
+        "ci_high": 1.16,
+        "ci_low": 1.07,
+        "median": 1.12
+      },
+      "integral_err_over_tau": 14.477821909662929,
+      "max_err_over_eps": 0.9999986425357793,
+      "method_id": "lorenzo",
+      "n": 36,
+      "psnr": {
+        "ci_high": 84.79216682638501,
+        "ci_low": 84.77268376835748,
+        "median": 84.785173308033
+      },
+      "reason": null,
+      "rel_l2": {
+        "ci_high": 0.008070593711743403,
+        "ci_low": 0.005018928724454062,
+        "median": 0.006408672038730337
+      },
+      "status": "measured"
+    },
+    {
+      "bound": "e1e-2",
+      "bound_violations": 0,
+      "bpv": {
+        "ci_high": 0.87548828125,
+        "ci_low": 0.8115234375,
+        "median": 0.8388671875
+      },
+      "case_id": "diffreact",
+      "decode_ms": {
+        "ci_high": 2.93,
+        "ci_low": 2.74,
+        "median": 2.85
+      },
+      "encode_ms": {
+        "ci_high": 37.0,
+        "ci_low": 33.7,
+        "median": 35.7
+      },
+      "integral_err_over_tau": 0.9898672757739047,
+      "max_err_over_eps": 0.9996176334376016,
+      "method_id": "certified",
+      "n": 36,
+      "psnr": {
+        "ci_high": 46.20035891679769,
+        "ci_low": 45.903884643960666,
+        "median": 45.99113229551534
+      },
+      "reason": null,
+      "rel_l2": {
+        "ci_high": 0.6842648096298115,
+        "ci_low": 0.44380453676029596,
+        "median": 0.5559128126401753
+      },
+      "status": "measured"
+    },
+    {
+      "bound": "e1e-3",
+      "bound_violations": 0,
+      "bpv": {
+        "ci_high": 1.41015625,
+        "ci_low": 1.3828125,
+        "median": 1.39794921875
+      },
+      "case_id": "diffreact",
+      "decode_ms": {
+        "ci_high": 2.66,
+        "ci_low": 2.52,
+        "median": 2.57
+      },
+      "encode_ms": {
+        "ci_high": 27.8,
+        "ci_low": 26.5,
+        "median": 26.9
+      },
+      "integral_err_over_tau": 0.8993320660659905,
+      "max_err_over_eps": 0.9975115489096622,
+      "method_id": "certified",
+      "n": 36,
+      "psnr": {
+        "ci_high": 65.5263088542436,
+        "ci_low": 65.50530978911084,
+        "median": 65.51859732594735
+      },
+      "reason": null,
+      "rel_l2": {
+        "ci_high": 0.07475465993679546,
+        "ci_low": 0.04606353859467092,
+        "median": 0.05908478986943083
+      },
+      "status": "measured"
+    },
+    {
+      "bound": "e1e-4",
+      "bound_violations": 0,
+      "bpv": {
+        "ci_high": 3.12646484375,
+        "ci_low": 2.88720703125,
+        "median": 3.0146484375
+      },
+      "case_id": "diffreact",
+      "decode_ms": {
+        "ci_high": 3.21,
+        "ci_low": 2.85,
+        "median": 2.97
+      },
+      "encode_ms": {
+        "ci_high": 30.9,
+        "ci_low": 28.9,
+        "median": 29.5
+      },
+      "integral_err_over_tau": 0.8968538028317363,
+      "max_err_over_eps": 0.9973685556082955,
+      "method_id": "certified",
+      "n": 36,
+      "psnr": {
+        "ci_high": 85.54024060997853,
+        "ci_low": 85.49415801795635,
+        "median": 85.52746169462355
+      },
+      "reason": null,
+      "rel_l2": {
+        "ci_high": 0.007538011855947435,
+        "ci_low": 0.004589803633348986,
+        "median": 0.0058821889011598325
+      },
+      "status": "measured"
+    },
+    {
+      "bound": "e1e-2",
+      "bound_violations": 36,
+      "bpv": {
+        "ci_high": 0.56689453125,
+        "ci_low": 0.4306640625,
+        "median": 0.494140625
+      },
+      "case_id": "diffreact",
+      "decode_ms": {
+        "ci_high": 1.33,
+        "ci_low": 1.27,
+        "median": 1.3
+      },
+      "encode_ms": {
+        "ci_high": 3.73,
+        "ci_low": 3.51,
+        "median": 3.58
+      },
+      "integral_err_over_tau": 0.9898682113228238,
+      "max_err_over_eps": 1.5183688381870974,
+      "method_id": "lsq-projection",
+      "n": 36,
+      "psnr": {
+        "ci_high": 45.44874728164365,
+        "ci_low": 45.02650828430975,
+        "median": 45.108617433060225
+      },
+      "reason": null,
+      "rel_l2": {
+        "ci_high": 0.7465518646310748,
+        "ci_low": 0.49327726344488204,
+        "median": 0.6161264461653424
+      },
+      "status": "measured"
+    },
+    {
+      "bound": "e1e-3",
+      "bound_violations": 36,
+      "bpv": {
+        "ci_high": 1.38818359375,
+        "ci_low": 1.35595703125,
+        "median": 1.3720703125
+      },
+      "case_id": "diffreact",
+      "decode_ms": {
+        "ci_high": 1.74,
+        "ci_low": 1.28,
+        "median": 1.43
+      },
+      "encode_ms": {
+        "ci_high": 4.33,
+        "ci_low": 3.57,
+        "median": 3.84
+      },
+      "integral_err_over_tau": 0.8993183262700561,
+      "max_err_over_eps": 1.1220120515673508,
+      "method_id": "lsq-projection",
+      "n": 36,
+      "psnr": {
+        "ci_high": 64.80428175625238,
+        "ci_low": 64.77883164445146,
+        "median": 64.78786598529527
+      },
+      "reason": null,
+      "rel_l2": {
+        "ci_high": 0.08077989780448495,
+        "ci_low": 0.04994395798197886,
+        "median": 0.06429450649091098
+      },
+      "status": "measured"
+    },
+    {
+      "bound": "e1e-4",
+      "bound_violations": 36,
+      "bpv": {
+        "ci_high": 2.98388671875,
+        "ci_low": 2.775390625,
+        "median": 2.891357421875
+      },
+      "case_id": "diffreact",
+      "decode_ms": {
+        "ci_high": 1.5,
+        "ci_low": 1.39,
+        "median": 1.4
+      },
+      "encode_ms": {
+        "ci_high": 3.87,
+        "ci_low": 3.69,
+        "median": 3.79
+      },
+      "integral_err_over_tau": 0.8969182789224548,
+      "max_err_over_eps": 1.1297708080034279,
+      "method_id": "lsq-projection",
+      "n": 36,
+      "psnr": {
+        "ci_high": 84.8100873707076,
+        "ci_low": 84.78597907037582,
+        "median": 84.8020113426395
+      },
+      "reason": null,
+      "rel_l2": {
+        "ci_high": 0.008053808082316587,
+        "ci_low": 0.005008461407422147,
+        "median": 0.006395003566386771
+      },
+      "status": "measured"
+    },
+    {
+      "bound": "e1e-2",
+      "bound_violations": 0,
+      "bpv": {
+        "ci_high": 2.9736328125,
+        "ci_low": 2.76416015625,
+        "median": 2.882080078125
+      },
+      "case_id": "diffreact",
+      "decode_ms": {
+        "ci_high": 1.26,
+        "ci_low": 1.13,
+        "median": 1.17
+      },
+      "encode_ms": {
+        "ci_high": 3.16,
+        "ci_low": 2.86,
+        "median": 3.04
+      },
+      "integral_err_over_tau": 0.1401457297379739,
+      "max_err_over_eps": 0.009899767387193592,
+      "method_id": "tightened-bound",
+      "n": 36,
+      "psnr": {
+        "ci_high": 84.8807919808441,
+        "ci_low": 84.85519253688122,
+        "median": 84.86807286438305
+      },
+      "reason": null,
+      "rel_l2": {
+        "ci_high": 0.008017653279854781,
+        "ci_low": 0.004938757369599508,
+        "median": 0.0063361603842448586
+      },
+      "status": "measured"
+    },
+    {
+      "bound": "e1e-3",
+      "bound_violations": 0,
+      "bpv": {
+        "ci_high": 6.541015625,
+        "ci_low": 6.283203125,
+        "median": 6.43310546875
+      },
+      "case_id": "diffreact",
+      "decode_ms": {
+        "ci_high": 1.45,
+        "ci_low": 1.33,
+        "median": 1.35
+      },
+      "encode_ms": {
+        "ci_high": 3.87,
+        "ci_low": 3.34,
+        "median": 3.47
+      },
+      "integral_err_over_tau": 0.10911830916921673,
+      "max_err_over_eps": 0.00899845886804226,
+      "method_id": "tightened-bound",
+      "n": 36,
+      "psnr": {
+        "ci_high": 105.70493321433594,
+        "ci_low": 105.67285806801434,
+        "median": 105.68728633015938
+      },
+      "reason": null,
+      "rel_l2": {
+        "ci_high": 0.0007280272904644191,
+        "ci_low": 0.00044948387453590363,
+        "median": 0.0005803042974819836
+      },
+      "status": "measured"
+    },
+    {
+      "bound": "e1e-4",
+      "bound_violations": 0,
+      "bpv": {
+        "ci_high": 10.65625,
+        "ci_low": 10.33740234375,
+        "median": 10.541748046875
+      },
+      "case_id": "diffreact",
+      "decode_ms": {
+        "ci_high": 2.13,
+        "ci_low": 1.89,
+        "median": 1.98
+      },
+      "encode_ms": {
+        "ci_high": 5.28,
+        "ci_low": 4.96,
+        "median": 5.12
+      },
+      "integral_err_over_tau": 0.13785194653958624,
+      "max_err_over_eps": 0.008987897867106968,
+      "method_id": "tightened-bound",
+      "n": 36,
+      "psnr": {
+        "ci_high": 125.7214499432529,
+        "ci_low": 125.69305075621183,
+        "median": 125.70281357097986
+      },
+      "reason": null,
+      "rel_l2": {
+        "ci_high": 7.295801384387578e-05,
+        "ci_low": 4.506914663371463e-05,
+        "median": 5.7773495399231624e-05
+      },
+      "status": "measured"
+    },
+    {
+      "bound": "e1e-2",
+      "bound_violations": 0,
+      "bpv": {
+        "ci_high": 2.4921875,
+        "ci_low": 2.4375,
+        "median": 2.4609375
+      },
+      "case_id": "era5",
+      "decode_ms": {
+        "ci_high": 1.05,
+        "ci_low": 0.964,
+        "median": 0.985
+      },
+      "encode_ms": {
+        "ci_high": 10.3,
+        "ci_low": 9.29,
+        "median": 10.0
+      },
+      "integral_err_over_tau": 0.9786337776417245,
+      "max_err_over_eps": 0.9990793615549335,
+      "method_id": "certified",
+      "n": 36,
+      "psnr": {
+        "ci_high": 45.53643657183419,
+        "ci_low": 45.441523701483796,
+        "median": 45.493297705195985
+      },
+      "reason": null,
+      "rel_l2": {
+        "ci_high": 0.002408383753021199,
+        "ci_low": 0.002386704765320605,
+        "median": 0.002395000297208428
+      },
+      "status": "measured"
+    },
+    {
+      "bound": "e1e-3",
+      "bound_violations": 0,
+      "bpv": {
+        "ci_high": 6.009765625,
+        "ci_low": 5.93359375,
+        "median": 5.962890625
+      },
+      "case_id": "era5",
+      "decode_ms": {
+        "ci_high": 1.2,
+        "ci_low": 1.11,
+        "median": 1.13
+      },
+      "encode_ms": {
+        "ci_high": 11.8,
+        "ci_low": 10.5,
+        "median": 11.3
+      },
+      "integral_err_over_tau": 0.8869930061704685,
+      "max_err_over_eps": 0.9957827099348959,
+      "method_id": "certified",
+      "n": 36,
+      "psnr": {
+        "ci_high": 65.50054085262579,
+        "ci_low": 65.3562591059902,
+        "median": 65.44887770292199
+      },
+      "reason": null,
+      "rel_l2": {
+        "ci_high": 0.00024334048246471565,
+        "ci_low": 0.0002391598387641444,
+        "median": 0.00024046045280186633
+      },
+      "status": "measured"
+    },
+    {
+      "bound": "e1e-4",
+      "bound_violations": 0,
+      "bpv": {
+        "ci_high": 12.0,
+        "ci_low": 11.859375,
+        "median": 11.91015625
+      },
+      "case_id": "era5",
+      "decode_ms": {
+        "ci_high": 1.56,
+        "ci_low": 1.36,
+        "median": 1.47
+      },
+      "encode_ms": {
+        "ci_high": 15.9,
+        "ci_low": 14.8,
+        "median": 15.3
+      },
+      "integral_err_over_tau": 0.837813890444574,
+      "max_err_over_eps": 0.996267511643725,
+      "method_id": "certified",
+      "n": 36,
+      "psnr": {
+        "ci_high": 85.29617697065947,
+        "ci_low": 85.17588044334647,
+        "median": 85.20591235434689
+      },
+      "reason": null,
+      "rel_l2": {
+        "ci_high": 2.481713857799532e-05,
+        "ci_low": 2.44788996584678e-05,
+        "median": 2.4701569689501552e-05
+      },
+      "status": "measured"
+    },
+    {
+      "bound": "e1e-2",
+      "bound_violations": 36,
+      "bpv": {
+        "ci_high": 2.3671875,
+        "ci_low": 2.32021484375,
+        "median": 2.3515625
+      },
+      "case_id": "era5",
+      "decode_ms": {
+        "ci_high": 0.848,
+        "ci_low": 0.764,
+        "median": 0.784
+      },
+      "encode_ms": {
+        "ci_high": 1.79,
+        "ci_low": 1.72,
+        "median": 1.74
+      },
+      "integral_err_over_tau": 0.9789274697384002,
+      "max_err_over_eps": 1.1082082262123556,
+      "method_id": "lsq-projection",
+      "n": 36,
+      "psnr": {
+        "ci_high": 44.83376642593806,
+        "ci_low": 44.75713343841915,
+        "median": 44.78488204899111
+      },
+      "reason": null,
+      "rel_l2": {
+        "ci_high": 0.002607874233804412,
+        "ci_low": 0.002575531522850463,
+        "median": 0.0025911822918802956
+      },
+      "status": "measured"
+    },
+    {
+      "bound": "e1e-3",
+      "bound_violations": 36,
+      "bpv": {
+        "ci_high": 5.83203125,
+        "ci_low": 5.751953125,
+        "median": 5.791015625
+      },
+      "case_id": "era5",
+      "decode_ms": {
+        "ci_high": 0.822,
+        "ci_low": 0.786,
+        "median": 0.801
+      },
+      "encode_ms": {
+        "ci_high": 2.06,
+        "ci_low": 1.92,
+        "median": 1.95
+      },
+      "integral_err_over_tau": 0.8900166749809943,
+      "max_err_over_eps": 1.1254671670466703,
+      "method_id": "lsq-projection",
+      "n": 36,
+      "psnr": {
+        "ci_high": 64.85149618065216,
+        "ci_low": 64.77611020741556,
+        "median": 64.81282592624363
+      },
+      "reason": null,
+      "rel_l2": {
+        "ci_high": 0.0002596221111674793,
+        "ci_low": 0.00025763702210438545,
+        "median": 0.000258812355712715
+      },
+      "status": "measured"
+    },
+    {
+      "bound": "e1e-4",
+      "bound_violations": 36,
+      "bpv": {
+        "ci_high": 11.697265625,
+        "ci_low": 11.58203125,
+        "median": 11.646484375
+      },
+      "case_id": "era5",
+      "decode_ms": {
+        "ci_high": 1.15,
+        "ci_low": 1.02,
+        "median": 1.08
+      },
+      "encode_ms": {
+        "ci_high": 3.01,
+        "ci_low": 2.67,
+        "median": 2.83
+      },
+      "integral_err_over_tau": 0.8198338738666313,
+      "max_err_over_eps": 1.1223159559392815,
+      "method_id": "lsq-projection",
+      "n": 36,
+      "psnr": {
+        "ci_high": 84.80605882637323,
+        "ci_low": 84.74928089726026,
+        "median": 84.7598195427176
+      },
+      "reason": null,
+      "rel_l2": {
+        "ci_high": 2.6106569227353062e-05,
+        "ci_low": 2.5829876280840607e-05,
+        "median": 2.599117984485805e-05
+      },
+      "status": "measured"
+    },
+    {
+      "bound": "e1e-2",
+      "bound_violations": 0,
+      "bpv": {
+        "ci_high": 11.7265625,
+        "ci_low": 11.55078125,
+        "median": 11.626953125
+      },
+      "case_id": "era5",
+      "decode_ms": {
+        "ci_high": 1.03,
+        "ci_low": 0.941,
+        "median": 0.988
+      },
+      "encode_ms": {
+        "ci_high": 2.35,
+        "ci_low": 2.17,
+        "median": 2.24
+      },
+      "integral_err_over_tau": 0.11697811740991003,
+      "max_err_over_eps": 0.009877834817392163,
+      "method_id": "tightened-bound",
+      "n": 36,
+      "psnr": {
+        "ci_high": 84.90972085282992,
+        "ci_low": 84.82885114506787,
+        "median": 84.87130712154189
+      },
+      "reason": null,
+      "rel_l2": {
+        "ci_high": 2.57874352480711e-05,
+        "ci_low": 2.5561143545262758e-05,
+        "median": 2.5669213202487736e-05
+      },
+      "status": "measured"
+    },
+    {
+      "bound": "e1e-3",
+      "bound_violations": 0,
+      "bpv": {
+        "ci_high": 21.755908203125,
+        "ci_low": 21.64453125,
+        "median": 21.705078125
+      },
+      "case_id": "era5",
+      "decode_ms": {
+        "ci_high": 1.68,
+        "ci_low": 1.52,
+        "median": 1.57
+      },
+      "encode_ms": {
+        "ci_high": 3.83,
+        "ci_low": 3.6,
+        "median": 3.66
+      },
+      "integral_err_over_tau": 0.12171897090696554,
+      "max_err_over_eps": 0.008847631186130404,
+      "method_id": "tightened-bound",
+      "n": 36,
+      "psnr": {
+        "ci_high": 105.8673870378928,
+        "ci_low": 105.80331980429696,
+        "median": 105.82446816196679
+      },
+      "reason": null,
+      "rel_l2": {
+        "ci_high": 2.308827662787881e-06,
+        "ci_low": 2.2877552705481265e-06,
+        "median": 2.2959203645062776e-06
+      },
+      "status": "measured"
+    },
+    {
+      "bound": "e1e-4",
+      "bound_violations": 0,
+      "bpv": {
+        "ci_high": 27.642578125,
+        "ci_low": 27.53515625,
+        "median": 27.578125
+      },
+      "case_id": "era5",
+      "decode_ms": {
+        "ci_high": 1.95,
+        "ci_low": 1.89,
+        "median": 1.92
+      },
+      "encode_ms": {
+        "ci_high": 4.77,
+        "ci_low": 4.51,
+        "median": 4.63
+      },
+      "integral_err_over_tau": 0.09577155601978533,
+      "max_err_over_eps": 0.007272025632435949,
+      "method_id": "tightened-bound",
+      "n": 36,
+      "psnr": {
+        "ci_high": 127.0740251516969,
+        "ci_low": 127.00823973226898,
+        "median": 127.03955854450177
+      },
+      "reason": null,
+      "rel_l2": {
+        "ci_high": 2.0054758118230562e-07,
+        "ci_low": 1.9894601293288413e-07,
+        "median": 2.00052853142099e-07
+      },
+      "status": "measured"
+    },
+    {
+      "bound": "e1e-2",
+      "bound_violations": 0,
+      "bpv": {
+        "ci_high": 0.48900608,
+        "ci_low": 0.26768896,
+        "median": 0.3248128
+      },
+      "case_id": "isabel",
+      "decode_ms": {
+        "ci_high": 133.0,
+        "ci_low": 126.0,
+        "median": 130.0
+      },
+      "encode_ms": {
+        "ci_high": 749.0,
+        "ci_low": 610.0,
+        "median": 654.0
+      },
+      "integral_err_over_tau": 58.92059086397646,
+      "max_err_over_eps": 0.9999998233589084,
+      "method_id": "lorenzo",
+      "n": 8,
+      "psnr": {
+        "ci_high": 44.70985499014139,
+        "ci_low": 44.63358134956081,
+        "median": 44.66811849564536
+      },
+      "reason": null,
+      "rel_l2": {
+        "ci_high": 0.06002147313229626,
+        "ci_low": 0.03819018101508662,
+        "median": 0.049167782533383664
+      },
+      "status": "measured"
+    },
+    {
+      "bound": "e1e-3",
+      "bound_violations": 0,
+      "bpv": {
+        "ci_high": 1.56843008,
+        "ci_low": 1.0903168,
+        "median": 1.24092672
+      },
+      "case_id": "isabel",
+      "decode_ms": {
+        "ci_high": 197.0,
+        "ci_low": 163.0,
+        "median": 173.0
+      },
+      "encode_ms": {
+        "ci_high": 1010.0,
+        "ci_low": 640.0,
+        "median": 844.0
+      },
+      "integral_err_over_tau": 23.985906936860484,
+      "max_err_over_eps": 0.9999994938046328,
+      "method_id": "lorenzo",
+      "n": 8,
+      "psnr": {
+        "ci_high": 64.82450855457608,
+        "ci_low": 64.76628872804103,
+        "median": 64.78918438675767
+      },
+      "reason": null,
+      "rel_l2": {
+        "ci_high": 0.005923439704476723,
+        "ci_low": 0.0037611127076834457,
+        "median": 0.0048575751887476
+      },
+      "status": "measured"
+    },
+    {
+      "bound": "e1e-4",
+      "bound_violations": 0,
+      "bpv": {
+        "ci_high": 2.28168192,
+        "ci_low": 1.88750592,
+        "median": 1.99536128
+      },
+      "case_id": "isabel",
+      "decode_ms": {
+        "ci_high": 213.0,
+        "ci_low": 169.0,
+        "median": 195.0
+      },
+      "encode_ms": {
+        "ci_high": 796.0,
+        "ci_low": 658.0,
+        "median": 734.0
+      },
+      "integral_err_over_tau": 15.598700723682626,
+      "max_err_over_eps": 0.9999994938046326,
+      "method_id": "lorenzo",
+      "n": 8,
+      "psnr": {
+        "ci_high": 84.77941819746424,
+        "ci_low": 84.76849825473995,
+        "median": 84.77469173889327
+      },
+      "reason": null,
+      "rel_l2": {
+        "ci_high": 0.0005958584939926827,
+        "ci_low": 0.00037603511442551376,
+        "median": 0.0004859519441286387
+      },
+      "status": "measured"
+    },
+    {
+      "bound": "e1e-2",
+      "bound_violations": 0,
+      "bpv": {
+        "ci_high": 0.58688512,
+        "ci_low": 0.367890176,
+        "median": 0.3956736
+      },
+      "case_id": "isabel",
+      "decode_ms": {
+        "ci_high": 1140.0,
+        "ci_low": 757.0,
+        "median": 1050.0
+      },
+      "encode_ms": {
+        "ci_high": 11300.0,
+        "ci_low": 9630.0,
+        "median": 10600.0
+      },
+      "integral_err_over_tau": 0.9889486989673982,
+      "max_err_over_eps": 0.999783569843276,
+      "method_id": "certified",
+      "n": 8,
+      "psnr": {
+        "ci_high": 45.85775232596902,
+        "ci_low": 45.51209271503241,
+        "median": 45.56802250492767
+      },
+      "reason": null,
+      "rel_l2": {
+        "ci_high": 0.05259104294604207,
+        "ci_low": 0.034557004707429714,
+        "median": 0.04458697592841336
+      },
+      "status": "measured"
+    },
+    {
+      "bound": "e1e-3",
+      "bound_violations": 0,
+      "bpv": {
+        "ci_high": 1.60656384,
+        "ci_low": 1.161984,
+        "median": 1.29543168
+      },
+      "case_id": "isabel",
+      "decode_ms": {
+        "ci_high": 1140.0,
+        "ci_low": 1040.0,
+        "median": 1060.0
+      },
+      "encode_ms": {
+        "ci_high": 12300.0,
+        "ci_low": 11100.0,
+        "median": 11600.0
+      },
+      "integral_err_over_tau": 0.8974232796212901,
+      "max_err_over_eps": 0.9989546419739224,
+      "method_id": "certified",
+      "n": 8,
+      "psnr": {
+        "ci_high": 65.61136345699673,
+        "ci_low": 65.29878372107338,
+        "median": 65.43488142279816
+      },
+      "reason": null,
+      "rel_l2": {
+        "ci_high": 0.005432302914380369,
+        "ci_low": 0.003472315848075525,
+        "median": 0.0045685388806334555
+      },
+      "status": "measured"
+    },
+    {
+      "bound": "e1e-4",
+      "bound_violations": 0,
+      "bpv": {
+        "ci_high": 2.30290432,
+        "ci_low": 1.91164928,
+        "median": 2.02174976
+      },
+      "case_id": "isabel",
+      "decode_ms": {
+        "ci_high": 1080.0,
+        "ci_low": 891.0,
+        "median": 963.0
+      },
+      "encode_ms": {
+        "ci_high": 10800.0,
+        "ci_low": 9820.0,
+        "median": 10100.0
+      },
+      "integral_err_over_tau": 0.8810189431617134,
+      "max_err_over_eps": 0.9987554264143372,
+      "method_id": "certified",
+      "n": 8,
+      "psnr": {
+        "ci_high": 85.24759966345286,
+        "ci_low": 84.96949256920149,
+        "median": 85.12863102580869
+      },
+      "reason": null,
+      "rel_l2": {
+        "ci_high": 0.0005651137201383662,
+        "ci_low": 0.0003674143850751218,
+        "median": 0.00046629252345230243
+      },
+      "status": "measured"
+    },
+    {
+      "bound": "e1e-2",
+      "bound_violations": 8,
+      "bpv": {
+        "ci_high": 0.49027072,
+        "ci_low": 0.26910976,
+        "median": 0.32600576000000003
+      },
+      "case_id": "isabel",
+      "decode_ms": {
+        "ci_high": 730.0,
+        "ci_low": 564.0,
+        "median": 620.0
+      },
+      "encode_ms": {
+        "ci_high": 2170.0,
+        "ci_low": 1910.0,
+        "median": 2120.0
+      },
+      "integral_err_over_tau": 0.9889458475505217,
+      "max_err_over_eps": 1.590520286369905,
+      "method_id": "lsq-projection",
+      "n": 8,
+      "psnr": {
+        "ci_high": 45.126547776915515,
+        "ci_low": 44.773155272504326,
+        "median": 44.812342954709514
+      },
+      "reason": null,
+      "rel_l2": {
+        "ci_high": 0.057210008323767714,
+        "ci_low": 0.037663302232054004,
+        "median": 0.04844585092119784
+      },
+      "status": "measured"
+    },
+    {
+      "bound": "e1e-3",
+      "bound_violations": 8,
+      "bpv": {
+        "ci_high": 1.56925952,
+        "ci_low": 1.09140992,
+        "median": 1.24186368
+      },
+      "case_id": "isabel",
+      "decode_ms": {
+        "ci_high": 757.0,
+        "ci_low": 626.0,
+        "median": 707.0
+      },
+      "encode_ms": {
+        "ci_high": 2260.0,
+        "ci_low": 1790.0,
+        "median": 2110.0
+      },
+      "integral_err_over_tau": 0.8970432623472677,
+      "max_err_over_eps": 1.4064223041574417,
+      "method_id": "lsq-projection",
+      "n": 8,
+      "psnr": {
+        "ci_high": 64.84307487913605,
+        "ci_low": 64.79982812845505,
+        "median": 64.80859093777767
+      },
+      "reason": null,
+      "rel_l2": {
+        "ci_high": 0.0059107917140617085,
+        "ci_low": 0.0037466176776280447,
+        "median": 0.004843090215177207
+      },
+      "status": "measured"
+    },
+    {
+      "bound": "e1e-4",
+      "bound_violations": 8,
+      "bpv": {
+        "ci_high": 2.2822144,
+        "ci_low": 1.88814592,
+        "median": 1.9959552
+      },
+      "case_id": "isabel",
+      "decode_ms": {
+        "ci_high": 517.0,
+        "ci_low": 473.0,
+        "median": 491.0
+      },
+      "encode_ms": {
+        "ci_high": 1570.0,
+        "ci_low": 1390.0,
+        "median": 1440.0
+      },
+      "integral_err_over_tau": 0.8799211798472738,
+      "max_err_over_eps": 1.3915692929572785,
+      "method_id": "lsq-projection",
+      "n": 8,
+      "psnr": {
+        "ci_high": 84.79013808914674,
+        "ci_low": 84.77240869319331,
+        "median": 84.77892415843087
+      },
+      "reason": null,
+      "rel_l2": {
+        "ci_high": 0.0005955459391968576,
+        "ci_low": 0.00037593493476029073,
+        "median": 0.0004854139749698018
+      },
+      "status": "measured"
+    },
+    {
+      "bound": "e1e-2",
+      "bound_violations": 0,
+      "bpv": {
+        "ci_high": 2.28860928,
+        "ci_low": 1.88669952,
+        "median": 1.99896832
+      },
+      "case_id": "isabel",
+      "decode_ms": {
+        "ci_high": 583.0,
+        "ci_low": 436.0,
+        "median": 506.0
+      },
+      "encode_ms": {
+        "ci_high": 1900.0,
+        "ci_low": 1580.0,
+        "median": 1710.0
+      },
+      "integral_err_over_tau": 0.12869484197752362,
+      "max_err_over_eps": 0.009898228577748783,
+      "method_id": "tightened-bound",
+      "n": 8,
+      "psnr": {
+        "ci_high": 84.87325237052582,
+        "ci_low": 84.85567668071552,
+        "median": 84.85941719324804
+      },
+      "reason": null,
+      "rel_l2": {
+        "ci_high": 0.0005889254887082458,
+        "ci_low": 0.00037202263301542416,
+        "median": 0.0004812117299083362
+      },
+      "status": "measured"
+    },
+    {
+      "bound": "e1e-3",
+      "bound_violations": 0,
+      "bpv": {
+        "ci_high": 3.69408512,
+        "ci_low": 2.97996032,
+        "median": 3.15788288
+      },
+      "case_id": "isabel",
+      "decode_ms": {
+        "ci_high": 496.0,
+        "ci_low": 406.0,
+        "median": 430.0
+      },
+      "encode_ms": {
+        "ci_high": 1470.0,
+        "ci_low": 1280.0,
+        "median": 1370.0
+      },
+      "integral_err_over_tau": 0.02993004528673723,
+      "max_err_over_eps": 0.008982990443622028,
+      "method_id": "tightened-bound",
+      "n": 8,
+      "psnr": {
+        "ci_high": 105.71576034176476,
+        "ci_low": 105.70533627075758,
+        "median": 105.71214819272777
+      },
+      "reason": null,
+      "rel_l2": {
+        "ci_high": 5.35220311257287e-05,
+        "ci_low": 3.372945154669994e-05,
+        "median": 4.361980744409789e-05
+      },
+      "status": "measured"
+    },
+    {
+      "bound": "e1e-4",
+      "bound_violations": 0,
+      "bpv": {
+        "ci_high": 6.6315572479999885,
+        "ci_low": 5.50453248,
+        "median": 5.76578816
+      },
+      "case_id": "isabel",
+      "decode_ms": {
+        "ci_high": 413.0,
+        "ci_low": 353.0,
+        "median": 365.0
+      },
+      "encode_ms": {
+        "ci_high": 1250.0,
+        "ci_low": 1120.0,
+        "median": 1160.0
+      },
+      "integral_err_over_tau": 0.027672260577184204,
+      "max_err_over_eps": 0.008830406814030824,
+      "method_id": "tightened-bound",
+      "n": 8,
+      "psnr": {
+        "ci_high": 125.9778756573676,
+        "ci_low": 125.87813822870831,
+        "median": 125.91561654099806
+      },
+      "reason": null,
+      "rel_l2": {
+        "ci_high": 5.246775577807145e-06,
+        "ci_low": 3.2774362746698432e-06,
+        "median": 4.267379513312459e-06
+      },
+      "status": "measured"
+    },
+    {
+      "bound": "e1e-2",
+      "bound_violations": 0,
+      "bpv": {
+        "ci_high": 0.6825904846191406,
+        "ci_low": 0.6480751037597656,
+        "median": 0.6643409729003906
+      },
+      "case_id": "miranda",
+      "decode_ms": {
+        "ci_high": 237.0,
+        "ci_low": 200.0,
+        "median": 226.0
+      },
+      "encode_ms": {
+        "ci_high": 947.0,
+        "ci_low": 852.0,
+        "median": 887.0
+      },
+      "integral_err_over_tau": 84.68826544707342,
+      "max_err_over_eps": 0.9999998880159764,
+      "method_id": "lorenzo",
+      "n": 9,
+      "psnr": {
+        "ci_high": 42.12537597249669,
+        "ci_low": 42.079967843909074,
+        "median": 42.101576907676204
+      },
+      "reason": null,
+      "rel_l2": {
+        "ci_high": 0.005203322556520378,
+        "ci_low": 0.00518901094238326,
+        "median": 0.005197090650605567
+      },
+      "status": "measured"
+    },
+    {
+      "bound": "e1e-3",
+      "bound_violations": 0,
+      "bpv": {
+        "ci_high": 0.9739303588867188,
+        "ci_low": 0.8860969543457031,
+        "median": 0.9323883056640625
+      },
+      "case_id": "miranda",
+      "decode_ms": {
+        "ci_high": 208.0,
+        "ci_low": 188.0,
+        "median": 198.0
+      },
+      "encode_ms": {
+        "ci_high": 718.0,
+        "ci_low": 676.0,
+        "median": 698.0
+      },
+      "integral_err_over_tau": 46.88265448341014,
+      "max_err_over_eps": 0.9999999866017145,
+      "method_id": "lorenzo",
+      "n": 9,
+      "psnr": {
+        "ci_high": 66.13000552192524,
+        "ci_low": 66.09322084505212,
+        "median": 66.11232432374055
+      },
+      "reason": null,
+      "rel_l2": {
+        "ci_high": 0.00032868891570051855,
+        "ci_low": 0.00032593824573219453,
+        "median": 0.00032795730423178357
+      },
+      "status": "measured"
+    },
+    {
+      "bound": "e1e-4",
+      "bound_violations": 0,
+      "bpv": {
+        "ci_high": 1.942840576171875,
+        "ci_low": 1.7791671752929688,
+        "median": 1.8622550964355469
+      },
+      "case_id": "miranda",
+      "decode_ms": {
+        "ci_high": 212.0,
+        "ci_low": 198.0,
+        "median": 204.0
+      },
+      "encode_ms": {
+        "ci_high": 679.0,
+        "ci_low": 622.0,
+        "median": 654.0
+      },
+      "integral_err_over_tau": 68.82654473820033,
+      "max_err_over_eps": 0.9999998939732405,
+      "method_id": "lorenzo",
+      "n": 9,
+      "psnr": {
+        "ci_high": 83.71257882943584,
+        "ci_low": 83.69900707752991,
+        "median": 83.7072231607903
+      },
+      "reason": null,
+      "rel_l2": {
+        "ci_high": 4.3281085538738596e-05,
+        "ci_low": 4.312064475731969e-05,
+        "median": 4.3194400509127e-05
+      },
+      "status": "measured"
+    },
+    {
+      "bound": "e1e-2",
+      "bound_violations": 0,
+      "bpv": {
+        "ci_high": 1.0455513000488281,
+        "ci_low": 0.9653549194335938,
+        "median": 1.0241012573242188
+      },
+      "case_id": "miranda",
+      "decode_ms": {
+        "ci_high": 1160.0,
+        "ci_low": 913.0,
+        "median": 1020.0
+      },
+      "encode_ms": {
+        "ci_high": 15000.0,
+        "ci_low": 10800.0,
+        "median": 12200.0
+      },
+      "integral_err_over_tau": 0.9893166374248684,
+      "max_err_over_eps": 0.9997863765523196,
+      "method_id": "certified",
+      "n": 9,
+      "psnr": {
+        "ci_high": 51.30223873324606,
+        "ci_low": 51.071102103392505,
+        "median": 51.194477668401696
+      },
+      "reason": null,
+      "rel_l2": {
+        "ci_high": 0.0018489418174815137,
+        "ci_low": 0.001796898984250491,
+        "median": 0.001826519645703298
+      },
+      "status": "measured"
+    },
+    {
+      "bound": "e1e-3",
+      "bound_violations": 0,
+      "bpv": {
+        "ci_high": 1.37139892578125,
+        "ci_low": 1.2951812744140625,
+        "median": 1.3282356262207031
+      },
+      "case_id": "miranda",
+      "decode_ms": {
+        "ci_high": 1200.0,
+        "ci_low": 1020.0,
+        "median": 1060.0
+      },
+      "encode_ms": {
+        "ci_high": 13300.0,
+        "ci_low": 11500.0,
+        "median": 12500.0
+      },
+      "integral_err_over_tau": 0.8998402476448565,
+      "max_err_over_eps": 0.9979708821328739,
+      "method_id": "certified",
+      "n": 9,
+      "psnr": {
+        "ci_high": 71.04691331253545,
+        "ci_low": 70.82386408960474,
+        "median": 70.9361272166457
+      },
+      "reason": null,
+      "rel_l2": {
+        "ci_high": 0.00019024187127085937,
+        "ci_low": 0.00018505035996085978,
+        "median": 0.00018773962850382854
+      },
+      "status": "measured"
+    },
+    {
+      "bound": "e1e-4",
+      "bound_violations": 0,
+      "bpv": {
+        "ci_high": 2.615314483642578,
+        "ci_low": 2.441631317138672,
+        "median": 2.522541046142578
+      },
+      "case_id": "miranda",
+      "decode_ms": {
+        "ci_high": 1770.0,
+        "ci_low": 979.0,
+        "median": 1270.0
+      },
+      "encode_ms": {
+        "ci_high": 20000.0,
+        "ci_low": 11500.0,
+        "median": 12900.0
+      },
+      "integral_err_over_tau": 0.8982101472913013,
+      "max_err_over_eps": 0.99798325606844,
+      "method_id": "certified",
+      "n": 9,
+      "psnr": {
+        "ci_high": 89.19099255706514,
+        "ci_low": 89.07453912165118,
+        "median": 89.12357810059827
+      },
+      "reason": null,
+      "rel_l2": {
+        "ci_high": 2.3308379027687326e-05,
+        "ci_low": 2.2913211928675867e-05,
+        "median": 2.316103106210626e-05
+      },
+      "status": "measured"
+    },
+    {
+      "bound": "e1e-2",
+      "bound_violations": 9,
+      "bpv": {
+        "ci_high": 0.6835289001464844,
+        "ci_low": 0.6489448547363281,
+        "median": 0.6652717590332031
+      },
+      "case_id": "miranda",
+      "decode_ms": {
+        "ci_high": 536.0,
+        "ci_low": 490.0,
+        "median": 514.0
+      },
+      "encode_ms": {
+        "ci_high": 1730.0,
+        "ci_low": 1620.0,
+        "median": 1660.0
+      },
+      "integral_err_over_tau": 0.9893166375377359,
+      "max_err_over_eps": 1.8299270581497098,
+      "method_id": "lsq-projection",
+      "n": 9,
+      "psnr": {
+        "ci_high": 50.67295257701922,
+        "ci_low": 50.316902560018406,
+        "median": 50.50579316824402
+      },
+      "reason": null,
+      "rel_l2": {
+        "ci_high": 0.0020166624978214,
+        "ci_low": 0.0019319148064912875,
+        "median": 0.0019718495401172724
+      },
+      "status": "measured"
+    },
+    {
+      "bound": "e1e-3",
+      "bound_violations": 9,
+      "bpv": {
+        "ci_high": 0.9746627807617188,
+        "ci_low": 0.8867683410644531,
+        "median": 0.9331130981445312
+      },
+      "case_id": "miranda",
+      "decode_ms": {
+        "ci_high": 531.0,
+        "ci_low": 484.0,
+        "median": 505.0
+      },
+      "encode_ms": {
+        "ci_high": 1780.0,
+        "ci_low": 1650.0,
+        "median": 1720.0
+      },
+      "integral_err_over_tau": 0.8998402554280109,
+      "max_err_over_eps": 1.439939708404538,
+      "method_id": "lsq-projection",
+      "n": 9,
+      "psnr": {
+        "ci_high": 70.60826151013521,
+        "ci_low": 70.30674120336201,
+        "median": 70.45972848759024
+      },
+      "reason": null,
+      "rel_l2": {
+        "ci_high": 0.00020190231101390469,
+        "ci_low": 0.00019463571030327065,
+        "median": 0.00019834925948044097
+      },
+      "status": "measured"
+    },
+    {
+      "bound": "e1e-4",
+      "bound_violations": 9,
+      "bpv": {
+        "ci_high": 1.9436798095703125,
+        "ci_low": 1.7798843383789062,
+        "median": 1.8630485534667969
+      },
+      "case_id": "miranda",
+      "decode_ms": {
+        "ci_high": 913.0,
+        "ci_low": 783.0,
+        "median": 813.0
+      },
+      "encode_ms": {
+        "ci_high": 2920.0,
+        "ci_low": 2760.0,
+        "median": 2850.0
+      },
+      "integral_err_over_tau": 0.8982101244826612,
+      "max_err_over_eps": 1.6655047413947919,
+      "method_id": "lsq-projection",
+      "n": 9,
+      "psnr": {
+        "ci_high": 89.91665719953065,
+        "ci_low": 89.70261579940151,
+        "median": 89.81203917617444
+      },
+      "reason": null,
+      "rel_l2": {
+        "ci_high": 2.1669259733745066e-05,
+        "ci_low": 2.1076706111600383e-05,
+        "median": 2.1419154421552188e-05
+      },
+      "status": "measured"
+    },
+    {
+      "bound": "e1e-2",
+      "bound_violations": 0,
+      "bpv": {
+        "ci_high": 1.9670257568359375,
+        "ci_low": 1.7947998046875,
+        "median": 1.8811225891113281
+      },
+      "case_id": "miranda",
+      "decode_ms": {
+        "ci_high": 404.0,
+        "ci_low": 375.0,
+        "median": 390.0
+      },
+      "encode_ms": {
+        "ci_high": 1350.0,
+        "ci_low": 1260.0,
+        "median": 1340.0
+      },
+      "integral_err_over_tau": 0.8523445837448071,
+      "max_err_over_eps": 0.009899997487608996,
+      "method_id": "tightened-bound",
+      "n": 9,
+      "psnr": {
+        "ci_high": 82.15169528750131,
+        "ci_low": 82.11179822769228,
+        "median": 82.132453026807
+      },
+      "reason": null,
+      "rel_l2": {
+        "ci_high": 5.187906922410169e-05,
+        "ci_low": 5.170598079750767e-05,
+        "median": 5.177351711713871e-05
+      },
+      "status": "measured"
+    },
+    {
+      "bound": "e1e-3",
+      "bound_violations": 0,
+      "bpv": {
+        "ci_high": 3.18743896484375,
+        "ci_low": 2.945446014404297,
+        "median": 3.063892364501953
+      },
+      "case_id": "miranda",
+      "decode_ms": {
+        "ci_high": 456.0,
+        "ci_low": 411.0,
+        "median": 430.0
+      },
+      "encode_ms": {
+        "ci_high": 1480.0,
+        "ci_low": 1430.0,
+        "median": 1450.0
+      },
+      "integral_err_over_tau": 0.5075181878471239,
+      "max_err_over_eps": 0.008999996187145245,
+      "method_id": "tightened-bound",
+      "n": 9,
+      "psnr": {
+        "ci_high": 105.91164583845871,
+        "ci_low": 105.90133849726946,
+        "median": 105.90698366472289
+      },
+      "reason": null,
+      "rel_l2": {
+        "ci_high": 3.3609227590535074e-06,
+        "ci_low": 3.3428110795295066e-06,
+        "median": 3.353539747034006e-06
+      },
+      "status": "measured"
+    },
+    {
+      "bound": "e1e-4",
+      "bound_violations": 0,
+      "bpv": {
+        "ci_high": 4.433223724365234,
+        "ci_low": 4.1108551025390625,
+        "median": 4.2716217041015625
+      },
+      "case_id": "miranda",
+      "decode_ms": {
+        "ci_high": 702.0,
+        "ci_low": 574.0,
+        "median": 638.0
+      },
+      "encode_ms": {
+        "ci_high": 2210.0,
+        "ci_low": 2050.0,
+        "median": 2110.0
+      },
+      "integral_err_over_tau": 0.16760767640358074,
+      "max_err_over_eps": 0.008999985175039747,
+      "method_id": "tightened-bound",
+      "n": 9,
+      "psnr": {
+        "ci_high": 129.69063346848995,
+        "ci_low": 129.5695581115663,
+        "median": 129.6312417673599
+      },
+      "reason": null,
+      "rel_l2": {
+        "ci_high": 2.2013093616647488e-07,
+        "ci_low": 2.1632361229850221e-07,
+        "median": 2.186031408060763e-07
+      },
+      "status": "measured"
+    },
+    {
+      "bound": "e1e-2",
+      "bound_violations": 0,
+      "bpv": {
+        "ci_high": 0.000125885009765625,
+        "ci_low": 2.288818359375e-05,
+        "median": 2.288818359375e-05
+      },
+      "case_id": "nyx",
+      "decode_ms": {
+        "ci_high": 193.0,
+        "ci_low": 161.0,
+        "median": 179.0
+      },
+      "encode_ms": {
+        "ci_high": 821.0,
+        "ci_low": 497.0,
+        "median": 557.0
+      },
+      "integral_err_over_tau": 1.4992234836276548,
+      "max_err_over_eps": 0.9973138356255243,
+      "method_id": "lorenzo",
+      "n": 32,
+      "psnr": {
+        "ci_high": 97.36738927103761,
+        "ci_low": 92.55932625468421,
+        "median": 96.0544216876061
+      },
+      "reason": null,
+      "rel_l2": {
+        "ci_high": 1.0,
+        "ci_low": 0.9326198061983426,
+        "median": 1.0
+      },
+      "status": "measured"
+    },
+    {
+      "bound": "e1e-3",
+      "bound_violations": 0,
+      "bpv": {
+        "ci_high": 0.001087188720703125,
+        "ci_low": 0.000576019287109375,
+        "median": 0.000812530517578125
+      },
+      "case_id": "nyx",
+      "decode_ms": {
+        "ci_high": 231.0,
+        "ci_low": 198.0,
+        "median": 211.0
+      },
+      "encode_ms": {
+        "ci_high": 901.0,
+        "ci_low": 826.0,
+        "median": 861.0
+      },
+      "integral_err_over_tau": 8.002718732444732,
+      "max_err_over_eps": 0.9999842172770104,
+      "method_id": "lorenzo",
+      "n": 32,
+      "psnr": {
+        "ci_high": 98.88701359637275,
+        "ci_low": 95.63434037875378,
+        "median": 97.60128435154576
+      },
+      "reason": null,
+      "rel_l2": {
+        "ci_high": 0.8958252646010232,
+        "ci_low": 0.5959318080136184,
+        "median": 0.7568729704444148
+      },
+      "status": "measured"
+    },
+    {
+      "bound": "e1e-4",
+      "bound_violations": 0,
+      "bpv": {
+        "ci_high": 0.026439666748046875,
+        "ci_low": 0.012905120849609375,
+        "median": 0.016298294067382812
+      },
+      "case_id": "nyx",
+      "decode_ms": {
+        "ci_high": 146.0,
+        "ci_low": 131.0,
+        "median": 138.0
+      },
+      "encode_ms": {
+        "ci_high": 505.0,
+        "ci_low": 480.0,
+        "median": 492.0
+      },
+      "integral_err_over_tau": 26.870644249302636,
+      "max_err_over_eps": 0.9999985229400354,
+      "method_id": "lorenzo",
+      "n": 32,
+      "psnr": {
+        "ci_high": 101.38172189350655,
+        "ci_low": 99.47098906829717,
+        "median": 100.2754616260037
+      },
+      "reason": null,
+      "rel_l2": {
+        "ci_high": 0.6580935916124453,
+        "ci_low": 0.38840871082023726,
+        "median": 0.5494007731354662
+      },
+      "status": "measured"
+    },
+    {
+      "bound": "e1e-2",
+      "bound_violations": 0,
+      "bpv": {
+        "ci_high": 0.0001678466796875,
+        "ci_low": 6.4849853515625e-05,
+        "median": 6.4849853515625e-05
+      },
+      "case_id": "nyx",
+      "decode_ms": {
+        "ci_high": 1130.0,
+        "ci_low": 1050.0,
+        "median": 1090.0
+      },
+      "encode_ms": {
+        "ci_high": 11200.0,
+        "ci_low": 10100.0,
+        "median": 10600.0
+      },
+      "integral_err_over_tau": 0.9884306313603461,
+      "max_err_over_eps": 0.9803396526195429,
+      "method_id": "certified",
+      "n": 32,
+      "psnr": {
+        "ci_high": 97.36738927103761,
+        "ci_low": 92.56960143447665,
+        "median": 96.0544216876061
+      },
+      "reason": null,
+      "rel_l2": {
+        "ci_high": 1.0,
+        "ci_low": 0.9288846476124154,
+        "median": 1.0
+      },
+      "status": "measured"
+    },
+    {
+      "bound": "e1e-3",
+      "bound_violations": 0,
+      "bpv": {
+        "ci_high": 0.00153350830078125,
+        "ci_low": 0.000823974609375,
+        "median": 0.001041412353515625
+      },
+      "case_id": "nyx",
+      "decode_ms": {
+        "ci_high": 1190.0,
+        "ci_low": 1000.0,
+        "median": 1120.0
+      },
+      "encode_ms": {
+        "ci_high": 12600.0,
+        "ci_low": 10600.0,
+        "median": 12200.0
+      },
+      "integral_err_over_tau": 0.8998978029355076,
+      "max_err_over_eps": 0.9925893253857775,
+      "method_id": "certified",
+      "n": 32,
+      "psnr": {
+        "ci_high": 100.34730717869573,
+        "ci_low": 97.10933057726943,
+        "median": 98.83964233469504
+      },
+      "reason": null,
+      "rel_l2": {
+        "ci_high": 0.7678481463079644,
+        "ci_low": 0.5176860049739942,
+        "median": 0.6630069035569912
+      },
+      "status": "measured"
+    },
+    {
+      "bound": "e1e-4",
+      "bound_violations": 0,
+      "bpv": {
+        "ci_high": 0.11357893943786604,
+        "ci_low": 0.06798362731933594,
+        "median": 0.09546089172363281
+      },
+      "case_id": "nyx",
+      "decode_ms": {
+        "ci_high": 716.0,
+        "ci_low": 644.0,
+        "median": 664.0
+      },
+      "encode_ms": {
+        "ci_high": 8340.0,
+        "ci_low": 7880.0,
+        "median": 8120.0
+      },
+      "integral_err_over_tau": 0.8997923847564466,
+      "max_err_over_eps": 0.9979783624819081,
+      "method_id": "certified",
+      "n": 32,
+      "psnr": {
+        "ci_high": 106.26505352078573,
+        "ci_low": 104.712108924251,
+        "median": 105.53143259950238
+      },
+      "reason": null,
+      "rel_l2": {
+        "ci_high": 0.3639964468546899,
+        "ci_low": 0.21046085984921087,
+        "median": 0.3036923953642653
+      },
+      "status": "measured"
+    },
+    {
+      "bound": "e1e-2",
+      "bound_violations": 1,
+      "bpv": {
+        "ci_high": 0.000141143798828125,
+        "ci_low": 3.814697265625e-05,
+        "median": 3.814697265625e-05
+      },
+      "case_id": "nyx",
+      "decode_ms": {
+        "ci_high": 711.0,
+        "ci_low": 643.0,
+        "median": 686.0
+      },
+      "encode_ms": {
+        "ci_high": 2140.0,
+        "ci_low": 1780.0,
+        "median": 2040.0
+      },
+      "integral_err_over_tau": 0.9884306250101762,
+      "max_err_over_eps": 1.0111460980861071,
+      "method_id": "lsq-projection",
+      "n": 32,
+      "psnr": {
+        "ci_high": 97.36738927103761,
+        "ci_low": 92.51465935984115,
+        "median": 96.0544216876061
+      },
+      "reason": null,
+      "rel_l2": {
+        "ci_high": 1.0,
+        "ci_low": 0.9358722203550869,
+        "median": 1.0
+      },
+      "status": "measured"
+    },
+    {
+      "bound": "e1e-3",
+      "bound_violations": 25,
+      "bpv": {
+        "ci_high": 0.001331329345703125,
+        "ci_low": 0.000762939453125,
+        "median": 0.001018524169921875
+      },
+      "case_id": "nyx",
+      "decode_ms": {
+        "ci_high": 411.0,
+        "ci_low": 380.0,
+        "median": 395.0
+      },
+      "encode_ms": {
+        "ci_high": 1350.0,
+        "ci_low": 1240.0,
+        "median": 1310.0
+      },
+      "integral_err_over_tau": 0.8998978029355076,
+      "max_err_over_eps": 1.079444026585483,
+      "method_id": "lsq-projection",
+      "n": 32,
+      "psnr": {
+        "ci_high": 100.2418479931975,
+        "ci_low": 97.02076218828954,
+        "median": 98.75838922424043
+      },
+      "reason": null,
+      "rel_l2": {
+        "ci_high": 0.7767061018731277,
+        "ci_low": 0.5271938962000785,
+        "median": 0.6698168098971824
+      },
+      "status": "measured"
+    },
+    {
+      "bound": "e1e-4",
+      "bound_violations": 32,
+      "bpv": {
+        "ci_high": 0.027324676513671875,
+        "ci_low": 0.0136871337890625,
+        "median": 0.017087936401367188
+      },
+      "case_id": "nyx",
+      "decode_ms": {
+        "ci_high": 661.0,
+        "ci_low": 460.0,
+        "median": 582.0
+      },
+      "encode_ms": {
+        "ci_high": 2160.0,
+        "ci_low": 1440.0,
+        "median": 1970.0
+      },
+      "integral_err_over_tau": 0.8997923847564466,
+      "max_err_over_eps": 1.267285596747959,
+      "method_id": "lsq-projection",
+      "n": 32,
+      "psnr": {
+        "ci_high": 104.52416613702208,
+        "ci_low": 102.70312181762372,
+        "median": 103.72521708588968
+      },
+      "reason": null,
+      "rel_l2": {
+        "ci_high": 0.4474697772278041,
+        "ci_low": 0.27242180639935265,
+        "median": 0.36975834828039444
+      },
+      "status": "measured"
+    },
+    {
+      "bound": "e1e-2",
+      "bound_violations": 0,
+      "bpv": {
+        "ci_high": 0.026912689208984375,
+        "ci_low": 0.01320648193359375,
+        "median": 0.016469955444335938
+      },
+      "case_id": "nyx",
+      "decode_ms": {
+        "ci_high": 548.0,
+        "ci_low": 513.0,
+        "median": 524.0
+      },
+      "encode_ms": {
+        "ci_high": 1980.0,
+        "ci_low": 1890.0,
+        "median": 1950.0
+      },
+      "integral_err_over_tau": 0.2654571473455387,
+      "max_err_over_eps": 0.009899857111774407,
+      "method_id": "tightened-bound",
+      "n": 32,
+      "psnr": {
+        "ci_high": 101.40219670884308,
+        "ci_low": 99.49281082827395,
+        "median": 100.28887948694427
+      },
+      "reason": null,
+      "rel_l2": {
+        "ci_high": 0.6568807807096578,
+        "ci_low": 0.38772016284326283,
+        "median": 0.5483346480418829
+      },
+      "status": "measured"
+    },
+    {
+      "bound": "e1e-3",
+      "bound_violations": 0,
+      "bpv": {
+        "ci_high": 0.41042327880859375,
+        "ci_low": 0.3038368225097656,
+        "median": 0.3658447265625
+      },
+      "case_id": "nyx",
+      "decode_ms": {
+        "ci_high": 338.0,
+        "ci_low": 288.0,
+        "median": 308.0
+      },
+      "encode_ms": {
+        "ci_high": 1140.0,
+        "ci_low": 1040.0,
+        "median": 1080.0
+      },
+      "integral_err_over_tau": 0.6127254281541308,
+      "max_err_over_eps": 0.008999903119574233,
+      "method_id": "tightened-bound",
+      "n": 32,
+      "psnr": {
+        "ci_high": 106.96625699017245,
+        "ci_low": 106.36383367550005,
+        "median": 106.56982549266104
+      },
+      "reason": null,
+      "rel_l2": {
+        "ci_high": 0.34025599697817666,
+        "ci_low": 0.17305513070103948,
+        "median": 0.27553717610088635
+      },
+      "status": "measured"
+    },
+    {
+      "bound": "e1e-4",
+      "bound_violations": 0,
+      "bpv": {
+        "ci_high": 1.3055419921875,
+        "ci_low": 1.1518658638000487,
+        "median": 1.2339916229248047
+      },
+      "case_id": "nyx",
+      "decode_ms": {
+        "ci_high": 493.0,
+        "ci_low": 361.0,
+        "median": 441.0
+      },
+      "encode_ms": {
+        "ci_high": 1620.0,
+        "ci_low": 1190.0,
+        "median": 1410.0
+      },
+      "integral_err_over_tau": 0.6249795817370574,
+      "max_err_over_eps": 0.00899972717967368,
+      "method_id": "tightened-bound",
+      "n": 32,
+      "psnr": {
+        "ci_high": 125.80788186859995,
+        "ci_low": 125.77276685506632,
+        "median": 125.78598846706917
+      },
+      "reason": null,
+      "rel_l2": {
+        "ci_high": 0.03789050426078272,
+        "ci_low": 0.018452629931991815,
+        "median": 0.032054665526999745
+      },
+      "status": "measured"
+    },
+    {
+      "bound": "e1e-2",
+      "bound_violations": 0,
+      "bpv": {
+        "ci_high": 0.53125,
+        "ci_low": 0.376953125,
+        "median": 0.4267578125
+      },
+      "case_id": "swe",
+      "decode_ms": {
+        "ci_high": 0.768,
+        "ci_low": 0.639,
+        "median": 0.691
+      },
+      "encode_ms": {
+        "ci_high": 2.88,
+        "ci_low": 1.89,
+        "median": 2.21
+      },
+      "integral_err_over_tau": 66.38022404094552,
+      "max_err_over_eps": 0.9999957452079464,
+      "method_id": "lorenzo",
+      "n": 36,
+      "psnr": {
+        "ci_high": 43.81604547490964,
+        "ci_low": 43.683154146318074,
+        "median": 43.73501829953138
+      },
+      "reason": null,
+      "rel_l2": {
+        "ci_high": 0.011073286038194493,
+        "ci_low": 0.010793284465417758,
+        "median": 0.011019819556623992
+      },
+      "status": "measured"
+    },
+    {
+      "bound": "e1e-3",
+      "bound_violations": 0,
+      "bpv": {
+        "ci_high": 1.03857421875,
+        "ci_low": 0.83544921875,
+        "median": 0.89697265625
+      },
+      "case_id": "swe",
+      "decode_ms": {
+        "ci_high": 1.13,
+        "ci_low": 0.94,
+        "median": 1.04
+      },
+      "encode_ms": {
+        "ci_high": 3.12,
+        "ci_low": 2.52,
+        "median": 2.9
+      },
+      "integral_err_over_tau": 63.804793284687335,
+      "max_err_over_eps": 0.9999615701713719,
+      "method_id": "lorenzo",
+      "n": 36,
+      "psnr": {
+        "ci_high": 64.1382890166006,
+        "ci_low": 64.00363807143205,
+        "median": 64.04761011180167
+      },
+      "reason": null,
+      "rel_l2": {
+        "ci_high": 0.0010691649163786852,
+        "ci_low": 0.00104502622522434,
+        "median": 0.0010634369729717304
+      },
+      "status": "measured"
+    },
+    {
+      "bound": "e1e-4",
+      "bound_violations": 0,
+      "bpv": {
+        "ci_high": 2.15185546875,
+        "ci_low": 1.52213134765625,
+        "median": 1.77685546875
+      },
+      "case_id": "swe",
+      "decode_ms": {
+        "ci_high": 1.55,
+        "ci_low": 1.37,
+        "median": 1.45
+      },
+      "encode_ms": {
+        "ci_high": 3.89,
+        "ci_low": 3.18,
+        "median": 3.68
+      },
+      "integral_err_over_tau": 55.371035040023834,
+      "max_err_over_eps": 0.9999615701713719,
+      "method_id": "lorenzo",
+      "n": 36,
+      "psnr": {
+        "ci_high": 87.6956631898131,
+        "ci_low": 87.29702914299936,
+        "median": 87.58865895514487
+      },
+      "reason": null,
+      "rel_l2": {
+        "ci_high": 7.334910041077966e-05,
+        "ci_low": 6.903693476206812e-05,
+        "median": 7.106755818440544e-05
+      },
+      "status": "measured"
+    },
+    {
+      "bound": "e1e-2",
+      "bound_violations": 0,
+      "bpv": {
+        "ci_high": 0.7822265625,
+        "ci_low": 0.576171875,
+        "median": 0.66796875
+      },
+      "case_id": "swe",
+      "decode_ms": {
+        "ci_high": 6.77,
+        "ci_low": 6.31,
+        "median": 6.62
+      },
+      "encode_ms": {
+        "ci_high": 96.1,
+        "ci_low": 88.4,
+        "median": 93.1
+      },
+      "integral_err_over_tau": 0.9887345366716853,
+      "max_err_over_eps": 0.9996676648568308,
+      "method_id": "certified",
+      "n": 36,
+      "psnr": {
+        "ci_high": 51.103556933754575,
+        "ci_low": 49.86038577897578,
+        "median": 50.50511268657061
+      },
+      "reason": null,
+      "rel_l2": {
+        "ci_high": 0.00545832777319696,
+        "ci_low": 0.004677826496827809,
+        "median": 0.005023139711032223
+      },
+      "status": "measured"
+    },
+    {
+      "bound": "e1e-3",
+      "bound_violations": 0,
+      "bpv": {
+        "ci_high": 1.1015625,
+        "ci_low": 0.8828125,
+        "median": 0.93359375
+      },
+      "case_id": "swe",
+      "decode_ms": {
+        "ci_high": 6.03,
+        "ci_low": 5.29,
+        "median": 5.6
+      },
+      "encode_ms": {
+        "ci_high": 88.5,
+        "ci_low": 78.2,
+        "median": 83.2
+      },
+      "integral_err_over_tau": 0.8953859582532449,
+      "max_err_over_eps": 0.9955188154166802,
+      "method_id": "certified",
+      "n": 36,
+      "psnr": {
+        "ci_high": 74.5713966096672,
+        "ci_low": 71.79268316771802,
+        "median": 73.59751541596754
+      },
+      "reason": null,
+      "rel_l2": {
+        "ci_high": 0.00043713148731409104,
+        "ci_low": 0.0003172687170989307,
+        "median": 0.00035862324995972287
+      },
+      "status": "measured"
+    },
+    {
+      "bound": "e1e-4",
+      "bound_violations": 0,
+      "bpv": {
+        "ci_high": 2.37646484375,
+        "ci_low": 1.626739501953125,
+        "median": 1.89501953125
+      },
+      "case_id": "swe",
+      "decode_ms": {
+        "ci_high": 6.88,
+        "ci_low": 5.67,
+        "median": 6.16
+      },
+      "encode_ms": {
+        "ci_high": 104.0,
+        "ci_low": 94.4,
+        "median": 101.0
+      },
+      "integral_err_over_tau": 0.856244861676454,
+      "max_err_over_eps": 0.9948353146851892,
+      "method_id": "certified",
+      "n": 36,
+      "psnr": {
+        "ci_high": 94.59070774897774,
+        "ci_low": 91.11947238377019,
+        "median": 93.34482755563741
+      },
+      "reason": null,
+      "rel_l2": {
+        "ci_high": 4.702754316728614e-05,
+        "ci_low": 3.189968384092162e-05,
+        "median": 3.6716810490364234e-05
+      },
+      "status": "measured"
+    },
+    {
+      "bound": "e1e-2",
+      "bound_violations": 35,
+      "bpv": {
+        "ci_high": 0.54833984375,
+        "ci_low": 0.38720703125,
+        "median": 0.4384765625
+      },
+      "case_id": "swe",
+      "decode_ms": {
+        "ci_high": 2.71,
+        "ci_low": 2.13,
+        "median": 2.54
+      },
+      "encode_ms": {
+        "ci_high": 7.72,
+        "ci_low": 6.07,
+        "median": 7.23
+      },
+      "integral_err_over_tau": 0.9889561404244734,
+      "max_err_over_eps": 1.630115069569524,
+      "method_id": "lsq-projection",
+      "n": 36,
+      "psnr": {
+        "ci_high": 53.005351757520955,
+        "ci_low": 50.69286739476024,
+        "median": 51.753933009280956
+      },
+      "reason": null,
+      "rel_l2": {
+        "ci_high": 0.0049798579361587225,
+        "ci_low": 0.0037751614335391776,
+        "median": 0.004405523569215087
+      },
+      "status": "measured"
+    },
+    {
+      "bound": "e1e-3",
+      "bound_violations": 34,
+      "bpv": {
+        "ci_high": 1.0556640625,
+        "ci_low": 0.8486328125,
+        "median": 0.91015625
+      },
+      "case_id": "swe",
+      "decode_ms": {
+        "ci_high": 3.05,
+        "ci_low": 2.72,
+        "median": 2.94
+      },
+      "encode_ms": {
+        "ci_high": 9.12,
+        "ci_low": 8.1,
+        "median": 8.63
+      },
+      "integral_err_over_tau": 0.8953859582532449,
+      "max_err_over_eps": 1.5749907355747725,
+      "method_id": "lsq-projection",
+      "n": 36,
+      "psnr": {
+        "ci_high": 72.76428474488065,
+        "ci_low": 70.86001246283001,
+        "median": 71.85865830487671
+      },
+      "reason": null,
+      "rel_l2": {
+        "ci_high": 0.0004927660053899106,
+        "ci_low": 0.00039406685936129175,
+        "median": 0.0004279414505007716
+      },
+      "status": "measured"
+    },
+    {
+      "bound": "e1e-4",
+      "bound_violations": 35,
+      "bpv": {
+        "ci_high": 2.166015625,
+        "ci_low": 1.5333740234375,
+        "median": 1.7900390625
+      },
+      "case_id": "swe",
+      "decode_ms": {
+        "ci_high": 3.53,
+        "ci_low": 3.13,
+        "median": 3.3
+      },
+      "encode_ms": {
+        "ci_high": 10.3,
+        "ci_low": 9.21,
+        "median": 9.85
+      },
+      "integral_err_over_tau": 0.8498370423187256,
+      "max_err_over_eps": 1.3560654512781967,
+      "method_id": "lsq-projection",
+      "n": 36,
+      "psnr": {
+        "ci_high": 93.23035662182401,
+        "ci_low": 90.94086024488021,
+        "median": 92.38252893868116
+      },
+      "reason": null,
+      "rel_l2": {
+        "ci_high": 4.84197285866358e-05,
+        "ci_low": 3.678392901738612e-05,
+        "median": 4.1014793546527125e-05
+      },
+      "status": "measured"
+    },
+    {
+      "bound": "e1e-2",
+      "bound_violations": 0,
+      "bpv": {
+        "ci_high": 2.15380859375,
+        "ci_low": 1.52294921875,
+        "median": 1.79736328125
+      },
+      "case_id": "swe",
+      "decode_ms": {
+        "ci_high": 2.71,
+        "ci_low": 2.26,
+        "median": 2.36
+      },
+      "encode_ms": {
+        "ci_high": 7.45,
+        "ci_low": 6.56,
+        "median": 7.15
+      },
+      "integral_err_over_tau": 0.6184426755369569,
+      "max_err_over_eps": 0.00989367308833261,
+      "method_id": "tightened-bound",
+      "n": 36,
+      "psnr": {
+        "ci_high": 90.33871685474591,
+        "ci_low": 87.9069567856655,
+        "median": 89.38393504320666
+      },
+      "reason": null,
+      "rel_l2": {
+        "ci_high": 6.708769279861895e-05,
+        "ci_low": 5.174556251843293e-05,
+        "median": 5.648553268565024e-05
+      },
+      "status": "measured"
+    },
+    {
+      "bound": "e1e-3",
+      "bound_violations": 0,
+      "bpv": {
+        "ci_high": 3.48388671875,
+        "ci_low": 2.4443359375,
+        "median": 2.791015625
+      },
+      "case_id": "swe",
+      "decode_ms": {
+        "ci_high": 3.6,
+        "ci_low": 3.06,
+        "median": 3.35
+      },
+      "encode_ms": {
+        "ci_high": 10.1,
+        "ci_low": 8.94,
+        "median": 9.68
+      },
+      "integral_err_over_tau": 0.8851601465282034,
+      "max_err_over_eps": 0.008953859582532447,
+      "method_id": "tightened-bound",
+      "n": 36,
+      "psnr": {
+        "ci_high": 106.7541690185252,
+        "ci_low": 103.36074596201135,
+        "median": 105.25973092944761
+      },
+      "reason": null,
+      "rel_l2": {
+        "ci_high": 1.1282437855883783e-05,
+        "ci_low": 7.673052208266818e-06,
+        "median": 9.328132041848028e-06
+      },
+      "status": "measured"
+    },
+    {
+      "bound": "e1e-4",
+      "bound_violations": 0,
+      "bpv": {
+        "ci_high": 4.88916015625,
+        "ci_low": 2.89990234375,
+        "median": 3.520263671875
+      },
+      "case_id": "swe",
+      "decode_ms": {
+        "ci_high": 4.12,
+        "ci_low": 3.31,
+        "median": 3.45
+      },
+      "encode_ms": {
+        "ci_high": 12.1,
+        "ci_low": 9.76,
+        "median": 10.5
+      },
+      "integral_err_over_tau": 0.8202008777892319,
+      "max_err_over_eps": 0.008543759143637832,
+      "method_id": "tightened-bound",
+      "n": 36,
+      "psnr": {
+        "ci_high": 129.8423509246142,
+        "ci_low": 126.42734498774043,
+        "median": 128.11854770726248
+      },
+      "reason": null,
+      "rel_l2": {
+        "ci_high": 7.964082402648341e-07,
+        "ci_low": 5.521580210246712e-07,
+        "median": 6.706386107865394e-07
+      },
+      "status": "measured"
+    },
     {
       "bound": "e1e-2",
       "bound_violations": 0,
@@ -462,6 +4224,681 @@
   "comparisons": [
     {
       "bound": "e1e-2",
+      "case_id": "airfrans",
+      "median_ratio": 1.6278187798238446,
+      "method_a": "certified",
+      "method_b": "lsq-projection",
+      "n": 36,
+      "wilcoxon_p": 1.6547827528754478e-07
+    },
+    {
+      "bound": "e1e-2",
+      "case_id": "airfrans",
+      "median_ratio": 0.04325346735669495,
+      "method_a": "certified",
+      "method_b": "tightened-bound",
+      "n": 36,
+      "wilcoxon_p": 2.9103830456733704e-11
+    },
+    {
+      "bound": "e1e-3",
+      "case_id": "airfrans",
+      "median_ratio": 1.4332700392293822,
+      "method_a": "certified",
+      "method_b": "lsq-projection",
+      "n": 36,
+      "wilcoxon_p": 1.6795621714783797e-07
+    },
+    {
+      "bound": "e1e-3",
+      "case_id": "airfrans",
+      "median_ratio": 0.11331665215837258,
+      "method_a": "certified",
+      "method_b": "tightened-bound",
+      "n": 36,
+      "wilcoxon_p": 2.9103830456733704e-11
+    },
+    {
+      "bound": "e1e-4",
+      "case_id": "airfrans",
+      "median_ratio": 1.0308289196753437,
+      "method_a": "certified",
+      "method_b": "lsq-projection",
+      "n": 36,
+      "wilcoxon_p": 2.9103830456733704e-11
+    },
+    {
+      "bound": "e1e-4",
+      "case_id": "airfrans",
+      "median_ratio": 0.20542550469342416,
+      "method_a": "certified",
+      "method_b": "tightened-bound",
+      "n": 36,
+      "wilcoxon_p": 2.9103830456733704e-11
+    },
+    {
+      "bound": "e1e-2",
+      "case_id": "cavity",
+      "median_ratio": 1.8512396694214877,
+      "method_a": "certified",
+      "method_b": "lorenzo",
+      "n": 36,
+      "wilcoxon_p": 1.6671328245337254e-07
+    },
+    {
+      "bound": "e1e-2",
+      "case_id": "cavity",
+      "median_ratio": 1.5999948978941059,
+      "method_a": "certified",
+      "method_b": "lsq-projection",
+      "n": 36,
+      "wilcoxon_p": 1.6649476515708192e-07
+    },
+    {
+      "bound": "e1e-2",
+      "case_id": "cavity",
+      "median_ratio": 0.3063239757704514,
+      "method_a": "certified",
+      "method_b": "tightened-bound",
+      "n": 36,
+      "wilcoxon_p": 1.672972028263709e-07
+    },
+    {
+      "bound": "e1e-3",
+      "case_id": "cavity",
+      "median_ratio": 1.0941011235955056,
+      "method_a": "certified",
+      "method_b": "lorenzo",
+      "n": 36,
+      "wilcoxon_p": 1.6649476515708192e-07
+    },
+    {
+      "bound": "e1e-3",
+      "case_id": "cavity",
+      "median_ratio": 1.050908628775432,
+      "method_a": "certified",
+      "method_b": "lsq-projection",
+      "n": 36,
+      "wilcoxon_p": 1.6671328245337254e-07
+    },
+    {
+      "bound": "e1e-3",
+      "case_id": "cavity",
+      "median_ratio": 0.23928585686355464,
+      "method_a": "certified",
+      "method_b": "tightened-bound",
+      "n": 36,
+      "wilcoxon_p": 1.673703165294004e-07
+    },
+    {
+      "bound": "e1e-4",
+      "case_id": "cavity",
+      "median_ratio": 1.056999127259093,
+      "method_a": "certified",
+      "method_b": "lorenzo",
+      "n": 36,
+      "wilcoxon_p": 1.6569564352854451e-07
+    },
+    {
+      "bound": "e1e-4",
+      "case_id": "cavity",
+      "median_ratio": 1.0368879946344736,
+      "method_a": "certified",
+      "method_b": "lsq-projection",
+      "n": 36,
+      "wilcoxon_p": 1.6598585025295072e-07
+    },
+    {
+      "bound": "e1e-4",
+      "case_id": "cavity",
+      "median_ratio": 0.26043197263803136,
+      "method_a": "certified",
+      "method_b": "tightened-bound",
+      "n": 36,
+      "wilcoxon_p": 1.672972028263709e-07
+    },
+    {
+      "bound": "e1e-2",
+      "case_id": "darcy",
+      "median_ratio": 1.3516411997736277,
+      "method_a": "certified",
+      "method_b": "lorenzo",
+      "n": 36,
+      "wilcoxon_p": 1.6795621714783797e-07
+    },
+    {
+      "bound": "e1e-2",
+      "case_id": "darcy",
+      "median_ratio": 1.2679812097142906,
+      "method_a": "certified",
+      "method_b": "lsq-projection",
+      "n": 36,
+      "wilcoxon_p": 1.6780957670780608e-07
+    },
+    {
+      "bound": "e1e-2",
+      "case_id": "darcy",
+      "median_ratio": 0.3702046930674,
+      "method_a": "certified",
+      "method_b": "tightened-bound",
+      "n": 36,
+      "wilcoxon_p": 2.9103830456733704e-11
+    },
+    {
+      "bound": "e1e-3",
+      "case_id": "darcy",
+      "median_ratio": 1.0332125967397776,
+      "method_a": "certified",
+      "method_b": "lorenzo",
+      "n": 36,
+      "wilcoxon_p": 1.6751662646701127e-07
+    },
+    {
+      "bound": "e1e-3",
+      "case_id": "darcy",
+      "median_ratio": 1.014871469592133,
+      "method_a": "certified",
+      "method_b": "lsq-projection",
+      "n": 36,
+      "wilcoxon_p": 1.2509924648559102e-06
+    },
+    {
+      "bound": "e1e-3",
+      "case_id": "darcy",
+      "median_ratio": 0.2895819519962796,
+      "method_a": "certified",
+      "method_b": "tightened-bound",
+      "n": 36,
+      "wilcoxon_p": 2.9103830456733704e-11
+    },
+    {
+      "bound": "e1e-4",
+      "case_id": "darcy",
+      "median_ratio": 1.0466623201687755,
+      "method_a": "certified",
+      "method_b": "lorenzo",
+      "n": 36,
+      "wilcoxon_p": 1.673703165294004e-07
+    },
+    {
+      "bound": "e1e-4",
+      "case_id": "darcy",
+      "median_ratio": 1.0336663448850765,
+      "method_a": "certified",
+      "method_b": "lsq-projection",
+      "n": 36,
+      "wilcoxon_p": 1.6751662646701127e-07
+    },
+    {
+      "bound": "e1e-4",
+      "case_id": "darcy",
+      "median_ratio": 0.2374851405013026,
+      "method_a": "certified",
+      "method_b": "tightened-bound",
+      "n": 36,
+      "wilcoxon_p": 2.9103830456733704e-11
+    },
+    {
+      "bound": "e1e-2",
+      "case_id": "diffreact",
+      "median_ratio": 1.9028468323977545,
+      "method_a": "certified",
+      "method_b": "lorenzo",
+      "n": 36,
+      "wilcoxon_p": 1.6795621714783797e-07
+    },
+    {
+      "bound": "e1e-2",
+      "case_id": "diffreact",
+      "median_ratio": 1.7273584988287913,
+      "method_a": "certified",
+      "method_b": "lsq-projection",
+      "n": 36,
+      "wilcoxon_p": 1.6795621714783797e-07
+    },
+    {
+      "bound": "e1e-2",
+      "case_id": "diffreact",
+      "median_ratio": 0.29069865599834527,
+      "method_a": "certified",
+      "method_b": "tightened-bound",
+      "n": 36,
+      "wilcoxon_p": 1.6795621714783797e-07
+    },
+    {
+      "bound": "e1e-3",
+      "case_id": "diffreact",
+      "median_ratio": 1.0395466045742738,
+      "method_a": "certified",
+      "method_b": "lorenzo",
+      "n": 36,
+      "wilcoxon_p": 1.6751662646701127e-07
+    },
+    {
+      "bound": "e1e-3",
+      "case_id": "diffreact",
+      "median_ratio": 1.0203767089503502,
+      "method_a": "certified",
+      "method_b": "lsq-projection",
+      "n": 36,
+      "wilcoxon_p": 1.6795621714783797e-07
+    },
+    {
+      "bound": "e1e-3",
+      "case_id": "diffreact",
+      "median_ratio": 0.2188144408462224,
+      "method_a": "certified",
+      "method_b": "tightened-bound",
+      "n": 36,
+      "wilcoxon_p": 2.9103830456733704e-11
+    },
+    {
+      "bound": "e1e-4",
+      "case_id": "diffreact",
+      "median_ratio": 1.049059327099822,
+      "method_a": "certified",
+      "method_b": "lorenzo",
+      "n": 36,
+      "wilcoxon_p": 1.6671328245337254e-07
+    },
+    {
+      "bound": "e1e-4",
+      "case_id": "diffreact",
+      "median_ratio": 1.0403367239808436,
+      "method_a": "certified",
+      "method_b": "lsq-projection",
+      "n": 36,
+      "wilcoxon_p": 1.6751662646701127e-07
+    },
+    {
+      "bound": "e1e-4",
+      "case_id": "diffreact",
+      "median_ratio": 0.28632894472863757,
+      "method_a": "certified",
+      "method_b": "tightened-bound",
+      "n": 36,
+      "wilcoxon_p": 1.6795621714783797e-07
+    },
+    {
+      "bound": "e1e-2",
+      "case_id": "era5",
+      "median_ratio": 1.0466796332314532,
+      "method_a": "certified",
+      "method_b": "lsq-projection",
+      "n": 36,
+      "wilcoxon_p": 1.6096991841544058e-07
+    },
+    {
+      "bound": "e1e-2",
+      "case_id": "era5",
+      "median_ratio": 0.211426117198174,
+      "method_a": "certified",
+      "method_b": "tightened-bound",
+      "n": 36,
+      "wilcoxon_p": 1.677362978305324e-07
+    },
+    {
+      "bound": "e1e-3",
+      "case_id": "era5",
+      "median_ratio": 1.0291726558936525,
+      "method_a": "certified",
+      "method_b": "lsq-projection",
+      "n": 36,
+      "wilcoxon_p": 1.660584702769916e-07
+    },
+    {
+      "bound": "e1e-3",
+      "case_id": "era5",
+      "median_ratio": 0.2742683896620278,
+      "method_a": "certified",
+      "method_b": "tightened-bound",
+      "n": 36,
+      "wilcoxon_p": 1.6751662646701127e-07
+    },
+    {
+      "bound": "e1e-4",
+      "case_id": "era5",
+      "median_ratio": 1.0254505902946496,
+      "method_a": "certified",
+      "method_b": "lsq-projection",
+      "n": 36,
+      "wilcoxon_p": 1.6678617640246175e-07
+    },
+    {
+      "bound": "e1e-4",
+      "case_id": "era5",
+      "median_ratio": 0.4319111870885584,
+      "method_a": "certified",
+      "method_b": "tightened-bound",
+      "n": 36,
+      "wilcoxon_p": 1.6751662646701127e-07
+    },
+    {
+      "bound": "e1e-2",
+      "case_id": "isabel",
+      "median_ratio": 1.2994103590742347,
+      "method_a": "certified",
+      "method_b": "lorenzo",
+      "n": 8,
+      "wilcoxon_p": 0.0078125
+    },
+    {
+      "bound": "e1e-2",
+      "case_id": "isabel",
+      "median_ratio": 1.2941234275531914,
+      "method_a": "certified",
+      "method_b": "lsq-projection",
+      "n": 8,
+      "wilcoxon_p": 0.0078125
+    },
+    {
+      "bound": "e1e-2",
+      "case_id": "isabel",
+      "median_ratio": 0.21168110399557843,
+      "method_a": "certified",
+      "method_b": "tightened-bound",
+      "n": 8,
+      "wilcoxon_p": 0.0078125
+    },
+    {
+      "bound": "e1e-3",
+      "case_id": "isabel",
+      "median_ratio": 1.0336524980451598,
+      "method_a": "certified",
+      "method_b": "lorenzo",
+      "n": 8,
+      "wilcoxon_p": 0.0078125
+    },
+    {
+      "bound": "e1e-3",
+      "case_id": "isabel",
+      "median_ratio": 1.0328005090662356,
+      "method_a": "certified",
+      "method_b": "lsq-projection",
+      "n": 8,
+      "wilcoxon_p": 0.0078125
+    },
+    {
+      "bound": "e1e-3",
+      "case_id": "isabel",
+      "median_ratio": 0.38712693359758754,
+      "method_a": "certified",
+      "method_b": "tightened-bound",
+      "n": 8,
+      "wilcoxon_p": 0.0078125
+    },
+    {
+      "bound": "e1e-4",
+      "case_id": "isabel",
+      "median_ratio": 1.01071280154127,
+      "method_a": "certified",
+      "method_b": "lorenzo",
+      "n": 8,
+      "wilcoxon_p": 0.0078125
+    },
+    {
+      "bound": "e1e-4",
+      "case_id": "isabel",
+      "median_ratio": 1.0104610197123463,
+      "method_a": "certified",
+      "method_b": "lsq-projection",
+      "n": 8,
+      "wilcoxon_p": 0.0078125
+    },
+    {
+      "bound": "e1e-4",
+      "case_id": "isabel",
+      "median_ratio": 0.3473452268716801,
+      "method_a": "certified",
+      "method_b": "tightened-bound",
+      "n": 8,
+      "wilcoxon_p": 0.0078125
+    },
+    {
+      "bound": "e1e-2",
+      "case_id": "miranda",
+      "median_ratio": 1.512961061614723,
+      "method_a": "certified",
+      "method_b": "lorenzo",
+      "n": 9,
+      "wilcoxon_p": 0.00390625
+    },
+    {
+      "bound": "e1e-2",
+      "case_id": "miranda",
+      "median_ratio": 1.510959327004708,
+      "method_a": "certified",
+      "method_b": "lsq-projection",
+      "n": 9,
+      "wilcoxon_p": 0.00390625
+    },
+    {
+      "bound": "e1e-2",
+      "case_id": "miranda",
+      "median_ratio": 0.5351174435107079,
+      "method_a": "certified",
+      "method_b": "tightened-bound",
+      "n": 9,
+      "wilcoxon_p": 0.00390625
+    },
+    {
+      "bound": "e1e-3",
+      "case_id": "miranda",
+      "median_ratio": 1.4245520006546109,
+      "method_a": "certified",
+      "method_b": "lorenzo",
+      "n": 9,
+      "wilcoxon_p": 0.00390625
+    },
+    {
+      "bound": "e1e-3",
+      "case_id": "miranda",
+      "median_ratio": 1.4234454846490332,
+      "method_a": "certified",
+      "method_b": "lsq-projection",
+      "n": 9,
+      "wilcoxon_p": 0.00390625
+    },
+    {
+      "bound": "e1e-3",
+      "case_id": "miranda",
+      "median_ratio": 0.43344388579274695,
+      "method_a": "certified",
+      "method_b": "tightened-bound",
+      "n": 9,
+      "wilcoxon_p": 0.00390625
+    },
+    {
+      "bound": "e1e-4",
+      "case_id": "miranda",
+      "median_ratio": 1.354190071984355,
+      "method_a": "certified",
+      "method_b": "lorenzo",
+      "n": 9,
+      "wilcoxon_p": 0.00390625
+    },
+    {
+      "bound": "e1e-4",
+      "case_id": "miranda",
+      "median_ratio": 1.3536549859623583,
+      "method_a": "certified",
+      "method_b": "lsq-projection",
+      "n": 9,
+      "wilcoxon_p": 0.00390625
+    },
+    {
+      "bound": "e1e-4",
+      "case_id": "miranda",
+      "median_ratio": 0.5905927418397301,
+      "method_a": "certified",
+      "method_b": "tightened-bound",
+      "n": 9,
+      "wilcoxon_p": 0.00390625
+    },
+    {
+      "bound": "e1e-2",
+      "case_id": "nyx",
+      "median_ratio": 2.8333333333333335,
+      "method_a": "certified",
+      "method_b": "lorenzo",
+      "n": 32,
+      "wilcoxon_p": 9.628161518410713e-08
+    },
+    {
+      "bound": "e1e-2",
+      "case_id": "nyx",
+      "median_ratio": 1.7,
+      "method_a": "certified",
+      "method_b": "lsq-projection",
+      "n": 32,
+      "wilcoxon_p": 6.224559483933933e-08
+    },
+    {
+      "bound": "e1e-2",
+      "case_id": "nyx",
+      "median_ratio": 0.007833925425050623,
+      "method_a": "certified",
+      "method_b": "tightened-bound",
+      "n": 32,
+      "wilcoxon_p": 4.656612873077393e-10
+    },
+    {
+      "bound": "e1e-3",
+      "case_id": "nyx",
+      "median_ratio": 1.3985126786690296,
+      "method_a": "certified",
+      "method_b": "lorenzo",
+      "n": 32,
+      "wilcoxon_p": 7.904640392352075e-07
+    },
+    {
+      "bound": "e1e-3",
+      "case_id": "nyx",
+      "median_ratio": 1.1177214664897148,
+      "method_a": "certified",
+      "method_b": "lsq-projection",
+      "n": 32,
+      "wilcoxon_p": 2.633111429023229e-06
+    },
+    {
+      "bound": "e1e-3",
+      "case_id": "nyx",
+      "median_ratio": 0.003417762739132091,
+      "method_a": "certified",
+      "method_b": "tightened-bound",
+      "n": 32,
+      "wilcoxon_p": 4.656612873077393e-10
+    },
+    {
+      "bound": "e1e-4",
+      "case_id": "nyx",
+      "median_ratio": 5.262962386925768,
+      "method_a": "certified",
+      "method_b": "lorenzo",
+      "n": 32,
+      "wilcoxon_p": 4.656612873077393e-10
+    },
+    {
+      "bound": "e1e-4",
+      "case_id": "nyx",
+      "median_ratio": 5.00886242914709,
+      "method_a": "certified",
+      "method_b": "lsq-projection",
+      "n": 32,
+      "wilcoxon_p": 4.656612873077393e-10
+    },
+    {
+      "bound": "e1e-4",
+      "case_id": "nyx",
+      "median_ratio": 0.07707970556461782,
+      "method_a": "certified",
+      "method_b": "tightened-bound",
+      "n": 32,
+      "wilcoxon_p": 4.656612873077393e-10
+    },
+    {
+      "bound": "e1e-2",
+      "case_id": "swe",
+      "median_ratio": 1.4933460076045626,
+      "method_a": "certified",
+      "method_b": "lorenzo",
+      "n": 36,
+      "wilcoxon_p": 1.678828831440554e-07
+    },
+    {
+      "bound": "e1e-2",
+      "case_id": "swe",
+      "median_ratio": 1.4562461914661409,
+      "method_a": "certified",
+      "method_b": "lsq-projection",
+      "n": 36,
+      "wilcoxon_p": 2.9103830456733704e-11
+    },
+    {
+      "bound": "e1e-2",
+      "case_id": "swe",
+      "median_ratio": 0.3726628423049866,
+      "method_a": "certified",
+      "method_b": "tightened-bound",
+      "n": 36,
+      "wilcoxon_p": 5.820766091346741e-11
+    },
+    {
+      "bound": "e1e-3",
+      "case_id": "swe",
+      "median_ratio": 1.046265145468634,
+      "method_a": "certified",
+      "method_b": "lorenzo",
+      "n": 36,
+      "wilcoxon_p": 1.675898227186876e-07
+    },
+    {
+      "bound": "e1e-3",
+      "case_id": "swe",
+      "median_ratio": 1.0319958081868856,
+      "method_a": "certified",
+      "method_b": "lsq-projection",
+      "n": 36,
+      "wilcoxon_p": 1.6766304650367733e-07
+    },
+    {
+      "bound": "e1e-3",
+      "case_id": "swe",
+      "median_ratio": 0.35281838700635815,
+      "method_a": "certified",
+      "method_b": "tightened-bound",
+      "n": 36,
+      "wilcoxon_p": 5.820766091346741e-11
+    },
+    {
+      "bound": "e1e-4",
+      "case_id": "swe",
+      "median_ratio": 1.0537782123716708,
+      "method_a": "certified",
+      "method_b": "lorenzo",
+      "n": 36,
+      "wilcoxon_p": 1.678828831440554e-07
+    },
+    {
+      "bound": "e1e-4",
+      "case_id": "swe",
+      "median_ratio": 1.0451453207056196,
+      "method_a": "certified",
+      "method_b": "lsq-projection",
+      "n": 36,
+      "wilcoxon_p": 1.6795621714783797e-07
+    },
+    {
+      "bound": "e1e-4",
+      "case_id": "swe",
+      "median_ratio": 0.5097942028701017,
+      "method_a": "certified",
+      "method_b": "tightened-bound",
+      "n": 36,
+      "wilcoxon_p": 5.820766091346741e-11
+    },
+    {
+      "bound": "e1e-2",
       "case_id": "trl2d",
       "median_ratio": 2.586890483715455,
       "method_a": "certified",
@@ -546,8 +4983,8 @@
     {
       "id": "certified-bound-cpu",
       "measured": {
-        "en": "Largest error 0.9997 eps over 108 field-bound pairs; 0 violations.",
-        "es": "Mayor error 0.9997 eps en 108 pares campo-cota; 0 violaciones."
+        "en": "Largest error 0.9999 eps over 903 field-bound pairs; 0 violations.",
+        "es": "Mayor error 0.9999 eps en 903 pares campo-cota; 0 violaciones."
       },
       "met": true,
       "method_id": "certified",
@@ -585,8 +5022,8 @@
     {
       "id": "certified-integrals",
       "measured": {
-        "en": "Largest region-integral error 0.9892 tau over 108 field-bound pairs.",
-        "es": "Mayor error de integral por región 0.9892 tau en 108 pares campo-cota."
+        "en": "Largest region-integral error 0.99 tau over 903 field-bound pairs.",
+        "es": "Mayor error de integral por región 0.99 tau en 903 pares campo-cota."
       },
       "met": true,
       "method_id": "certified",
@@ -598,8 +5035,8 @@
     {
       "id": "certified-overhead",
       "measured": {
-        "en": "Median rate ratio 1.374 against the Lorenzo predictor over 3 comparisons.",
-        "es": "Razón mediana de tasa 1.374 frente al predictor de Lorenzo en 3 comparaciones."
+        "en": "Median rate ratio 1.326 against the Lorenzo predictor over 24 comparisons.",
+        "es": "Razón mediana de tasa 1.326 frente al predictor de Lorenzo en 24 comparaciones."
       },
       "met": false,
       "method_id": "certified",
@@ -611,8 +5048,8 @@
     {
       "id": "certified-rate-vs-tightened",
       "measured": {
-        "en": "Median rate ratio 0.4026 against the tightened pointwise bound over 3 comparisons.",
-        "es": "Razón mediana de tasa 0.4026 frente a la cota puntual ajustada en 3 comparaciones."
+        "en": "Median rate ratio 0.2901 against the tightened pointwise bound over 30 comparisons.",
+        "es": "Razón mediana de tasa 0.2901 frente a la cota puntual ajustada en 30 comparaciones."
       },
       "met": true,
       "method_id": "certified",

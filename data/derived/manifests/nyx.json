@@ -1,0 +1,140 @@
+{
+  "artifacts": [],
+  "bounds": [
+    {
+      "bound_rel": 0.01,
+      "eps": 1158.6222596028447,
+      "tag": "e1e-2",
+      "tau": 47457.16775333252
+    },
+    {
+      "bound_rel": 0.001,
+      "eps": 115.86222596028448,
+      "tag": "e1e-3",
+      "tau": 4745.716775333252
+    },
+    {
+      "bound_rel": 0.0001,
+      "eps": 11.586222596028447,
+      "tag": "e1e-4",
+      "tau": 474.5716775333252
+    }
+  ],
+  "case_id": "nyx",
+  "category": {
+    "en": "Volume from a simulation",
+    "es": "Volumen de una simulación"
+  },
+  "default_bound": "e1e-3",
+  "domain": {
+    "kind": "grid",
+    "n_values": 2097152,
+    "per_sample": false,
+    "sha256": "3a44eea539aa8a28d91948e273228104641e711a6d6ab1ac76db3ea6e4610430",
+    "shape": [
+      128,
+      128,
+      128
+    ],
+    "weights": "cell-volume"
+  },
+  "engine": {
+    "package": "teselado",
+    "pipeline": "0.01.000",
+    "version": "0.1.0"
+  },
+  "expect": {
+    "bpv.certified": [
+      0.0,
+      32.0
+    ],
+    "bpv.lorenzo": [
+      0.0,
+      32.0
+    ],
+    "bpv.lsq-projection": [
+      0.0,
+      32.0
+    ],
+    "bpv.tightened-bound": [
+      0.0,
+      32.0
+    ],
+    "integral_err_over_tau.certified": [
+      0.0,
+      1.0
+    ],
+    "integral_err_over_tau.tightened-bound": [
+      0.0,
+      1.0
+    ],
+    "max_err_over_eps.certified": [
+      0.0,
+      1.0
+    ],
+    "max_err_over_eps.lorenzo": [
+      0.0,
+      1.0
+    ],
+    "max_err_over_eps.tightened-bound": [
+      0.0,
+      1.0
+    ]
+  },
+  "metrics": {
+    "certified_bpv": 0.001041412353515625,
+    "certified_integral_err_over_tau": 0.8998978029355076,
+    "certified_max_err_over_eps": 0.9925893253857775,
+    "certified_rate_vs_lorenzo": 1.3985126786690296,
+    "certified_rate_vs_lsq_projection": 1.1177214664897148,
+    "certified_rate_vs_tightened_bound": 0.003417762739132091,
+    "lorenzo_bpv": 0.000812530517578125,
+    "lorenzo_integral_err_over_tau": 8.002718732444732,
+    "lorenzo_max_err_over_eps": 0.9999842172770104,
+    "lsq_projection_bpv": 0.001018524169921875,
+    "lsq_projection_integral_err_over_tau": 0.8998978029355076,
+    "lsq_projection_max_err_over_eps": 1.079444026585483,
+    "tightened_bound_bpv": 0.3658447265625,
+    "tightened_bound_integral_err_over_tau": 0.6127254281541308,
+    "tightened_bound_max_err_over_eps": 0.008999903119574233
+  },
+  "models": {
+    "tokenizer": "baseline"
+  },
+  "real_or_synthetic": "real",
+  "schema": "tesela.manifest/v1",
+  "seed": 42,
+  "source": {
+    "attribution": "SDRBench asks users to cite Zhao et al. (SDRBench, IWBDR 2020, arXiv:2101.03201), to acknowledge the dataset source and the DOE NNSA ECP CODAR project, and to check publication conditions. Nyx data provider: Zarija Lukic, Lawrence Berkeley National Laboratory.",
+    "citation": "Zhao, K., Di, S., Liang, X., Li, S., Tao, D., Bessac, J., Chen, Z. and Cappello, F. (2020). SDRBench: Scientific Data Reduction Benchmark for Lossy Compressors. IEEE International Workshop on Big Data Reduction (IWBDR). arXiv:2101.03201.",
+    "dataset_id": "sdrbench-nyx",
+    "doi": "10.48550/arXiv.2101.03201",
+    "licence_id": "none-stated",
+    "licence_url": null,
+    "share_alike": false,
+    "title": {
+      "en": "SDRBench: Nyx cosmological simulation, baryon density",
+      "es": "SDRBench: simulación cosmológica Nyx, densidad bariónica"
+    },
+    "url": "https://huggingface.co/datasets/sdrbench/nyx"
+  },
+  "split": {
+    "evaluate": 32,
+    "policy": "spatial",
+    "test": 32,
+    "train": 29,
+    "val": 3
+  },
+  "title": {
+    "en": "Nyx baryon density",
+    "es": "Densidad bariónica de Nyx"
+  },
+  "variable": {
+    "name": "baryon_density",
+    "range": [
+      0.06310221552848816,
+      115862.2890625
+    ],
+    "unit": "dimensionless (mean-normalized)"
+  }
+}

@@ -1,0 +1,255 @@
+{
+  "arrays": [
+    {
+      "bytes": 700084,
+      "dtype": "float32",
+      "name": "truth",
+      "offset": 0,
+      "origin": null,
+      "scale": null,
+      "shape": [
+        175021
+      ]
+    },
+    {
+      "bytes": 700084,
+      "dtype": "float32",
+      "name": "recovered",
+      "offset": 700088,
+      "origin": null,
+      "scale": null,
+      "shape": [
+        175021
+      ]
+    },
+    {
+      "bytes": 350042,
+      "dtype": "uint16",
+      "name": "labels",
+      "offset": 1400176,
+      "origin": null,
+      "scale": null,
+      "shape": [
+        175021
+      ]
+    },
+    {
+      "bytes": 1400168,
+      "dtype": "float32",
+      "name": "points",
+      "offset": 1750224,
+      "origin": null,
+      "scale": null,
+      "shape": [
+        175021,
+        2
+      ]
+    },
+    {
+      "bytes": 4171176,
+      "dtype": "uint32",
+      "name": "cells",
+      "offset": 3150392,
+      "origin": null,
+      "scale": null,
+      "shape": [
+        347598,
+        3
+      ]
+    },
+    {
+      "bytes": 175021,
+      "dtype": "uint8",
+      "name": "error.certified",
+      "offset": 7321568,
+      "origin": 0.0,
+      "scale": 0.00392156862745098,
+      "shape": [
+        175021
+      ]
+    },
+    {
+      "bytes": 175021,
+      "dtype": "uint8",
+      "name": "error.lsq-projection",
+      "offset": 7496592,
+      "origin": 0.0,
+      "scale": 0.00392156862745098,
+      "shape": [
+        175021
+      ]
+    },
+    {
+      "bytes": 175021,
+      "dtype": "uint8",
+      "name": "error.tightened-bound",
+      "offset": 7671616,
+      "origin": 0.0,
+      "scale": 0.00392156862745098,
+      "shape": [
+        175021
+      ]
+    },
+    {
+      "bytes": 1400168,
+      "dtype": "float64",
+      "name": "v0",
+      "offset": 7846640,
+      "origin": null,
+      "scale": null,
+      "shape": [
+        175021
+      ]
+    },
+    {
+      "bytes": 175021,
+      "dtype": "uint8",
+      "name": "box",
+      "offset": 9246808,
+      "origin": 0.0,
+      "scale": 0.2037521669921875,
+      "shape": [
+        175021
+      ]
+    },
+    {
+      "bytes": 1400168,
+      "dtype": "float64",
+      "name": "weights",
+      "offset": 9421832,
+      "origin": null,
+      "scale": null,
+      "shape": [
+        175021
+      ]
+    },
+    {
+      "bytes": 8192,
+      "dtype": "float64",
+      "name": "targets",
+      "offset": 10822000,
+      "origin": null,
+      "scale": null,
+      "shape": [
+        1024,
+        1
+      ]
+    },
+    {
+      "bytes": 1400168,
+      "dtype": "float64",
+      "name": "expected_v",
+      "offset": 10830192,
+      "origin": null,
+      "scale": null,
+      "shape": [
+        175021
+      ]
+    },
+    {
+      "bytes": 8192,
+      "dtype": "float64",
+      "name": "expected_lambda",
+      "offset": 12230360,
+      "origin": null,
+      "scale": null,
+      "shape": [
+        1024,
+        1
+      ]
+    }
+  ],
+  "binary": {
+    "bytes": 12238552,
+    "path": "airfrans/e1e-4/bundle.bin",
+    "sha256": "19d805bbbf1f245f18c0749c6ec78c6bbf5437d92b26c8f60d5d32a27694a15e"
+  },
+  "bound": {
+    "bound_rel": 0.0001,
+    "delta": 0.010187608349609375,
+    "eps": 10.187608349609375,
+    "eps_q": 9.97351587804149,
+    "tag": "e1e-4",
+    "tau": 0.13862018164144166
+  },
+  "case_id": "airfrans",
+  "description": {
+    "codec_id": "certified",
+    "payload_bits": 234032,
+    "streams": [
+      {
+        "bits": 223736,
+        "name": "base.residual",
+        "role": "residual"
+      },
+      {
+        "bits": 0,
+        "name": "base.escapes",
+        "role": "escapes"
+      },
+      {
+        "bits": 720,
+        "name": "targets",
+        "role": "side"
+      },
+      {
+        "bits": 1424,
+        "name": "refine",
+        "role": "side"
+      },
+      {
+        "bits": 3408,
+        "name": "refine.positions",
+        "role": "side"
+      },
+      {
+        "bits": 4744,
+        "name": "refine.residual",
+        "role": "residual"
+      }
+    ]
+  },
+  "domain": {
+    "kind": "mesh2d",
+    "n_values": 175021,
+    "sha256": "2334478d9e5f0219d1b8a894a8265059150a5a0ac788aaa1a7b7971834b5522f",
+    "shape": null
+  },
+  "methods": [
+    {
+      "bpv": 1.3371652544551798,
+      "error_array": "error.certified",
+      "max_err_over_eps": 0.9989858524271159,
+      "method_id": "certified",
+      "payload_bits": 234032
+    },
+    {
+      "bpv": 1.2691048502751099,
+      "error_array": "error.lsq-projection",
+      "max_err_over_eps": 247.9099864610815,
+      "method_id": "lsq-projection",
+      "payload_bits": 222120
+    },
+    {
+      "bpv": 6.5031739048457045,
+      "error_array": "error.tightened-bound",
+      "max_err_over_eps": 0.008984710058849594,
+      "method_id": "tightened-bound",
+      "payload_bits": 1138192
+    }
+  ],
+  "prefixes": [],
+  "sample_id": "test-0805",
+  "schema": "tesela.bundle/v1",
+  "tessellation": {
+    "kind": "uniform",
+    "leaves": "labels",
+    "n_leaves": 1024
+  },
+  "variable": {
+    "max": 2128.340087890625,
+    "min": -2551.6298828125,
+    "name": "pressure",
+    "unit": "m2/s2"
+  }
+}

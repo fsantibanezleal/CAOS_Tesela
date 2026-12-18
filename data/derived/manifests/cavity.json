@@ -1,0 +1,324 @@
+{
+  "artifacts": [
+    {
+      "bound": "e1e-2",
+      "bytes": 5347,
+      "format": "json",
+      "gate": {
+        "lane": "precompute",
+        "pure_python": true,
+        "reasons": [
+          "the encoders run offline"
+        ],
+        "run_ms_budget": 1500.0,
+        "trace_bytes": 5347,
+        "trace_bytes_budget": 8388608,
+        "wheels": [
+          "numpy"
+        ]
+      },
+      "lane": "precompute",
+      "path": "cavity/e1e-2/bundle.json",
+      "schema": "tesela.bundle/v1"
+    },
+    {
+      "bound": "e1e-2",
+      "bytes": 148736,
+      "format": "binary",
+      "gate": {
+        "lane": "precompute",
+        "pure_python": true,
+        "reasons": [
+          "the encoders run offline"
+        ],
+        "run_ms_budget": 1500.0,
+        "trace_bytes": 148736,
+        "trace_bytes_budget": 8388608,
+        "wheels": [
+          "numpy"
+        ]
+      },
+      "lane": "precompute",
+      "path": "cavity/e1e-2/bundle.bin",
+      "schema": "binary"
+    },
+    {
+      "bound": "e1e-2",
+      "bytes": 2153,
+      "format": "json",
+      "gate": {
+        "lane": "live",
+        "pure_python": true,
+        "reasons": [],
+        "run_ms_budget": 1500.0,
+        "trace_bytes": 148736,
+        "trace_bytes_budget": 8388608,
+        "wheels": [
+          "numpy"
+        ]
+      },
+      "lane": "live",
+      "path": "cavity/e1e-2/recovery.json",
+      "schema": "tesela.recovery/v1"
+    },
+    {
+      "bound": "e1e-3",
+      "bytes": 5348,
+      "format": "json",
+      "gate": {
+        "lane": "precompute",
+        "pure_python": true,
+        "reasons": [
+          "the encoders run offline"
+        ],
+        "run_ms_budget": 1500.0,
+        "trace_bytes": 5348,
+        "trace_bytes_budget": 8388608,
+        "wheels": [
+          "numpy"
+        ]
+      },
+      "lane": "precompute",
+      "path": "cavity/e1e-3/bundle.json",
+      "schema": "tesela.bundle/v1"
+    },
+    {
+      "bound": "e1e-3",
+      "bytes": 148736,
+      "format": "binary",
+      "gate": {
+        "lane": "precompute",
+        "pure_python": true,
+        "reasons": [
+          "the encoders run offline"
+        ],
+        "run_ms_budget": 1500.0,
+        "trace_bytes": 148736,
+        "trace_bytes_budget": 8388608,
+        "wheels": [
+          "numpy"
+        ]
+      },
+      "lane": "precompute",
+      "path": "cavity/e1e-3/bundle.bin",
+      "schema": "binary"
+    },
+    {
+      "bound": "e1e-3",
+      "bytes": 2158,
+      "format": "json",
+      "gate": {
+        "lane": "live",
+        "pure_python": true,
+        "reasons": [],
+        "run_ms_budget": 1500.0,
+        "trace_bytes": 148736,
+        "trace_bytes_budget": 8388608,
+        "wheels": [
+          "numpy"
+        ]
+      },
+      "lane": "live",
+      "path": "cavity/e1e-3/recovery.json",
+      "schema": "tesela.recovery/v1"
+    },
+    {
+      "bound": "e1e-4",
+      "bytes": 5355,
+      "format": "json",
+      "gate": {
+        "lane": "precompute",
+        "pure_python": true,
+        "reasons": [
+          "the encoders run offline"
+        ],
+        "run_ms_budget": 1500.0,
+        "trace_bytes": 5355,
+        "trace_bytes_budget": 8388608,
+        "wheels": [
+          "numpy"
+        ]
+      },
+      "lane": "precompute",
+      "path": "cavity/e1e-4/bundle.json",
+      "schema": "tesela.bundle/v1"
+    },
+    {
+      "bound": "e1e-4",
+      "bytes": 148736,
+      "format": "binary",
+      "gate": {
+        "lane": "precompute",
+        "pure_python": true,
+        "reasons": [
+          "the encoders run offline"
+        ],
+        "run_ms_budget": 1500.0,
+        "trace_bytes": 148736,
+        "trace_bytes_budget": 8388608,
+        "wheels": [
+          "numpy"
+        ]
+      },
+      "lane": "precompute",
+      "path": "cavity/e1e-4/bundle.bin",
+      "schema": "binary"
+    },
+    {
+      "bound": "e1e-4",
+      "bytes": 2161,
+      "format": "json",
+      "gate": {
+        "lane": "live",
+        "pure_python": true,
+        "reasons": [],
+        "run_ms_budget": 1500.0,
+        "trace_bytes": 148736,
+        "trace_bytes_budget": 8388608,
+        "wheels": [
+          "numpy"
+        ]
+      },
+      "lane": "live",
+      "path": "cavity/e1e-4/recovery.json",
+      "schema": "tesela.recovery/v1"
+    }
+  ],
+  "bounds": [
+    {
+      "bound_rel": 0.01,
+      "eps": 0.7219513403166667,
+      "tag": "e1e-2",
+      "tau": 1.848195431210667
+    },
+    {
+      "bound_rel": 0.001,
+      "eps": 0.07219513403166666,
+      "tag": "e1e-3",
+      "tau": 0.18481954312106666
+    },
+    {
+      "bound_rel": 0.0001,
+      "eps": 0.007219513403166667,
+      "tag": "e1e-4",
+      "tau": 0.01848195431210667
+    }
+  ],
+  "case_id": "cavity",
+  "category": {
+    "en": "Simulation on a regular grid",
+    "es": "Simulación en malla regular"
+  },
+  "default_bound": "e1e-3",
+  "domain": {
+    "kind": "grid",
+    "n_values": 4096,
+    "per_sample": false,
+    "sha256": "66bfeb5a8ab7e7229461a7be1b72e95c57c7eca8399473b84fac2683fd3feeb4",
+    "shape": [
+      64,
+      64
+    ],
+    "weights": "cell-volume"
+  },
+  "engine": {
+    "package": "teselado",
+    "pipeline": "0.01.000",
+    "version": "0.1.0"
+  },
+  "expect": {
+    "bpv.certified": [
+      0.0,
+      64.0
+    ],
+    "bpv.lorenzo": [
+      0.0,
+      64.0
+    ],
+    "bpv.lsq-projection": [
+      0.0,
+      64.0
+    ],
+    "bpv.tightened-bound": [
+      0.0,
+      64.0
+    ],
+    "integral_err_over_tau.certified": [
+      0.0,
+      1.0
+    ],
+    "integral_err_over_tau.tightened-bound": [
+      0.0,
+      1.0
+    ],
+    "max_err_over_eps.certified": [
+      0.0,
+      1.0
+    ],
+    "max_err_over_eps.lorenzo": [
+      0.0,
+      1.0
+    ],
+    "max_err_over_eps.tightened-bound": [
+      0.0,
+      1.0
+    ]
+  },
+  "metrics": {
+    "certified_bpv": 1.58984375,
+    "certified_integral_err_over_tau": 0.8982639443834083,
+    "certified_max_err_over_eps": 0.9969144179535858,
+    "certified_rate_vs_lorenzo": 1.0941011235955056,
+    "certified_rate_vs_lsq_projection": 1.050908628775432,
+    "certified_rate_vs_tightened_bound": 0.23928585686355464,
+    "lorenzo_bpv": 1.43359375,
+    "lorenzo_integral_err_over_tau": 16.197772161502105,
+    "lorenzo_max_err_over_eps": 0.9999895539204792,
+    "lsq_projection_bpv": 1.48828125,
+    "lsq_projection_integral_err_over_tau": 0.8982639443861763,
+    "lsq_projection_max_err_over_eps": 1.1686002364990746,
+    "tightened_bound_bpv": 6.560546875,
+    "tightened_bound_integral_err_over_tau": 0.14063921958794084,
+    "tightened_bound_max_err_over_eps": 0.008999947392141452,
+    "tokenizer_baseline_rel_l2": 0.19390293235895062
+  },
+  "models": {
+    "tokenizer": "baseline"
+  },
+  "real_or_synthetic": "real",
+  "schema": "tesela.manifest/v1",
+  "seed": 42,
+  "source": {
+    "attribution": "Luo, Y., Chen, Y. and Zhang, Z., CFDBench: A Large-Scale Benchmark for Machine Learning Methods in Fluid Dynamics (arXiv:2310.05963); dataset chen-yingfa/CFDBench, licence tag Apache-2.0 on Hugging Face.",
+    "citation": "Luo, Y., Chen, Y. and Zhang, Z. (2023). CFDBench: A Large-Scale Benchmark for Machine Learning Methods in Fluid Dynamics. arXiv:2310.05963.",
+    "dataset_id": "cfdbench-cavity",
+    "doi": "10.48550/arXiv.2310.05963",
+    "licence_id": "Apache-2.0",
+    "licence_url": "https://www.apache.org/licenses/LICENSE-2.0",
+    "share_alike": false,
+    "title": {
+      "en": "CFDBench: lid-driven cavity flow",
+      "es": "CFDBench: flujo en cavidad con tapa deslizante"
+    },
+    "url": "https://huggingface.co/datasets/chen-yingfa/CFDBench"
+  },
+  "split": {
+    "evaluate": 36,
+    "policy": "contiguous",
+    "test": 92,
+    "train": 10895,
+    "val": 1694
+  },
+  "title": {
+    "en": "Lid-driven cavity flow",
+    "es": "Flujo en cavidad con tapa deslizante"
+  },
+  "variable": {
+    "name": "u",
+    "range": [
+      -22.19513403166667,
+      50.0
+    ],
+    "unit": "m/s"
+  }
+}

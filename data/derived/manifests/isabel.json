@@ -1,0 +1,140 @@
+{
+  "artifacts": [],
+  "bounds": [
+    {
+      "bound_rel": 0.01,
+      "eps": 57.8766162109375,
+      "tag": "e1e-2",
+      "tau": 2370.6262
+    },
+    {
+      "bound_rel": 0.001,
+      "eps": 5.78766162109375,
+      "tag": "e1e-3",
+      "tau": 237.06261999999998
+    },
+    {
+      "bound_rel": 0.0001,
+      "eps": 0.578766162109375,
+      "tag": "e1e-4",
+      "tau": 23.706262000000002
+    }
+  ],
+  "case_id": "isabel",
+  "category": {
+    "en": "Volume from a simulation",
+    "es": "Volumen de una simulación"
+  },
+  "default_bound": "e1e-3",
+  "domain": {
+    "kind": "grid",
+    "n_values": 1562500,
+    "per_sample": false,
+    "sha256": "d2a3bf9e525502f8f613add257f8b9ec0f746a97f9a1935d6ec16b571eca668f",
+    "shape": [
+      100,
+      125,
+      125
+    ],
+    "weights": "cell-volume"
+  },
+  "engine": {
+    "package": "teselado",
+    "pipeline": "0.01.000",
+    "version": "0.1.0"
+  },
+  "expect": {
+    "bpv.certified": [
+      0.0,
+      32.0
+    ],
+    "bpv.lorenzo": [
+      0.0,
+      32.0
+    ],
+    "bpv.lsq-projection": [
+      0.0,
+      32.0
+    ],
+    "bpv.tightened-bound": [
+      0.0,
+      32.0
+    ],
+    "integral_err_over_tau.certified": [
+      0.0,
+      1.0
+    ],
+    "integral_err_over_tau.tightened-bound": [
+      0.0,
+      1.0
+    ],
+    "max_err_over_eps.certified": [
+      0.0,
+      1.0
+    ],
+    "max_err_over_eps.lorenzo": [
+      0.0,
+      1.0
+    ],
+    "max_err_over_eps.tightened-bound": [
+      0.0,
+      1.0
+    ]
+  },
+  "metrics": {
+    "certified_bpv": 1.29543168,
+    "certified_integral_err_over_tau": 0.8974232796212901,
+    "certified_max_err_over_eps": 0.9989546419739224,
+    "certified_rate_vs_lorenzo": 1.0336524980451598,
+    "certified_rate_vs_lsq_projection": 1.0328005090662356,
+    "certified_rate_vs_tightened_bound": 0.38712693359758754,
+    "lorenzo_bpv": 1.24092672,
+    "lorenzo_integral_err_over_tau": 23.985906936860484,
+    "lorenzo_max_err_over_eps": 0.9999994938046328,
+    "lsq_projection_bpv": 1.24186368,
+    "lsq_projection_integral_err_over_tau": 0.8970432623472677,
+    "lsq_projection_max_err_over_eps": 1.4064223041574417,
+    "tightened_bound_bpv": 3.15788288,
+    "tightened_bound_integral_err_over_tau": 0.02993004528673723,
+    "tightened_bound_max_err_over_eps": 0.008982990443622028
+  },
+  "models": {
+    "tokenizer": "baseline"
+  },
+  "real_or_synthetic": "real",
+  "schema": "tesela.manifest/v1",
+  "seed": 42,
+  "source": {
+    "attribution": "SDRBench asks users to cite Zhao et al. (SDRBench, IWBDR 2020, arXiv:2101.03201), to acknowledge the dataset source and the DOE NNSA ECP CODAR project, and to check publication conditions. Hurricane Isabel data produced by the Weather Research and Forecast (WRF) model, courtesy of NCAR and the U.S. National Science Foundation (NSF); released for the IEEE Visualization 2004 Contest.",
+    "citation": "Zhao, K., Di, S., Liang, X., Li, S., Tao, D., Bessac, J., Chen, Z. and Cappello, F. (2020). SDRBench: Scientific Data Reduction Benchmark for Lossy Compressors. IEEE International Workshop on Big Data Reduction (IWBDR). arXiv:2101.03201.",
+    "dataset_id": "sdrbench-isabel",
+    "doi": "10.48550/arXiv.2101.03201",
+    "licence_id": "none-stated",
+    "licence_url": null,
+    "share_alike": false,
+    "title": {
+      "en": "SDRBench: Hurricane ISABEL, pressure at time step 48",
+      "es": "SDRBench: huracán ISABEL, presión en el paso 48"
+    },
+    "url": "https://huggingface.co/datasets/sdrbench/hurricane-isabel"
+  },
+  "split": {
+    "evaluate": 8,
+    "policy": "spatial",
+    "test": 8,
+    "train": 7,
+    "val": 1
+  },
+  "title": {
+    "en": "Hurricane ISABEL pressure",
+    "es": "Presión del huracán ISABEL"
+  },
+  "variable": {
+    "name": "pressure",
+    "range": [
+      -3411.74072265625,
+      2375.9208984375
+    ],
+    "unit": "Pa"
+  }
+}

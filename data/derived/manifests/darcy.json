@@ -1,0 +1,324 @@
+{
+  "artifacts": [
+    {
+      "bound": "e1e-2",
+      "bytes": 5454,
+      "format": "json",
+      "gate": {
+        "lane": "precompute",
+        "pure_python": true,
+        "reasons": [
+          "the encoders run offline"
+        ],
+        "run_ms_budget": 1500.0,
+        "trace_bytes": 5454,
+        "trace_bytes_budget": 8388608,
+        "wheels": [
+          "numpy"
+        ]
+      },
+      "lane": "precompute",
+      "path": "darcy/e1e-2/bundle.json",
+      "schema": "tesela.bundle/v1"
+    },
+    {
+      "bound": "e1e-2",
+      "bytes": 527360,
+      "format": "binary",
+      "gate": {
+        "lane": "precompute",
+        "pure_python": true,
+        "reasons": [
+          "the encoders run offline"
+        ],
+        "run_ms_budget": 1500.0,
+        "trace_bytes": 527360,
+        "trace_bytes_budget": 8388608,
+        "wheels": [
+          "numpy"
+        ]
+      },
+      "lane": "precompute",
+      "path": "darcy/e1e-2/bundle.bin",
+      "schema": "binary"
+    },
+    {
+      "bound": "e1e-2",
+      "bytes": 2193,
+      "format": "json",
+      "gate": {
+        "lane": "live",
+        "pure_python": true,
+        "reasons": [],
+        "run_ms_budget": 1500.0,
+        "trace_bytes": 527360,
+        "trace_bytes_budget": 8388608,
+        "wheels": [
+          "numpy"
+        ]
+      },
+      "lane": "live",
+      "path": "darcy/e1e-2/recovery.json",
+      "schema": "tesela.recovery/v1"
+    },
+    {
+      "bound": "e1e-3",
+      "bytes": 5455,
+      "format": "json",
+      "gate": {
+        "lane": "precompute",
+        "pure_python": true,
+        "reasons": [
+          "the encoders run offline"
+        ],
+        "run_ms_budget": 1500.0,
+        "trace_bytes": 5455,
+        "trace_bytes_budget": 8388608,
+        "wheels": [
+          "numpy"
+        ]
+      },
+      "lane": "precompute",
+      "path": "darcy/e1e-3/bundle.json",
+      "schema": "tesela.bundle/v1"
+    },
+    {
+      "bound": "e1e-3",
+      "bytes": 527360,
+      "format": "binary",
+      "gate": {
+        "lane": "precompute",
+        "pure_python": true,
+        "reasons": [
+          "the encoders run offline"
+        ],
+        "run_ms_budget": 1500.0,
+        "trace_bytes": 527360,
+        "trace_bytes_budget": 8388608,
+        "wheels": [
+          "numpy"
+        ]
+      },
+      "lane": "precompute",
+      "path": "darcy/e1e-3/bundle.bin",
+      "schema": "binary"
+    },
+    {
+      "bound": "e1e-3",
+      "bytes": 2194,
+      "format": "json",
+      "gate": {
+        "lane": "live",
+        "pure_python": true,
+        "reasons": [],
+        "run_ms_budget": 1500.0,
+        "trace_bytes": 527360,
+        "trace_bytes_budget": 8388608,
+        "wheels": [
+          "numpy"
+        ]
+      },
+      "lane": "live",
+      "path": "darcy/e1e-3/recovery.json",
+      "schema": "tesela.recovery/v1"
+    },
+    {
+      "bound": "e1e-4",
+      "bytes": 5461,
+      "format": "json",
+      "gate": {
+        "lane": "precompute",
+        "pure_python": true,
+        "reasons": [
+          "the encoders run offline"
+        ],
+        "run_ms_budget": 1500.0,
+        "trace_bytes": 5461,
+        "trace_bytes_budget": 8388608,
+        "wheels": [
+          "numpy"
+        ]
+      },
+      "lane": "precompute",
+      "path": "darcy/e1e-4/bundle.json",
+      "schema": "tesela.bundle/v1"
+    },
+    {
+      "bound": "e1e-4",
+      "bytes": 527360,
+      "format": "binary",
+      "gate": {
+        "lane": "precompute",
+        "pure_python": true,
+        "reasons": [
+          "the encoders run offline"
+        ],
+        "run_ms_budget": 1500.0,
+        "trace_bytes": 527360,
+        "trace_bytes_budget": 8388608,
+        "wheels": [
+          "numpy"
+        ]
+      },
+      "lane": "precompute",
+      "path": "darcy/e1e-4/bundle.bin",
+      "schema": "binary"
+    },
+    {
+      "bound": "e1e-4",
+      "bytes": 2195,
+      "format": "json",
+      "gate": {
+        "lane": "live",
+        "pure_python": true,
+        "reasons": [],
+        "run_ms_budget": 1500.0,
+        "trace_bytes": 527360,
+        "trace_bytes_budget": 8388608,
+        "wheels": [
+          "numpy"
+        ]
+      },
+      "lane": "live",
+      "path": "darcy/e1e-4/recovery.json",
+      "schema": "tesela.recovery/v1"
+    }
+  ],
+  "bounds": [
+    {
+      "bound_rel": 0.01,
+      "eps": 0.012349902176647448,
+      "tag": "e1e-2",
+      "tau": 1.9296722151011637e-06
+    },
+    {
+      "bound_rel": 0.001,
+      "eps": 0.0012349902176647448,
+      "tag": "e1e-3",
+      "tau": 1.9296722151011637e-07
+    },
+    {
+      "bound_rel": 0.0001,
+      "eps": 0.00012349902176647448,
+      "tag": "e1e-4",
+      "tau": 1.929672215101164e-08
+    }
+  ],
+  "case_id": "darcy",
+  "category": {
+    "en": "Simulation on a regular grid",
+    "es": "Simulación en malla regular"
+  },
+  "default_bound": "e1e-3",
+  "domain": {
+    "kind": "grid",
+    "n_values": 16384,
+    "per_sample": false,
+    "sha256": "5e2ed7974261657aad1e87477dce0287e09786c6e150f6c84238b15554f7c64f",
+    "shape": [
+      128,
+      128
+    ],
+    "weights": "cell-volume"
+  },
+  "engine": {
+    "package": "teselado",
+    "pipeline": "0.01.000",
+    "version": "0.1.0"
+  },
+  "expect": {
+    "bpv.certified": [
+      0.0,
+      32.0
+    ],
+    "bpv.lorenzo": [
+      0.0,
+      32.0
+    ],
+    "bpv.lsq-projection": [
+      0.0,
+      32.0
+    ],
+    "bpv.tightened-bound": [
+      0.0,
+      32.0
+    ],
+    "integral_err_over_tau.certified": [
+      0.0,
+      1.0
+    ],
+    "integral_err_over_tau.tightened-bound": [
+      0.0,
+      1.0
+    ],
+    "max_err_over_eps.certified": [
+      0.0,
+      1.0
+    ],
+    "max_err_over_eps.lorenzo": [
+      0.0,
+      1.0
+    ],
+    "max_err_over_eps.tightened-bound": [
+      0.0,
+      1.0
+    ]
+  },
+  "metrics": {
+    "certified_bpv": 1.3515625,
+    "certified_integral_err_over_tau": 0.8987711089646949,
+    "certified_max_err_over_eps": 0.9970222712357357,
+    "certified_rate_vs_lorenzo": 1.0332125967397776,
+    "certified_rate_vs_lsq_projection": 1.014871469592133,
+    "certified_rate_vs_tightened_bound": 0.2895819519962796,
+    "lorenzo_bpv": 1.30712890625,
+    "lorenzo_integral_err_over_tau": 33.95380028324942,
+    "lorenzo_max_err_over_eps": 0.999996494174302,
+    "lsq_projection_bpv": 1.33056640625,
+    "lsq_projection_integral_err_over_tau": 0.8986984960999839,
+    "lsq_projection_max_err_over_eps": 1.340210194325556,
+    "tightened_bound_bpv": 4.59619140625,
+    "tightened_bound_integral_err_over_tau": 0.1272919720038806,
+    "tightened_bound_max_err_over_eps": 0.00899506369452804,
+    "tokenizer_baseline_rel_l2": 0.009945419108755241
+  },
+  "models": {
+    "tokenizer": "baseline"
+  },
+  "real_or_synthetic": "real",
+  "schema": "tesela.manifest/v1",
+  "seed": 42,
+  "source": {
+    "attribution": "Takamoto et al., PDEBench: An Extensive Benchmark for Scientific Machine Learning, NeurIPS 2022 Datasets and Benchmarks (arXiv:2210.07182); PDEBench Datasets, DaRUS, doi:10.18419/darus-2986, CC BY 4.0.",
+    "citation": "Takamoto, M., Praditia, T., Leiteritz, R., MacKinlay, D., Alesiani, F., Pfluger, D. and Niepert, M. (2022). PDEBench: An Extensive Benchmark for Scientific Machine Learning. NeurIPS 2022 Datasets and Benchmarks Track. arXiv:2210.07182.",
+    "dataset_id": "pdebench-darcy",
+    "doi": "10.48550/arXiv.2210.07182",
+    "licence_id": "CC-BY-4.0",
+    "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+    "share_alike": false,
+    "title": {
+      "en": "PDEBench: two-dimensional Darcy flow, beta 1.0",
+      "es": "PDEBench: flujo de Darcy bidimensional, beta 1.0"
+    },
+    "url": "https://darus.uni-stuttgart.de/dataset.xhtml?persistentId=doi:10.18419/darus-2986"
+  },
+  "split": {
+    "evaluate": 36,
+    "policy": "contiguous",
+    "test": 1000,
+    "train": 8000,
+    "val": 1000
+  },
+  "title": {
+    "en": "Darcy flow, 2D",
+    "es": "Flujo de Darcy, 2D"
+  },
+  "variable": {
+    "name": "pressure",
+    "range": [
+      0.00017835857579484582,
+      1.2351685762405396
+    ],
+    "unit": "dimensionless"
+  }
+}

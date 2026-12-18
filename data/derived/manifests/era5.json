@@ -1,0 +1,312 @@
+{
+  "artifacts": [
+    {
+      "bound": "e1e-2",
+      "bytes": 4949,
+      "format": "json",
+      "gate": {
+        "lane": "precompute",
+        "pure_python": true,
+        "reasons": [
+          "the encoders run offline"
+        ],
+        "run_ms_budget": 1500.0,
+        "trace_bytes": 4949,
+        "trace_bytes_budget": 8388608,
+        "wheels": [
+          "numpy"
+        ]
+      },
+      "lane": "precompute",
+      "path": "era5/e1e-2/bundle.json",
+      "schema": "tesela.bundle/v1"
+    },
+    {
+      "bound": "e1e-2",
+      "bytes": 78720,
+      "format": "binary",
+      "gate": {
+        "lane": "precompute",
+        "pure_python": true,
+        "reasons": [
+          "the encoders run offline"
+        ],
+        "run_ms_budget": 1500.0,
+        "trace_bytes": 78720,
+        "trace_bytes_budget": 8388608,
+        "wheels": [
+          "numpy"
+        ]
+      },
+      "lane": "precompute",
+      "path": "era5/e1e-2/bundle.bin",
+      "schema": "binary"
+    },
+    {
+      "bound": "e1e-2",
+      "bytes": 2144,
+      "format": "json",
+      "gate": {
+        "lane": "live",
+        "pure_python": true,
+        "reasons": [],
+        "run_ms_budget": 1500.0,
+        "trace_bytes": 78720,
+        "trace_bytes_budget": 8388608,
+        "wheels": [
+          "numpy"
+        ]
+      },
+      "lane": "live",
+      "path": "era5/e1e-2/recovery.json",
+      "schema": "tesela.recovery/v1"
+    },
+    {
+      "bound": "e1e-3",
+      "bytes": 4964,
+      "format": "json",
+      "gate": {
+        "lane": "precompute",
+        "pure_python": true,
+        "reasons": [
+          "the encoders run offline"
+        ],
+        "run_ms_budget": 1500.0,
+        "trace_bytes": 4964,
+        "trace_bytes_budget": 8388608,
+        "wheels": [
+          "numpy"
+        ]
+      },
+      "lane": "precompute",
+      "path": "era5/e1e-3/bundle.json",
+      "schema": "tesela.bundle/v1"
+    },
+    {
+      "bound": "e1e-3",
+      "bytes": 78720,
+      "format": "binary",
+      "gate": {
+        "lane": "precompute",
+        "pure_python": true,
+        "reasons": [
+          "the encoders run offline"
+        ],
+        "run_ms_budget": 1500.0,
+        "trace_bytes": 78720,
+        "trace_bytes_budget": 8388608,
+        "wheels": [
+          "numpy"
+        ]
+      },
+      "lane": "precompute",
+      "path": "era5/e1e-3/bundle.bin",
+      "schema": "binary"
+    },
+    {
+      "bound": "e1e-3",
+      "bytes": 2152,
+      "format": "json",
+      "gate": {
+        "lane": "live",
+        "pure_python": true,
+        "reasons": [],
+        "run_ms_budget": 1500.0,
+        "trace_bytes": 78720,
+        "trace_bytes_budget": 8388608,
+        "wheels": [
+          "numpy"
+        ]
+      },
+      "lane": "live",
+      "path": "era5/e1e-3/recovery.json",
+      "schema": "tesela.recovery/v1"
+    },
+    {
+      "bound": "e1e-4",
+      "bytes": 4973,
+      "format": "json",
+      "gate": {
+        "lane": "precompute",
+        "pure_python": true,
+        "reasons": [
+          "the encoders run offline"
+        ],
+        "run_ms_budget": 1500.0,
+        "trace_bytes": 4973,
+        "trace_bytes_budget": 8388608,
+        "wheels": [
+          "numpy"
+        ]
+      },
+      "lane": "precompute",
+      "path": "era5/e1e-4/bundle.json",
+      "schema": "tesela.bundle/v1"
+    },
+    {
+      "bound": "e1e-4",
+      "bytes": 78720,
+      "format": "binary",
+      "gate": {
+        "lane": "precompute",
+        "pure_python": true,
+        "reasons": [
+          "the encoders run offline"
+        ],
+        "run_ms_budget": 1500.0,
+        "trace_bytes": 78720,
+        "trace_bytes_budget": 8388608,
+        "wheels": [
+          "numpy"
+        ]
+      },
+      "lane": "precompute",
+      "path": "era5/e1e-4/bundle.bin",
+      "schema": "binary"
+    },
+    {
+      "bound": "e1e-4",
+      "bytes": 2156,
+      "format": "json",
+      "gate": {
+        "lane": "live",
+        "pure_python": true,
+        "reasons": [],
+        "run_ms_budget": 1500.0,
+        "trace_bytes": 78720,
+        "trace_bytes_budget": 8388608,
+        "wheels": [
+          "numpy"
+        ]
+      },
+      "lane": "live",
+      "path": "era5/e1e-4/recovery.json",
+      "schema": "tesela.recovery/v1"
+    }
+  ],
+  "bounds": [
+    {
+      "bound_rel": 0.01,
+      "eps": 1.2589715576171876,
+      "tag": "e1e-2",
+      "tau": 0.01978382311430223
+    },
+    {
+      "bound_rel": 0.001,
+      "eps": 0.12589715576171875,
+      "tag": "e1e-3",
+      "tau": 0.0019783823114302235
+    },
+    {
+      "bound_rel": 0.0001,
+      "eps": 0.012589715576171875,
+      "tag": "e1e-4",
+      "tau": 0.00019783823114302232
+    }
+  ],
+  "case_id": "era5",
+  "category": {
+    "en": "Reanalysis on a sphere grid",
+    "es": "Reanálisis en una malla esférica"
+  },
+  "default_bound": "e1e-3",
+  "domain": {
+    "kind": "latlon",
+    "n_values": 2048,
+    "per_sample": false,
+    "sha256": "6ebc93a9c577fd725b4492faab8436b639d899d6951335d9c072f832d1bab08e",
+    "shape": [
+      32,
+      64
+    ],
+    "weights": "cos-latitude"
+  },
+  "engine": {
+    "package": "teselado",
+    "pipeline": "0.01.000",
+    "version": "0.1.0"
+  },
+  "expect": {
+    "bpv.certified": [
+      0.0,
+      32.0
+    ],
+    "bpv.lsq-projection": [
+      0.0,
+      32.0
+    ],
+    "bpv.tightened-bound": [
+      0.0,
+      32.0
+    ],
+    "integral_err_over_tau.certified": [
+      0.0,
+      1.0
+    ],
+    "integral_err_over_tau.tightened-bound": [
+      0.0,
+      1.0
+    ],
+    "max_err_over_eps.certified": [
+      0.0,
+      1.0
+    ],
+    "max_err_over_eps.tightened-bound": [
+      0.0,
+      1.0
+    ]
+  },
+  "metrics": {
+    "certified_bpv": 5.962890625,
+    "certified_integral_err_over_tau": 0.8869930061704685,
+    "certified_max_err_over_eps": 0.9957827099348959,
+    "certified_rate_vs_lsq_projection": 1.0291726558936525,
+    "certified_rate_vs_tightened_bound": 0.2742683896620278,
+    "lsq_projection_bpv": 5.791015625,
+    "lsq_projection_integral_err_over_tau": 0.8900166749809943,
+    "lsq_projection_max_err_over_eps": 1.1254671670466703,
+    "tightened_bound_bpv": 21.705078125,
+    "tightened_bound_integral_err_over_tau": 0.12171897090696554,
+    "tightened_bound_max_err_over_eps": 0.008847631186130404,
+    "tokenizer_baseline_rel_l2": 0.010233527681679368
+  },
+  "models": {
+    "tokenizer": "baseline"
+  },
+  "real_or_synthetic": "real",
+  "schema": "tesela.manifest/v1",
+  "seed": 42,
+  "source": {
+    "attribution": "Contains modified Copernicus Climate Change Service information 2026. Neither the European Commission nor ECMWF is responsible for any use that may be made of the Copernicus information or data it contains. ERA5: Hersbach, H. et al. (2020), Q. J. R. Meteorol. Soc. 146, 1999-2049; regridded by WeatherBench 2 (Rasp et al., 2024).",
+    "citation": "Rasp, S., Hoyer, S., Merose, A., Langmore, I., Battaglia, P., Russell, T., et al. (2024). WeatherBench 2: A Benchmark for the Next Generation of Data-Driven Global Weather Models. Journal of Advances in Modeling Earth Systems, 16, e2023MS004019.",
+    "dataset_id": "wb2-era5-t2m",
+    "doi": "10.1029/2023MS004019",
+    "licence_id": "copernicus-c3s",
+    "licence_url": "https://apps.ecmwf.int/datasets/licences/copernicus/",
+    "share_alike": false,
+    "title": {
+      "en": "WeatherBench 2: ERA5 2 m temperature on the 64 x 32 grid",
+      "es": "WeatherBench 2: temperatura a 2 m de ERA5 en la malla de 64 x 32"
+    },
+    "url": "https://weatherbench2.readthedocs.io/en/latest/data-guide.html"
+  },
+  "split": {
+    "evaluate": 36,
+    "policy": "temporal",
+    "test": 7304,
+    "train": 54056,
+    "val": 2924
+  },
+  "title": {
+    "en": "ERA5 2 m temperature",
+    "es": "Temperatura a 2 m de ERA5"
+  },
+  "variable": {
+    "name": "2m_temperature",
+    "range": [
+      196.04425048828125,
+      321.94140625
+    ],
+    "unit": "K"
+  }
+}

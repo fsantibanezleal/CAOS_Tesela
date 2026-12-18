@@ -1,6 +1,132 @@
 {
   "cases": [
     {
+      "case_id": "airfrans",
+      "category": {
+        "en": "Simulation on an unstructured mesh",
+        "es": "Simulación en malla no estructurada"
+      },
+      "domain_kind": "mesh2d",
+      "manifest_path": "manifests/airfrans.json",
+      "n_bounds": 3,
+      "title": {
+        "en": "Flow around an airfoil",
+        "es": "Flujo alrededor de un perfil"
+      }
+    },
+    {
+      "case_id": "cavity",
+      "category": {
+        "en": "Simulation on a regular grid",
+        "es": "Simulación en malla regular"
+      },
+      "domain_kind": "grid",
+      "manifest_path": "manifests/cavity.json",
+      "n_bounds": 3,
+      "title": {
+        "en": "Lid-driven cavity flow",
+        "es": "Flujo en cavidad con tapa deslizante"
+      }
+    },
+    {
+      "case_id": "darcy",
+      "category": {
+        "en": "Simulation on a regular grid",
+        "es": "Simulación en malla regular"
+      },
+      "domain_kind": "grid",
+      "manifest_path": "manifests/darcy.json",
+      "n_bounds": 3,
+      "title": {
+        "en": "Darcy flow, 2D",
+        "es": "Flujo de Darcy, 2D"
+      }
+    },
+    {
+      "case_id": "diffreact",
+      "category": {
+        "en": "Simulation on a regular grid",
+        "es": "Simulación en malla regular"
+      },
+      "domain_kind": "grid",
+      "manifest_path": "manifests/diffreact.json",
+      "n_bounds": 3,
+      "title": {
+        "en": "Diffusion-reaction, 2D",
+        "es": "Difusión-reacción, 2D"
+      }
+    },
+    {
+      "case_id": "era5",
+      "category": {
+        "en": "Reanalysis on a sphere grid",
+        "es": "Reanálisis en una malla esférica"
+      },
+      "domain_kind": "latlon",
+      "manifest_path": "manifests/era5.json",
+      "n_bounds": 3,
+      "title": {
+        "en": "ERA5 2 m temperature",
+        "es": "Temperatura a 2 m de ERA5"
+      }
+    },
+    {
+      "case_id": "isabel",
+      "category": {
+        "en": "Volume from a simulation",
+        "es": "Volumen de una simulación"
+      },
+      "domain_kind": "grid",
+      "manifest_path": "manifests/isabel.json",
+      "n_bounds": 3,
+      "title": {
+        "en": "Hurricane ISABEL pressure",
+        "es": "Presión del huracán ISABEL"
+      }
+    },
+    {
+      "case_id": "miranda",
+      "category": {
+        "en": "Volume from a simulation",
+        "es": "Volumen de una simulación"
+      },
+      "domain_kind": "grid",
+      "manifest_path": "manifests/miranda.json",
+      "n_bounds": 3,
+      "title": {
+        "en": "Miranda density",
+        "es": "Densidad de Miranda"
+      }
+    },
+    {
+      "case_id": "nyx",
+      "category": {
+        "en": "Volume from a simulation",
+        "es": "Volumen de una simulación"
+      },
+      "domain_kind": "grid",
+      "manifest_path": "manifests/nyx.json",
+      "n_bounds": 3,
+      "title": {
+        "en": "Nyx baryon density",
+        "es": "Densidad bariónica de Nyx"
+      }
+    },
+    {
+      "case_id": "swe",
+      "category": {
+        "en": "Simulation on a regular grid",
+        "es": "Simulación en malla regular"
+      },
+      "domain_kind": "grid",
+      "manifest_path": "manifests/swe.json",
+      "n_bounds": 3,
+      "title": {
+        "en": "Shallow water, radial dam break",
+        "es": "Aguas someras, rotura radial de presa"
+      }
+    },
+    {
       "case_id": "trl2d",
       "category": {
         "en": "Simulation on a regular grid",
@@ -20,7 +146,7 @@
   "files": [
     "matrix.json"
   ],
-  "n_cases": 1,
+  "n_cases": 10,
   "schema": "tesela.index/v1",
   "teselado_version": "0.1.0"
 }

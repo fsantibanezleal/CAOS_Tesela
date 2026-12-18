@@ -1,0 +1,140 @@
+{
+  "artifacts": [],
+  "bounds": [
+    {
+      "bound_rel": 0.01,
+      "eps": 0.01888611208519413,
+      "tag": "e1e-2",
+      "tau": 0.7735751510095515
+    },
+    {
+      "bound_rel": 0.001,
+      "eps": 0.001888611208519413,
+      "tag": "e1e-3",
+      "tau": 0.07735751510095516
+    },
+    {
+      "bound_rel": 0.0001,
+      "eps": 0.0001888611208519413,
+      "tag": "e1e-4",
+      "tau": 0.007735751510095515
+    }
+  ],
+  "case_id": "miranda",
+  "category": {
+    "en": "Volume from a simulation",
+    "es": "Volumen de una simulación"
+  },
+  "default_bound": "e1e-3",
+  "domain": {
+    "kind": "grid",
+    "n_values": 2097152,
+    "per_sample": false,
+    "sha256": "3a44eea539aa8a28d91948e273228104641e711a6d6ab1ac76db3ea6e4610430",
+    "shape": [
+      128,
+      128,
+      128
+    ],
+    "weights": "cell-volume"
+  },
+  "engine": {
+    "package": "teselado",
+    "pipeline": "0.01.000",
+    "version": "0.1.0"
+  },
+  "expect": {
+    "bpv.certified": [
+      0.0,
+      64.0
+    ],
+    "bpv.lorenzo": [
+      0.0,
+      64.0
+    ],
+    "bpv.lsq-projection": [
+      0.0,
+      64.0
+    ],
+    "bpv.tightened-bound": [
+      0.0,
+      64.0
+    ],
+    "integral_err_over_tau.certified": [
+      0.0,
+      1.0
+    ],
+    "integral_err_over_tau.tightened-bound": [
+      0.0,
+      1.0
+    ],
+    "max_err_over_eps.certified": [
+      0.0,
+      1.0
+    ],
+    "max_err_over_eps.lorenzo": [
+      0.0,
+      1.0
+    ],
+    "max_err_over_eps.tightened-bound": [
+      0.0,
+      1.0
+    ]
+  },
+  "metrics": {
+    "certified_bpv": 1.3282356262207031,
+    "certified_integral_err_over_tau": 0.8998402476448565,
+    "certified_max_err_over_eps": 0.9979708821328739,
+    "certified_rate_vs_lorenzo": 1.4245520006546109,
+    "certified_rate_vs_lsq_projection": 1.4234454846490332,
+    "certified_rate_vs_tightened_bound": 0.43344388579274695,
+    "lorenzo_bpv": 0.9323883056640625,
+    "lorenzo_integral_err_over_tau": 46.88265448341014,
+    "lorenzo_max_err_over_eps": 0.9999999866017145,
+    "lsq_projection_bpv": 0.9331130981445312,
+    "lsq_projection_integral_err_over_tau": 0.8998402554280109,
+    "lsq_projection_max_err_over_eps": 1.439939708404538,
+    "tightened_bound_bpv": 3.063892364501953,
+    "tightened_bound_integral_err_over_tau": 0.5075181878471239,
+    "tightened_bound_max_err_over_eps": 0.008999996187145245
+  },
+  "models": {
+    "tokenizer": "baseline"
+  },
+  "real_or_synthetic": "real",
+  "schema": "tesela.manifest/v1",
+  "seed": 42,
+  "source": {
+    "attribution": "SDRBench asks users to cite Zhao et al. (SDRBench, IWBDR 2020, arXiv:2101.03201), to acknowledge the dataset source and the DOE NNSA ECP CODAR project, and to check publication conditions. Miranda data provider: Lawrence Livermore National Laboratory.",
+    "citation": "Zhao, K., Di, S., Liang, X., Li, S., Tao, D., Bessac, J., Chen, Z. and Cappello, F. (2020). SDRBench: Scientific Data Reduction Benchmark for Lossy Compressors. IEEE International Workshop on Big Data Reduction (IWBDR). arXiv:2101.03201.",
+    "dataset_id": "sdrbench-miranda",
+    "doi": "10.48550/arXiv.2101.03201",
+    "licence_id": "none-stated",
+    "licence_url": null,
+    "share_alike": false,
+    "title": {
+      "en": "SDRBench: Miranda turbulence, density",
+      "es": "SDRBench: turbulencia Miranda, densidad"
+    },
+    "url": "https://huggingface.co/datasets/sdrbench/miranda"
+  },
+  "split": {
+    "evaluate": 9,
+    "policy": "spatial",
+    "test": 9,
+    "train": 8,
+    "val": 1
+  },
+  "title": {
+    "en": "Miranda density",
+    "es": "Densidad de Miranda"
+  },
+  "variable": {
+    "name": "density",
+    "range": [
+      0.9999877561594243,
+      2.8885989646788373
+    ],
+    "unit": "dimensionless"
+  }
+}

@@ -1,0 +1,117 @@
+{
+  "arrays": [
+    {
+      "bytes": 4096,
+      "dtype": "uint16",
+      "name": "labels",
+      "offset": 16384,
+      "origin": null,
+      "scale": null,
+      "shape": [
+        32,
+        64
+      ]
+    },
+    {
+      "bytes": 16384,
+      "dtype": "float64",
+      "name": "v0",
+      "offset": 27392,
+      "origin": null,
+      "scale": null,
+      "shape": [
+        32,
+        64
+      ]
+    },
+    {
+      "bytes": 2048,
+      "dtype": "uint8",
+      "name": "box",
+      "offset": 43776,
+      "origin": 0.0,
+      "scale": 0.006294857788085938,
+      "shape": [
+        32,
+        64
+      ]
+    },
+    {
+      "bytes": 16384,
+      "dtype": "float64",
+      "name": "weights",
+      "offset": 45824,
+      "origin": null,
+      "scale": null,
+      "shape": [
+        32,
+        64
+      ]
+    },
+    {
+      "bytes": 64,
+      "dtype": "float64",
+      "name": "targets",
+      "offset": 62208,
+      "origin": null,
+      "scale": null,
+      "shape": [
+        8,
+        1
+      ]
+    },
+    {
+      "bytes": 16384,
+      "dtype": "float64",
+      "name": "expected_v",
+      "offset": 62272,
+      "origin": null,
+      "scale": null,
+      "shape": [
+        32,
+        64
+      ]
+    },
+    {
+      "bytes": 64,
+      "dtype": "float64",
+      "name": "expected_lambda",
+      "offset": 78656,
+      "origin": null,
+      "scale": null,
+      "shape": [
+        8,
+        1
+      ]
+    }
+  ],
+  "binary": {
+    "bytes": 78720,
+    "path": "era5/e1e-3/bundle.bin",
+    "sha256": "bb88bdba1064d1847fac07da58001a63fa54378153bb862e5cfa7618b3eb38b1"
+  },
+  "bound": {
+    "delta": 0.00012589715576171874,
+    "eps": 0.12589715576171875,
+    "eps_q": 0.11945816112773316,
+    "tag": "e1e-3",
+    "tau": 0.0019783823114302235
+  },
+  "case_id": "era5",
+  "expected": {
+    "integral_err_over_tau": 0.8503813143378182,
+    "iterations": 1,
+    "max_err_over_eps": 0.9768754432905625
+  },
+  "functionals": 1,
+  "n_regions": 8,
+  "n_values": 2048,
+  "sample_id": "test-90644",
+  "schema": "tesela.recovery/v1",
+  "solver": {
+    "max_iter": 1,
+    "method": "closed-form",
+    "tol": 1e-12
+  },
+  "tolerance": 0.00012589715576171874
+}

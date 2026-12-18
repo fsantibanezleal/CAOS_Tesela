@@ -1,0 +1,266 @@
+{
+  "arrays": [
+    {
+      "bytes": 8192,
+      "dtype": "float32",
+      "name": "truth",
+      "offset": 0,
+      "origin": null,
+      "scale": null,
+      "shape": [
+        32,
+        64
+      ]
+    },
+    {
+      "bytes": 8192,
+      "dtype": "float32",
+      "name": "recovered",
+      "offset": 8192,
+      "origin": null,
+      "scale": null,
+      "shape": [
+        32,
+        64
+      ]
+    },
+    {
+      "bytes": 4096,
+      "dtype": "uint16",
+      "name": "labels",
+      "offset": 16384,
+      "origin": null,
+      "scale": null,
+      "shape": [
+        32,
+        64
+      ]
+    },
+    {
+      "bytes": 256,
+      "dtype": "float64",
+      "name": "lat",
+      "offset": 20480,
+      "origin": null,
+      "scale": null,
+      "shape": [
+        32
+      ]
+    },
+    {
+      "bytes": 512,
+      "dtype": "float64",
+      "name": "lon",
+      "offset": 20736,
+      "origin": null,
+      "scale": null,
+      "shape": [
+        64
+      ]
+    },
+    {
+      "bytes": 2048,
+      "dtype": "uint8",
+      "name": "error.certified",
+      "offset": 21248,
+      "origin": 0.0,
+      "scale": 0.00392156862745098,
+      "shape": [
+        32,
+        64
+      ]
+    },
+    {
+      "bytes": 2048,
+      "dtype": "uint8",
+      "name": "error.lsq-projection",
+      "offset": 23296,
+      "origin": 0.0,
+      "scale": 0.00392156862745098,
+      "shape": [
+        32,
+        64
+      ]
+    },
+    {
+      "bytes": 2048,
+      "dtype": "uint8",
+      "name": "error.tightened-bound",
+      "offset": 25344,
+      "origin": 0.0,
+      "scale": 0.00392156862745098,
+      "shape": [
+        32,
+        64
+      ]
+    },
+    {
+      "bytes": 16384,
+      "dtype": "float64",
+      "name": "v0",
+      "offset": 27392,
+      "origin": null,
+      "scale": null,
+      "shape": [
+        32,
+        64
+      ]
+    },
+    {
+      "bytes": 2048,
+      "dtype": "uint8",
+      "name": "box",
+      "offset": 43776,
+      "origin": 0.0,
+      "scale": 0.0004406400451660157,
+      "shape": [
+        32,
+        64
+      ]
+    },
+    {
+      "bytes": 16384,
+      "dtype": "float64",
+      "name": "weights",
+      "offset": 45824,
+      "origin": null,
+      "scale": null,
+      "shape": [
+        32,
+        64
+      ]
+    },
+    {
+      "bytes": 64,
+      "dtype": "float64",
+      "name": "targets",
+      "offset": 62208,
+      "origin": null,
+      "scale": null,
+      "shape": [
+        8,
+        1
+      ]
+    },
+    {
+      "bytes": 16384,
+      "dtype": "float64",
+      "name": "expected_v",
+      "offset": 62272,
+      "origin": null,
+      "scale": null,
+      "shape": [
+        32,
+        64
+      ]
+    },
+    {
+      "bytes": 64,
+      "dtype": "float64",
+      "name": "expected_lambda",
+      "offset": 78656,
+      "origin": null,
+      "scale": null,
+      "shape": [
+        8,
+        1
+      ]
+    }
+  ],
+  "binary": {
+    "bytes": 78720,
+    "path": "era5/e1e-4/bundle.bin",
+    "sha256": "d28d333a6111a8d2087044353bc089b208382b46b98f4abcd47739f6c783affb"
+  },
+  "bound": {
+    "bound_rel": 0.0001,
+    "delta": 1.2589715576171875e-05,
+    "eps": 0.012589715576171875,
+    "eps_q": 0.012118252878941688,
+    "tag": "e1e-4",
+    "tau": 0.00019783823114302232
+  },
+  "case_id": "era5",
+  "description": {
+    "codec_id": "certified",
+    "payload_bits": 24728,
+    "streams": [
+      {
+        "bits": 24352,
+        "name": "base.residual",
+        "role": "residual"
+      },
+      {
+        "bits": 0,
+        "name": "base.escapes",
+        "role": "escapes"
+      },
+      {
+        "bits": 152,
+        "name": "targets",
+        "role": "side"
+      },
+      {
+        "bits": 88,
+        "name": "refine",
+        "role": "side"
+      },
+      {
+        "bits": 104,
+        "name": "refine.positions",
+        "role": "side"
+      },
+      {
+        "bits": 32,
+        "name": "refine.residual",
+        "role": "residual"
+      }
+    ]
+  },
+  "domain": {
+    "kind": "latlon",
+    "n_values": 2048,
+    "sha256": "6ebc93a9c577fd725b4492faab8436b639d899d6951335d9c072f832d1bab08e",
+    "shape": [
+      32,
+      64
+    ]
+  },
+  "methods": [
+    {
+      "bpv": 12.07421875,
+      "error_array": "error.certified",
+      "max_err_over_eps": 0.9938435030995797,
+      "method_id": "certified",
+      "payload_bits": 24728
+    },
+    {
+      "bpv": 11.87109375,
+      "error_array": "error.lsq-projection",
+      "max_err_over_eps": 1.0520197081590672,
+      "method_id": "lsq-projection",
+      "payload_bits": 24312
+    },
+    {
+      "bpv": 27.734375,
+      "error_array": "error.tightened-bound",
+      "max_err_over_eps": 0.007272025632435949,
+      "method_id": "tightened-bound",
+      "payload_bits": 56800
+    }
+  ],
+  "prefixes": [],
+  "sample_id": "test-90644",
+  "schema": "tesela.bundle/v1",
+  "tessellation": {
+    "kind": "uniform",
+    "leaves": "labels",
+    "n_leaves": 8
+  },
+  "variable": {
+    "max": 305.88531494140625,
+    "min": 224.95632934570312,
+    "name": "2m_temperature",
+    "unit": "K"
+  }
+}

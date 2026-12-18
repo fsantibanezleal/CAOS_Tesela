@@ -1,0 +1,266 @@
+{
+  "arrays": [
+    {
+      "bytes": 8192,
+      "dtype": "float32",
+      "name": "truth",
+      "offset": 0,
+      "origin": null,
+      "scale": null,
+      "shape": [
+        32,
+        64
+      ]
+    },
+    {
+      "bytes": 8192,
+      "dtype": "float32",
+      "name": "recovered",
+      "offset": 8192,
+      "origin": null,
+      "scale": null,
+      "shape": [
+        32,
+        64
+      ]
+    },
+    {
+      "bytes": 4096,
+      "dtype": "uint16",
+      "name": "labels",
+      "offset": 16384,
+      "origin": null,
+      "scale": null,
+      "shape": [
+        32,
+        64
+      ]
+    },
+    {
+      "bytes": 256,
+      "dtype": "float64",
+      "name": "lat",
+      "offset": 20480,
+      "origin": null,
+      "scale": null,
+      "shape": [
+        32
+      ]
+    },
+    {
+      "bytes": 512,
+      "dtype": "float64",
+      "name": "lon",
+      "offset": 20736,
+      "origin": null,
+      "scale": null,
+      "shape": [
+        64
+      ]
+    },
+    {
+      "bytes": 2048,
+      "dtype": "uint8",
+      "name": "error.certified",
+      "offset": 21248,
+      "origin": 0.0,
+      "scale": 0.00392156862745098,
+      "shape": [
+        32,
+        64
+      ]
+    },
+    {
+      "bytes": 2048,
+      "dtype": "uint8",
+      "name": "error.lsq-projection",
+      "offset": 23296,
+      "origin": 0.0,
+      "scale": 0.00392156862745098,
+      "shape": [
+        32,
+        64
+      ]
+    },
+    {
+      "bytes": 2048,
+      "dtype": "uint8",
+      "name": "error.tightened-bound",
+      "offset": 25344,
+      "origin": 0.0,
+      "scale": 0.00392156862745098,
+      "shape": [
+        32,
+        64
+      ]
+    },
+    {
+      "bytes": 16384,
+      "dtype": "float64",
+      "name": "v0",
+      "offset": 27392,
+      "origin": null,
+      "scale": null,
+      "shape": [
+        32,
+        64
+      ]
+    },
+    {
+      "bytes": 2048,
+      "dtype": "uint8",
+      "name": "box",
+      "offset": 43776,
+      "origin": 0.0,
+      "scale": 0.100717724609375,
+      "shape": [
+        32,
+        64
+      ]
+    },
+    {
+      "bytes": 16384,
+      "dtype": "float64",
+      "name": "weights",
+      "offset": 45824,
+      "origin": null,
+      "scale": null,
+      "shape": [
+        32,
+        64
+      ]
+    },
+    {
+      "bytes": 64,
+      "dtype": "float64",
+      "name": "targets",
+      "offset": 62208,
+      "origin": null,
+      "scale": null,
+      "shape": [
+        8,
+        1
+      ]
+    },
+    {
+      "bytes": 16384,
+      "dtype": "float64",
+      "name": "expected_v",
+      "offset": 62272,
+      "origin": null,
+      "scale": null,
+      "shape": [
+        32,
+        64
+      ]
+    },
+    {
+      "bytes": 64,
+      "dtype": "float64",
+      "name": "expected_lambda",
+      "offset": 78656,
+      "origin": null,
+      "scale": null,
+      "shape": [
+        8,
+        1
+      ]
+    }
+  ],
+  "binary": {
+    "bytes": 78720,
+    "path": "era5/e1e-2/bundle.bin",
+    "sha256": "eb4377089d7fa8b61a5dc5c91f4a6d569b2d3daf9ec917dd0290e6f28e898eef"
+  },
+  "bound": {
+    "bound_rel": 0.01,
+    "delta": 0.00012589715576171874,
+    "eps": 1.2589715576171876,
+    "eps_q": 1.158109628625414,
+    "tag": "e1e-2",
+    "tau": 0.01978382311430223
+  },
+  "case_id": "era5",
+  "description": {
+    "codec_id": "certified",
+    "payload_bits": 5168,
+    "streams": [
+      {
+        "bits": 4968,
+        "name": "base.residual",
+        "role": "residual"
+      },
+      {
+        "bits": 0,
+        "name": "base.escapes",
+        "role": "escapes"
+      },
+      {
+        "bits": 152,
+        "name": "targets",
+        "role": "side"
+      },
+      {
+        "bits": 24,
+        "name": "refine",
+        "role": "side"
+      },
+      {
+        "bits": 8,
+        "name": "refine.positions",
+        "role": "side"
+      },
+      {
+        "bits": 16,
+        "name": "refine.residual",
+        "role": "residual"
+      }
+    ]
+  },
+  "domain": {
+    "kind": "latlon",
+    "n_values": 2048,
+    "sha256": "6ebc93a9c577fd725b4492faab8436b639d899d6951335d9c072f832d1bab08e",
+    "shape": [
+      32,
+      64
+    ]
+  },
+  "methods": [
+    {
+      "bpv": 2.5234375,
+      "error_array": "error.certified",
+      "max_err_over_eps": 0.9692882965473876,
+      "method_id": "certified",
+      "payload_bits": 5168
+    },
+    {
+      "bpv": 2.390625,
+      "error_array": "error.lsq-projection",
+      "max_err_over_eps": 1.083410618805749,
+      "method_id": "lsq-projection",
+      "payload_bits": 4896
+    },
+    {
+      "bpv": 11.98046875,
+      "error_array": "error.tightened-bound",
+      "max_err_over_eps": 0.009865714774671437,
+      "method_id": "tightened-bound",
+      "payload_bits": 24536
+    }
+  ],
+  "prefixes": [],
+  "sample_id": "test-90644",
+  "schema": "tesela.bundle/v1",
+  "tessellation": {
+    "kind": "uniform",
+    "leaves": "labels",
+    "n_leaves": 8
+  },
+  "variable": {
+    "max": 305.88531494140625,
+    "min": 224.95632934570312,
+    "name": "2m_temperature",
+    "unit": "K"
+  }
+}

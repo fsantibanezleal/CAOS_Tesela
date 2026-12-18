@@ -1,0 +1,324 @@
+{
+  "artifacts": [
+    {
+      "bound": "e1e-2",
+      "bytes": 5463,
+      "format": "json",
+      "gate": {
+        "lane": "precompute",
+        "pure_python": true,
+        "reasons": [
+          "the encoders run offline"
+        ],
+        "run_ms_budget": 1500.0,
+        "trace_bytes": 5463,
+        "trace_bytes_budget": 8388608,
+        "wheels": [
+          "numpy"
+        ]
+      },
+      "lane": "precompute",
+      "path": "diffreact/e1e-2/bundle.json",
+      "schema": "tesela.bundle/v1"
+    },
+    {
+      "bound": "e1e-2",
+      "bytes": 527360,
+      "format": "binary",
+      "gate": {
+        "lane": "precompute",
+        "pure_python": true,
+        "reasons": [
+          "the encoders run offline"
+        ],
+        "run_ms_budget": 1500.0,
+        "trace_bytes": 527360,
+        "trace_bytes_budget": 8388608,
+        "wheels": [
+          "numpy"
+        ]
+      },
+      "lane": "precompute",
+      "path": "diffreact/e1e-2/bundle.bin",
+      "schema": "binary"
+    },
+    {
+      "bound": "e1e-2",
+      "bytes": 2195,
+      "format": "json",
+      "gate": {
+        "lane": "live",
+        "pure_python": true,
+        "reasons": [],
+        "run_ms_budget": 1500.0,
+        "trace_bytes": 527360,
+        "trace_bytes_budget": 8388608,
+        "wheels": [
+          "numpy"
+        ]
+      },
+      "lane": "live",
+      "path": "diffreact/e1e-2/recovery.json",
+      "schema": "tesela.recovery/v1"
+    },
+    {
+      "bound": "e1e-3",
+      "bytes": 5464,
+      "format": "json",
+      "gate": {
+        "lane": "precompute",
+        "pure_python": true,
+        "reasons": [
+          "the encoders run offline"
+        ],
+        "run_ms_budget": 1500.0,
+        "trace_bytes": 5464,
+        "trace_bytes_budget": 8388608,
+        "wheels": [
+          "numpy"
+        ]
+      },
+      "lane": "precompute",
+      "path": "diffreact/e1e-3/bundle.json",
+      "schema": "tesela.bundle/v1"
+    },
+    {
+      "bound": "e1e-3",
+      "bytes": 527360,
+      "format": "binary",
+      "gate": {
+        "lane": "precompute",
+        "pure_python": true,
+        "reasons": [
+          "the encoders run offline"
+        ],
+        "run_ms_budget": 1500.0,
+        "trace_bytes": 527360,
+        "trace_bytes_budget": 8388608,
+        "wheels": [
+          "numpy"
+        ]
+      },
+      "lane": "precompute",
+      "path": "diffreact/e1e-3/bundle.bin",
+      "schema": "binary"
+    },
+    {
+      "bound": "e1e-3",
+      "bytes": 2198,
+      "format": "json",
+      "gate": {
+        "lane": "live",
+        "pure_python": true,
+        "reasons": [],
+        "run_ms_budget": 1500.0,
+        "trace_bytes": 527360,
+        "trace_bytes_budget": 8388608,
+        "wheels": [
+          "numpy"
+        ]
+      },
+      "lane": "live",
+      "path": "diffreact/e1e-3/recovery.json",
+      "schema": "tesela.recovery/v1"
+    },
+    {
+      "bound": "e1e-4",
+      "bytes": 5465,
+      "format": "json",
+      "gate": {
+        "lane": "precompute",
+        "pure_python": true,
+        "reasons": [
+          "the encoders run offline"
+        ],
+        "run_ms_budget": 1500.0,
+        "trace_bytes": 5465,
+        "trace_bytes_budget": 8388608,
+        "wheels": [
+          "numpy"
+        ]
+      },
+      "lane": "precompute",
+      "path": "diffreact/e1e-4/bundle.json",
+      "schema": "tesela.bundle/v1"
+    },
+    {
+      "bound": "e1e-4",
+      "bytes": 527360,
+      "format": "binary",
+      "gate": {
+        "lane": "precompute",
+        "pure_python": true,
+        "reasons": [
+          "the encoders run offline"
+        ],
+        "run_ms_budget": 1500.0,
+        "trace_bytes": 527360,
+        "trace_bytes_budget": 8388608,
+        "wheels": [
+          "numpy"
+        ]
+      },
+      "lane": "precompute",
+      "path": "diffreact/e1e-4/bundle.bin",
+      "schema": "binary"
+    },
+    {
+      "bound": "e1e-4",
+      "bytes": 2198,
+      "format": "json",
+      "gate": {
+        "lane": "live",
+        "pure_python": true,
+        "reasons": [],
+        "run_ms_budget": 1500.0,
+        "trace_bytes": 527360,
+        "trace_bytes_budget": 8388608,
+        "wheels": [
+          "numpy"
+        ]
+      },
+      "lane": "live",
+      "path": "diffreact/e1e-4/recovery.json",
+      "schema": "tesela.recovery/v1"
+    }
+  ],
+  "bounds": [
+    {
+      "bound_rel": 0.01,
+      "eps": 0.1053811550140381,
+      "tag": "e1e-2",
+      "tau": 6.586322188377381e-05
+    },
+    {
+      "bound_rel": 0.001,
+      "eps": 0.010538115501403808,
+      "tag": "e1e-3",
+      "tau": 6.58632218837738e-06
+    },
+    {
+      "bound_rel": 0.0001,
+      "eps": 0.001053811550140381,
+      "tag": "e1e-4",
+      "tau": 6.58632218837738e-07
+    }
+  ],
+  "case_id": "diffreact",
+  "category": {
+    "en": "Simulation on a regular grid",
+    "es": "Simulación en malla regular"
+  },
+  "default_bound": "e1e-3",
+  "domain": {
+    "kind": "grid",
+    "n_values": 16384,
+    "per_sample": false,
+    "sha256": "70cee8bceb8a7d394e017d713d45f8b7144646bcebf2f7b39305aa699c2a7129",
+    "shape": [
+      128,
+      128
+    ],
+    "weights": "cell-volume"
+  },
+  "engine": {
+    "package": "teselado",
+    "pipeline": "0.01.000",
+    "version": "0.1.0"
+  },
+  "expect": {
+    "bpv.certified": [
+      0.0,
+      32.0
+    ],
+    "bpv.lorenzo": [
+      0.0,
+      32.0
+    ],
+    "bpv.lsq-projection": [
+      0.0,
+      32.0
+    ],
+    "bpv.tightened-bound": [
+      0.0,
+      32.0
+    ],
+    "integral_err_over_tau.certified": [
+      0.0,
+      1.0
+    ],
+    "integral_err_over_tau.tightened-bound": [
+      0.0,
+      1.0
+    ],
+    "max_err_over_eps.certified": [
+      0.0,
+      1.0
+    ],
+    "max_err_over_eps.lorenzo": [
+      0.0,
+      1.0
+    ],
+    "max_err_over_eps.tightened-bound": [
+      0.0,
+      1.0
+    ]
+  },
+  "metrics": {
+    "certified_bpv": 1.39794921875,
+    "certified_integral_err_over_tau": 0.8993320660659905,
+    "certified_max_err_over_eps": 0.9975115489096622,
+    "certified_rate_vs_lorenzo": 1.0395466045742738,
+    "certified_rate_vs_lsq_projection": 1.0203767089503502,
+    "certified_rate_vs_tightened_bound": 0.2188144408462224,
+    "lorenzo_bpv": 1.3486328125,
+    "lorenzo_integral_err_over_tau": 13.406678867009928,
+    "lorenzo_max_err_over_eps": 0.9999986425357794,
+    "lsq_projection_bpv": 1.3720703125,
+    "lsq_projection_integral_err_over_tau": 0.8993183262700561,
+    "lsq_projection_max_err_over_eps": 1.1220120515673508,
+    "tightened_bound_bpv": 6.43310546875,
+    "tightened_bound_integral_err_over_tau": 0.10911830916921673,
+    "tightened_bound_max_err_over_eps": 0.00899845886804226,
+    "tokenizer_baseline_rel_l2": 0.837584050353337
+  },
+  "models": {
+    "tokenizer": "baseline"
+  },
+  "real_or_synthetic": "real",
+  "schema": "tesela.manifest/v1",
+  "seed": 42,
+  "source": {
+    "attribution": "Takamoto et al., PDEBench: An Extensive Benchmark for Scientific Machine Learning, NeurIPS 2022 Datasets and Benchmarks (arXiv:2210.07182); PDEBench Datasets, DaRUS, doi:10.18419/darus-2986, CC BY 4.0.",
+    "citation": "Takamoto, M., Praditia, T., Leiteritz, R., MacKinlay, D., Alesiani, F., Pfluger, D. and Niepert, M. (2022). PDEBench: An Extensive Benchmark for Scientific Machine Learning. NeurIPS 2022 Datasets and Benchmarks Track. arXiv:2210.07182.",
+    "dataset_id": "pdebench-diffreact",
+    "doi": "10.48550/arXiv.2210.07182",
+    "licence_id": "CC-BY-4.0",
+    "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+    "share_alike": false,
+    "title": {
+      "en": "PDEBench: two-dimensional diffusion-reaction",
+      "es": "PDEBench: difusión-reacción bidimensional"
+    },
+    "url": "https://darus.uni-stuttgart.de/dataset.xhtml?persistentId=doi:10.18419/darus-2986"
+  },
+  "split": {
+    "evaluate": 36,
+    "policy": "contiguous",
+    "test": 10100,
+    "train": 80800,
+    "val": 10100
+  },
+  "title": {
+    "en": "Diffusion-reaction, 2D",
+    "es": "Difusión-reacción, 2D"
+  },
+  "variable": {
+    "name": "activator",
+    "range": [
+      -5.27971076965332,
+      5.258404731750488
+    ],
+    "unit": "dimensionless"
+  }
+}

@@ -1,0 +1,314 @@
+{
+  "artifacts": [
+    {
+      "bound": "e1e-2",
+      "bytes": 4987,
+      "format": "json",
+      "gate": {
+        "lane": "precompute",
+        "pure_python": true,
+        "reasons": [
+          "the encoders run offline"
+        ],
+        "run_ms_budget": 1500.0,
+        "trace_bytes": 4987,
+        "trace_bytes_budget": 8388608,
+        "wheels": [
+          "numpy"
+        ]
+      },
+      "lane": "precompute",
+      "path": "airfrans/e1e-2/bundle.json",
+      "schema": "tesela.bundle/v1"
+    },
+    {
+      "bound": "e1e-2",
+      "bytes": 12238552,
+      "format": "binary",
+      "gate": {
+        "lane": "precompute",
+        "pure_python": true,
+        "reasons": [
+          "the encoders run offline"
+        ],
+        "run_ms_budget": 1500.0,
+        "trace_bytes": 12238552,
+        "trace_bytes_budget": 8388608,
+        "wheels": [
+          "numpy"
+        ]
+      },
+      "lane": "precompute",
+      "path": "airfrans/e1e-2/bundle.bin",
+      "schema": "binary"
+    },
+    {
+      "bound": "e1e-2",
+      "bytes": 2149,
+      "format": "json",
+      "gate": {
+        "lane": "precompute",
+        "pure_python": true,
+        "reasons": [
+          "the binary is over the 8388608 bytes budget"
+        ],
+        "run_ms_budget": 1500.0,
+        "trace_bytes": 12238552,
+        "trace_bytes_budget": 8388608,
+        "wheels": [
+          "numpy"
+        ]
+      },
+      "lane": "precompute",
+      "path": "airfrans/e1e-2/recovery.json",
+      "schema": "tesela.recovery/v1"
+    },
+    {
+      "bound": "e1e-3",
+      "bytes": 4997,
+      "format": "json",
+      "gate": {
+        "lane": "precompute",
+        "pure_python": true,
+        "reasons": [
+          "the encoders run offline"
+        ],
+        "run_ms_budget": 1500.0,
+        "trace_bytes": 4997,
+        "trace_bytes_budget": 8388608,
+        "wheels": [
+          "numpy"
+        ]
+      },
+      "lane": "precompute",
+      "path": "airfrans/e1e-3/bundle.json",
+      "schema": "tesela.bundle/v1"
+    },
+    {
+      "bound": "e1e-3",
+      "bytes": 12238552,
+      "format": "binary",
+      "gate": {
+        "lane": "precompute",
+        "pure_python": true,
+        "reasons": [
+          "the encoders run offline"
+        ],
+        "run_ms_budget": 1500.0,
+        "trace_bytes": 12238552,
+        "trace_bytes_budget": 8388608,
+        "wheels": [
+          "numpy"
+        ]
+      },
+      "lane": "precompute",
+      "path": "airfrans/e1e-3/bundle.bin",
+      "schema": "binary"
+    },
+    {
+      "bound": "e1e-3",
+      "bytes": 2149,
+      "format": "json",
+      "gate": {
+        "lane": "precompute",
+        "pure_python": true,
+        "reasons": [
+          "the binary is over the 8388608 bytes budget"
+        ],
+        "run_ms_budget": 1500.0,
+        "trace_bytes": 12238552,
+        "trace_bytes_budget": 8388608,
+        "wheels": [
+          "numpy"
+        ]
+      },
+      "lane": "precompute",
+      "path": "airfrans/e1e-3/recovery.json",
+      "schema": "tesela.recovery/v1"
+    },
+    {
+      "bound": "e1e-4",
+      "bytes": 5001,
+      "format": "json",
+      "gate": {
+        "lane": "precompute",
+        "pure_python": true,
+        "reasons": [
+          "the encoders run offline"
+        ],
+        "run_ms_budget": 1500.0,
+        "trace_bytes": 5001,
+        "trace_bytes_budget": 8388608,
+        "wheels": [
+          "numpy"
+        ]
+      },
+      "lane": "precompute",
+      "path": "airfrans/e1e-4/bundle.json",
+      "schema": "tesela.bundle/v1"
+    },
+    {
+      "bound": "e1e-4",
+      "bytes": 12238552,
+      "format": "binary",
+      "gate": {
+        "lane": "precompute",
+        "pure_python": true,
+        "reasons": [
+          "the encoders run offline"
+        ],
+        "run_ms_budget": 1500.0,
+        "trace_bytes": 12238552,
+        "trace_bytes_budget": 8388608,
+        "wheels": [
+          "numpy"
+        ]
+      },
+      "lane": "precompute",
+      "path": "airfrans/e1e-4/bundle.bin",
+      "schema": "binary"
+    },
+    {
+      "bound": "e1e-4",
+      "bytes": 2152,
+      "format": "json",
+      "gate": {
+        "lane": "precompute",
+        "pure_python": true,
+        "reasons": [
+          "the binary is over the 8388608 bytes budget"
+        ],
+        "run_ms_budget": 1500.0,
+        "trace_bytes": 12238552,
+        "trace_bytes_budget": 8388608,
+        "wheels": [
+          "numpy"
+        ]
+      },
+      "lane": "precompute",
+      "path": "airfrans/e1e-4/recovery.json",
+      "schema": "tesela.recovery/v1"
+    }
+  ],
+  "bounds": [
+    {
+      "bound_rel": 0.01,
+      "eps": 1018.7608349609375,
+      "tag": "e1e-2",
+      "tau": 13.862018164144166
+    },
+    {
+      "bound_rel": 0.001,
+      "eps": 101.87608349609376,
+      "tag": "e1e-3",
+      "tau": 1.3862018164144168
+    },
+    {
+      "bound_rel": 0.0001,
+      "eps": 10.187608349609375,
+      "tag": "e1e-4",
+      "tau": 0.13862018164144166
+    }
+  ],
+  "case_id": "airfrans",
+  "category": {
+    "en": "Simulation on an unstructured mesh",
+    "es": "Simulación en malla no estructurada"
+  },
+  "default_bound": "e1e-3",
+  "domain": {
+    "kind": "mesh2d",
+    "n_values": 175021,
+    "per_sample": true,
+    "sha256": "2334478d9e5f0219d1b8a894a8265059150a5a0ac788aaa1a7b7971834b5522f",
+    "shape": null,
+    "weights": "lumped-area"
+  },
+  "engine": {
+    "package": "teselado",
+    "pipeline": "0.01.000",
+    "version": "0.1.0"
+  },
+  "expect": {
+    "bpv.certified": [
+      0.0,
+      32.0
+    ],
+    "bpv.lsq-projection": [
+      0.0,
+      32.0
+    ],
+    "bpv.tightened-bound": [
+      0.0,
+      32.0
+    ],
+    "integral_err_over_tau.certified": [
+      0.0,
+      1.0
+    ],
+    "integral_err_over_tau.tightened-bound": [
+      0.0,
+      1.0
+    ],
+    "max_err_over_eps.certified": [
+      0.0,
+      1.0
+    ],
+    "max_err_over_eps.tightened-bound": [
+      0.0,
+      1.0
+    ]
+  },
+  "metrics": {
+    "certified_bpv": 0.39583301048481745,
+    "certified_integral_err_over_tau": 0.8996132876309136,
+    "certified_max_err_over_eps": 0.9989983682455227,
+    "certified_rate_vs_lsq_projection": 1.4332700392293822,
+    "certified_rate_vs_tightened_bound": 0.11331665215837258,
+    "lsq_projection_bpv": 0.2718590706104517,
+    "lsq_projection_integral_err_over_tau": 0.8998149299580982,
+    "lsq_projection_max_err_over_eps": 203.75002076221685,
+    "tightened_bound_bpv": 3.5863695158819096,
+    "tightened_bound_integral_err_over_tau": 0.1721887422362215,
+    "tightened_bound_max_err_over_eps": 0.008999556796316473
+  },
+  "models": {
+    "tokenizer": "baseline"
+  },
+  "real_or_synthetic": "real",
+  "schema": "tesela.manifest/v1",
+  "seed": 42,
+  "source": {
+    "attribution": "Contains information from AirfRANS (Bonnet et al., NeurIPS 2022 Datasets and Benchmarks, arXiv:2212.07564), made available under the Open Database License (ODbL) 1.0. Any publicly used adaptation of this database stays under the ODbL.",
+    "citation": "Bonnet, F., Mazari, A. J., Cinnella, P. and Gallinari, P. (2022). AirfRANS: High Fidelity Computational Fluid Dynamics Dataset for Approximating Reynolds-Averaged Navier-Stokes Solutions. NeurIPS 2022 Datasets and Benchmarks Track. arXiv:2212.07564.",
+    "dataset_id": "airfrans",
+    "doi": "10.48550/arXiv.2212.07564",
+    "licence_id": "ODbL-1.0",
+    "licence_url": "https://opendatacommons.org/licenses/odbl/1-0/",
+    "share_alike": true,
+    "title": {
+      "en": "AirfRANS: Reynolds-averaged flows around airfoils",
+      "es": "AirfRANS: flujos promediados de Reynolds alrededor de perfiles"
+    },
+    "url": "https://github.com/Extrality/AirfRANS"
+  },
+  "split": {
+    "evaluate": 36,
+    "policy": "official",
+    "test": 200,
+    "train": 720,
+    "val": 80
+  },
+  "title": {
+    "en": "Flow around an airfoil",
+    "es": "Flujo alrededor de un perfil"
+  },
+  "variable": {
+    "name": "pressure",
+    "range": [
+      -97490.1484375,
+      4385.93505859375
+    ],
+    "unit": "m2/s2"
+  }
+}
