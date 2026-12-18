@@ -81,6 +81,24 @@ def _measure(where: str, method, bound: bounds_mod.Bound, truth: np.ndarray, dec
     }
 
 
+def load(case: Case, tree: Tesela, *, bounds: list[str] | None = None) -> Evaluation:
+    """The evaluation a previous ``run`` wrote: the result records of every applicable method at every bound, read back from the
+    data root, so an export can be rebuilt without encoding a field again. Raises when a records file is absent."""
+    out = Evaluation()
+    for tag in (bounds if bounds is not None else [t for t, _ in case.bounds]):
+        for mid in case.methods:
+            reason = applicability(case, methods_mod.get(mid))
+            if reason is not None:
+                out.not_applicable[(mid, tag)] = reason
+                out.results[(mid, tag)] = []
+                continue
+            path = tree.results_path(case.id, mid, tag)
+            if not path.is_file():
+                raise EvaluationError(f"{case.id} {mid} {tag}: no result records at {path}; run the bake")
+            out.results[(mid, tag)] = formats.read_jsonl(path)
+    return out
+
+
 def run(case: Case, source: dict, split: dict, tree: Tesela, stats: dict, *, seed: int,
         bounds: list[str] | None = None, method_ids: list[str] | None = None,
         log: Callable[[str], None] | None = None) -> Evaluation:

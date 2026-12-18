@@ -3,3 +3,6 @@
 - Extend ingest with MD5 verification, a recorded first-download SHA-256, one retry, archive extraction that refuses paths outside the target, and `--dataset` for a whole source manifest.
 - Add `run.py splits <case>` and a split builder (contiguous, temporal, official, spatial) that scans every sample and leaves out non-finite ones.
 - Support latitude-longitude, per-sample triangle mesh and 3D block domains in preprocess, evaluate and export; keep field records in float64; export geometry arrays; export metrics only for the 3D cases.
+- Move case-manifest to 5.1.0 (additive): the `contiguous` and `spatial` split policies, an optional `publish` (`bundle`, or `metrics` with a bilingual reason), and an empty `artifacts` list exactly when `publish.mode` is `metrics`; every manifest now states its publish mode.
+- Extend the template's artifact gate (`scripts/check_artifacts.py`, a product extension): an empty artifact list passes only for a metrics manifest, and a metrics manifest that lists artifacts fails, each naming the case.
+- Add `run.py export <case>`: rebuild a case's documents from the result records of an earlier bake, without encoding a field again.

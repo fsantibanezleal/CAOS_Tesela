@@ -1,6 +1,7 @@
 """Validate CONTRACT 2 on disk (the pipeline -> web artifact contract): the index references every case; each
 manifest exists; each artifact it names exists, is non-empty, and its byte size matches the manifest; each lane
-matches its gate verdict. A manifest names one artifact (`artifact: {path, bytes}`, the lane and gate at the
+matches its gate verdict. A manifest whose `publish.mode` is `metrics` (a case whose fields may not be redistributed)
+names no artifact, and only such a manifest may. A manifest names one artifact (`artifact: {path, bytes}`, the lane and gate at the
 manifest's top level) or several (`artifacts: [{path, bytes, lane, gate, ...}]`, one per variant baked apart, each
 with its own lane and gate). Stdlib only (runs in CI WITHOUT installing the package). Exit non-zero on any drift.
 
@@ -73,8 +74,11 @@ def main() -> int:
             continue
         m = json.loads(mp.read_text(encoding="utf-8"))
         arts = artifacts_of(m)
-        if not arts:
-            errs.append(f"{entry['case_id']}: the manifest names no artifact (artifact or artifacts)")
+        metrics = (m.get("publish") or {}).get("mode") == "metrics"
+        if metrics and arts:
+            errs.append(f"{entry['case_id']}: a metrics manifest lists artifacts (publish.mode metrics publishes none)")
+        elif not arts and not metrics:
+            errs.append(f"{entry['case_id']}: the manifest names no artifact (artifact or artifacts) and does not publish metrics only")
         for a in arts:
             n_art += 1
             art = DERIVED / a["path"]

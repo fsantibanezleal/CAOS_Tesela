@@ -41,6 +41,8 @@ def build_case_manifest(*, case: Case, source: dict, split: dict, domain_header:
         "default_bound": case.default_bound,
         "engine": {"package": "teselado", "version": TESELADO_VERSION, "pipeline": __version__},
         "seed": seed,
+        "publish": ({"mode": "metrics", "reason": case.publish_reason} if case.publish == "metrics-only"
+                    else {"mode": "bundle"}),
         "artifacts": artifacts,
         "metrics": metrics,
         "models": models,

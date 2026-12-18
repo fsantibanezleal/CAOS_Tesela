@@ -77,6 +77,22 @@ def bake_case(case: Case, source: dict, spl: dict, tree: Tesela, derived_root: s
                       extra_metrics=extra, log=log)
 
 
+def rebuild_case(case: Case, source: dict, spl: dict, tree: Tesela, derived_root: str | Path, *, seed: int = 42,
+                 bounds: list[str] | None = None, baseline_dir: str | Path | None = None, log=_log) -> dict:
+    """Export one case from the result records of an earlier bake, with no field encoded again: the documents are what ``bake_case``
+    writes for the same results. The baseline tokenizer is read from ``baseline_dir``, never fitted."""
+    split.check(spl, source)
+    stats = preprocess.ensure_statistics(case, source, spl, tree)
+    extra: dict[str, float] = {}
+    if baseline_dir is not None and case.baseline_tokenizer:
+        tok = infer.load_baseline(Path(baseline_dir) / f"{case.id}.npz")
+        fields = [preprocess.load_record(tree, case.id, s.sample_id).values for s in split.sample_ids(spl, source)["evaluate"]]
+        extra["tokenizer_baseline_rel_l2"] = infer.baseline_rel_l2(tok, fields)
+    ev = evaluate.load(case, tree, bounds=bounds)
+    return export.run(case, source, spl, tree, stats, ev, derived_root, seed=seed, models=infer.models_used(),
+                      extra_metrics=extra, log=log)
+
+
 def precompute(case_id: str, seed: int = 42, *, output_root: str | Path | None = None, train: bool = True,
                bounds: list[str] | None = None) -> dict:
     """Bake one registered case from the data root. ``train=False`` skips the baseline tokenizer."""
@@ -167,7 +183,7 @@ def _cmd_splits(case_id: str) -> int:
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="pipeline.pipeline")
     ap.add_argument("command", nargs="?", default="all",
-                    help="ingest, splits, preprocess, fixtures, readiness, a case id, or 'all'")
+                    help="ingest, splits, preprocess, export (from the results of an earlier bake), fixtures, readiness, a case id, or 'all'")
     ap.add_argument("case", nargs="?", help="the case of ingest and preprocess")
     ap.add_argument("--seed", type=int, default=42)
     ap.add_argument("--output", type=Path, help="sandbox output root; omit only for an intentional canonical release bake")
@@ -191,6 +207,13 @@ def main(argv: list[str] | None = None) -> int:
         records = preprocess.ensure_records(case, source, spl, tree, log=_log)
         print(f"preprocess {case.id}: range [{stats['min']:.6g}, {stats['max']:.6g}] from {stats['n_fields']} {stats['range_from']} "
               f"fields; {len(records)} held-out field records")
+        return 0
+    if args.command == "export":
+        case = registry.get_case(args.case or registry.default_case())
+        rebuild_case(case, split.load_source(case.dataset_id), split.load(case.id), Tesela(roots.tesela_root()), paths.root,
+                     seed=args.seed, bounds=bounds, baseline_dir=None if args.no_train else roots.baseline_dir())
+        write_readiness(paths)
+        print(f"exported {case.id} from its result records -> {paths.root}")
         return 0
     if args.command == "readiness":
         doc = write_readiness(paths)

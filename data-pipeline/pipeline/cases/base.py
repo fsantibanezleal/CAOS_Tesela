@@ -44,7 +44,8 @@ class Case:
     per_sample: bool = False            # every sample carries its own domain (the AirfRANS meshes)
     split_spec: dict = field(default_factory=dict, compare=False)   # the policy and parameters ``split.build_split`` reads
     baseline_tokenizer: bool = True     # the principal-components baseline is defined for 2D grids and latitude-longitude grids
-    max_bpv: float = 32.0               # the expectation on bits per value: the width of the stored dtype
+    max_bpv: float = 32.0
+    publish_reason: dict = field(default_factory=dict)               # the expectation on bits per value: the width of the stored dtype
 
     def domain(self, raw_file: str | Path) -> Domain:
         return self.reader.domain(raw_file)
@@ -83,4 +84,10 @@ def make_expect(methods: tuple[str, ...], max_bpv: float = 32.0) -> dict[str, tu
     return e
 
 
+SDRBENCH_REASON = {
+    "en": "SDRBench states no licence for redistributing its fields, so this build publishes the measured metrics only, "
+          "never a field or a reconstruction.",
+    "es": "SDRBench no declara una licencia para redistribuir sus campos, así que esta versión publica solo las métricas "
+          "medidas, nunca un campo ni una reconstrucción.",
+}
 BOUNDS = (("e1e-2", 1e-2), ("e1e-3", 1e-3), ("e1e-4", 1e-4))

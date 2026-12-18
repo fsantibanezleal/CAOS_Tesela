@@ -10,7 +10,7 @@ from pathlib import Path
 import numpy as np
 from hostfiles import write_airfrans, write_era5, write_pdebench_flat
 
-from pipeline.cases.base import ALL_METHODS, BOUNDS, NO_PREDICTOR, Case, make_expect
+from pipeline.cases.base import ALL_METHODS, BOUNDS, NO_PREDICTOR, SDRBENCH_REASON, Case, make_expect
 from pipeline.datasets.airfrans import AirfRANSReader
 from pipeline.datasets.pdebench import PDEBenchReader
 from pipeline.datasets.sdrbench import SDRBenchReader
@@ -117,7 +117,7 @@ def volume_case(base: Path) -> Toy:
     source = _source("toy-miranda", [("density.d64", path)], {"id": "none-stated", "url": None, "publish_fields": False})
     case = Case(id="toy-miranda", title={"en": "Toy", "es": "Juguete"}, category={"en": "Toy", "es": "Juguete"}, real_or_synthetic="real",
                 dataset_id="toy-miranda", variable="v", unit="u", domain_kind="grid", shape=(16, 16, 16), bounds=BOUNDS,
-                default_bound="e1e-3", methods=ALL_METHODS, expect=make_expect(ALL_METHODS, 64.0), publish="metrics-only",
+                default_bound="e1e-3", methods=ALL_METHODS, expect=make_expect(ALL_METHODS, 64.0), publish="metrics-only", publish_reason=SDRBENCH_REASON,
                 reader=SDRBenchReader((32, 32, 64), (16, 16, 16), "<f8", "v"), baseline_tokenizer=False, max_bpv=64.0)
     return _finish(case, source, path, tree, {"policy": "spatial", "file": "density.d64", "axis": 0, "evaluate": "all"}, 4)
 

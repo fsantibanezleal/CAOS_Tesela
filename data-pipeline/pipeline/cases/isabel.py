@@ -5,7 +5,7 @@ The case publishes metrics only: the dataset states no licence for redistributin
 from __future__ import annotations
 
 from ..datasets.sdrbench import SDRBenchReader
-from .base import ALL_METHODS, BOUNDS, Case, make_expect
+from .base import ALL_METHODS, BOUNDS, Case, SDRBENCH_REASON, make_expect
 
 CASE = Case(
     id="isabel",
@@ -22,6 +22,7 @@ CASE = Case(
     methods=ALL_METHODS,
     expect=make_expect(ALL_METHODS),
     publish="metrics-only",
+    publish_reason=SDRBENCH_REASON,
     reader=SDRBenchReader((100, 500, 500), (100, 125, 125), "<f4", "pressure"),
     baseline_tokenizer=False,
     max_bpv=32.0,
