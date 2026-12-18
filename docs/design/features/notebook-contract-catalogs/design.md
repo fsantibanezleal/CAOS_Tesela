@@ -1,0 +1,9 @@
+# Design
+
+The optional `contract_catalogs` key extends catalog admission in `scripts/check_notebook_depth.py`. The default `docs/contracts/catalog.md` is required in both explicit and implicit configurations and retains its existing contract table syntax. The code checks manifest shape and contained, existing, distinct file paths before reading the declared inventory. Resolved path identity detects an alias of a catalog already read.
+
+An additional catalog supplies its own visible `## Contract inventory`. The checker applies its existing Markdown and HTML visibility filter, scans the whole section for table starts and rejects a second table before parsing `id`, `version` and `schema` cells. This also covers tables with omitted outer pipes. Prose can precede or follow the one contiguous table. The schema path must resolve within the checkout. The main catalog's separate contract and schema validators continue to own schema contents and semantic versioning. Catalog collisions are reported with the repeated ID, including collisions between the default and an additional catalog. The resulting contract set flows through the existing bilingual notebook path admission alongside methods, stages and packages.
+
+The management reference implements the same manifest and additional-table shape. SoftQP exercises the two-catalog case with 18 historical and 32 learning contracts. The guard does not need scientific environments, models, data files or GitHub access. Requiring notebook paths establishes mapped coverage. An independent curriculum reviewer evaluates whether those lessons actually teach each contract.
+
+This is the implementation reconciliation of the pre-code record in [requirements.md](requirements.md). The shared issue captures the original missing-mapping defect and acceptance criteria before the guard edit.

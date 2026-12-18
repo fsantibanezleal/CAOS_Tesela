@@ -1,0 +1,10 @@
+# Named JavaScript gate falsifiers
+
+Every row reaches the actual checker with ordinary fixture files. JavaScript source is read as metadata and is never executed. An import/setup failure or missing fixture is not a successful adversarial refusal.
+
+| requirement | adversarial check | gate |
+|---|---|---|
+| NJG-001 | Present real live named test files for all existing language suffixes, including the formerly inconsistent JavaScript routes; reject any suffix-only refusal of these coherent positive controls. | `tests/test_named_js_gates.py::test_adversarial_named_test_suffixes_reach_the_existing_live_parser`; `tests/test_named_js_gates.py::test_adversarial_live_js_forms_reuse_existing_parser` |
+| NJG-002 | Plant comments, strings, nested tests, describe names, skip/todo/xit/options, missing files and both shorter/longer requested names; every actual gate must refuse. | `tests/test_named_js_gates.py::test_adversarial_nonlive_js_test_text_is_rejected`; `tests/test_named_js_gates.py::test_adversarial_missing_and_partial_named_tests_are_rejected` |
+| NJG-003 | Put a matching live test-shaped call in ordinary non-test source paths and a healthy-only live title in a validation gate outside the adversarial directory; filename support must not admit either. A narrowly authored resolution port maps a real test-looking file to a real unsupported Markdown file; it must refuse before any test-reader read. | `tests/test_named_js_gates.py::test_adversarial_nontest_source_paths_still_refuse_named_gates`; `tests/test_named_js_gates.py::test_adversarial_healthy_titles_do_not_become_validation_gates`; `tests/test_named_js_gates.py::test_adversarial_unsupported_canonical_suffix_is_refused` |
+| NJG-004 | Exercise actual validation-table parsing and both test/spec filename forms with coherent live JavaScript gates; the existing reader/name/adversarial checks must be reached without executing JavaScript. | `tests/test_named_js_gates.py::test_adversarial_validation_rows_use_live_js_gate_recognition`; `tests/test_named_js_gates.py::test_adversarial_test_and_spec_js_paths_share_gate_admission` |

@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# Opt-in pre-push hook: runs the CI steps locally (scripts/ci_local.py) so a guard fails here, not on develop.
+# Enable once per clone: git config core.hooksPath scripts/hooks
+# Skip once: CAOS_SKIP_CI_LOCAL=1 git push
+set -eo pipefail
+if [ "${CAOS_SKIP_CI_LOCAL:-}" = "1" ]; then exit 0; fi
+root="$(git rev-parse --show-toplevel)"
+py="$(command -v python3 || command -v python)"
+exec "$py" "$root/scripts/ci_local.py" --fast

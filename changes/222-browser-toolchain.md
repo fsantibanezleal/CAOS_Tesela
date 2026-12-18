@@ -1,0 +1,1 @@
+- Pin Playwright1.66.0 exactly so fresh products use the validated Chromium160 browser-check toolchain.
