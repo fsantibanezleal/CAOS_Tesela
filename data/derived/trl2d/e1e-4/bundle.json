@@ -37,10 +37,32 @@
       ]
     },
     {
+      "bytes": 1024,
+      "dtype": "float64",
+      "name": "axis.0",
+      "offset": 491520,
+      "origin": null,
+      "scale": null,
+      "shape": [
+        128
+      ]
+    },
+    {
+      "bytes": 3072,
+      "dtype": "float64",
+      "name": "axis.1",
+      "offset": 492544,
+      "origin": null,
+      "scale": null,
+      "shape": [
+        384
+      ]
+    },
+    {
       "bytes": 49152,
       "dtype": "uint8",
       "name": "error.lorenzo",
-      "offset": 491520,
+      "offset": 495616,
       "origin": 0.0,
       "scale": 0.00392156862745098,
       "shape": [
@@ -52,7 +74,7 @@
       "bytes": 49152,
       "dtype": "uint8",
       "name": "error.certified",
-      "offset": 540672,
+      "offset": 544768,
       "origin": 0.0,
       "scale": 0.00392156862745098,
       "shape": [
@@ -64,7 +86,7 @@
       "bytes": 49152,
       "dtype": "uint8",
       "name": "error.lsq-projection",
-      "offset": 589824,
+      "offset": 593920,
       "origin": 0.0,
       "scale": 0.00392156862745098,
       "shape": [
@@ -76,7 +98,7 @@
       "bytes": 49152,
       "dtype": "uint8",
       "name": "error.tightened-bound",
-      "offset": 638976,
+      "offset": 643072,
       "origin": 0.0,
       "scale": 0.00392156862745098,
       "shape": [
@@ -88,7 +110,7 @@
       "bytes": 393216,
       "dtype": "float64",
       "name": "v0",
-      "offset": 688128,
+      "offset": 692224,
       "origin": null,
       "scale": null,
       "shape": [
@@ -100,7 +122,7 @@
       "bytes": 49152,
       "dtype": "uint8",
       "name": "box",
-      "offset": 1081344,
+      "offset": 1085440,
       "origin": 0.0,
       "scale": 0.001568508903503418,
       "shape": [
@@ -112,7 +134,7 @@
       "bytes": 49152,
       "dtype": "uint8",
       "name": "weights",
-      "offset": 1130496,
+      "offset": 1134592,
       "origin": 0.0,
       "scale": 6.16763635616044e-05,
       "shape": [
@@ -124,7 +146,7 @@
       "bytes": 1536,
       "dtype": "float64",
       "name": "targets",
-      "offset": 1179648,
+      "offset": 1183744,
       "origin": null,
       "scale": null,
       "shape": [
@@ -136,7 +158,7 @@
       "bytes": 393216,
       "dtype": "float64",
       "name": "expected_v",
-      "offset": 1181184,
+      "offset": 1185280,
       "origin": null,
       "scale": null,
       "shape": [
@@ -148,7 +170,7 @@
       "bytes": 1536,
       "dtype": "float64",
       "name": "expected_lambda",
-      "offset": 1574400,
+      "offset": 1578496,
       "origin": null,
       "scale": null,
       "shape": [
@@ -158,9 +180,9 @@
     }
   ],
   "binary": {
-    "bytes": 1575936,
+    "bytes": 1580032,
     "path": "trl2d/e1e-4/bundle.bin",
-    "sha256": "6b557c9892407c8f4c391c88be94fcb76c58af713d3bbfd0caf11f785d2e812f"
+    "sha256": "c76d4986478e19b0767bd551c0d5de27c4632109b1571455508071f384ebe2c6"
   },
   "bound": {
     "bound_rel": 0.0001,

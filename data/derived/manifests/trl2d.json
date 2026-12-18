@@ -2,7 +2,7 @@
   "artifacts": [
     {
       "bound": "e1e-2",
-      "bytes": 5118,
+      "bytes": 5494,
       "format": "json",
       "gate": {
         "lane": "precompute",
@@ -11,7 +11,7 @@
           "the encoders run offline"
         ],
         "run_ms_budget": 1500.0,
-        "trace_bytes": 5118,
+        "trace_bytes": 5494,
         "trace_bytes_budget": 8388608,
         "wheels": [
           "numpy"
@@ -23,7 +23,7 @@
     },
     {
       "bound": "e1e-2",
-      "bytes": 1575936,
+      "bytes": 1580032,
       "format": "binary",
       "gate": {
         "lane": "precompute",
@@ -32,7 +32,7 @@
           "the encoders run offline"
         ],
         "run_ms_budget": 1500.0,
-        "trace_bytes": 1575936,
+        "trace_bytes": 1580032,
         "trace_bytes_budget": 8388608,
         "wheels": [
           "numpy"
@@ -51,7 +51,7 @@
         "pure_python": true,
         "reasons": [],
         "run_ms_budget": 1500.0,
-        "trace_bytes": 1575936,
+        "trace_bytes": 1580032,
         "trace_bytes_budget": 8388608,
         "wheels": [
           "numpy"
@@ -63,7 +63,7 @@
     },
     {
       "bound": "e1e-3",
-      "bytes": 5099,
+      "bytes": 5475,
       "format": "json",
       "gate": {
         "lane": "precompute",
@@ -72,7 +72,7 @@
           "the encoders run offline"
         ],
         "run_ms_budget": 1500.0,
-        "trace_bytes": 5099,
+        "trace_bytes": 5475,
         "trace_bytes_budget": 8388608,
         "wheels": [
           "numpy"
@@ -84,7 +84,7 @@
     },
     {
       "bound": "e1e-3",
-      "bytes": 1575936,
+      "bytes": 1580032,
       "format": "binary",
       "gate": {
         "lane": "precompute",
@@ -93,7 +93,7 @@
           "the encoders run offline"
         ],
         "run_ms_budget": 1500.0,
-        "trace_bytes": 1575936,
+        "trace_bytes": 1580032,
         "trace_bytes_budget": 8388608,
         "wheels": [
           "numpy"
@@ -112,7 +112,7 @@
         "pure_python": true,
         "reasons": [],
         "run_ms_budget": 1500.0,
-        "trace_bytes": 1575936,
+        "trace_bytes": 1580032,
         "trace_bytes_budget": 8388608,
         "wheels": [
           "numpy"
@@ -124,7 +124,7 @@
     },
     {
       "bound": "e1e-4",
-      "bytes": 5111,
+      "bytes": 5487,
       "format": "json",
       "gate": {
         "lane": "precompute",
@@ -133,7 +133,7 @@
           "the encoders run offline"
         ],
         "run_ms_budget": 1500.0,
-        "trace_bytes": 5111,
+        "trace_bytes": 5487,
         "trace_bytes_budget": 8388608,
         "wheels": [
           "numpy"
@@ -145,7 +145,7 @@
     },
     {
       "bound": "e1e-4",
-      "bytes": 1575936,
+      "bytes": 1580032,
       "format": "binary",
       "gate": {
         "lane": "precompute",
@@ -154,7 +154,7 @@
           "the encoders run offline"
         ],
         "run_ms_budget": 1500.0,
-        "trace_bytes": 1575936,
+        "trace_bytes": 1580032,
         "trace_bytes_budget": 8388608,
         "wheels": [
           "numpy"
@@ -173,7 +173,7 @@
         "pure_python": true,
         "reasons": [],
         "run_ms_budget": 1500.0,
-        "trace_bytes": 1575936,
+        "trace_bytes": 1580032,
         "trace_bytes_budget": 8388608,
         "wheels": [
           "numpy"
@@ -284,6 +284,9 @@
   },
   "models": {
     "tokenizer": "baseline"
+  },
+  "publish": {
+    "mode": "bundle"
   },
   "real_or_synthetic": "real",
   "schema": "tesela.manifest/v1",

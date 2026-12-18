@@ -101,6 +101,13 @@
   "models": {
     "tokenizer": "baseline"
   },
+  "publish": {
+    "mode": "metrics",
+    "reason": {
+      "en": "SDRBench states no licence for redistributing its fields, so this build publishes the measured metrics only, never a field or a reconstruction.",
+      "es": "SDRBench no declara una licencia para redistribuir sus campos, así que esta versión publica solo las métricas medidas, nunca un campo ni una reconstrucción."
+    }
+  },
   "real_or_synthetic": "real",
   "schema": "tesela.manifest/v1",
   "seed": 42,

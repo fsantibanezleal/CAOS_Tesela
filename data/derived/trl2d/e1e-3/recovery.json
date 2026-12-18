@@ -16,7 +16,7 @@
       "bytes": 393216,
       "dtype": "float64",
       "name": "v0",
-      "offset": 688128,
+      "offset": 692224,
       "origin": null,
       "scale": null,
       "shape": [
@@ -28,7 +28,7 @@
       "bytes": 49152,
       "dtype": "uint8",
       "name": "box",
-      "offset": 1081344,
+      "offset": 1085440,
       "origin": 0.0,
       "scale": 0.01568508903503418,
       "shape": [
@@ -40,7 +40,7 @@
       "bytes": 49152,
       "dtype": "uint8",
       "name": "weights",
-      "offset": 1130496,
+      "offset": 1134592,
       "origin": 0.0,
       "scale": 6.16763635616044e-05,
       "shape": [
@@ -52,7 +52,7 @@
       "bytes": 1536,
       "dtype": "float64",
       "name": "targets",
-      "offset": 1179648,
+      "offset": 1183744,
       "origin": null,
       "scale": null,
       "shape": [
@@ -64,7 +64,7 @@
       "bytes": 393216,
       "dtype": "float64",
       "name": "expected_v",
-      "offset": 1181184,
+      "offset": 1185280,
       "origin": null,
       "scale": null,
       "shape": [
@@ -76,7 +76,7 @@
       "bytes": 1536,
       "dtype": "float64",
       "name": "expected_lambda",
-      "offset": 1574400,
+      "offset": 1578496,
       "origin": null,
       "scale": null,
       "shape": [
@@ -86,9 +86,9 @@
     }
   ],
   "binary": {
-    "bytes": 1575936,
+    "bytes": 1580032,
     "path": "trl2d/e1e-3/bundle.bin",
-    "sha256": "f101718368325c3ac40ee388b39d233c394cfabf9d7ba71d2e76242b654ac2ce"
+    "sha256": "06c95284517d6950ac370b669eaf6ecafe8c9784bb772223f90f1dbb6efade1e"
   },
   "bound": {
     "delta": 0.00019606361293792723,

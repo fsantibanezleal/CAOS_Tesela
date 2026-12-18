@@ -275,6 +275,9 @@
   "models": {
     "tokenizer": "baseline"
   },
+  "publish": {
+    "mode": "bundle"
+  },
   "real_or_synthetic": "real",
   "schema": "tesela.manifest/v1",
   "seed": 42,
