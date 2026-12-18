@@ -5,11 +5,12 @@
     "readiness"
   ],
   "stage_inputs": [
-    "data/examples/params.csv"
+    "data/sources/the-well-trl2d.json",
+    "data/splits/trl2d.json"
   ],
   "stage_engine_versions": {},
   "readiness_exceptions": {
-    "params-record": "partial",
+    "tokenizer": "provider",
     "api": "missing"
   },
   "readiness_check": "scripts/check_readiness.py",
@@ -43,8 +44,7 @@
   "node_stamp": ".caos-package-lock.sha256",
   "required": [
     "data/derived/manifests/index.json",
-    "data/derived/readiness.json",
-    "models/surrogate.json"
+    "data/derived/readiness.json"
   ],
   "promote": [
     "data/derived",

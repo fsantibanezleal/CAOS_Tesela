@@ -1,0 +1,5 @@
+- Replace the template's example with Tesela's offline pipeline for the first case, trl2d: ingest, split, preprocess, evaluate, export and the computed readiness, on the four methods of the ladder (Lorenzo predictor, certified conservative recovery, least-squares integral projection, tightened pointwise bound).
+- Add `run.py ingest`, `preprocess`, `fixtures` and the case bake; the bake writes the method matrix, the case bundles, the recovery fixtures, the manifest and the index under `data/derived`, and stops on a decode outside its guaranteed bound.
+- Commit the canonical trl2d bake and its readiness document; regenerate the provider tree `docs/contracts/fixtures` from a synthetic 32 x 32 field, byte for byte.
+- Serve the matrix and the binary of each bound through the dormant API; regenerate the OpenAPI document, the generated types and the contract lock for Tesela's schemas.
+- Move 12 catalog rows from `active` to `real` (the tokenizer row stays `active`), add the examples of the field record, description header, result record and checkpoint manifest, and remove the template example's params, surrogate and trace.

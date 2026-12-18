@@ -1,46 +1,53 @@
-# data/, the data contract + layout
+# data/, what is committed and what lives in the data root
 
-This folder is governed by the **two data contracts** of ADR-0057. Replace the EXAMPLE (SIR) schema below with
-your product's real contract when you instantiate.
+Tesela measures how well error-bounded descriptions of physical fields keep their pointwise bound and their region
+integrals. This folder holds the authored inputs of the pipeline and the documents its bake commits; the large files live
+outside the repository, in the data root.
 
 ## Layout
 
 | Path | What | Git |
 |---|---|---|
-| `raw/` | private/large source inputs | **git-ignored** (never committed; staged by hand or by a product fetch script) |
-| `examples/` | a tiny standard-format sample that PASSES Contract 1 (clone-verify) | committed |
-| `derived/<case>/` | the compact, standard-format artifacts the web replays | committed |
-| `derived/manifests/` | per-case `<case>.json` (Contract 2) + the flat `index.json` inventory | committed |
-| `demo/` | small deterministic payload for smoke | committed |
+| `sources/<dataset_id>.json` | the source manifest of a public dataset: host, licence, citation, files with size and SHA-256 (contract `source-manifest`) | committed |
+| `splits/<case_id>.json` | the split of a case: selectors over the dataset's samples, with counts (contract `split-manifest`) | committed |
+| `derived/manifests/` | `index.json` (the inventory of baked cases) and `<case_id>.json` (contract `case-manifest`) | committed |
+| `derived/matrix.json` | the method matrix: every method at every bound with intervals, comparisons and criteria (contract `method-matrix`) | committed |
+| `derived/<case_id>/<bound>/` | `bundle.json`, `bundle.bin` and `recovery.json` of one bound (contracts `case-bundle` and `recovery-fixture`) | committed |
+| `derived/readiness.json` | what is real in this build, computed from `docs/contracts/catalog.md` (contract `readiness`) | committed |
+| `raw/`, `artifacts/`, `demo/`, `examples/`, `samples/` | placeholders kept by the template; the pipeline does not write them | `.gitkeep` only |
 
-## CONTRACT 1, ingestion (raw → pipeline), the *bring-your-own-data* gate
+## The data root
 
-Defined in `data-pipeline/pipeline/io/contract.py`. A parameter row is **accepted** iff it satisfies the schema;
-**rejected** with a reason otherwise (never silently coerced); plausible-but-suspicious rows are **flagged**.
+Raw files, field records, descriptions and result records are not committed. They live under `<CAOS_DATA_ROOT>/tesela/`
+and the pipeline stops with a message naming the variable when it is not set:
 
-EXAMPLE schema (an SIR parameterization, `examples/params.csv`):
+| Path under the root | What |
+|---|---|
+| `raw/<dataset_id>/<file>` | the dataset's own files, as the source manifest names them (downloaded by `ingest`, size and SHA-256 checked) |
+| `fields/<case_id>/<sample_id>.json` and `.bin` | a preprocessed held-out field: a header (contract `field-record`) and a raw little-endian float32 array |
+| `stats/<case_id>.json` | the statistics of the training split (min, max, mean, std); the range of every relative bound |
+| `descriptions/<case_id>/<method>/<bound>/<sample_id>.tsd` | the description container each method wrote for each held-out field |
+| `results/<case_id>/<method>/<bound>.jsonl` | one result record per held-out field (contract `result-record`) |
 
-| Column | Unit | Range | Notes |
-|---|---|---|---|
-| `case_id` | n/a | non-empty | identifier |
-| `beta` | 1/day (contact rate) | (1e-6, 5.0] | outside → reject |
-| `gamma` | 1/day (recovery rate) | (1e-6, 2.0] | outside → reject |
-| `N` | individuals | [1, 1e9] | population |
-| `I0` | individuals | [0, N] | `I0 > N` → reject |
-| `days` | days | ≥1 (default 160) | horizon |
+The baseline tokenizer (a principal-components model of 16 x 16 patches) is kept in the models root,
+`<CAOS_MODELS_ROOT>/tesela/baseline/<case_id>.npz`, with its SHA-256.
 
-**Outlier policy:** missing/empty column → reject · non-numeric → reject · NaN/Inf → reject · out-of-range → reject ·
-`I0 > N` → reject · `R0 = beta/gamma > 20` → **flag** (accepted; the flag is recorded in the manifest).
+## The first case, trl2d
 
-## CONTRACT 2, artifact (pipeline → web)
+The gas density of the turbulent radiative layer in two dimensions (The Well, Polymathic AI, licence CC-BY-4.0; 27 files,
+7.85 GB; each field is 128 x 384 cells). The split is the dataset's own: 5454 training fields (nine files of six
+simulations), 909 validation, 909 test, and 36 held-out fields (time steps 25, 50, 75 and 100 of the nine test simulations)
+on which every method is measured. A bound is a fraction of the training range: `e1e-2`, `e1e-3` (the default) and `e1e-4`;
+the tolerance `tau` on the integral of a 16 x 16 block is one hundredth of what the pointwise bound allows over a full block.
 
-Each pipeline run writes a compact trace (`derived/<case>/trace.json`, schema `example.trace/v1`) and a manifest
-(`derived/manifests/<case>.json`, schema `example.manifest/v2`) recording params, seed, engine+version, the
-artifact byte size, the measured **lane/gate** verdict, Contract-1 flags, and the evaluation metrics.
-`frontend/src/lib/contract.types.ts` mirrors these schemas so any drift fails the web build. The web loads ONLY
-these committed artifacts, it never recomputes (except the optional live lane, which uses the same trace schema).
+```
+python data-pipeline/run.py ingest trl2d        # download and check the 27 files (add --plan-only to see what is needed)
+python data-pipeline/run.py preprocess trl2d    # training statistics and the 36 held-out field records
+python data-pipeline/run.py trl2d               # bake: evaluate, export, readiness (the canonical bake; --output for a sandbox)
+```
 
-## Provenance / license
+## Provenance and licence
 
-EXAMPLE data is **synthetic** (generated by the SIR engine). A real product documents here: source, license,
-redistribution terms (public derived artifacts only; raw/private sources stay in the vault per ADR-0055).
+The committed documents are derived from the dataset above and carry its attribution in each case manifest. The provider
+tree `docs/contracts/fixtures/` holds a synthetic 32 x 32 field generated by the pipeline itself (seeded, no third-party
+data); `python data-pipeline/run.py fixtures` regenerates it byte for byte.

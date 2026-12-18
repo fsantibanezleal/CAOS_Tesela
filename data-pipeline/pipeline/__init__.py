@@ -1,8 +1,8 @@
-"""pipeline, the offline+live engine for the CAOS product-repo template (ADR-0057).
+"""pipeline, the offline engine of Tesela (ADR-0057): ingest the public datasets, preprocess the held-out fields, measure every
+method at every bound with the `teselado` codecs, and export the matrix, the bundles and the recovery fixtures the site reads.
 
-Rename this package to `pipeline` per product and replace the EXAMPLE engine (model/ + the stage bodies) with the
-deep-research-chosen SOTA engine. Everything else (the two data contracts, the staged pipeline, the lane gate, the
-manifest/trace, the cases-by-category registry) is the FROZEN base, instantiate it, do not redesign it.
+The staged pipeline, the lane gate, the manifests and the readiness document are the product template's frozen base; the
+cases, the methods, the datasets and the stages are Tesela's own. Run it by path: ``python data-pipeline/run.py``.
 """
 
 from pathlib import Path

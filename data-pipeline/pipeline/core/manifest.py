@@ -1,62 +1,68 @@
-"""CONTRACT 2, artifact (pipeline -> web). The manifest is the authoritative, versioned record of a baked case:
-its params, seed, engine+version, the compact artifact pointer + byte size, the lane/gate verdict, flags from
-CONTRACT 1, and the evaluation metrics. The web loads ONLY manifests + artifacts; frontend/src/lib/contract.types.ts
-mirrors this schema so a drift fails the build. A flat index.json inventories every case (ADR-0057 default)."""
+"""CONTRACT 2, artifact (pipeline -> web). The case manifest is the authoritative, versioned record of a baked case: its
+source and licence, domain, split counts, bounds, engine versions, the artifacts it names with their measured lane and
+gate, the headline metrics, the model slot's provenance and the checked expectations. The index inventories every baked
+case and names the further documents the site serves (the method matrix). Both are pure functions of the bake: no
+wall-clock time."""
 from __future__ import annotations
 
 from typing import Any
 
+from teselado import __version__ as TESELADO_VERSION
+
 from .. import __version__
-from .trace import TRACE_SCHEMA
+from ..cases.base import Case
 
-MANIFEST_SCHEMA = "example.manifest/v4"
-INDEX_SCHEMA = "example.index/v2"
+INDEX_REL = "manifests/index.json"
+MANIFEST_SCHEMA = "tesela.manifest/v1"
+INDEX_SCHEMA = "tesela.index/v1"
 
 
-def build_case_manifest(
-    *,
-    case: Any,
-    params: Any,
-    seed: int,
-    artifact_rel: str,
-    trace_bytes: int,
-    gate: dict,
-    flags: list[dict],
-    metrics: dict,
-    models: dict[str, str],
-    expect: dict,
-) -> dict:
-    # Deterministic: a pure function of (params, seed). No wall-clock here (would dirty git on re-run), the
-    # lane/gate verdict + budgets carry the lane decision; live timing is measured in the browser, not committed.
+def build_case_manifest(*, case: Case, source: dict, split: dict, domain_header: dict, variable_range: list[float],
+                        bounds: list[dict], seed: int, artifacts: list[dict], metrics: dict[str, float],
+                        models: dict[str, str], expect: dict[str, list[float]]) -> dict:
+    licence = source["licence"]
     return {
         "schema": MANIFEST_SCHEMA,
         "case_id": case.id,
         "title": case.title,
         "category": case.category,
         "real_or_synthetic": case.real_or_synthetic,
-        "expected_band": case.expected_band,
-        "engine": {"package": "pipeline", "version": __version__, "model": "SIR, forward Euler"},
-        "params": {"beta": params.beta, "gamma": params.gamma, "N": params.N, "I0": params.I0, "days": params.days},
+        "source": {
+            "dataset_id": source["dataset_id"], "title": source["title"], "licence_id": licence["id"],
+            "licence_url": licence.get("url"), "attribution": licence["attribution"],
+            "share_alike": licence["share_alike"], "citation": source["citation"]["text"],
+            "doi": source["citation"].get("doi"), "url": source["url"],
+        },
+        "domain": {"kind": domain_header["kind"], "shape": domain_header.get("shape"), "n_values": domain_header["n_values"],
+                   "sha256": domain_header["sha256"], "weights": "cell-volume", "per_sample": False},
+        "variable": {"name": case.variable, "unit": case.unit, "range": variable_range},
+        "split": {"policy": split["policy"], **{k: split["counts"][k] for k in ("train", "val", "test", "evaluate")}},
+        "bounds": bounds,
+        "default_bound": case.default_bound,
+        "engine": {"package": "teselado", "version": TESELADO_VERSION, "pipeline": __version__},
         "seed": seed,
-        "artifact": {"path": artifact_rel, "format": "json", "trace_schema": TRACE_SCHEMA, "bytes": trace_bytes},
-        "lane": gate["lane"],
-        "gate": gate,
-        "flags": flags,
+        "artifacts": artifacts,
         "metrics": metrics,
-        "models": models,  # per model slot: "real" (the released bundle) or "baseline" produced the metrics
+        "models": models,
         "expect": expect,
     }
 
 
-def build_index(entries: list[dict], default_case: str) -> dict:
-    """entries: [{case_id, title, category, manifest_path}] -> the flat authoritative inventory, with the case the
-    App opens on."""
+def index_entry(manifest: dict, manifest_path: str) -> dict[str, Any]:
+    return {"case_id": manifest["case_id"], "title": manifest["title"], "category": manifest["category"],
+            "manifest_path": manifest_path, "domain_kind": manifest["domain"]["kind"], "n_bounds": len(manifest["bounds"])}
+
+
+def build_index(entries: list[dict], default_case: str, files: list[str]) -> dict:
+    """entries: index entries -> the flat authoritative inventory, with the case the App opens on."""
     if default_case not in {e["case_id"] for e in entries}:
         raise ValueError(f"default case {default_case!r} is not among the baked cases")
     return {
         "schema": INDEX_SCHEMA,
         "engine_version": __version__,
+        "teselado_version": TESELADO_VERSION,
         "n_cases": len(entries),
         "default_case": default_case,
         "cases": sorted(entries, key=lambda e: e["case_id"]),
+        "files": sorted(files),
     }

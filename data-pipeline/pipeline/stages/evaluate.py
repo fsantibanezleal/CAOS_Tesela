@@ -1,36 +1,162 @@
-"""Stage 5, evaluate (the TEST stage): held-out surrogate-vs-engine error. Leakage-safe, the holdout params are
-a disjoint synthetic draw, never the training params. Returns R2 + RMSE on the peak-infected fraction (RMSE, not
-MAPE: MAPE blows up on the near-zero peak fractions of sub-critical cases and would be misleading)."""
+"""The evaluate stage (boundary result-record): every method at every bound on every held-out field. A field is encoded,
+serialised to the description container, parsed back and decoded from the parsed bytes (the decode a reader would run),
+then measured: rate, pointwise error over eps, relative L2, PSNR and the largest region-integral error over tau (for
+every method, certified or not). A decode that leaves the bound of a method that guarantees it, a non-finite value, a
+description that does not parse or a value outside the case's expectations fails the bake naming case, method, bound and
+sample; a codec that raises is a failure of that cell, with its reason and count, and the other cells go on."""
 from __future__ import annotations
 
+import hashlib
+import math
+import time
+from dataclasses import dataclass, field
+from typing import Callable
+
 import numpy as np
+from teselado import __version__ as TESELADO_VERSION
+from teselado import certify, metrics
+from teselado.description import Description
+from teselado.domain import Domain
 
-from ..io.schema import SIRParams
-from ..model.baseline import peak_frac
-from ..model.sir import simulate
-from .train import predict
+from .. import bounds as bounds_mod
+from .. import methods as methods_mod
+from ..cases.base import Case
+from ..core import expect as expect_mod
+from ..io import contract, formats
+from ..roots import Tesela
+from . import preprocess
+from .split import sample_ids
+
+RESULT_SCHEMA = "tesela.result/v1"
+EPS_SLACK = 1e-12  # float64 rounding in the ratio only; the engines' own slacks are inside the codecs
 
 
-def models_used(model: dict | None) -> dict[str, str]:
-    """Which model answered, per model slot of the catalog (here only ``surrogate-model``): ``real`` when the released
-    bundle did, ``baseline`` when none was valid. The manifest records it beside the metrics (contract case-manifest)."""
-    return {"surrogate-model": "baseline" if model is None else "real"}
+class EvaluationError(RuntimeError):
+    """A result is outside its guarantee, or a description is unusable."""
 
 
-def run(model: dict | None, holdout_params: list[SIRParams]) -> dict:
-    """``model`` None means no released bundle: the analytic baseline answers (model/baseline.py)."""
-    preds, truths = [], []
-    for p in holdout_params:
-        r0 = (p.beta / p.gamma) if p.gamma > 0 else 1e-6
-        preds.append(peak_frac(r0) if model is None else predict(model, r0))
-        truths.append((simulate(p).peak_I / p.N) if p.N > 0 else 0.0)
-    preds, truths = np.array(preds), np.array(truths)
-    ss_res = float(np.sum((preds - truths) ** 2))
-    ss_tot = float(np.sum((truths - truths.mean()) ** 2))
-    r2 = 1.0 - ss_res / ss_tot if ss_tot > 0 else 0.0
-    rmse = float(np.sqrt(np.mean((preds - truths) ** 2)))
+@dataclass
+class Evaluation:
+    results: dict[tuple[str, str], list[dict]] = field(default_factory=dict)
+    failures: dict[tuple[str, str], dict] = field(default_factory=dict)
+    not_applicable: dict[tuple[str, str], dict] = field(default_factory=dict)
+
+
+def applicability(case: Case, method) -> dict | None:
+    """None when the method runs on the case's domain, else the bilingual reason it does not."""
+    m = methods_mod.get(method) if isinstance(method, str) else method
+    if case.domain_kind in m.domains:
+        return None
+    kinds = ", ".join(m.domains)
+    return {"en": f"{m.name['en']} runs on {kinds} domains; this case's domain is {case.domain_kind}.",
+            "es": f"{m.name['es']} funciona sobre dominios {kinds}; el dominio de este caso es {case.domain_kind}."}
+
+
+def _finite(x: float) -> float | None:
+    return float(x) if math.isfinite(x) else None
+
+
+def _measure(where: str, method, bound: bounds_mod.Bound, truth: np.ndarray, decoded: np.ndarray, domain: Domain,
+             labels: np.ndarray, n_regions: int, weights: np.ndarray, span: float) -> dict:
+    if decoded.shape != truth.shape or not np.isfinite(decoded).all():
+        raise EvaluationError(f"{where}: the decode is non-finite or has the wrong shape ({decoded.shape} for {truth.shape})")
+    err = metrics.max_err_over_eps(truth, decoded, bound.eps)
+    if method.bound_guaranteed and err > 1.0 + EPS_SLACK:
+        raise EvaluationError(f"{where}: the decode leaves the bound, max error {err:.6g} eps")
+    l2 = metrics.rel_l2(truth, decoded)
+    if not math.isfinite(l2):
+        raise EvaluationError(f"{where}: the relative L2 error is not finite")
     return {
-        "surrogate_peakfrac_r2": round(r2, 4),
-        "surrogate_peakfrac_rmse": round(rmse, 5),
-        "n_holdout": len(holdout_params),
+        "max_err_over_eps": err, "rel_l2": l2, "psnr": _finite(metrics.psnr(truth, decoded, span)),
+        "integral_err_over_tau": metrics.integral_error_over_tau(truth, decoded, weights, labels, n_regions, bound.tau),
     }
+
+
+def run(case: Case, source: dict, split: dict, tree: Tesela, stats: dict, *, seed: int,
+        bounds: list[str] | None = None, method_ids: list[str] | None = None,
+        log: Callable[[str], None] | None = None) -> Evaluation:
+    """Measure ``method_ids`` (default: the case's) at ``bounds`` (default: the case's) on every evaluate field."""
+    samples = sorted(sample_ids(split, source)["evaluate"], key=lambda s: s.sample_id)
+    raw = tree.raw_dir(source["dataset_id"]) / samples[0].file
+    domain = case.domain(raw)
+    labels, n_regions = certify.regions_for(domain, "blocks", bounds_mod.BLOCK)
+    weights = domain.weights()
+    span = preprocess.value_range(stats)
+    vrange = (float(stats["min"]), float(stats["max"]))
+    records = {s.sample_id: preprocess.load_record(tree, case.id, s.sample_id) for s in samples}
+    out = Evaluation()
+    tags = bounds if bounds is not None else [t for t, _ in case.bounds]
+    for tag in tags:
+        bound = bounds_mod.Bound.make(tag, case.bound_rel(tag), span=span, spacing=domain.spacing or (1.0,) * len(domain.shape))
+        for mid in (method_ids if method_ids is not None else list(case.methods)):
+            method = methods_mod.get(mid)
+            key = (mid, tag)
+            reason = applicability(case, method)
+            if reason is not None:
+                out.not_applicable[key] = reason
+                out.results[key] = []
+                continue
+            codec, kwargs = method.build(bound)
+            rows: list[dict] = []
+            failed = 0
+            first_reason = ""
+            desc_dir = tree.descriptions_dir(case.id, mid, tag)
+            desc_dir.mkdir(parents=True, exist_ok=True)
+            for s in samples:
+                where = f"{case.id} {mid} {tag} {s.sample_id}"
+                values = records[s.sample_id].values
+                t0 = time.perf_counter()
+                try:
+                    desc = codec.encode(values, domain, bound.eps, value_range=vrange, **kwargs)
+                except Exception as exc:  # a codec that cannot encode a field is a failure of the cell, never a drop
+                    failed += 1
+                    first_reason = first_reason or f"{s.sample_id}: {exc}"
+                    continue
+                encode_ms = (time.perf_counter() - t0) * 1000.0
+                try:
+                    blob = desc.to_bytes()
+                    parsed = Description.from_bytes(blob)
+                except Exception as exc:
+                    raise EvaluationError(f"{where}: the description does not parse ({exc})") from exc
+                (desc_dir / f"{s.sample_id}.tsd").write_bytes(blob)
+                t0 = time.perf_counter()
+                try:
+                    decoded = np.asarray(codec.decode(parsed, domain))
+                except Exception as exc:
+                    raise EvaluationError(f"{where}: the decode failed ({exc})") from exc
+                decode_ms = (time.perf_counter() - t0) * 1000.0
+                m = _measure(where, method, bound, values, decoded, domain, labels, n_regions, weights, span)
+                row = {
+                    "schema": RESULT_SCHEMA, "case_id": case.id, "sample_id": s.sample_id, "method_id": mid, "bound": tag,
+                    "eps": bound.eps, "tau": bound.tau, "payload_bits": int(desc.payload_bits),
+                    "n_values": int(domain.n_values), "bpv": desc.payload_bits / domain.n_values, **m,
+                    "encode_ms": encode_ms, "decode_ms": decode_ms,
+                    "decoders": {"cpu": m["max_err_over_eps"], "cuda": None, "browser": None},
+                    "description_sha256": hashlib.sha256(blob).hexdigest(), "engine_version": TESELADO_VERSION, "seed": int(seed),
+                }
+                contract.require(row, "result-record", where)
+                rows.append(row)
+            path = tree.results_path(case.id, mid, tag)
+            path.unlink(missing_ok=True)
+            for row in rows:
+                formats.append_jsonl(path, row)
+            out.results[key] = rows
+            if failed:
+                out.failures[key] = {"count": failed, "reason": first_reason}
+            if log:
+                log(f"evaluate {case.id} {mid} {tag}: {len(rows)} fields, {failed} failed")
+    return out
+
+
+def check_expectations(case: Case, results: dict[tuple[str, str], list[dict]]) -> dict[str, list[float]]:
+    """The case's expectations checked on the worst value of each measured method over every bound and field."""
+    values: dict[str, float] = {}
+    for (mid, _tag), rows in results.items():
+        for metric in ("max_err_over_eps", "integral_err_over_tau", "bpv"):
+            vals = [r[metric] for r in rows if r[metric] is not None]
+            if vals:
+                key = f"{metric}.{mid}"
+                values[key] = max(values.get(key, -math.inf), max(vals))
+    measured = {mid for (mid, _t), rows in results.items() if rows}
+    wanted = {k: v for k, v in case.expect.items() if k.split(".", 1)[1] in measured}
+    return expect_mod.check(case.id, wanted, values)

@@ -1,2 +1,2 @@
-"""The engine of the offline stages, and the reference of the live lane's TypeScript port (held by a parity test).
-EXAMPLE: an SIR epidemic model. Replace with the product's research-chosen engine."""
+"""The learned part of the offline stages: the baseline tokenizer (principal components of the patches), which answers until a
+trained checkpoint is released."""

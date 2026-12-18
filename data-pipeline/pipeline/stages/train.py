@@ -1,6 +1,7 @@
-"""Stage 3, train (OFFLINE): fit a tiny surrogate (numpy least-squares) mapping R0 -> peak-infected fraction,
-using the SIR engine as ground truth on the TRAINING params. Saves coeffs to models/surrogate.json. Skippable for
-products with no learned tier. (EXAMPLE, a real product trains its research-chosen model here, exporting ONNX.)"""
+"""The train stage (boundary checkpoint-manifest): fit the baseline tokenizer of a case on patches of its training split
+and keep the state in the models root with its SHA-256. The learned tokenizers are another unit's; this stage never
+touches a GPU. The checkpoint manifests a released tokenizer commits (models/tokenizer/<case_id>.json) are validated here
+so the inference side can choose between the released checkpoint and the baseline."""
 from __future__ import annotations
 
 import json
@@ -9,45 +10,62 @@ from pathlib import Path
 
 import numpy as np
 
-from ..io.formats import write_json
-from ..io.schema import SIRParams
-from ..model.baseline import BASIS, is_valid_bundle
-from ..model.sir import simulate
+from ..cases.base import Case
+from ..io import contract
+from ..model import baseline
+from ..roots import Tesela
+from . import preprocess
+from .split import sample_ids
+
+PATCH_FIELDS = 500  # fields the fit reads; each yields an equal share of the patch budget
 
 
-def _design(r0: float) -> list[float]:
-    r0 = max(1e-6, r0)
-    return [1.0, r0, math.log(r0), 1.0 / r0]
+def training_patches(case: Case, source: dict, split: dict, tree: Tesela, seed: int,
+                     max_patches: int = baseline.MAX_PATCHES) -> np.ndarray:
+    """Seeded patches of the train selection (of the evaluate fields when the case has none)."""
+    samples = sample_ids(split, source)
+    chosen = samples["train"] or samples["evaluate"]
+    rng = np.random.default_rng(seed)
+    if len(chosen) > PATCH_FIELDS:
+        chosen = [chosen[i] for i in sorted(rng.choice(len(chosen), size=PATCH_FIELDS, replace=False))]
+    share = max(1, math.ceil(max_patches / len(chosen)))
+    by_file: dict[str, list] = {}
+    for s in chosen:
+        by_file.setdefault(s.file, []).append(s)
+    out: list[np.ndarray] = []
+    for name, group in by_file.items():
+        path = tree.raw_dir(source["dataset_id"]) / name
+        if not path.is_file():
+            raise preprocess.RawMissing(f"{name} is absent from the raw directory of {source['dataset_id']}: run ingest first")
+        for start in range(0, len(group), preprocess.BATCH):
+            part = group[start:start + preprocess.BATCH]
+            for field in case.reader.read(path, [s.index for s in part]):
+                cut = baseline.cut_patches(field)
+                pick = rng.choice(cut.shape[0], size=min(share, cut.shape[0]), replace=False)
+                out.append(cut[np.sort(pick)])
+    return np.concatenate(out)
 
 
-def run(train_params: list[SIRParams], models_dir: str) -> dict:
-    X, y = [], []
-    for p in train_params:
-        r0 = (p.beta / p.gamma) if p.gamma > 0 else 1e-6
-        X.append(_design(r0))
-        y.append((simulate(p).peak_I / p.N) if p.N > 0 else 0.0)
-    coeffs, _res, _rank, _sv = np.linalg.lstsq(np.array(X), np.array(y), rcond=None)
-    model = {"kind": "linear-lstsq", "basis": list(BASIS), "coeffs": coeffs.tolist()}
-    Path(models_dir).mkdir(parents=True, exist_ok=True)
-    write_json(Path(models_dir) / "surrogate.json", model)
-    return model
+def run(case: Case, source: dict, split: dict, tree: Tesela, stats: dict, models_dir: str | Path, seed: int) -> dict:
+    """Fit and save the baseline; return ``{path, bytes, sha256, n_patches}``."""
+    patches = training_patches(case, source, split, tree, seed)
+    tok = baseline.fit(patches, value_range=(float(stats["min"]), float(stats["max"])), seed=seed)
+    path = Path(models_dir) / f"{case.id}.npz"
+    meta = baseline.save(tok, path)
+    (Path(models_dir) / f"{case.id}.npz.sha256").write_text(meta["sha256"] + "\n", encoding="utf-8")
+    return {"path": path, **meta, "n_patches": int(min(patches.shape[0], baseline.MAX_PATCHES))}
 
 
-def predict(model: dict, r0: float) -> float:
-    """The peak infected fraction, clamped to the slot's output range [0, 1]."""
-    raw = float(np.dot(np.array(model["coeffs"]), np.array(_design(r0))))
-    return min(1.0, max(0.0, raw))
-
-
-def load_released(models_dir: str | Path) -> dict | None:
-    """The released bundle ``<models_dir>/surrogate.json`` when it exists, parses and is valid, else None (the
-    baseline answers)."""
-    path = Path(models_dir) / "surrogate.json"
+def load_manifest(path: str | Path) -> dict | None:
+    """A checkpoint manifest that validates, else None."""
     try:
-        obj = json.loads(path.read_text(encoding="utf-8"))
+        doc = json.loads(Path(path).read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return None
-    return obj if is_valid_bundle(obj) else None
+    return doc if not contract.validate(doc, "checkpoint-manifest") else None
 
 
-__all__ = ["is_valid_bundle", "load_released", "predict", "run"]
+def released(case_id: str, repo_models: str | Path) -> dict | None:
+    """The released checkpoint manifest of a case, or None (the baseline then answers)."""
+    return load_manifest(Path(repo_models) / "tokenizer" / f"{case_id}.json")
+

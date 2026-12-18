@@ -1,30 +1,30 @@
 """Offline pipeline orchestrator and CLI.
 
-The canonical bake is an explicit release operation. Tests and CI smoke runs
-must pass ``--output`` so they cannot mutate committed scientific evidence.
+The canonical bake is an explicit release operation. Tests and CI smoke runs must pass ``--output`` (or bake the synthetic
+case through ``pipeline.fixtures``) so they cannot mutate committed scientific evidence.
 
-    python data-pipeline/run.py            # all cases
-    python data-pipeline/run.py EX02_epidemic --seed 7
-    python data-pipeline/run.py EX02_epidemic --output build/smoke
-    python data-pipeline/run.py all --no-train       # never trains: the released bundle, else the baseline answers
-    python data-pipeline/run.py readiness            # recompute data/derived/readiness.json from the catalog (no bake)
+    python data-pipeline/run.py ingest trl2d            # download the raw files of the case (``--plan-only``, ``--verify``)
+    python data-pipeline/run.py preprocess trl2d        # training statistics and the held-out field records
+    python data-pipeline/run.py trl2d                   # bake the case: split, preprocess, evaluate, export, readiness
+    python data-pipeline/run.py all --output build/smoke
+    python data-pipeline/run.py readiness               # recompute data/derived/readiness.json from the catalog (no bake)
+    python data-pipeline/run.py fixtures                # regenerate the provider tree docs/contracts/fixtures
+
+The raw files, the field records, the descriptions and the result records live in the data root (``CAOS_DATA_ROOT``), the
+baseline tokenizer in the models root (``CAOS_MODELS_ROOT``); what is committed is ``data/derived``.
 """
 from __future__ import annotations
 
 import argparse
-import time
+import sys
 from dataclasses import dataclass
 from pathlib import Path
 
-from . import registry
-from .core import expect as expectations
+from . import registry, roots
+from .cases.base import Case
 from .core import readiness
-from .core.manifest import build_index
-from .core.rng import make_rng
-from .io.contract import validate_rows
-from .io.formats import write_json
-from .io.schema import SIRParams
-from .stages import evaluate, export, infer
+from .roots import Tesela
+from .stages import evaluate, export, infer, ingest, preprocess, split
 from .stages import train as train_stage
 
 # data-pipeline/pipeline/pipeline.py -> parents[2] = repo root (works under `pip install -e .` too)
@@ -33,9 +33,9 @@ DERIVED = REPO_ROOT / "data" / "derived"
 MANIFESTS = DERIVED / "manifests"
 MODELS = REPO_ROOT / "models"
 
-REPO = REPO_ROOT  # the repository the readiness document describes (catalog, VERSION, params table)
+REPO = REPO_ROOT  # the repository the readiness document describes (catalog, VERSION, sources, splits)
 
-STAGES = ("preprocess", "feature_extraction", "train", "infer", "evaluate", "export")
+STAGES = ("ingest", "preprocess", "split", "train", "infer", "evaluate", "export")
 
 
 @dataclass(frozen=True)
@@ -52,62 +52,40 @@ class PipelinePaths:
         return cls(root=root, manifests=root / "manifests", models=root / "models")
 
 
-def _released_model(models_dir: Path) -> dict | None:
-    return train_stage.load_released(models_dir)
+def _log(msg: str) -> None:
+    print(msg, file=sys.stderr, flush=True)
 
 
-def _train_model(models_dir: Path) -> dict:
-    # didactic surrogate: train on the non-degenerate case params; held-out eval uses a disjoint synthetic draw
-    params = [c.params for c in registry.list_cases() if c.params.I0 > 0]
-    return train_stage.run(params, str(models_dir))
+def bake_case(case: Case, source: dict, spl: dict, tree: Tesela, derived_root: str | Path, *, seed: int = 42,
+              bounds: list[str] | None = None, baseline_dir: str | Path | None = None, log=_log) -> dict:
+    """Preprocess if needed, evaluate and export one case under ``derived_root``; train the baseline tokenizer when
+    ``baseline_dir`` is given. Returns the exported documents."""
+    split.check(spl, source)
+    stats = preprocess.ensure_statistics(case, source, spl, tree)
+    preprocess.ensure_records(case, source, spl, tree, log=log)
+    extra: dict[str, float] = {}
+    if baseline_dir is not None:
+        info = train_stage.run(case, source, spl, tree, stats, baseline_dir, seed)
+        tok = infer.load_baseline(info["path"])
+        fields = [preprocess.load_record(tree, case.id, s.sample_id).values for s in split.sample_ids(spl, source)["evaluate"]]
+        extra["tokenizer_baseline_rel_l2"] = infer.baseline_rel_l2(tok, fields)
+        log(f"train {case.id}: baseline tokenizer sha256 {info['sha256'][:12]}, rel L2 {extra['tokenizer_baseline_rel_l2']:.4g}")
+    ev = evaluate.run(case, source, spl, tree, stats, seed=seed, bounds=bounds, method_ids=None, log=log)
+    return export.run(case, source, spl, tree, stats, ev, derived_root, seed=seed, models=infer.models_used(),
+                      extra_metrics=extra, log=log)
 
 
-def _holdout_params(seed: int) -> list[SIRParams]:
-    rng = make_rng(seed + 999)  # disjoint from training => leakage-safe
-    out: list[SIRParams] = []
-    for i in range(20):
-        out.append(SIRParams(f"_holdout{i}", beta=float(rng.uniform(0.15, 1.2)),
-                             gamma=float(rng.uniform(0.15, 0.40)), N=100_000.0, I0=50.0))
-    return out
-
-
-def _engine_ms(params: SIRParams, repeats: int = 5) -> float:
-    """The cost the lane gate judges: one engine run, after a warm-up, as the median of several. Timing the whole case
-    (validation, evaluation, the cold start of the first case in a bake) made the verdict depend on bake order: the
-    first case baked was once labelled precompute while it runs in microseconds (found 2026-10-04)."""
-    infer.run(params)
-    times = []
-    for _ in range(repeats):
-        t0 = time.perf_counter()
-        infer.run(params)
-        times.append((time.perf_counter() - t0) * 1000.0)
-    return sorted(times)[repeats // 2]
-
-
-def precompute(
-    case_id: str,
-    seed: int = 42,
-    model: dict | None = None,
-    *,
-    output_root: str | Path | None = None,
-    train: bool = True,
-) -> dict:
-    """``model`` None trains one, unless ``train`` is False: then None means the baseline answers."""
+def precompute(case_id: str, seed: int = 42, *, output_root: str | Path | None = None, train: bool = True,
+               bounds: list[str] | None = None) -> dict:
+    """Bake one registered case from the data root. ``train=False`` skips the baseline tokenizer."""
     paths = PipelinePaths.from_output(output_root)
     case = registry.get_case(case_id)
-    if model is None and train:
-        model = _train_model(paths.models)
-    # run CONTRACT 1 on the case params (proves the gate + carries flags); a real product reads raw data here
-    rep = validate_rows([{"case_id": case.params.case_id, "beta": case.params.beta, "gamma": case.params.gamma,
-                          "N": case.params.N, "I0": case.params.I0, "days": case.params.days}])
-    params = rep.accepted[0] if rep.accepted else case.params
-    result = infer.run(params)
-    expect = expectations.check(case.id, case.expect, result)  # a result outside its declared range fails the bake
-    run_ms = _engine_ms(params)
-    metrics = evaluate.run(model, _holdout_params(seed))
-    return export.run(case=case, params=params, result=result, seed=seed, run_ms=run_ms,
-                      flags=rep.flagged, metrics=metrics, models=evaluate.models_used(model), expect=expect, derived_dir=str(paths.root),
-                      manifests_dir=str(paths.manifests))
+    source = split.load_source(case.dataset_id)
+    spl = split.load(case.id)
+    tree = Tesela(roots.tesela_root())
+    docs = bake_case(case, source, spl, tree, paths.root, seed=seed, bounds=bounds,
+                     baseline_dir=roots.baseline_dir() if train else None)
+    return docs["manifest"]
 
 
 def write_readiness(paths: PipelinePaths) -> dict:
@@ -117,46 +95,72 @@ def write_readiness(paths: PipelinePaths) -> dict:
     return doc
 
 
-def run_all(seed: int = 42, *, output_root: str | Path | None = None, train: bool = True) -> list[dict]:
-    """Bake every case. ``train=False`` never trains: the model is the released bundle, or None (the baseline
-    answers) when none is valid."""
+def run_all(seed: int = 42, *, output_root: str | Path | None = None, train: bool = True,
+            bounds: list[str] | None = None) -> list[dict]:
+    """Bake every registered case, then compute the readiness document."""
     paths = PipelinePaths.from_output(output_root)
-    model = _train_model(paths.models) if train else _released_model(paths.models)
     entries = []
     for c in registry.list_cases():
-        precompute(c.id, seed=seed, model=model, output_root=paths.root, train=train)
+        precompute(c.id, seed=seed, output_root=output_root, train=train, bounds=bounds)
         entries.append({"case_id": c.id, "title": c.title, "category": c.category, "manifest_path": f"manifests/{c.id}.json"})
-    write_json(paths.manifests / "index.json", build_index(entries, registry.default_case()))
     write_readiness(paths)
     return entries
 
 
-def main() -> None:
+def _cmd_ingest(case_id: str, plan_only: bool, verify: bool) -> int:
+    case = registry.get_case(case_id)
+    source = split.load_source(case.dataset_id)
+    spl = split.load(case.id)
+    raw = roots.raw_dir(case.dataset_id)
+    plan = ingest.run(source, spl, raw, download=not plan_only, verify=verify)
+    print(plan.report())
+    return 0 if plan.complete or plan_only else 1
+
+
+def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="pipeline.pipeline")
-    ap.add_argument("case", nargs="?", default="all", help="a case id, 'all', or 'readiness' (no bake)")
+    ap.add_argument("command", nargs="?", default="all",
+                    help="ingest, preprocess, fixtures, readiness, a case id, or 'all'")
+    ap.add_argument("case", nargs="?", help="the case of ingest and preprocess")
     ap.add_argument("--seed", type=int, default=42)
-    ap.add_argument("--output", type=Path,
-                    help="sandbox output root; omit only for an intentional canonical release bake")
-    ap.add_argument("--no-train", action="store_true",
-                    help="never train: use the released bundle, or the analytic baseline when none is valid")
-    args = ap.parse_args()
+    ap.add_argument("--output", type=Path, help="sandbox output root; omit only for an intentional canonical release bake")
+    ap.add_argument("--no-train", action="store_true", help="do not fit the baseline tokenizer")
+    ap.add_argument("--bounds", help="comma-separated bound tags to measure (default: the case's)")
+    ap.add_argument("--plan-only", action="store_true", help="ingest: report what is needed, download nothing")
+    ap.add_argument("--verify", action="store_true", help="ingest: hash the files already present")
+    args = ap.parse_args(argv)
     paths = PipelinePaths.from_output(args.output)
-    if args.case == "readiness":
+    bounds = args.bounds.split(",") if args.bounds else None
+    if args.command == "ingest":
+        return _cmd_ingest(args.case or registry.default_case(), args.plan_only, args.verify)
+    if args.command == "preprocess":
+        case = registry.get_case(args.case or registry.default_case())
+        source, spl = split.load_source(case.dataset_id), split.load(case.id)
+        tree = Tesela(roots.tesela_root())
+        stats = preprocess.training_statistics(case, source, spl, tree)
+        records = preprocess.ensure_records(case, source, spl, tree, log=_log)
+        print(f"preprocess {case.id}: range [{stats['min']:.6g}, {stats['max']:.6g}] from {stats['n_fields']} {stats['range_from']} "
+              f"fields; {len(records)} held-out field records")
+        return 0
+    if args.command == "readiness":
         doc = write_readiness(paths)
-        print(f"readiness -> {paths.root / 'readiness.json'} "
-              + ", ".join(f"{e['id']}={e['state']}" for e in doc["contracts"]))
-    elif args.case == "all":
-        entries = run_all(args.seed, output_root=args.output, train=not args.no_train)
-        print(f"precomputed {len(entries)} cases -> {paths.root}")
-        for e in entries:
-            print(f"  {e['case_id']:20s} [{e['category']['en']}]")
-        print(f"index -> {paths.manifests / 'index.json'}")
-    else:
-        model = _released_model(paths.models) if args.no_train else None
-        m = precompute(args.case, args.seed, model, output_root=args.output, train=not args.no_train)
-        print(f"precomputed {args.case}: lane={m['lane']} bytes={m['artifact']['bytes']} "
-              f"metrics={m['metrics']} -> {paths.root / m['artifact']['path']}")
+        print(f"readiness -> {paths.root / 'readiness.json'} " + ", ".join(f"{e['id']}={e['state']}" for e in doc["contracts"]))
+        return 0
+    if args.command == "fixtures":
+        from . import fixtures
+
+        out = fixtures.write_provider_tree(REPO_ROOT / "docs" / "contracts" / "fixtures")
+        print(f"provider tree -> {out}")
+        return 0
+    if args.command == "all":
+        entries = run_all(args.seed, output_root=args.output, train=not args.no_train, bounds=bounds)
+        print(f"baked {len(entries)} cases -> {paths.root}")
+        return 0
+    precompute(args.command, args.seed, output_root=args.output, train=not args.no_train, bounds=bounds)
+    write_readiness(paths)
+    print(f"baked {args.command} -> {paths.root}")
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

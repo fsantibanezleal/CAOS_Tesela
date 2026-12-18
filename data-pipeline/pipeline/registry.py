@@ -2,8 +2,11 @@
 cross-case summaries by category."""
 from __future__ import annotations
 
-from .cases.example_case import CASES, DEFAULT_CASE, Case
+from .cases.base import Case
+from .cases.trl2d import CASE as TRL2D
+from .cases.trl2d import DEFAULT_CASE
 
+CASES: tuple[Case, ...] = (TRL2D,)
 _BY_ID: dict[str, Case] = {c.id: c for c in CASES}
 
 

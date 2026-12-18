@@ -1,31 +1,52 @@
-"""Oracles: independent solutions the engine and the notebooks are checked against.
+"""Oracles: two analytic checks the engine's methods are held to, run in the tests and read by the notebooks.
 
-An oracle shares no code with the engine's integrator (``pipeline/model/``): it solves the closed relation the model must
-agree with, so a disagreement is a finding about one of the two. The notebooks import it, as they import every method
-(CAOS_MANAGE ``conventions/product-notebooks.md`` section 1); none defines its own copy.
+An oracle shares no code with the pipeline's stages: it builds a field whose answer is known without running a codec and
+states what every method must do with it.
 
-Final size of an epidemic (Kermack and McKendrick 1927; Miller 2012, https://doi.org/10.1007/s11538-012-9749-6): the
-fraction ``z`` ever infected solves ``1 - z = (1 - i0) exp(-R0 z)``, which for a vanishing initial infection is
-``z = 1 - exp(-R0 z)``. It does not depend on the time course, only on ``R0`` (and ``i0``).
+Constant field: every method decodes it within eps, and the certified recovery keeps every region integral within tau
+(the integral of a constant over a block is the constant times the block's weight, and the quantized target is exact up
+to the integral's own step).
+
+Affine ramp ``x[i, j] = a i + b j + c`` with the coefficients on the quantization lattice (multiples of ``2 eps``): the
+first-order Lorenzo predictor ``x[i-1, j] + x[i, j-1] - x[i-1, j-1]`` reproduces it exactly, so the integer residuals
+beyond the first row and column are all zero, and along the first row (column) every residual is the same step.
 """
 from __future__ import annotations
 
-import math
+import numpy as np
+from teselado import certify, metrics
+from teselado.domain import Domain
+
+from . import bounds as bounds_mod
+from . import methods
 
 
-def final_size(r0: float, i0: float = 0.0, tolerance: float = 1e-12, trace: list[float] | None = None, max_iterations: int = 100_000) -> float:
-    """The fraction ever infected: the fixed point of ``z -> 1 - (1 - i0) exp(-R0 z)`` found from ``z = 1``.
+def constant_field(method_id: str, value: float, shape: tuple[int, int]) -> dict:
+    """Encode and decode a constant field with one method; report what the guarantees are about."""
+    span = max(abs(value), 1.0)
+    domain = Domain.grid(shape)
+    bound = bounds_mod.Bound.make("e1e-3", 1e-3, span=span, spacing=domain.spacing)
+    codec, kwargs = methods.get(method_id).build(bound)
+    x = np.full(shape, value, dtype=np.float32)
+    desc = codec.encode(x, domain, bound.eps, **kwargs)
+    y = codec.decode(desc, domain)
+    labels, n_regions = certify.regions_for(domain, "blocks", bounds_mod.BLOCK)
+    return {
+        "max_err_over_eps": metrics.max_err_over_eps(x, y, bound.eps),
+        "integral_err_over_tau": metrics.integral_error_over_tau(x, y, domain.weights(), labels, n_regions, bound.tau),
+        "finite": bool(np.isfinite(y).all()),
+        "n_regions": int(n_regions),
+    }
 
-    ``i0`` is the initial infected fraction (0 for the relation ``z = 1 - exp(-R0 z)``). The iteration stops when two
-    consecutive values differ by less than ``tolerance``; ``trace``, when given, receives every iterate. For ``R0`` at or
-    below 1 and ``i0 = 0`` the only solution is zero, which the iteration approaches.
-    """
-    z = 1.0
-    for _ in range(max_iterations):
-        z_next = 1.0 - (1.0 - i0) * math.exp(-r0 * z)
-        if trace is not None:
-            trace.append(z_next)
-        if abs(z_next - z) < tolerance:
-            return z_next
-        z = z_next
-    return z
+
+def affine_ramp_residuals(shape: tuple[int, int], a: float, b: float, c: float, eps: float) -> np.ndarray:
+    """The integer residuals of the first-order Lorenzo predictor on the affine ramp ``a i + b j + c``, the
+    coefficients snapped to the ``2 eps`` lattice; the neighbours outside the field count as zero."""
+    step = 2.0 * eps
+    qa, qb, qc = (int(np.rint(v / step)) for v in (a, b, c))
+    ii, jj = np.mgrid[0:shape[0], 0:shape[1]]
+    q = np.rint((qa * ii + qb * jj + qc) * step / step).astype(np.int64)
+    padded = np.zeros((shape[0] + 1, shape[1] + 1), dtype=np.int64)
+    padded[1:, 1:] = q
+    return q - (padded[:-1, 1:] + padded[1:, :-1] - padded[:-1, :-1])
+
