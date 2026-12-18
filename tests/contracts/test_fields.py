@@ -56,3 +56,25 @@ def test_swap_fixture_and_preprocessed_records(world):
     fixture = preprocess.load_record(Tesela(FIXTURES), "fx-grid", "test-0000")
     fresh = preprocess.load_record(world.tree, "fx-grid", "test-0000")
     assert fixture.header == fresh.header and np.array_equal(fixture.values, fresh.values)
+
+
+def test_adversarial_a_record_with_a_non_finite_value_is_rejected_not_coerced(tmp_path):
+    """A NaN written into a record whose size and hash are then made consistent is still refused with its reason."""
+    import hashlib
+    import json
+    import shutil
+
+    shutil.copytree(FIXTURES / "fields", tmp_path / "fields")
+    tree = Tesela(tmp_path)
+    binary = tmp_path / "fields" / "fx-grid" / "test-0000.bin"
+    header_path = tmp_path / "fields" / "fx-grid" / "test-0000.json"
+    values = np.frombuffer(binary.read_bytes(), dtype="<f4").copy()
+    for bad in (np.nan, np.inf):
+        planted = values.copy()
+        planted[len(planted) // 2] = bad
+        binary.write_bytes(planted.astype("<f4").tobytes())
+        header = json.loads(header_path.read_text(encoding="utf-8"))
+        header["array"]["sha256"] = hashlib.sha256(binary.read_bytes()).hexdigest()
+        header_path.write_text(json.dumps(header), encoding="utf-8")
+        with pytest.raises(preprocess.FieldRecordError, match="non-finite"):
+            preprocess.load_record(tree, "fx-grid", "test-0000")

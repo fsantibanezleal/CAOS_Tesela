@@ -42,3 +42,16 @@ def test_adversarial_swap_baseline_and_trained():
     arch = load_json(EXAMPLE)["architecture"]["params"]
     assert tokens.shape == (arch["levels"],) and tokens.max() < arch["codes"]
     assert out.shape == patches[0].shape == (arch["patch"], arch["patch"]) and out.dtype == np.float32
+
+
+def test_adversarial_no_train_without_a_checkpoint_reports_the_baseline(tmp_path, monkeypatch):
+    """A bake without training and without a released checkpoint never fits a tokenizer and names the baseline."""
+    from pipeline import fixtures
+
+    def refuse(*args, **kwargs):
+        raise AssertionError("the bake trained although it was asked not to")
+
+    monkeypatch.setattr(train, "run", refuse)
+    world = fixtures.sandbox(tmp_path)
+    assert train.released(world.case.id, world.models) is None
+    assert world.manifest["models"] == {"tokenizer": "baseline"}
