@@ -1,28 +1,17 @@
 {
-  "name": "CAOS Product",
-  "slug": "caos-product",
+  "name": "Tesela",
+  "slug": "tesela",
   "tagline": {
-    "en": "A CAOS product built from the archetype template: an example epidemic model, replayed and re-run live.",
-    "es": "Un producto CAOS construido desde la plantilla arquetipo: un modelo epidémico de ejemplo, reproducido y recalculado en vivo."
+    "en": "Certified recovery of physical fields from learned discrete descriptions",
+    "es": "Recuperación certificada de campos físicos desde descripciones discretas aprendidas"
   },
-  "repo": "https://github.com/fsantibanezleal/CAOS_PRODUCT_TEMPLATE",
+  "repo": "https://github.com/fsantibanezleal/CAOS_Tesela",
   "visibility": "public",
   "license": "MIT",
   "holder": "Felipe Santibáñez-Leal",
   "year": 2026,
-  "method_packages": [],
-  "method_entrypoints": [
-    "pipeline.model.sir.simulate",
-    "pipeline.model.sir.derivatives",
-    "pipeline.oracles.final_size",
-    "pipeline.model.baseline.peak_frac",
-    "pipeline.stages.preprocess.run",
-    "pipeline.stages.feature_extraction.run",
-    "pipeline.stages.train.run",
-    "pipeline.stages.train.predict",
-    "pipeline.stages.infer.run",
-    "pipeline.stages.evaluate.run"
-  ],
+  "method_entrypoints": [],
+  "manuscripts": [],
   "showcase": {
     "story_routes": [
       "/story/context",
