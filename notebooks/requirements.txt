@@ -2,7 +2,7 @@
 # Exact pins only (scripts/check_tech_matrix.py reads this file; scripts/check_notebooks.py holds each notebook's
 # `caos.packages` to these lines). A product lists the PyPI packages of its own methods first; the example has none of
 # its own (its method lives in data-pipeline/pipeline/) and consumes numpy at the pipeline's pin.
-numpy==2.4.6
+numpy==2.5.5
 matplotlib==3.11.2
 # the pinned reference implementation of the level 3 example notebook (scipy.integrate.solve_ivp, RK45 and DOP853); a product pins its own
 scipy==1.18.1

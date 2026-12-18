@@ -14,10 +14,11 @@
   "manuscripts": [],
   "showcase": {
     "story_routes": [
-      "/story/context",
-      "/story/phase",
-      "/story/decision",
-      "/story/method"
+      "/story/measure",
+      "/story/describe",
+      "/story/recover",
+      "/story/certify",
+      "/story/decide"
     ]
   }
 }

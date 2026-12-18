@@ -1,4 +1,8 @@
-# Optional GPU lane, empty until the offline engine needs CUDA or ROCm: then pin the verified packages here and
-# record the driver and runtime matrix in docs/guides/03_gpu-lane.md. A product without a GPU step deletes this
-# file and that guide.
+# GPU lane: the learned description families (vector-quantized, scalar-quantized and residual tokenizers, the neural-field
+# decoder) train here. Verified 2026-12-18 with CUDA 13.2 wheels on an 8 GB laptop GPU; the driver and runtime matrix is in
+# docs/guides/03_gpu-lane.md. Without a CUDA device the same pins install the CPU build of torch.
 -r requirements-precompute.txt
+--extra-index-url https://download.pytorch.org/whl/cu132
+torch==2.16.0
+vector-quantize-pytorch==1.34.1
+einops==0.8.2
