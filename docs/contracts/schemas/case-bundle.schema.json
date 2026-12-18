@@ -1,0 +1,396 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "case-bundle.schema.json",
+  "title": "CaseBundle",
+  "description": "Contract case-bundle 1.0.0 (boundary B8, export stage to the web): what the web needs to show and recover one held-out field of a case at one bound, written by data-pipeline/pipeline/stages/export.py to data/derived/<case_id>/<tag>/bundle.json with its arrays in the binary file it names. Rules the schema cannot state, checked by the producer and consumer tests: the binary file's size and SHA-256 match; arrays do not overlap and lie inside the file, offsets are multiples of 8; arrays truth, recovered and labels exist with domain.n_values entries; every name a method, a prefix or the tessellation refers to is an array; prefixes are as in the description contract.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "case_id",
+    "sample_id",
+    "bound",
+    "domain",
+    "variable",
+    "binary",
+    "arrays",
+    "tessellation",
+    "prefixes",
+    "methods",
+    "description"
+  ],
+  "properties": {
+    "schema": {
+      "const": "tesela.bundle/v1"
+    },
+    "case_id": {
+      "$ref": "#/$defs/id"
+    },
+    "sample_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "bound": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "tag",
+        "bound_rel",
+        "eps",
+        "eps_q",
+        "tau",
+        "delta"
+      ],
+      "properties": {
+        "tag": {
+          "$ref": "#/$defs/tag"
+        },
+        "bound_rel": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "eps": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "eps_q": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "tau": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "delta": {
+          "type": "number",
+          "minimum": 0
+        }
+      }
+    },
+    "domain": {
+      "$ref": "#/$defs/domain"
+    },
+    "variable": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "unit",
+        "min",
+        "max"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "unit": {
+          "type": "string"
+        },
+        "min": {
+          "type": "number"
+        },
+        "max": {
+          "type": "number"
+        }
+      }
+    },
+    "binary": {
+      "$ref": "#/$defs/binary"
+    },
+    "arrays": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/array"
+      }
+    },
+    "tessellation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "n_leaves",
+        "leaves"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "uniform",
+            "quadtree",
+            "octree",
+            "kdtree"
+          ]
+        },
+        "n_leaves": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "leaves": {
+          "type": "string",
+          "description": "The array of leaf descriptors (level, key) or, for a k-d tree, the per-value leaf labels."
+        }
+      }
+    },
+    "prefixes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "level",
+          "bits",
+          "bound",
+          "array"
+        ],
+        "properties": {
+          "level": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "bits": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "bound": {
+            "type": "number",
+            "minimum": 0
+          },
+          "array": {
+            "type": "string",
+            "description": "The field decoded from this prefix."
+          }
+        }
+      }
+    },
+    "methods": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "method_id",
+          "payload_bits",
+          "bpv",
+          "max_err_over_eps",
+          "error_array"
+        ],
+        "properties": {
+          "method_id": {
+            "$ref": "#/$defs/id"
+          },
+          "payload_bits": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "bpv": {
+            "type": "number",
+            "minimum": 0
+          },
+          "max_err_over_eps": {
+            "type": "number",
+            "minimum": 0
+          },
+          "error_array": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "A uint8 array of |error| / eps scaled to 0..255, or null."
+          }
+        }
+      }
+    },
+    "description": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "codec_id",
+        "payload_bits",
+        "streams"
+      ],
+      "properties": {
+        "codec_id": {
+          "$ref": "#/$defs/id"
+        },
+        "payload_bits": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "streams": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name",
+              "role",
+              "bits"
+            ],
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "role": {
+                "type": "string",
+                "minLength": 1
+              },
+              "bits": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]*$"
+    },
+    "relpath": {
+      "type": "string",
+      "pattern": "^(?!/)(?!.*\\.\\.)[A-Za-z0-9][A-Za-z0-9_./-]*$",
+      "description": "A relative path with forward slashes; no leading slash, no '..'."
+    },
+    "tag": {
+      "type": "string",
+      "pattern": "^e[0-9]+e-[0-9]+$",
+      "description": "A bound tag: e1e-3 is a pointwise bound of 1e-3 of the case's value range."
+    },
+    "kind": {
+      "enum": [
+        "grid",
+        "latlon",
+        "mesh2d",
+        "pointcloud"
+      ]
+    },
+    "domain": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "shape",
+        "n_values",
+        "sha256"
+      ],
+      "properties": {
+        "kind": {
+          "$ref": "#/$defs/kind"
+        },
+        "shape": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "minItems": 1,
+              "maxItems": 3
+            }
+          ]
+        },
+        "n_values": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "sha256": {
+          "$ref": "#/$defs/sha256"
+        }
+      }
+    },
+    "array": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "dtype",
+        "shape",
+        "offset",
+        "bytes",
+        "scale",
+        "origin"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9_.-]*$"
+        },
+        "dtype": {
+          "enum": [
+            "float64",
+            "float32",
+            "int32",
+            "uint32",
+            "uint16",
+            "uint8"
+          ]
+        },
+        "shape": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "minItems": 1,
+          "maxItems": 3
+        },
+        "offset": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Byte offset in the binary file, a multiple of 8."
+        },
+        "bytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "scale": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "For an integer array that stores a real quantity: value = origin + scale * stored; null otherwise."
+        },
+        "origin": {
+          "type": [
+            "number",
+            "null"
+          ]
+        }
+      }
+    },
+    "binary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "bytes",
+        "sha256"
+      ],
+      "properties": {
+        "path": {
+          "$ref": "#/$defs/relpath"
+        },
+        "bytes": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "sha256": {
+          "$ref": "#/$defs/sha256"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,245 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "recovery-fixture.schema.json",
+  "title": "RecoveryFixture",
+  "description": "Contract recovery-fixture 1.0.0 (boundary B9, the engine's reference recovery to the browser's recovery): the inputs and the reference output of the certified recovery for one field at one bound, written by data-pipeline/pipeline/stages/export.py to data/derived/<case_id>/<tag>/recovery.json, its arrays in the case bundle's binary file. The browser recomputes v from v0, box, weights, labels and targets and must match expected_v within tolerance; it then checks the bound and the integrals itself. Rules the schema cannot state, checked by the producer and consumer tests: arrays v0, box, weights, labels, targets, expected_v and expected_lambda exist; labels take values 0..n_regions-1; targets and expected_lambda have n_regions times functionals entries.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "case_id",
+    "sample_id",
+    "bound",
+    "n_values",
+    "n_regions",
+    "functionals",
+    "solver",
+    "binary",
+    "arrays",
+    "expected",
+    "tolerance"
+  ],
+  "properties": {
+    "schema": {
+      "const": "tesela.recovery/v1"
+    },
+    "case_id": {
+      "$ref": "#/$defs/id"
+    },
+    "sample_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "bound": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "tag",
+        "eps",
+        "eps_q",
+        "delta",
+        "tau"
+      ],
+      "properties": {
+        "tag": {
+          "$ref": "#/$defs/tag"
+        },
+        "eps": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "eps_q": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "delta": {
+          "type": "number",
+          "minimum": 0
+        },
+        "tau": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
+      }
+    },
+    "n_values": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "n_regions": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "functionals": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 4,
+      "description": "Linear functionals per region: 1 is the integral; more add first moments."
+    },
+    "solver": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "method",
+        "tol",
+        "max_iter"
+      ],
+      "properties": {
+        "method": {
+          "enum": [
+            "closed-form",
+            "bisection",
+            "semismooth-newton"
+          ]
+        },
+        "tol": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "max_iter": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "binary": {
+      "$ref": "#/$defs/binary"
+    },
+    "arrays": {
+      "type": "array",
+      "minItems": 7,
+      "items": {
+        "$ref": "#/$defs/array"
+      }
+    },
+    "expected": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "max_err_over_eps",
+        "integral_err_over_tau",
+        "iterations"
+      ],
+      "properties": {
+        "max_err_over_eps": {
+          "type": "number",
+          "minimum": 0
+        },
+        "integral_err_over_tau": {
+          "type": "number",
+          "minimum": 0
+        },
+        "iterations": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "tolerance": {
+      "type": "number",
+      "minimum": 0,
+      "description": "The largest |v_browser - expected_v| accepted: the declared decoder tolerance delta."
+    }
+  },
+  "$defs": {
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]*$"
+    },
+    "relpath": {
+      "type": "string",
+      "pattern": "^(?!/)(?!.*\\.\\.)[A-Za-z0-9][A-Za-z0-9_./-]*$",
+      "description": "A relative path with forward slashes; no leading slash, no '..'."
+    },
+    "tag": {
+      "type": "string",
+      "pattern": "^e[0-9]+e-[0-9]+$",
+      "description": "A bound tag: e1e-3 is a pointwise bound of 1e-3 of the case's value range."
+    },
+    "array": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "dtype",
+        "shape",
+        "offset",
+        "bytes",
+        "scale",
+        "origin"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9_.-]*$"
+        },
+        "dtype": {
+          "enum": [
+            "float64",
+            "float32",
+            "int32",
+            "uint32",
+            "uint16",
+            "uint8"
+          ]
+        },
+        "shape": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "minItems": 1,
+          "maxItems": 3
+        },
+        "offset": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Byte offset in the binary file, a multiple of 8."
+        },
+        "bytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "scale": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "For an integer array that stores a real quantity: value = origin + scale * stored; null otherwise."
+        },
+        "origin": {
+          "type": [
+            "number",
+            "null"
+          ]
+        }
+      }
+    },
+    "binary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "bytes",
+        "sha256"
+      ],
+      "properties": {
+        "path": {
+          "$ref": "#/$defs/relpath"
+        },
+        "bytes": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "sha256": {
+          "$ref": "#/$defs/sha256"
+        }
+      }
+    }
+  }
+}

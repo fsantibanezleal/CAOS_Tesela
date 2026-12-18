@@ -1,0 +1,200 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "field-record.schema.json",
+  "title": "FieldRecord",
+  "description": "Contract field-record 1.0.0 (boundary B2, preprocess stage to features, train and infer): the header of one preprocessed field, written next to its array in the data root (<data root>/tesela/fields/<case_id>/<sample_id>.json and .npy), never committed. Rules the schema cannot state, checked by data-pipeline/pipeline/stages/preprocess.py and its tests: the array file's byte size and SHA-256 match; the array has domain.n_values finite values of dtype; stats are those of the array.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "case_id",
+    "sample_id",
+    "split",
+    "source",
+    "domain",
+    "variable",
+    "dtype",
+    "stats",
+    "array"
+  ],
+  "properties": {
+    "schema": {
+      "const": "tesela.field/v1"
+    },
+    "case_id": {
+      "$ref": "#/$defs/id"
+    },
+    "sample_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]*$"
+    },
+    "split": {
+      "enum": [
+        "train",
+        "val",
+        "test"
+      ]
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "dataset_id",
+        "file",
+        "index"
+      ],
+      "properties": {
+        "dataset_id": {
+          "$ref": "#/$defs/id"
+        },
+        "file": {
+          "type": "string",
+          "minLength": 1
+        },
+        "index": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      }
+    },
+    "domain": {
+      "$ref": "#/$defs/domain"
+    },
+    "variable": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "unit"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "unit": {
+          "type": "string"
+        }
+      }
+    },
+    "dtype": {
+      "enum": [
+        "float32",
+        "float64"
+      ]
+    },
+    "stats": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "min",
+        "max",
+        "mean",
+        "std"
+      ],
+      "properties": {
+        "min": {
+          "type": "number"
+        },
+        "max": {
+          "type": "number"
+        },
+        "mean": {
+          "type": "number"
+        },
+        "std": {
+          "type": "number"
+        }
+      }
+    },
+    "array": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "format",
+        "bytes",
+        "sha256"
+      ],
+      "properties": {
+        "path": {
+          "$ref": "#/$defs/relpath"
+        },
+        "format": {
+          "const": "npy"
+        },
+        "bytes": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "sha256": {
+          "$ref": "#/$defs/sha256"
+        }
+      }
+    }
+  },
+  "$defs": {
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]*$"
+    },
+    "relpath": {
+      "type": "string",
+      "pattern": "^(?!/)(?!.*\\.\\.)[A-Za-z0-9][A-Za-z0-9_./-]*$",
+      "description": "A relative path with forward slashes; no leading slash, no '..'."
+    },
+    "kind": {
+      "enum": [
+        "grid",
+        "latlon",
+        "mesh2d",
+        "pointcloud"
+      ]
+    },
+    "domain": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "shape",
+        "n_values",
+        "sha256"
+      ],
+      "properties": {
+        "kind": {
+          "$ref": "#/$defs/kind"
+        },
+        "shape": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "minItems": 1,
+              "maxItems": 3
+            }
+          ]
+        },
+        "n_values": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "sha256": {
+          "$ref": "#/$defs/sha256"
+        }
+      }
+    }
+  }
+}

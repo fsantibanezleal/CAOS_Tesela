@@ -1,16 +1,24 @@
-# Contract catalog: the template's example product
+# Contract catalog: Tesela
 
 Phase 2 of contract-first parallel delivery (ADR-0080; rule 11 sections 11 to 20 in CAOS_MANAGE). One row per
-boundary and per model slot. Each schema file is the single source of its contract: the Python producers and
-consumers validate against it in their tests, and the TypeScript types are generated from it
-(`frontend/src/lib/contract.gen.ts`, from `docs/contracts/api.openapi.json`, whose components reference the schema
-files). A change to a contract bumps its row's version and updates both sides in one pull request.
+boundary and per model slot of Tesela: public dataset hosts to ingest (B1), preprocess to the stages that read fields
+(B2), the split (B3), the description container the engine writes (B4), the tokenizer checkpoints (B5), the result
+records (B6), the method matrix (B7), the case bundles the web shows and recovers (B8), the recovery fixtures the browser
+reproduces (B9), the readiness document (B10). The executive view (B11) is validated by the shell's own schema
+(`validateExecutive`, schema 2.1.0) in `scripts/check_sdd.py` and `frontend/src/content/executive.test.ts`, not here.
+
+Each schema file is the single source of its contract: the Python producers and consumers validate against it in their
+tests, and the TypeScript types are generated from it (`frontend/src/lib/contract.gen.ts`, from
+`docs/contracts/api.openapi.json`, whose components reference the schema files). The description schema is the engine's
+(`teselado/schemas/description.schema.json` in the `teselado` package); the copy here is held identical to the installed
+package by `tests/contracts/test_description.py::test_vendored_schema_is_the_engine_schema`. A change to a contract bumps
+its row's version and updates both sides in one pull request.
 
 Checks: `python scripts/check_contracts.py docs/contracts/catalog.md --repo-root .` (every field, every path) and
 `python scripts/check_skeleton.py docs/contracts/catalog.md` (exit 2 lists the rows still served by a provider;
-allowed while a product is being built, never at a release). The readiness document
-(`data/derived/readiness.json`) is computed from this file; editing the catalog makes it stale until
-`python data-pipeline/run.py readiness` runs again (`scripts/check_readiness.py` fails meanwhile).
+allowed while the product is being built, never at a release). The readiness document (`data/derived/readiness.json`)
+is computed from this file; editing the catalog makes it stale until `python data-pipeline/run.py readiness` runs again
+(`scripts/check_readiness.py` fails meanwhile).
 
 Versions and history: a contract's version moves with its schema, by semver (a removed or renamed field, a narrowed
 type or a new required field is major; a new optional field is minor; a description or example change is patch), and
@@ -19,48 +27,32 @@ every version has a row in the History section below, whose `kind` is the semver
 normalised to LF); `python scripts/check_contract_versions.py` fails when a schema changed under the same version, when
 a version went down, when the lock is not current with the catalog, or when a row has no History entry for its current
 version. After a deliberate bump and its History row, run `python scripts/check_contract_versions.py --update` and
-commit the lock with the schema and both sides in one pull request.
+commit the lock with the schema and both sides in one pull request. CI also runs it with `--base <ref>` against the
+previous push, which applies the mechanical floor of breaking changes described in that script.
 
-The lock alone is trusted by that offline check, so a schema change with the lock edited by hand passes it. CI therefore
-also runs `python scripts/check_contract_versions.py --base <ref>` (the push's `before` SHA, or `origin/develop`, on a
-checkout with `fetch-depth: 0`; a ref it cannot resolve fails, it never passes silently). Against the schemas and the
-catalog at that ref it fails when a schema changed and its version is not above the ref's, when the version goes down,
-when a change that is breaking by the mechanical floor did not take a major step, and when a contract that had a schema
-at the ref has none now without a `major` History row that records the removal. A contract with no row at the ref is a
-first release. The mechanical floor is a minimal JSON Schema diff: a removed property, definition or enum value, a
-property newly required, a changed const, a narrowed type, an added or tightened bound, pattern or format,
-`additionalProperties` turned false or constrained, an added constraint on `items`, `not` or `$ref`, a removed `anyOf` or
-`oneOf` alternative, an added `allOf` member, and for the OpenAPI file a removed path, operation, response or component.
-It is the floor and not the judgement: a reviewer still decides the semantic breaks it cannot see (a changed meaning, a
-unit, a default value), and a pull request that changes a contract states its step in the review.
-
-The `documents` column (template 0.09.000) says which committed files a row's schema governs, so that
-`scripts/check_documents.py` names no document and a product takes it verbatim. A cell is `-` (a contract with no committed
-document, for example one only exchanged at run time) or one or more globs relative to the repository root, separated by `, `:
-Python `pathlib` glob semantics (`*` within one path segment, `**` for any depth, so use it only where a depth varies); a glob
-starting with `!` excludes what the row's other globs match (`data/derived/manifests/*.json, !data/derived/manifests/index.json`);
-on a row whose schema file is the OpenAPI document each glob is written `path#ComponentName` and the files validate against
-that component. The globs under `data/` and `models/` apply twice, at the repository root and in the provider tree
-`docs/contracts/fixtures/`. The row's `example` cell is validated too when it is a file under `docs/contracts/examples/`. The
-guard fails on a file two rows govern, on a JSON file under `data/derived` or `models` that no row covers (it would pass
-unvalidated), and on a path outside the repository; `check_contracts.py` checks the cells. A glob that matches nothing is not an
-error (`check_artifacts.py` and `check_readiness.py` judge absence), except that a row whose missing-data behavior begins
-`missing:` and whose cell is one fixed path (the index) reports that path when it is absent.
-
-A product instantiated from the template replaces these rows with its own, keeps the columns, the states and the
-checks.
+The `documents` column says which committed files a row's schema governs (`scripts/check_documents.py` validates each
+one): `-` for a contract exchanged only at run time or kept in the data root, or globs relative to the repository root
+separated by `, ` (`!` excludes; `path#ComponentName` on the OpenAPI row). Globs under `data/` and `models/` apply twice,
+at the repository root and in the provider tree `docs/contracts/fixtures/`. The `example` cell is validated too when it
+is a file under `docs/contracts/examples/`.
 
 ## Contracts
 
 | id | version | owner | schema file | example | documents | producer test | consumer test | missing-data behavior | provider | model io | swap test | status |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| params-record | 1.0.0 | data-pipeline/pipeline/io/contract.py | docs/contracts/schemas/params-record.schema.json | docs/contracts/examples/params-record.json | - | tests/contracts/test_params_record.py::test_accepted_records_match_the_schema | tests/contracts/test_params_record.py::test_adversarial_schema_valid_records_are_accepted, tests/test_contract.py | partial: a rejected row is dropped with its reason and the bake goes on with the accepted rows; readiness lists the rejected case ids. missing: no source table; readiness says missing and the bake uses the registry's cases | fixture:docs/contracts/fixtures/data/examples/params.csv | - | tests/contracts/test_params_record.py::test_swap_fixture_and_example_sources | real |
-| case-index | 2.0.0 | data-pipeline/pipeline/core/manifest.py | docs/contracts/schemas/case-index.schema.json | docs/contracts/fixtures/data/derived/manifests/index.json | data/derived/manifests/index.json | tests/contracts/test_documents.py::test_index_validates | frontend/src/lib/contract.test.ts | missing: the site build stops at copy-data (no site without an inventory), the API answers 503 missing, readiness says missing. stale: engine_version older than VERSION; readiness says stale with both versions and the views show it | fixture:docs/contracts/fixtures/data/derived/manifests/index.json | - | frontend/src/lib/contract.test.ts, tests/contracts/test_documents.py::test_fixture_tree_validates | real |
-| case-manifest | 4.0.0 | data-pipeline/pipeline/core/manifest.py | docs/contracts/schemas/case-manifest.schema.json | docs/contracts/fixtures/data/derived/manifests/FX01_fixture.json | data/derived/manifests/*.json, !data/derived/manifests/index.json | tests/contracts/test_documents.py::test_manifests_validate | frontend/src/lib/contract.test.ts | partial: a manifest the index lists is absent; readiness lists its path, the case selector marks the case not available yet and the other cases work, the API answers 404 for it. stale: as case-index | fixture:docs/contracts/fixtures/data/derived/manifests/FX01_fixture.json | - | frontend/src/lib/contract.test.ts, tests/contracts/test_documents.py::test_fixture_tree_validates | real |
-| trace | 1.0.0 | data-pipeline/pipeline/core/trace.py | docs/contracts/schemas/trace.schema.json | docs/contracts/fixtures/data/derived/FX01_fixture/trace.json | data/derived/*/trace.json | tests/contracts/test_documents.py::test_traces_validate | frontend/src/lib/contract.test.ts | partial: an artifact a manifest names is absent; readiness lists its path and that case's views show not available yet with the reason, the API answers 404 for it. stale: as case-index | fixture:docs/contracts/fixtures/data/derived/FX01_fixture/trace.json | - | frontend/src/lib/contract.test.ts, tests/contracts/test_documents.py::test_fixture_tree_validates | real |
-| surrogate-model | 1.0.0 | data-pipeline/pipeline/stages/train.py | docs/contracts/schemas/surrogate-model.schema.json | docs/contracts/examples/surrogate-model.json | models/surrogate.json | tests/contracts/test_surrogate.py::test_trained_bundle_validates | tests/contracts/test_surrogate.py::test_evaluate_reads_any_valid_bundle | training: no valid released bundle, the baseline answers (provenance baseline); or the marker models/training/surrogate-model exists, the released bundle answers (provenance real) while a newer one trains. The Benchmark page labels the surrogate metrics with the model that answered | baseline:data-pipeline/pipeline/model/baseline.py | in: r0 = beta / gamma (number, dimensionless, > 0); out: peak_frac = peak_I / N (number in [0, 1]); trained on the cases' r0 (0.72 to 6) and held monotone to r0 = 10, beyond which the 4-term fit turns down (the baseline holds to 20) | tests/contracts/test_surrogate.py::test_adversarial_swap_baseline_and_trained | real |
-| readiness | 1.0.0 | data-pipeline/pipeline/core/readiness.py | docs/contracts/schemas/readiness.schema.json | docs/contracts/fixtures/data/derived/readiness.json | data/derived/readiness.json | tests/contracts/test_readiness.py::test_committed_readiness_is_current | frontend/src/readiness/readiness.test.ts | missing: the site build stops at copy-data; if the document cannot be loaded at run time the views keep working and each says readiness unknown; the API answers 503 missing | fixture:docs/contracts/fixtures/data/derived/readiness.json | - | frontend/src/readiness/readiness.test.ts | real |
-| api | 1.0.0 | app/ | docs/contracts/api.openapi.json | docs/contracts/examples/api-unavailable.json | docs/contracts/examples/api-unavailable.json#UnavailableBody | tests/contracts/test_api.py::test_responses_match_the_openapi_document | frontend/src/lib/api.contract.test.ts | missing: a document the route serves is absent, the API answers 503 with state missing and the reason (never an empty body); an unknown case or artifact is 404. The static readiness says missing for this row while the API lane is dormant; /api/readiness says available | fixture:docs/contracts/fixtures/data/derived | - | tests/contracts/test_api.py::test_swap_fixture_tree_and_bake | real |
+| source-manifest | 1.0.0 | data-pipeline/pipeline/stages/ingest.py | docs/contracts/schemas/source-manifest.schema.json | docs/contracts/examples/source-manifest.json | data/sources/*.json | tests/contracts/test_sources.py::test_committed_source_manifests_validate | tests/contracts/test_sources.py::test_ingest_plans_any_valid_manifest | missing: a file the manifest names is not in the data root; ingest downloads it and checks its size and hash, and when the host is unreachable or the hash differs it stops that dataset's cases with the reason; the bake goes on with the other cases and readiness lists the absent manifests (case-manifest partial) | fixture:docs/contracts/fixtures/data/sources/fx-grid.json | - | tests/contracts/test_sources.py::test_swap_fixture_and_committed_sources | active |
+| split-manifest | 1.0.0 | data-pipeline/pipeline/stages/split.py | docs/contracts/schemas/split-manifest.schema.json | docs/contracts/examples/split-manifest.json | data/splits/*.json | tests/contracts/test_splits.py::test_committed_splits_validate_and_are_disjoint | tests/contracts/test_splits.py::test_selectors_expand_to_the_declared_counts | missing: a case without a split manifest is not baked; readiness lists the case's manifest as absent (case-manifest partial) and the other cases bake | fixture:docs/contracts/fixtures/data/splits/fx-grid.json | - | tests/contracts/test_splits.py::test_swap_fixture_and_committed_splits | active |
+| field-record | 1.0.0 | data-pipeline/pipeline/stages/preprocess.py | docs/contracts/schemas/field-record.schema.json | docs/contracts/examples/field-record.json | - | tests/contracts/test_fields.py::test_preprocess_writes_valid_records | tests/contracts/test_fields.py::test_reader_accepts_any_valid_record | missing: a field the split selects is absent from the data root; preprocess derives it again from the raw file, and when the raw file is absent ingest's behavior applies. A record whose array fails its size, hash or finiteness check is rejected with the reason and the field is derived again | fixture:docs/contracts/fixtures/fields/fx-grid/test-0000.json | - | tests/contracts/test_fields.py::test_swap_fixture_and_preprocessed_records | active |
+| description | 1.0.0 | teselado/description.py (package teselado) | docs/contracts/schemas/description.schema.json | docs/contracts/examples/description-header.json | - | tests/contracts/test_description.py::test_engine_headers_validate | tests/contracts/test_description.py::test_vendored_schema_is_the_engine_schema | failed: a description that does not parse, or whose decode breaks its bound, makes its matrix cell failed with the reason and the count; it is never dropped silently | fixture:docs/contracts/fixtures/descriptions/fx-grid-lorenzo.tsd | - | tests/contracts/test_description.py::test_swap_fixture_and_engine_descriptions | active |
+| tokenizer | 1.0.0 | data-pipeline/pipeline/stages/train.py | docs/contracts/schemas/checkpoint-manifest.schema.json | docs/contracts/examples/checkpoint-manifest.json | models/tokenizer/*.json | tests/contracts/test_checkpoints.py::test_trained_checkpoint_manifests_validate | tests/contracts/test_checkpoints.py::test_infer_loads_any_valid_checkpoint_or_the_baseline | training: no released checkpoint for a case, the baseline tokenizer answers (patch principal components fitted on the training split, no GPU) and the case manifest's models says baseline; or the marker models/training/tokenizer exists, the released checkpoints answer while newer ones train. The Benchmark page labels the learned rows with the model that answered | baseline:data-pipeline/pipeline/model/baseline.py | in: one patch of P x P values (float32, P in 8, 16, 32), scaled by the case's training range to [-1, 1]; out: token indices per level (L levels of K codes) and the decoded patch (P x P float32, same scaling) | tests/contracts/test_checkpoints.py::test_adversarial_swap_baseline_and_trained | active |
+| result-record | 1.0.0 | data-pipeline/pipeline/stages/evaluate.py | docs/contracts/schemas/result-record.schema.json | docs/contracts/examples/result-record.json | - | tests/contracts/test_results.py::test_evaluate_writes_valid_records | tests/contracts/test_results.py::test_matrix_aggregates_any_valid_records | partial: a (case, method, bound) with fewer records than the split's evaluate count becomes a failed matrix cell that states the count; the matrix is still written | fixture:docs/contracts/examples/result-record.json | - | tests/contracts/test_results.py::test_swap_fixture_and_evaluated_records | active |
+| method-matrix | 1.0.0 | data-pipeline/pipeline/stages/export.py | docs/contracts/schemas/method-matrix.schema.json | docs/contracts/fixtures/data/derived/matrix.json | data/derived/matrix.json | tests/contracts/test_documents.py::test_matrix_validates | frontend/src/lib/contract.test.ts | missing: the site build stops at copy-data (the index declares the matrix in files), readiness says missing. stale: the matrix engine_version older than VERSION; readiness says stale with both versions and the Benchmark page shows it | fixture:docs/contracts/fixtures/data/derived/matrix.json | - | frontend/src/lib/contract.test.ts, tests/contracts/test_documents.py::test_fixture_tree_validates | active |
+| case-index | 3.0.0 | data-pipeline/pipeline/core/manifest.py | docs/contracts/schemas/case-index.schema.json | docs/contracts/fixtures/data/derived/manifests/index.json | data/derived/manifests/index.json | tests/contracts/test_documents.py::test_index_validates | frontend/src/lib/contract.test.ts | missing: the site build stops at copy-data (no site without an inventory), the API answers 503 missing, readiness says missing. stale: engine_version older than VERSION; readiness says stale with both versions and the views show it | fixture:docs/contracts/fixtures/data/derived/manifests/index.json | - | frontend/src/lib/contract.test.ts, tests/contracts/test_documents.py::test_fixture_tree_validates | active |
+| case-manifest | 5.0.0 | data-pipeline/pipeline/core/manifest.py | docs/contracts/schemas/case-manifest.schema.json | docs/contracts/fixtures/data/derived/manifests/fx-grid.json | data/derived/manifests/*.json, !data/derived/manifests/index.json | tests/contracts/test_documents.py::test_manifests_validate | frontend/src/lib/contract.test.ts | partial: a manifest the index lists is absent; readiness lists its path, the case selector marks the case not available yet and the other cases work, the API answers 404 for it. stale: as case-index | fixture:docs/contracts/fixtures/data/derived/manifests/fx-grid.json | - | frontend/src/lib/contract.test.ts, tests/contracts/test_documents.py::test_fixture_tree_validates | active |
+| case-bundle | 1.0.0 | data-pipeline/pipeline/stages/export.py | docs/contracts/schemas/case-bundle.schema.json | docs/contracts/fixtures/data/derived/fx-grid/e1e-3/bundle.json | data/derived/*/*/bundle.json | tests/contracts/test_documents.py::test_bundles_validate | frontend/src/lib/contract.test.ts | partial: a bundle or its binary file a present manifest names is absent; readiness lists its path, that case and bound show not available yet with the reason, the other bounds and cases work, the API answers 404 for it. stale: as case-index | fixture:docs/contracts/fixtures/data/derived/fx-grid/e1e-3/bundle.json | - | frontend/src/lib/contract.test.ts, tests/contracts/test_documents.py::test_fixture_tree_validates | active |
+| recovery-fixture | 1.0.0 | data-pipeline/pipeline/stages/export.py | docs/contracts/schemas/recovery-fixture.schema.json | docs/contracts/fixtures/data/derived/fx-grid/e1e-3/recovery.json | data/derived/*/*/recovery.json | tests/contracts/test_documents.py::test_recovery_fixtures_validate_and_reproduce | frontend/src/engine/recovery.test.ts | partial: a recovery fixture a present manifest names is absent; readiness lists its path and the live lane of that case and bound shows the precomputed recovered field, labelled as replayed, never a silent fallback. stale: as case-index | fixture:docs/contracts/fixtures/data/derived/fx-grid/e1e-3/recovery.json | - | frontend/src/engine/recovery.test.ts, tests/contracts/test_documents.py::test_fixture_tree_validates | active |
+| readiness | 2.0.0 | data-pipeline/pipeline/core/readiness.py | docs/contracts/schemas/readiness.schema.json | docs/contracts/fixtures/data/derived/readiness.json | data/derived/readiness.json | tests/contracts/test_readiness.py::test_committed_readiness_is_current | frontend/src/readiness/readiness.test.ts | missing: the site build stops at copy-data; if the document cannot be loaded at run time the views keep working and each says readiness unknown; the API answers 503 missing | fixture:docs/contracts/fixtures/data/derived/readiness.json | - | frontend/src/readiness/readiness.test.ts | active |
+| api | 2.0.0 | app/ | docs/contracts/api.openapi.json | docs/contracts/examples/api-unavailable.json | docs/contracts/examples/api-unavailable.json#UnavailableBody | tests/contracts/test_api.py::test_responses_match_the_openapi_document | frontend/src/lib/api.contract.test.ts | missing: a document the route serves is absent, the API answers 503 with state missing and the reason (never an empty body); an unknown case or artifact is 404. The static readiness says missing for this row while the API lane is dormant; /api/readiness says available | fixture:docs/contracts/fixtures/data/derived | - | tests/contracts/test_api.py::test_swap_fixture_tree_and_bake | active |
 
 ## Missing-data states
 
@@ -71,66 +63,89 @@ match wins:
 | Row kind | Condition | state | provenance | reason en | reason es |
 |---|---|---|---|---|---|
 | any | the catalog `status` is `active` | `provider` | the provider kind | Served by its provider ({provider}); the real producer is not built yet. | Lo sirve su proveedor ({provider}); el productor real aún no está construido. |
-| case-index, case-manifest, trace | `data/derived/manifests/index.json` is absent | `missing` | null | The pipeline has not baked this build. | El pipeline no ha generado esta versión. |
+| case-index, case-manifest, case-bundle, recovery-fixture, method-matrix | `data/derived/manifests/index.json` is absent | `missing` | null | The pipeline has not baked this build. | El pipeline no ha generado esta versión. |
 | case-manifest | a manifest the index lists is absent | `partial` | `real` | {n} of {total} manifests are absent. | Faltan {n} de {total} manifiestos. |
-| trace | an artifact a present manifest names is absent | `partial` | `real` | {n} of {total} artifacts are absent. | Faltan {n} de {total} artefactos. |
-| case-index, case-manifest, trace | the index `engine_version` differs from `VERSION` | `stale` | `real` | Baked by {engine_version}; the product is {version}. | Generado por {engine_version}; el producto es {version}. |
-| params-record | `data/examples/params.csv` is absent | `missing` | null | No source table; the bake uses the registry's cases. | No hay tabla de origen; la generación usa los casos del registro. |
-| params-record | contract 1 rejects some rows | `partial` | `real` | {n} of {total} rows rejected by contract 1. | {n} de {total} filas rechazadas por el contrato 1. |
-| surrogate-model | `models/surrogate.json` is absent or fails its schema | `training` | `baseline` | No released surrogate; the analytic baseline answers. | No hay un sustituto publicado; responde la línea base analítica. |
-| surrogate-model | a manifest records that the baseline produced its metrics (`models` of the manifest) | `training` | `baseline` | The bake's metrics come from the analytic baseline; bake again to use the released surrogate. | Las métricas de la generación vienen de la línea base analítica; genere de nuevo para usar el sustituto publicado. |
-| surrogate-model | the marker file `models/training/surrogate-model` exists | `training` | `real` | The released surrogate answers; a newer one is training. | Responde el sustituto publicado; uno más nuevo está en entrenamiento. |
+| case-bundle | a bundle or binary artifact a present manifest names is absent | `partial` | `real` | {n} of {total} bundle files are absent. | Faltan {n} de {total} archivos de paquete. |
+| recovery-fixture | a recovery artifact a present manifest names is absent | `partial` | `real` | {n} of {total} recovery fixtures are absent. | Faltan {n} de {total} fixtures de recuperación. |
+| method-matrix | `data/derived/matrix.json` is absent | `missing` | null | The method matrix has not been exported. | La matriz de métodos no se ha exportado. |
+| case-index, case-manifest, case-bundle, recovery-fixture, method-matrix | the index `engine_version` differs from `VERSION` | `stale` | `real` | Baked by {engine_version}; the product is {version}. | Generado por {engine_version}; el producto es {version}. |
+| source-manifest | `data/sources/` holds no source manifest | `missing` | null | No source manifest is committed. | No hay un manifiesto de fuentes versionado. |
+| split-manifest | a baked case has no split manifest in `data/splits/` | `partial` | `real` | {n} of {total} baked cases have no split manifest. | {n} de {total} casos generados no tienen manifiesto de partición. |
+| tokenizer | `models/tokenizer/` holds no valid checkpoint manifest | `training` | `baseline` | No released tokenizer; the principal-components baseline answers. | No hay un tokenizador publicado; responde la línea base de componentes principales. |
+| tokenizer | a manifest records that the baseline produced its learned descriptions (`models` of the manifest) | `training` | `baseline` | The bake's learned descriptions come from the baseline; bake again to use the released tokenizers. | Las descripciones aprendidas de la generación vienen de la línea base; genere de nuevo para usar los tokenizadores publicados. |
+| tokenizer | the marker file `models/training/tokenizer` exists | `training` | `real` | The released tokenizers answer; newer ones are training. | Responden los tokenizadores publicados; hay otros más nuevos en entrenamiento. |
 | api | always, in the static document | `missing` | null | The API lane is dormant; the site reads the committed documents. | La API está inactiva; el sitio lee los documentos versionados. |
 | any | otherwise | `available` | `real` | null | null |
 
 The `status` column holds `real` or `active` only, in lower case; any other value fails the readiness computation (and so
 `scripts/check_readiness.py`), because a status the rules do not know would be published as real. `{provider}` is
-the row's provider cell (`kind:path`); `{n}`, `{total}`, `{engine_version}` and `{version}` are
-filled from the repository. `missing` is a list of strings, non-empty exactly when the state is `partial`: the
-absent paths relative to `data/derived/` (manifests, artifacts) or the rejected case ids (params-record), sorted.
-`/api/readiness` returns the committed document with the `api` row set to status `real`, state `available`, provenance `real`, reason
-null. What each surface does:
+the row's provider cell (`kind:path`); `{n}`, `{total}`, `{engine_version}` and `{version}` are filled from the
+repository. `missing` is a list of strings, non-empty exactly when the state is `partial`: the absent paths relative to
+`data/derived/` (manifests, bundles, binaries, recovery fixtures) or the case ids without a split manifest, sorted.
+`/api/readiness` returns the committed document with the `api` row set to status `real`, state `available`, provenance
+`real`, reason null. What each surface does:
 
 | state | the frontend shows | the API answers |
 |---|---|---|
 | `available` | the result | 200 |
-| `partial` | the result for what exists; each absent case or artifact says not available yet | 200 for what exists, 404 for the absent paths |
+| `partial` | the result for what exists; each absent case, bound or file says not available yet | 200 for what exists, 404 for the absent paths |
 | `stale` | the result and a note with the version that baked it | 200 |
 | `provider` | the result and a note naming the provider kind | 200 |
-| `training` | the result and a note naming the model that answered, and that a newer one is training (or that none is released) | 200 |
+| `training` | the result and a note naming the model that answered, and that newer ones are training (or that none is released) | 200 |
 | `missing` | an explicit not available yet with the reason, never an empty chart | 503 with `{"detail": {"state": "missing", "reason": {...}}}` |
 
-A `partial` bake builds: `frontend/scripts/copy-data.mjs` and `scripts/check_artifacts.py` accept an absent
-manifest or artifact only when the readiness document lists it in the `missing` of a `partial` row (and the
-readiness is current, `scripts/check_readiness.py`); any other absent file stops them.
+A `partial` bake builds: `frontend/scripts/copy-data.mjs` and `scripts/check_artifacts.py` accept an absent manifest or
+artifact only when the readiness document lists it in the `missing` of a `partial` row (and the readiness is current,
+`scripts/check_readiness.py`); any other absent file stops them.
 
 ## Providers
 
-- `docs/contracts/fixtures/data/derived/`: a provider tree in the layout of `data/derived/` (one case,
-  `FX01_fixture`, its manifest and trace, the index and a readiness document that says `provider` for every row but `api`, which is
-dormant and so `missing`). The
-  frontend builds on it with `CAOS_DATA_ROOT=docs/contracts/fixtures/data/derived` (a walking skeleton before any
-  bake), the API serves it with `DATA_DIR=docs/contracts/fixtures/data/derived`, and the contract tests run against
-  it and against `data/derived/` with the same assertions (the swap tests).
-- `docs/contracts/fixtures/data/examples/params.csv`: a two-row source table for contract 1.
-- `data-pipeline/pipeline/model/baseline.py`: the surrogate slot's baseline, the SIR peak with S0 = 1,
-  `1 - (1 + ln r0) / r0` for `r0 > 1`, else 0. It needs no trained bundle.
+- `docs/contracts/fixtures/data/derived/`: a provider tree in the layout of `data/derived/` with one synthetic case,
+  `fx-grid` (a 32 x 32 smooth field on a unit grid, marked `synthetic`), its manifest, one bound (`e1e-3`) with its
+  bundle, binary file and recovery fixture, the matrix, the index and a readiness document that says `provider` for
+  every row but `api`, which is dormant and so `missing`. The frontend builds on it with
+  `CAOS_DATA_ROOT=docs/contracts/fixtures/data/derived` (a walking skeleton before any bake), the API serves it with
+  `DATA_DIR=docs/contracts/fixtures/data/derived`, and the contract tests run against it and against `data/derived/`
+  with the same assertions (the swap tests).
+- `docs/contracts/fixtures/data/sources/fx-grid.json` and `docs/contracts/fixtures/data/splits/fx-grid.json`: the source
+  and split manifests of the synthetic case; its single source file is generated, never downloaded.
+- `docs/contracts/fixtures/fields/fx-grid/`: one preprocessed field record with its array.
+- `docs/contracts/fixtures/descriptions/fx-grid-lorenzo.tsd`: one description container written by the engine's Lorenzo
+  codec for the fixture field.
+- `data-pipeline/pipeline/model/baseline.py`: the tokenizer slot's baseline, patch principal components fitted on the
+  training split with uniform scalar quantization of the coefficients; it needs no trained checkpoint and no GPU.
 
-A provider is scaffolding: labelled on every surface by the readiness document, never counted as done for the unit
-that owes the real producer.
+The provider tree is written by `python data-pipeline/run.py fixtures`, deterministically; a provider is scaffolding,
+labelled on every surface by the readiness document, never counted as done for the unit that owes the real producer.
 
 ## History
 
 One row per version of every contract, newest last within a contract. `kind` is initial, major, minor or patch, per
-the rules above. The rows of 0.04.000 record the versions that release shipped; an earlier shape of a contract is
-not reconstructed.
+the rules above. The template's rows record the versions the instantiated template shipped; the product's rows start on
+2026-12-18.
 
 | contract | version | date | change | kind |
 |---|---|---|---|---|
-| params-record | 1.0.0 | 2026-10-11 | the ingestion record: case id, SIR parameters with the bounds of contract 1 | initial |
-| case-index | 2.0.0 | 2026-10-11 | the index of cases with bilingual titles, categories and the default case (`example.index/v2`) | initial |
-| case-manifest | 4.0.0 | 2026-10-11 | the per-case manifest with lane verdict, metrics and the model behind them (`example.manifest/v4`) | initial |
-| trace | 1.0.0 | 2026-10-11 | the per-case trace, at most 200 points, with a summary (`example.trace/v1`) | initial |
-| surrogate-model | 1.0.0 | 2026-10-11 | the slot r0 to peak infected fraction, with the analytic baseline behind it | initial |
+| params-record | 1.0.0 | 2026-10-11 | the template example's ingestion record | initial |
+| params-record | 2.0.0 | 2026-12-18 | removed: Tesela ingests public datasets through source-manifest and field-record | major |
+| case-index | 2.0.0 | 2026-10-11 | the template example's index of cases (`example.index/v2`) | initial |
+| case-index | 3.0.0 | 2026-12-18 | Tesela's index (`tesela.index/v1`): engine and package versions, domain kind and bound count per case, further files | major |
+| case-manifest | 4.0.0 | 2026-10-11 | the template example's per-case manifest (`example.manifest/v4`) | initial |
+| case-manifest | 5.0.0 | 2026-12-18 | Tesela's case manifest (`tesela.manifest/v1`): source and licence, domain, variable range, split counts, bounds, artifacts per bound | major |
+| trace | 1.0.0 | 2026-10-11 | the template example's per-case trace | initial |
+| trace | 2.0.0 | 2026-12-18 | removed: Tesela's per-case artifacts are the case bundle and the recovery fixture | major |
+| surrogate-model | 1.0.0 | 2026-10-11 | the template example's model slot | initial |
+| surrogate-model | 2.0.0 | 2026-12-18 | removed: Tesela's model slot is the tokenizer | major |
 | readiness | 1.0.0 | 2026-10-11 | what is real in a build, row by row, in one of six declared states | initial |
+| readiness | 2.0.0 | 2026-12-18 | Tesela's readiness document (`tesela.readiness/v1`) over Tesela's rows | major |
 | api | 1.0.0 | 2026-10-11 | the dormant read-only API, GET only, 503 with the declared state when a document is absent | initial |
+| api | 2.0.0 | 2026-12-18 | the components are Tesela's schemas; the example components are removed | major |
+| source-manifest | 1.0.0 | 2026-12-18 | one public dataset: host, licence, citation, files with sizes and hashes, variables | initial |
+| split-manifest | 1.0.0 | 2026-12-18 | training, validation, test and evaluation selectors of a case | initial |
+| field-record | 1.0.0 | 2026-12-18 | the header of one preprocessed field in the data root | initial |
+| description | 1.0.0 | 2026-12-18 | the engine's description container header (`teselado.description/v1`) | initial |
+| tokenizer | 1.0.0 | 2026-12-18 | the record of one trained tokenizer for one case (`tesela.checkpoint/v1`) | initial |
+| result-record | 1.0.0 | 2026-12-18 | one measurement of one method on one held-out field at one bound | initial |
+| method-matrix | 1.0.0 | 2026-12-18 | every method on every case at every bound, comparisons and declared criteria | initial |
+| case-bundle | 1.0.0 | 2026-12-18 | one held-out field at one bound for the web: arrays, tessellation, prefixes, method errors | initial |
+| recovery-fixture | 1.0.0 | 2026-12-18 | the inputs and reference output of the certified recovery the browser reproduces | initial |

@@ -1,0 +1,164 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "result-record.schema.json",
+  "title": "ResultRecord",
+  "description": "Contract result-record 1.0.0 (boundary B6, evaluate stage to the matrix and the manuscripts): one measurement of one method on one held-out field at one bound, one JSON object per line in <data root>/tesela/results/<case_id>.jsonl, never committed (archived with each release). Rules the schema cannot state, checked by data-pipeline/pipeline/stages/evaluate.py and its tests: bpv equals payload_bits / n_values; one record per (case, sample, method, bound).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "case_id",
+    "sample_id",
+    "method_id",
+    "bound",
+    "eps",
+    "tau",
+    "payload_bits",
+    "n_values",
+    "bpv",
+    "max_err_over_eps",
+    "rel_l2",
+    "psnr",
+    "integral_err_over_tau",
+    "encode_ms",
+    "decode_ms",
+    "decoders",
+    "description_sha256",
+    "engine_version",
+    "seed"
+  ],
+  "properties": {
+    "schema": {
+      "const": "tesela.result/v1"
+    },
+    "case_id": {
+      "$ref": "#/$defs/id"
+    },
+    "sample_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "method_id": {
+      "$ref": "#/$defs/id"
+    },
+    "bound": {
+      "$ref": "#/$defs/tag"
+    },
+    "eps": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "tau": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "exclusiveMinimum": 0
+    },
+    "payload_bits": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "n_values": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "bpv": {
+      "type": "number",
+      "minimum": 0
+    },
+    "max_err_over_eps": {
+      "type": "number",
+      "minimum": 0
+    },
+    "rel_l2": {
+      "type": "number",
+      "minimum": 0
+    },
+    "psnr": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "integral_err_over_tau": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0
+    },
+    "encode_ms": {
+      "type": "number",
+      "minimum": 0
+    },
+    "decode_ms": {
+      "type": "number",
+      "minimum": 0
+    },
+    "decoders": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "cpu",
+        "cuda",
+        "browser"
+      ],
+      "properties": {
+        "cpu": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "description": "max |error| / eps of that decoder; null when not run."
+        },
+        "cuda": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "description": "max |error| / eps of that decoder; null when not run."
+        },
+        "browser": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "description": "max |error| / eps of that decoder; null when not run."
+        }
+      }
+    },
+    "description_sha256": {
+      "$ref": "#/$defs/sha256"
+    },
+    "engine_version": {
+      "$ref": "#/$defs/semver"
+    },
+    "seed": {
+      "type": "integer"
+    }
+  },
+  "$defs": {
+    "semver": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+$",
+      "description": "A package version (semver)."
+    },
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]*$"
+    },
+    "tag": {
+      "type": "string",
+      "pattern": "^e[0-9]+e-[0-9]+$",
+      "description": "A bound tag: e1e-3 is a pointwise bound of 1e-3 of the case's value range."
+    }
+  }
+}

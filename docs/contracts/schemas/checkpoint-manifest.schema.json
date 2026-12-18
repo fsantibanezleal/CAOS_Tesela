@@ -1,0 +1,166 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "checkpoint-manifest.schema.json",
+  "title": "CheckpointManifest",
+  "description": "Contract checkpoint-manifest 1.0.0 (boundary B5, train stage to infer stage; the model slot tokenizer): the record of one trained tokenizer for one case, committed at models/tokenizer/<case_id>.json, its weights in the models root. Rules the schema cannot state, checked by data-pipeline/pipeline/stages/train.py and its tests: the weights file's size and SHA-256 match when present; split_sha256 is the hash of the case's committed split manifest.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "slot",
+    "method_id",
+    "case_id",
+    "architecture",
+    "training",
+    "metrics",
+    "weights",
+    "engine"
+  ],
+  "properties": {
+    "schema": {
+      "const": "tesela.checkpoint/v1"
+    },
+    "slot": {
+      "const": "tokenizer"
+    },
+    "method_id": {
+      "$ref": "#/$defs/id"
+    },
+    "case_id": {
+      "$ref": "#/$defs/id"
+    },
+    "architecture": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "params",
+        "n_parameters"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "params": {
+          "type": "object"
+        },
+        "n_parameters": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "training": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "split_sha256",
+        "epochs",
+        "steps",
+        "batch",
+        "lr",
+        "seed",
+        "device",
+        "precision"
+      ],
+      "properties": {
+        "split_sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "epochs": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "steps": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "batch": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "lr": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "seed": {
+          "type": "integer"
+        },
+        "device": {
+          "enum": [
+            "cuda",
+            "cpu"
+          ]
+        },
+        "precision": {
+          "enum": [
+            "fp32",
+            "bf16",
+            "fp16-mixed"
+          ]
+        }
+      }
+    },
+    "metrics": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "number"
+      },
+      "description": "Validation metrics at the selected epoch."
+    },
+    "weights": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "file",
+        "bytes",
+        "sha256"
+      ],
+      "properties": {
+        "file": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]*$"
+        },
+        "bytes": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "sha256": {
+          "$ref": "#/$defs/sha256"
+        }
+      }
+    },
+    "engine": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "package",
+        "version"
+      ],
+      "properties": {
+        "package": {
+          "const": "teselado"
+        },
+        "version": {
+          "$ref": "#/$defs/semver"
+        }
+      }
+    }
+  },
+  "$defs": {
+    "semver": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+$",
+      "description": "A package version (semver)."
+    },
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]*$"
+    }
+  }
+}

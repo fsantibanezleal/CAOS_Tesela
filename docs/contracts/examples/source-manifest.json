@@ -1,0 +1,67 @@
+{
+  "schema": "tesela.source/v1",
+  "dataset_id": "the-well-trl2d",
+  "title": {
+    "en": "The Well: turbulent radiative layer in two dimensions",
+    "es": "The Well: capa turbulenta radiativa en dos dimensiones"
+  },
+  "publisher": "Polymathic AI",
+  "url": "https://huggingface.co/datasets/polymathic-ai/turbulent_radiative_layer_2D",
+  "licence": {
+    "id": "CC-BY-4.0",
+    "url": "https://creativecommons.org/licenses/by/4.0/",
+    "attribution": "Ohana et al., The Well: a Large-Scale Collection of Diverse Physics Simulations for Machine Learning, NeurIPS 2024 Datasets and Benchmarks; dataset turbulent_radiative_layer_2D (Polymathic AI).",
+    "share_alike": false,
+    "publish_fields": true
+  },
+  "citation": {
+    "text": "Ohana, R. et al. (2024). The Well: a Large-Scale Collection of Diverse Physics Simulations for Machine Learning. NeurIPS 2024 Datasets and Benchmarks Track. arXiv:2412.00568.",
+    "doi": "10.48550/arXiv.2412.00568"
+  },
+  "access": "https",
+  "files": [
+    {
+      "name": "test/turbulent_radiative_layer_tcool_0.03.hdf5",
+      "url": "https://huggingface.co/datasets/polymathic-ai/turbulent_radiative_layer_2D/resolve/main/data/test/turbulent_radiative_layer_tcool_0.03.hdf5",
+      "bytes": 109051904,
+      "sha256": "7cfc3b5be027792100b20cc4c1ab2f2835f983b00f6f86c3833bb52484c5a68e",
+      "md5": null,
+      "role": "test"
+    },
+    {
+      "name": "train/turbulent_radiative_layer_tcool_0.03.hdf5",
+      "url": "https://huggingface.co/datasets/polymathic-ai/turbulent_radiative_layer_2D/resolve/main/data/train/turbulent_radiative_layer_tcool_0.03.hdf5",
+      "bytes": 654311424,
+      "sha256": "28bf420ba755421e485b93257538456586fffa661629af78d702ab4bc33aa07d",
+      "md5": null,
+      "role": "train"
+    }
+  ],
+  "variables": [
+    {
+      "name": "density",
+      "unit": "code units",
+      "description": {
+        "en": "Gas density of the radiatively cooling shear layer (Athena++, adiabatic index 5/3).",
+        "es": "Densidad del gas de la capa de cizalle con enfriamiento radiativo (Athena++, índice adiabático 5/3)."
+      }
+    },
+    {
+      "name": "pressure",
+      "unit": "code units",
+      "description": {
+        "en": "Gas pressure.",
+        "es": "Presión del gas."
+      }
+    },
+    {
+      "name": "velocity",
+      "unit": "code units",
+      "description": {
+        "en": "Velocity, two components on the same grid.",
+        "es": "Velocidad, dos componentes en la misma grilla."
+      }
+    }
+  ],
+  "retrieved": "2026-12-18"
+}

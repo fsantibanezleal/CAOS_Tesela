@@ -1,0 +1,515 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "method-matrix.schema.json",
+  "title": "MethodMatrix",
+  "description": "Contract method-matrix 1.0.0 (boundary B7, evaluate and export stages to the web's replay lane): every method on every case at every bound, with medians and bootstrap intervals over the held-out fields, the paired comparisons and the declared criteria of the proposed methods, written by data-pipeline/pipeline/stages/export.py to data/derived/matrix.json. Rules the schema cannot state, checked by the producer and consumer tests: one cell per (case, method, bound); every method_id and case_id a cell names is listed; a measured cell has bpv and max_err_over_eps; a not-applicable or failed cell has a reason.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "engine_version",
+    "teselado_version",
+    "bounds",
+    "methods",
+    "cases",
+    "cells",
+    "comparisons",
+    "criteria"
+  ],
+  "properties": {
+    "schema": {
+      "const": "tesela.matrix/v1"
+    },
+    "engine_version": {
+      "$ref": "#/$defs/version"
+    },
+    "teselado_version": {
+      "$ref": "#/$defs/semver"
+    },
+    "bounds": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "tag",
+          "bound_rel"
+        ],
+        "properties": {
+          "tag": {
+            "$ref": "#/$defs/tag"
+          },
+          "bound_rel": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          }
+        }
+      }
+    },
+    "methods": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "method_id",
+          "name",
+          "family",
+          "domains",
+          "conservation",
+          "model_bytes",
+          "reference"
+        ],
+        "properties": {
+          "method_id": {
+            "$ref": "#/$defs/id"
+          },
+          "name": {
+            "$ref": "#/$defs/text"
+          },
+          "family": {
+            "enum": [
+              "lossless",
+              "predictive",
+              "transform",
+              "patch",
+              "learned",
+              "constraint",
+              "certified",
+              "tessellation"
+            ]
+          },
+          "domains": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/kind"
+            },
+            "minItems": 1
+          },
+          "conservation": {
+            "type": "boolean"
+          },
+          "model_bytes": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0,
+            "description": "Bytes of the shared decoder state (codebooks, network weights), not counted in the per-field rate."
+          },
+          "reference": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "text",
+              "doi",
+              "url"
+            ],
+            "properties": {
+              "text": {
+                "type": "string",
+                "minLength": 1
+              },
+              "doi": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "type": "string",
+                    "pattern": "^10\\.[0-9]{4,9}/\\S+$"
+                  }
+                ]
+              },
+              "url": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/$defs/https"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "cases": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "case_id",
+          "title",
+          "domain_kind",
+          "n_evaluate",
+          "publish"
+        ],
+        "properties": {
+          "case_id": {
+            "$ref": "#/$defs/id"
+          },
+          "title": {
+            "$ref": "#/$defs/text"
+          },
+          "domain_kind": {
+            "$ref": "#/$defs/kind"
+          },
+          "n_evaluate": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "publish": {
+            "enum": [
+              "fields",
+              "metrics-only"
+            ]
+          }
+        }
+      }
+    },
+    "cells": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "case_id",
+          "method_id",
+          "bound",
+          "status",
+          "reason",
+          "n",
+          "bpv",
+          "max_err_over_eps",
+          "rel_l2",
+          "psnr",
+          "integral_err_over_tau",
+          "bound_violations",
+          "encode_ms",
+          "decode_ms"
+        ],
+        "properties": {
+          "case_id": {
+            "$ref": "#/$defs/id"
+          },
+          "method_id": {
+            "$ref": "#/$defs/id"
+          },
+          "bound": {
+            "$ref": "#/$defs/tag"
+          },
+          "status": {
+            "enum": [
+              "measured",
+              "not-applicable",
+              "failed"
+            ]
+          },
+          "reason": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/$defs/text"
+              }
+            ]
+          },
+          "n": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "bpv": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "median",
+                  "ci_low",
+                  "ci_high"
+                ],
+                "properties": {
+                  "median": {
+                    "type": "number"
+                  },
+                  "ci_low": {
+                    "type": "number"
+                  },
+                  "ci_high": {
+                    "type": "number"
+                  }
+                }
+              }
+            ]
+          },
+          "max_err_over_eps": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "rel_l2": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "median",
+                  "ci_low",
+                  "ci_high"
+                ],
+                "properties": {
+                  "median": {
+                    "type": "number"
+                  },
+                  "ci_low": {
+                    "type": "number"
+                  },
+                  "ci_high": {
+                    "type": "number"
+                  }
+                }
+              }
+            ]
+          },
+          "psnr": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "median",
+                  "ci_low",
+                  "ci_high"
+                ],
+                "properties": {
+                  "median": {
+                    "type": "number"
+                  },
+                  "ci_low": {
+                    "type": "number"
+                  },
+                  "ci_high": {
+                    "type": "number"
+                  }
+                }
+              }
+            ]
+          },
+          "integral_err_over_tau": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "The largest over the held-out fields; null when the method keeps no integrals."
+          },
+          "bound_violations": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "encode_ms": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "median",
+                  "ci_low",
+                  "ci_high"
+                ],
+                "properties": {
+                  "median": {
+                    "type": "number"
+                  },
+                  "ci_low": {
+                    "type": "number"
+                  },
+                  "ci_high": {
+                    "type": "number"
+                  }
+                }
+              }
+            ]
+          },
+          "decode_ms": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "median",
+                  "ci_low",
+                  "ci_high"
+                ],
+                "properties": {
+                  "median": {
+                    "type": "number"
+                  },
+                  "ci_low": {
+                    "type": "number"
+                  },
+                  "ci_high": {
+                    "type": "number"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    "comparisons": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "case_id",
+          "bound",
+          "method_a",
+          "method_b",
+          "n",
+          "median_ratio",
+          "wilcoxon_p"
+        ],
+        "properties": {
+          "case_id": {
+            "$ref": "#/$defs/id"
+          },
+          "bound": {
+            "$ref": "#/$defs/tag"
+          },
+          "method_a": {
+            "$ref": "#/$defs/id"
+          },
+          "method_b": {
+            "$ref": "#/$defs/id"
+          },
+          "n": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "median_ratio": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "description": "Median over fields of bits(a) / bits(b)."
+          },
+          "wilcoxon_p": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          }
+        }
+      }
+    },
+    "criteria": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "method_id",
+          "statement",
+          "measured",
+          "met"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "#/$defs/id"
+          },
+          "method_id": {
+            "$ref": "#/$defs/id"
+          },
+          "statement": {
+            "$ref": "#/$defs/text"
+          },
+          "measured": {
+            "$ref": "#/$defs/text"
+          },
+          "met": {
+            "type": "boolean"
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "text": {
+      "type": "object",
+      "description": "Every reader-facing string is bilingual at the source.",
+      "additionalProperties": false,
+      "required": [
+        "en",
+        "es"
+      ],
+      "properties": {
+        "en": {
+          "type": "string",
+          "minLength": 1
+        },
+        "es": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d{2}\\.\\d{3}$",
+      "description": "The product version format X.XX.XXX."
+    },
+    "semver": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+$",
+      "description": "A package version (semver)."
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]*$"
+    },
+    "https": {
+      "type": "string",
+      "pattern": "^https://[^\\s]+$"
+    },
+    "tag": {
+      "type": "string",
+      "pattern": "^e[0-9]+e-[0-9]+$",
+      "description": "A bound tag: e1e-3 is a pointwise bound of 1e-3 of the case's value range."
+    },
+    "kind": {
+      "enum": [
+        "grid",
+        "latlon",
+        "mesh2d",
+        "pointcloud"
+      ]
+    }
+  }
+}

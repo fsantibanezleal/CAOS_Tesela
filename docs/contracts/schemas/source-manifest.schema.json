@@ -1,0 +1,239 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "source-manifest.schema.json",
+  "title": "SourceManifest",
+  "description": "Contract source-manifest 1.0.0 (boundary B1, public dataset hosts to the ingest stage): one document per public dataset, committed at data/sources/<dataset_id>.json, written from the dataset's own pages and checked by data-pipeline/pipeline/stages/ingest.py, which downloads every file it names into the data root and verifies its byte size and SHA-256. Rules the schema cannot state, checked by the producer and consumer tests: file names are unique; publish_fields is false whenever the licence id is none-stated.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "dataset_id",
+    "title",
+    "publisher",
+    "url",
+    "licence",
+    "citation",
+    "access",
+    "files",
+    "variables",
+    "retrieved"
+  ],
+  "properties": {
+    "schema": {
+      "const": "tesela.source/v1"
+    },
+    "dataset_id": {
+      "$ref": "#/$defs/id"
+    },
+    "title": {
+      "$ref": "#/$defs/text"
+    },
+    "publisher": {
+      "type": "string",
+      "minLength": 1
+    },
+    "url": {
+      "$ref": "#/$defs/https"
+    },
+    "licence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "url",
+        "attribution",
+        "share_alike",
+        "publish_fields"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "An SPDX identifier, copernicus-c3s, or none-stated."
+        },
+        "url": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/https"
+            }
+          ]
+        },
+        "attribution": {
+          "type": "string",
+          "minLength": 1
+        },
+        "share_alike": {
+          "type": "boolean"
+        },
+        "publish_fields": {
+          "type": "boolean",
+          "description": "Whether the web may ship field arrays derived from this dataset; false ships metrics only."
+        }
+      }
+    },
+    "citation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "text",
+        "doi"
+      ],
+      "properties": {
+        "text": {
+          "type": "string",
+          "minLength": 1
+        },
+        "doi": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string",
+              "pattern": "^10\\.[0-9]{4,9}/\\S+$"
+            }
+          ]
+        }
+      }
+    },
+    "access": {
+      "enum": [
+        "https",
+        "zarr-https"
+      ]
+    },
+    "files": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "url",
+          "bytes",
+          "sha256",
+          "md5",
+          "role"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "^(?!.*\\.\\.)[A-Za-z0-9][A-Za-z0-9_.=/-]*$",
+            "description": "The path of the file under the dataset's folder in the data root, forward slashes; unique in the manifest."
+          },
+          "url": {
+            "$ref": "#/$defs/https"
+          },
+          "bytes": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1,
+            "description": "null for a Zarr store read in place (access zarr-https)."
+          },
+          "sha256": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/$defs/sha256"
+              }
+            ],
+            "description": "The SHA-256 the host publishes, or the one ingest recorded at the first retrieval after checking md5; null for a Zarr store read in place."
+          },
+          "role": {
+            "enum": [
+              "train",
+              "val",
+              "test",
+              "all",
+              "grid",
+              "metadata"
+            ]
+          },
+          "md5": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "string",
+                "pattern": "^[0-9a-f]{32}$"
+              }
+            ],
+            "description": "The MD5 the host publishes when it publishes no SHA-256 (DaRUS), else null."
+          }
+        }
+      }
+    },
+    "variables": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "unit",
+          "description"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "unit": {
+            "type": "string"
+          },
+          "description": {
+            "$ref": "#/$defs/text"
+          }
+        }
+      }
+    },
+    "retrieved": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+      "description": "The date the licence, sizes and hashes were checked on the host."
+    }
+  },
+  "$defs": {
+    "text": {
+      "type": "object",
+      "description": "Every reader-facing string is bilingual at the source.",
+      "additionalProperties": false,
+      "required": [
+        "en",
+        "es"
+      ],
+      "properties": {
+        "en": {
+          "type": "string",
+          "minLength": 1
+        },
+        "es": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]*$"
+    },
+    "https": {
+      "type": "string",
+      "pattern": "^https://[^\\s]+$"
+    }
+  }
+}

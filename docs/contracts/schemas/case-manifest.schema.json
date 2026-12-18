@@ -2,86 +2,368 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "case-manifest.schema.json",
   "title": "CaseManifest",
-  "description": "Contract 2 (artifact), catalog row case-manifest 4.0.0: the authoritative record of one baked case, written by data-pipeline/pipeline/core/manifest.py build_case_manifest to data/derived/manifests/<case>.json. A pure function of (params, seed): no wall-clock time. Rules the schema cannot state, checked by scripts/check_artifacts.py: artifact.bytes equals the size of the file at artifact.path, and lane equals gate.lane.",
+  "description": "Contract 2 (artifact), catalog row case-manifest 5.0.0: the authoritative record of one baked case, written by data-pipeline/pipeline/core/manifest.py build_case_manifest to data/derived/manifests/<case_id>.json. A pure function of the inputs and the seed: no wall-clock time. Rules the schema cannot state, checked by scripts/check_artifacts.py and the contract tests: every artifact's bytes equal the size of its file, lane equals gate.lane, every artifact's bound is a tag of bounds, default_bound is one of them.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["schema", "case_id", "title", "category", "real_or_synthetic", "expected_band", "engine", "params", "seed", "artifact", "lane", "gate", "flags", "metrics", "models", "expect"],
+  "required": [
+    "schema",
+    "case_id",
+    "title",
+    "category",
+    "real_or_synthetic",
+    "source",
+    "domain",
+    "variable",
+    "split",
+    "bounds",
+    "default_bound",
+    "engine",
+    "seed",
+    "artifacts",
+    "metrics",
+    "models",
+    "expect"
+  ],
   "properties": {
-    "schema": {"const": "example.manifest/v4"},
-    "case_id": {"type": "string", "minLength": 1},
-    "title": {"$ref": "#/$defs/text"},
-    "category": {"$ref": "#/$defs/text"},
-    "real_or_synthetic": {"enum": ["real", "synthetic"]},
-    "expected_band": {"$ref": "#/$defs/text"},
+    "schema": {
+      "const": "tesela.manifest/v1"
+    },
+    "case_id": {
+      "$ref": "#/$defs/id"
+    },
+    "title": {
+      "$ref": "#/$defs/text"
+    },
+    "category": {
+      "$ref": "#/$defs/text"
+    },
+    "real_or_synthetic": {
+      "enum": [
+        "real",
+        "synthetic"
+      ]
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "dataset_id",
+        "title",
+        "licence_id",
+        "licence_url",
+        "attribution",
+        "share_alike",
+        "citation",
+        "doi",
+        "url"
+      ],
+      "properties": {
+        "dataset_id": {
+          "$ref": "#/$defs/id"
+        },
+        "title": {
+          "$ref": "#/$defs/text"
+        },
+        "licence_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "licence_url": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/https"
+            }
+          ]
+        },
+        "attribution": {
+          "type": "string",
+          "minLength": 1
+        },
+        "share_alike": {
+          "type": "boolean"
+        },
+        "citation": {
+          "type": "string",
+          "minLength": 1
+        },
+        "doi": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string",
+              "pattern": "^10\\.[0-9]{4,9}/\\S+$"
+            }
+          ]
+        },
+        "url": {
+          "$ref": "#/$defs/https"
+        }
+      }
+    },
+    "domain": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "shape",
+        "n_values",
+        "sha256",
+        "weights"
+      ],
+      "properties": {
+        "kind": {
+          "$ref": "#/$defs/kind"
+        },
+        "shape": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "minItems": 1,
+              "maxItems": 3
+            }
+          ]
+        },
+        "n_values": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "weights": {
+          "enum": [
+            "cell-volume",
+            "cos-latitude",
+            "lumped-area",
+            "given"
+          ]
+        }
+      }
+    },
+    "variable": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "unit",
+        "range"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "unit": {
+          "type": "string"
+        },
+        "range": {
+          "type": "array",
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "minItems": 2,
+          "maxItems": 2,
+          "description": "The value range of the training split, the reference of every relative bound."
+        }
+      }
+    },
+    "split": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "policy",
+        "train",
+        "val",
+        "test",
+        "evaluate"
+      ],
+      "properties": {
+        "policy": {
+          "enum": [
+            "official",
+            "seeded-random",
+            "temporal"
+          ]
+        },
+        "train": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "val": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "test": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "evaluate": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "bounds": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "tag",
+          "bound_rel",
+          "eps",
+          "tau"
+        ],
+        "properties": {
+          "tag": {
+            "$ref": "#/$defs/tag"
+          },
+          "bound_rel": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "eps": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "tau": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          }
+        }
+      }
+    },
+    "default_bound": {
+      "$ref": "#/$defs/tag"
+    },
     "engine": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["package", "version", "model"],
+      "required": [
+        "package",
+        "version",
+        "pipeline"
+      ],
       "properties": {
-        "package": {"type": "string"},
-        "version": {"$ref": "#/$defs/version"},
-        "model": {"type": "string"}
+        "package": {
+          "const": "teselado"
+        },
+        "version": {
+          "$ref": "#/$defs/semver"
+        },
+        "pipeline": {
+          "$ref": "#/$defs/version"
+        }
       }
     },
-    "params": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": ["beta", "gamma", "N", "I0", "days"],
-      "properties": {
-        "beta": {"type": "number"},
-        "gamma": {"type": "number"},
-        "N": {"type": "number"},
-        "I0": {"type": "number"},
-        "days": {"type": "integer", "minimum": 1}
-      }
+    "seed": {
+      "type": "integer"
     },
-    "seed": {"type": "integer"},
-    "artifact": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": ["path", "format", "trace_schema", "bytes"],
-      "properties": {
-        "path": {"type": "string", "pattern": "^(?!/)(?!.*\\.\\.)[^\\\\]+\\.json$", "description": "Relative to data/derived; no leading slash, no '..', no backslash."},
-        "format": {"const": "json"},
-        "trace_schema": {"const": "example.trace/v1"},
-        "bytes": {"type": "integer", "minimum": 1}
-      }
-    },
-    "lane": {"enum": ["live", "precompute"]},
-    "gate": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": ["lane", "pure_python", "wheels", "trace_bytes", "run_ms_budget", "trace_bytes_budget", "reasons"],
-      "properties": {
-        "lane": {"enum": ["live", "precompute"]},
-        "pure_python": {"type": "boolean"},
-        "wheels": {"type": "array", "items": {"type": "string"}},
-        "trace_bytes": {"type": "integer", "minimum": 1},
-        "run_ms_budget": {"type": "number", "exclusiveMinimum": 0},
-        "trace_bytes_budget": {"type": "integer", "minimum": 1},
-        "reasons": {"type": "array", "items": {"type": "string"}}
-      }
-    },
-    "flags": {
+    "artifacts": {
       "type": "array",
-      "description": "The rows contract 1 accepted with a flag.",
-      "items": {"type": "object", "additionalProperties": {"type": "string"}}
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "path",
+          "bytes",
+          "format",
+          "schema",
+          "bound",
+          "lane",
+          "gate"
+        ],
+        "properties": {
+          "path": {
+            "$ref": "#/$defs/relpath"
+          },
+          "bytes": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "format": {
+            "enum": [
+              "json",
+              "binary"
+            ]
+          },
+          "schema": {
+            "enum": [
+              "tesela.bundle/v1",
+              "tesela.recovery/v1",
+              "binary"
+            ]
+          },
+          "bound": {
+            "$ref": "#/$defs/tag"
+          },
+          "lane": {
+            "enum": [
+              "live",
+              "precompute"
+            ]
+          },
+          "gate": {
+            "$ref": "#/$defs/gate"
+          }
+        }
+      }
     },
     "metrics": {
       "type": "object",
-      "description": "Evaluation metrics of this bake (the surrogate model slot's held-out error, among others).",
-      "additionalProperties": {"type": "number"}
+      "description": "Headline numbers of this case at its default bound; the full table is the method matrix.",
+      "additionalProperties": {
+        "type": "number"
+      }
     },
     "models": {
       "type": "object",
-      "description": "Per model slot (catalog row id), what produced this bake's metrics: the released bundle (real) or the slot's baseline.",
-      "propertyNames": {"pattern": "^[a-z0-9][a-z0-9-]*$"},
-      "additionalProperties": {"enum": ["real", "baseline"]}
+      "description": "Per model slot (catalog row id), what produced this bake's learned descriptions: the released checkpoint (real) or the slot's baseline.",
+      "propertyNames": {
+        "pattern": "^[a-z0-9][a-z0-9-]*$"
+      },
+      "additionalProperties": {
+        "enum": [
+          "real",
+          "baseline"
+        ]
+      }
     },
     "expect": {
       "type": "object",
-      "description": "The checked expectation of the case: [low, high] per result metric.",
-      "additionalProperties": {"type": "array", "prefixItems": [{"type": "number"}, {"type": "number"}], "minItems": 2, "maxItems": 2}
+      "description": "The checked expectation of the case: [low, high] per metric; a bake outside it fails.",
+      "additionalProperties": {
+        "type": "array",
+        "prefixItems": [
+          {
+            "type": "number"
+          },
+          {
+            "type": "number"
+          }
+        ],
+        "minItems": 2,
+        "maxItems": 2
+      }
     }
   },
   "$defs": {
@@ -89,9 +371,108 @@
       "type": "object",
       "description": "Every reader-facing string is bilingual at the source.",
       "additionalProperties": false,
-      "required": ["en", "es"],
-      "properties": {"en": {"type": "string", "minLength": 1}, "es": {"type": "string", "minLength": 1}}
+      "required": [
+        "en",
+        "es"
+      ],
+      "properties": {
+        "en": {
+          "type": "string",
+          "minLength": 1
+        },
+        "es": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
     },
-    "version": {"type": "string", "pattern": "^\\d+\\.\\d{2}\\.\\d{3}$", "description": "The product version format X.XX.XXX."}
+    "version": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d{2}\\.\\d{3}$",
+      "description": "The product version format X.XX.XXX."
+    },
+    "semver": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+$",
+      "description": "A package version (semver)."
+    },
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]*$"
+    },
+    "relpath": {
+      "type": "string",
+      "pattern": "^(?!/)(?!.*\\.\\.)[A-Za-z0-9][A-Za-z0-9_./-]*$",
+      "description": "A relative path with forward slashes; no leading slash, no '..'."
+    },
+    "https": {
+      "type": "string",
+      "pattern": "^https://[^\\s]+$"
+    },
+    "tag": {
+      "type": "string",
+      "pattern": "^e[0-9]+e-[0-9]+$",
+      "description": "A bound tag: e1e-3 is a pointwise bound of 1e-3 of the case's value range."
+    },
+    "kind": {
+      "enum": [
+        "grid",
+        "latlon",
+        "mesh2d",
+        "pointcloud"
+      ]
+    },
+    "gate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "lane",
+        "pure_python",
+        "wheels",
+        "trace_bytes",
+        "run_ms_budget",
+        "trace_bytes_budget",
+        "reasons"
+      ],
+      "properties": {
+        "lane": {
+          "enum": [
+            "live",
+            "precompute"
+          ]
+        },
+        "pure_python": {
+          "type": "boolean"
+        },
+        "wheels": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "trace_bytes": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "run_ms_budget": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "trace_bytes_budget": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "reasons": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    }
   }
 }

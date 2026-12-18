@@ -1,0 +1,241 @@
+{
+  "schema": "tesela.split/v1",
+  "case_id": "trl2d",
+  "dataset_id": "the-well-trl2d",
+  "policy": "official",
+  "seed": null,
+  "train": [
+    {
+      "file": "train/turbulent_radiative_layer_tcool_0.03.hdf5",
+      "start": 0,
+      "stop": 606,
+      "step": 1
+    },
+    {
+      "file": "train/turbulent_radiative_layer_tcool_0.06.hdf5",
+      "start": 0,
+      "stop": 606,
+      "step": 1
+    },
+    {
+      "file": "train/turbulent_radiative_layer_tcool_0.10.hdf5",
+      "start": 0,
+      "stop": 606,
+      "step": 1
+    },
+    {
+      "file": "train/turbulent_radiative_layer_tcool_0.18.hdf5",
+      "start": 0,
+      "stop": 606,
+      "step": 1
+    },
+    {
+      "file": "train/turbulent_radiative_layer_tcool_0.32.hdf5",
+      "start": 0,
+      "stop": 606,
+      "step": 1
+    },
+    {
+      "file": "train/turbulent_radiative_layer_tcool_0.56.hdf5",
+      "start": 0,
+      "stop": 606,
+      "step": 1
+    },
+    {
+      "file": "train/turbulent_radiative_layer_tcool_1.00.hdf5",
+      "start": 0,
+      "stop": 606,
+      "step": 1
+    },
+    {
+      "file": "train/turbulent_radiative_layer_tcool_1.78.hdf5",
+      "start": 0,
+      "stop": 606,
+      "step": 1
+    },
+    {
+      "file": "train/turbulent_radiative_layer_tcool_3.16.hdf5",
+      "start": 0,
+      "stop": 606,
+      "step": 1
+    }
+  ],
+  "val": [
+    {
+      "file": "valid/turbulent_radiative_layer_tcool_0.03.hdf5",
+      "start": 0,
+      "stop": 101,
+      "step": 1
+    },
+    {
+      "file": "valid/turbulent_radiative_layer_tcool_0.06.hdf5",
+      "start": 0,
+      "stop": 101,
+      "step": 1
+    },
+    {
+      "file": "valid/turbulent_radiative_layer_tcool_0.10.hdf5",
+      "start": 0,
+      "stop": 101,
+      "step": 1
+    },
+    {
+      "file": "valid/turbulent_radiative_layer_tcool_0.18.hdf5",
+      "start": 0,
+      "stop": 101,
+      "step": 1
+    },
+    {
+      "file": "valid/turbulent_radiative_layer_tcool_0.32.hdf5",
+      "start": 0,
+      "stop": 101,
+      "step": 1
+    },
+    {
+      "file": "valid/turbulent_radiative_layer_tcool_0.56.hdf5",
+      "start": 0,
+      "stop": 101,
+      "step": 1
+    },
+    {
+      "file": "valid/turbulent_radiative_layer_tcool_1.00.hdf5",
+      "start": 0,
+      "stop": 101,
+      "step": 1
+    },
+    {
+      "file": "valid/turbulent_radiative_layer_tcool_1.78.hdf5",
+      "start": 0,
+      "stop": 101,
+      "step": 1
+    },
+    {
+      "file": "valid/turbulent_radiative_layer_tcool_3.16.hdf5",
+      "start": 0,
+      "stop": 101,
+      "step": 1
+    }
+  ],
+  "test": [
+    {
+      "file": "test/turbulent_radiative_layer_tcool_0.03.hdf5",
+      "start": 0,
+      "stop": 101,
+      "step": 1
+    },
+    {
+      "file": "test/turbulent_radiative_layer_tcool_0.06.hdf5",
+      "start": 0,
+      "stop": 101,
+      "step": 1
+    },
+    {
+      "file": "test/turbulent_radiative_layer_tcool_0.10.hdf5",
+      "start": 0,
+      "stop": 101,
+      "step": 1
+    },
+    {
+      "file": "test/turbulent_radiative_layer_tcool_0.18.hdf5",
+      "start": 0,
+      "stop": 101,
+      "step": 1
+    },
+    {
+      "file": "test/turbulent_radiative_layer_tcool_0.32.hdf5",
+      "start": 0,
+      "stop": 101,
+      "step": 1
+    },
+    {
+      "file": "test/turbulent_radiative_layer_tcool_0.56.hdf5",
+      "start": 0,
+      "stop": 101,
+      "step": 1
+    },
+    {
+      "file": "test/turbulent_radiative_layer_tcool_1.00.hdf5",
+      "start": 0,
+      "stop": 101,
+      "step": 1
+    },
+    {
+      "file": "test/turbulent_radiative_layer_tcool_1.78.hdf5",
+      "start": 0,
+      "stop": 101,
+      "step": 1
+    },
+    {
+      "file": "test/turbulent_radiative_layer_tcool_3.16.hdf5",
+      "start": 0,
+      "stop": 101,
+      "step": 1
+    }
+  ],
+  "evaluate": [
+    {
+      "file": "test/turbulent_radiative_layer_tcool_0.03.hdf5",
+      "start": 25,
+      "stop": 101,
+      "step": 25
+    },
+    {
+      "file": "test/turbulent_radiative_layer_tcool_0.06.hdf5",
+      "start": 25,
+      "stop": 101,
+      "step": 25
+    },
+    {
+      "file": "test/turbulent_radiative_layer_tcool_0.10.hdf5",
+      "start": 25,
+      "stop": 101,
+      "step": 25
+    },
+    {
+      "file": "test/turbulent_radiative_layer_tcool_0.18.hdf5",
+      "start": 25,
+      "stop": 101,
+      "step": 25
+    },
+    {
+      "file": "test/turbulent_radiative_layer_tcool_0.32.hdf5",
+      "start": 25,
+      "stop": 101,
+      "step": 25
+    },
+    {
+      "file": "test/turbulent_radiative_layer_tcool_0.56.hdf5",
+      "start": 25,
+      "stop": 101,
+      "step": 25
+    },
+    {
+      "file": "test/turbulent_radiative_layer_tcool_1.00.hdf5",
+      "start": 25,
+      "stop": 101,
+      "step": 25
+    },
+    {
+      "file": "test/turbulent_radiative_layer_tcool_1.78.hdf5",
+      "start": 25,
+      "stop": 101,
+      "step": 25
+    },
+    {
+      "file": "test/turbulent_radiative_layer_tcool_3.16.hdf5",
+      "start": 25,
+      "stop": 101,
+      "step": 25
+    }
+  ],
+  "counts": {
+    "train": 5454,
+    "val": 909,
+    "test": 909,
+    "evaluate": 36
+  },
+  "note": {
+    "en": "The dataset's own train, valid and test folders (one simulation per t_cool value in each test and valid file, six in each train file). Every method is measured on time steps 25, 50, 75 and 100 of the nine test simulations: 36 held-out density fields.",
+    "es": "Las carpetas train, valid y test del propio conjunto (una simulación por valor de t_cool en cada archivo de test y valid, seis en cada archivo de train). Cada método se mide en los pasos 25, 50, 75 y 100 de las nueve simulaciones de test: 36 campos de densidad reservados."
+  }
+}
