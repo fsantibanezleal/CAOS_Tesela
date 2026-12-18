@@ -1,7 +1,7 @@
-"""Catalog row readiness 1.0.0 (producer side): data-pipeline/pipeline/core/readiness.py computes every row's
-declared state from docs/contracts/catalog.md and the repository. One test per state, each reached through the real
-``compute`` on a temporary copy of the repository inputs; each document is checked against the schema and each reason
-against the catalog's own Missing-data table (parsed here, never copied)."""
+"""Catalog row readiness 2.0.0 (producer side): data-pipeline/pipeline/core/readiness.py computes every row's declared
+state from docs/contracts/catalog.md and the repository. One test per state, each reached through the real ``compute`` on a
+temporary copy of the repository inputs; each document is checked against the schema and each reason against the catalog's
+own Missing-data table (parsed here, never copied)."""
 from __future__ import annotations
 
 import json
@@ -9,16 +9,17 @@ import shutil
 from pathlib import Path
 
 import pytest
-from pipeline import pipeline
+from pipeline import fixtures, pipeline
 from pipeline.core import readiness
-from pipeline.io.formats import write_json
+from pipeline.io.formats import read_json, write_json
 
 from contract_schemas import ROOT, errors, run_readiness_guard
 
 CATALOG = ROOT / "docs" / "contracts" / "catalog.md"
 VERSION = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
 OLDER = VERSION.rsplit(".", 1)[0] + ".999"  # an engine version that is not VERSION
-GOOD_PARAMS = "case_id,beta,gamma,N,I0,days\nEX02_epidemic,0.55,0.20,100000,50,160\nEX01_subcritical,0.18,0.25,100000,50,160\n"
+ROWS = ["source-manifest", "split-manifest", "field-record", "description", "tokenizer", "result-record", "method-matrix",
+        "case-index", "case-manifest", "case-bundle", "recovery-fixture", "api"]
 
 
 def _table(section: str) -> list[list[str]]:
@@ -45,22 +46,22 @@ def fill(tpl: tuple[str, str], **vals: object) -> dict:
     return out
 
 
+@pytest.fixture(scope="module")
+def baked(tmp_path_factory) -> fixtures.World:
+    return fixtures.sandbox(tmp_path_factory.mktemp("readiness-world"))
+
+
 @pytest.fixture()
-def repo(tmp_path: Path) -> Path:
-    """A temporary repository: the catalog, VERSION, a clean params table, the committed bake re-labelled with the
-    current engine version, and the released bundle."""
+def repo(tmp_path: Path, baked: fixtures.World) -> Path:
+    """A temporary repository: the catalog, VERSION, the authored sources and splits, a sandbox bake and no checkpoints."""
     r = tmp_path / "repo"
     (r / "docs" / "contracts").mkdir(parents=True)
     shutil.copy(CATALOG, r / "docs" / "contracts" / "catalog.md")
     shutil.copy(ROOT / "VERSION", r / "VERSION")
-    (r / "data" / "examples").mkdir(parents=True)
-    (r / "data" / "examples" / "params.csv").write_text(GOOD_PARAMS, encoding="utf-8")
-    shutil.copytree(ROOT / "data" / "derived", r / "data" / "derived", ignore=shutil.ignore_patterns("readiness.json"))
-    shutil.copytree(ROOT / "models", r / "models")
-    idx = r / "data" / "derived" / "manifests" / "index.json"
-    doc = json.loads(idx.read_text(encoding="utf-8"))
-    doc["engine_version"] = VERSION
-    write_json(idx, doc)
+    write_json(r / "data" / "sources" / "fx-grid.json", baked.source)
+    write_json(r / "data" / "splits" / "fx-grid.json", baked.split)
+    shutil.copytree(baked.derived, r / "data" / "derived")
+    (r / "models").mkdir()
     return r
 
 
@@ -74,6 +75,23 @@ def entry(doc: dict, row: str) -> dict:
     return next(e for e in doc["contracts"] if e["id"] == row)
 
 
+def set_status(r: Path, row_id: str, status: str) -> None:
+    """Rewrite the status cell of catalog row ``row_id`` in the repository copy ``r``."""
+    cat = r / "docs" / "contracts" / "catalog.md"
+    text = cat.read_text(encoding="utf-8")
+    row = next(ln for ln in text.splitlines() if ln.startswith(f"| {row_id} |"))
+    cells = row.split("|")
+    cells[-2] = f" {status} "
+    cat.write_text(text.replace(row, "|".join(cells)), encoding="utf-8")
+
+
+def set_index(r: Path, **changes) -> None:
+    idx = r / "data" / "derived" / "manifests" / "index.json"
+    doc = read_json(idx)
+    doc.update(changes)
+    write_json(idx, doc)
+
+
 def test_committed_readiness_is_current(tmp_path):
     doc = readiness.compute(repo_root=ROOT, derived_root=ROOT / "data" / "derived", models_dir=ROOT / "models")
     out = tmp_path / "derived"
@@ -83,61 +101,72 @@ def test_committed_readiness_is_current(tmp_path):
 
 def test_catalog_rows_in_order_without_readiness():
     rows = readiness.parse_catalog(CATALOG.read_text(encoding="utf-8"))
-    assert [r["id"] for r in rows] == ["params-record", "case-index", "case-manifest", "trace", "surrogate-model",
-                                        "readiness", "api"]
+    assert [r["id"] for r in rows if r["id"] != "readiness"] == ROWS
     assert {"id", "version", "status", "provider"} <= set(rows[0])
     doc = readiness.compute(repo_root=ROOT, derived_root=ROOT / "data" / "derived", models_dir=ROOT / "models")
-    assert [e["id"] for e in doc["contracts"]] == [r["id"] for r in rows if r["id"] != "readiness"]
-    assert doc["product_version"] == VERSION
+    assert [e["id"] for e in doc["contracts"]] == ROWS
+    assert doc["product_version"] == VERSION and doc["schema"] == "tesela.readiness/v1"
 
 
 def test_state_available(repo):
     doc = run(repo)
     for e in doc["contracts"]:
-        if e["id"] != "api":
-            assert (e["state"], e["provenance"], e["reason"], e["missing"]) == ("available", "real", None, []), e["id"]
-    assert entry(doc, "api")["state"] == "missing"
-    assert entry(doc, "api")["provenance"] is None
-    assert entry(doc, "api")["reason"] == fill(template("always, in the static document"))
+        if e["id"] in ("api", "tokenizer"):
+            continue
+        assert (e["state"], e["provenance"], e["reason"], e["missing"]) == ("available", "real", None, []), e["id"]
+    api = entry(doc, "api")
+    assert (api["state"], api["provenance"], api["reason"]) == ("missing", None, fill(template("always, in the static document")))
+
+
+def test_the_tokenizer_row_is_served_by_its_baseline_while_it_is_active(repo):
+    e = entry(run(repo), "tokenizer")
+    provider = next(r["provider"] for r in readiness.parse_catalog(CATALOG.read_text(encoding="utf-8")) if r["id"] == "tokenizer")
+    assert (e["state"], e["status"], e["provenance"]) == ("provider", "active", "baseline")
+    assert e["reason"] == fill(template("the catalog `status` is `active`"), provider=provider)
 
 
 def test_adversarial_state_partial_manifests(repo):
-    (repo / "data" / "derived" / "manifests" / "EX01_subcritical.json").unlink()
+    (repo / "data" / "derived" / "manifests" / "fx-grid.json").unlink()
     doc = run(repo)
     e = entry(doc, "case-manifest")
     assert (e["state"], e["provenance"]) == ("partial", "real")
-    assert e["reason"] == fill(template("a manifest the index lists is absent"), n=1, total=5)
-    assert e["missing"] == ["manifests/EX01_subcritical.json"]
-    assert entry(doc, "trace")["state"] == "available"  # the absent manifest names no artifact to count
+    assert e["reason"] == fill(template("a manifest the index lists is absent"), n=1, total=1)
+    assert e["missing"] == ["manifests/fx-grid.json"]
+    assert entry(doc, "case-bundle")["state"] == "available"  # the absent manifest names no artifact to count
 
 
-def test_state_partial_traces(repo):
-    (repo / "data" / "derived" / "EX02_epidemic" / "trace.json").unlink()
-    (repo / "data" / "derived" / "EX03_fast_burn" / "trace.json").unlink()
+def test_state_partial_bundles_counts_the_json_and_the_binary(repo):
+    (repo / "data" / "derived" / "fx-grid" / "e1e-3" / "bundle.json").unlink()
+    (repo / "data" / "derived" / "fx-grid" / "e1e-3" / "bundle.bin").unlink()
     doc = run(repo)
-    e = entry(doc, "trace")
+    e = entry(doc, "case-bundle")
     assert (e["state"], e["provenance"]) == ("partial", "real")
-    assert e["reason"] == fill(template("an artifact a present manifest names is absent"), n=2, total=5)
-    assert e["missing"] == ["EX02_epidemic/trace.json", "EX03_fast_burn/trace.json"]
-    assert entry(doc, "case-manifest")["state"] == "available"
+    assert e["reason"] == fill(template("a bundle or binary artifact a present manifest names is absent"), n=2, total=2)
+    assert e["missing"] == ["fx-grid/e1e-3/bundle.bin", "fx-grid/e1e-3/bundle.json"]
+    assert entry(doc, "recovery-fixture")["state"] == "available" and entry(doc, "case-manifest")["state"] == "available"
 
 
-def test_state_partial_params(repo):
-    (repo / "data" / "examples" / "params.csv").write_text(
-        GOOD_PARAMS + "zz_bad,-1,0.2,1000,5,160\naa_bad,0.5,0.2,10,500,160\n", encoding="utf-8")
-    e = entry(run(repo), "params-record")
+def test_state_partial_recovery_fixtures(repo):
+    (repo / "data" / "derived" / "fx-grid" / "e1e-3" / "recovery.json").unlink()
+    e = entry(run(repo), "recovery-fixture")
     assert (e["state"], e["provenance"]) == ("partial", "real")
-    assert e["reason"] == fill(template("contract 1 rejects some rows"), n=2, total=4)
-    assert e["missing"] == ["aa_bad", "zz_bad"]
+    assert e["reason"] == fill(template("a recovery artifact a present manifest names is absent"), n=1, total=1)
+    assert e["missing"] == ["fx-grid/e1e-3/recovery.json"]
+
+
+def test_state_missing_without_a_matrix(repo):
+    (repo / "data" / "derived" / "matrix.json").unlink()
+    doc = run(repo)
+    e = entry(doc, "method-matrix")
+    assert (e["state"], e["provenance"]) == ("missing", None)
+    assert e["reason"] == fill(template("`data/derived/matrix.json` is absent"))
+    assert entry(doc, "case-index")["state"] == "available"
 
 
 def test_adversarial_state_stale(repo):
-    idx = repo / "data" / "derived" / "manifests" / "index.json"
-    doc = json.loads(idx.read_text(encoding="utf-8"))
-    doc["engine_version"] = OLDER
-    write_json(idx, doc)
+    set_index(repo, engine_version=OLDER)
     out = run(repo)
-    for row in ("case-index", "case-manifest", "trace"):
+    for row in ("case-index", "case-manifest", "case-bundle", "recovery-fixture", "method-matrix"):
         e = entry(out, row)
         assert (e["state"], e["provenance"]) == ("stale", "real"), row
         assert e["reason"] == fill(template("differs from `VERSION`"), engine_version=OLDER, version=VERSION)
@@ -146,23 +175,30 @@ def test_adversarial_state_stale(repo):
 
 def test_first_matching_rule_wins(repo):
     """A bake that is both partial and stale reports partial (the order of the catalog's table)."""
-    idx = repo / "data" / "derived" / "manifests" / "index.json"
-    doc = json.loads(idx.read_text(encoding="utf-8"))
-    doc["engine_version"] = OLDER
-    write_json(idx, doc)
-    (repo / "data" / "derived" / "manifests" / "EX01_subcritical.json").unlink()
+    set_index(repo, engine_version=OLDER)
+    (repo / "data" / "derived" / "manifests" / "fx-grid.json").unlink()
     out = run(repo)
     assert entry(out, "case-manifest")["state"] == "partial"
     assert entry(out, "case-index")["state"] == "stale"
 
 
+def test_state_missing_without_sources(repo):
+    shutil.rmtree(repo / "data" / "sources")
+    e = entry(run(repo), "source-manifest")
+    assert (e["state"], e["provenance"]) == ("missing", None)
+    assert e["reason"] == fill(template("holds no source manifest"))
+
+
+def test_state_partial_without_a_split(repo):
+    (repo / "data" / "splits" / "fx-grid.json").unlink()
+    e = entry(run(repo), "split-manifest")
+    assert (e["state"], e["provenance"]) == ("partial", "real")
+    assert e["reason"] == fill(template("a baked case has no split manifest"), n=1, total=1)
+    assert e["missing"] == ["data/splits/fx-grid.json"]
+
+
 def test_adversarial_state_provider_through_a_catalog_copy(repo):
-    cat = repo / "docs" / "contracts" / "catalog.md"
-    text = cat.read_text(encoding="utf-8")
-    row = next(ln for ln in text.splitlines() if ln.startswith("| case-index |"))
-    cells = row.split("|")
-    cells[-2] = " active "
-    cat.write_text(text.replace(row, "|".join(cells)), encoding="utf-8")
+    set_status(repo, "case-index", "active")
     doc = run(repo)
     e = entry(doc, "case-index")
     provider = "fixture:docs/contracts/fixtures/data/derived/manifests/index.json"
@@ -173,30 +209,83 @@ def test_adversarial_state_provider_through_a_catalog_copy(repo):
     assert doc["catalog_sha256"] != ref["catalog_sha256"]
 
 
-def test_state_training_without_a_bundle(repo):
-    (repo / "models" / "surrogate.json").unlink()
-    e = entry(run(repo), "surrogate-model")
+def test_providers_only_is_the_provider_trees_own_document(repo):
+    doc = readiness.compute(repo_root=repo, derived_root=repo / "data" / "derived", models_dir=repo / "models", providers_only=True)
+    assert errors("readiness", doc) == []
+    states = {e["id"]: e["state"] for e in doc["contracts"]}
+    assert states.pop("api") == "missing" and set(states.values()) == {"provider"}
+    assert [e["id"] for e in doc["contracts"]] == ROWS
+
+
+def test_state_training_without_a_checkpoint(repo):
+    set_status(repo, "tokenizer", "real")
+    e = entry(run(repo), "tokenizer")
     assert (e["state"], e["provenance"]) == ("training", "baseline")
-    assert e["reason"] == fill(template("is absent or fails its schema"))
+    assert e["reason"] == fill(template("holds no valid checkpoint manifest"))
 
 
-def test_adversarial_state_training_with_an_invalid_bundle(repo):
-    bundle = repo / "models" / "surrogate.json"
-    bundle.write_text('{"kind":"linear-lstsq","basis":["1"],"coeffs":[1]}', encoding="utf-8")
-    assert entry(run(repo), "surrogate-model")["provenance"] == "baseline"
-    bundle.write_text("not json", encoding="utf-8")
-    e = entry(run(repo), "surrogate-model")
+def test_adversarial_state_training_with_an_invalid_checkpoint(repo):
+    set_status(repo, "tokenizer", "real")
+    (repo / "models" / "tokenizer").mkdir()
+    (repo / "models" / "tokenizer" / "trl2d.json").write_text("not json", encoding="utf-8")
+    assert entry(run(repo), "tokenizer")["provenance"] == "baseline"
+    (repo / "models" / "tokenizer" / "trl2d.json").write_text('{"schema":"tesela.checkpoint/v1"}', encoding="utf-8")
+    assert entry(run(repo), "tokenizer")["provenance"] == "baseline"
+
+
+def released_checkpoint(r: Path) -> None:
+    (r / "models" / "tokenizer").mkdir(exist_ok=True)
+    shutil.copy(ROOT / "docs" / "contracts" / "examples" / "checkpoint-manifest.json", r / "models" / "tokenizer" / "trl2d.json")
+
+
+def test_a_real_bake_with_a_checkpoint_is_available(repo):
+    set_status(repo, "tokenizer", "real")
+    released_checkpoint(repo)
+    for p in (repo / "data" / "derived" / "manifests").glob("fx-grid.json"):
+        m = read_json(p)
+        m["models"] = {"tokenizer": "real"}
+        write_json(p, m)
+    assert entry(run(repo), "tokenizer")["state"] == "available"
+
+
+def test_adversarial_a_baseline_bake_stays_baseline_after_a_checkpoint_appears(repo):
+    set_status(repo, "tokenizer", "real")
+    released_checkpoint(repo)
+    assert read_json(repo / "data" / "derived" / "manifests" / "fx-grid.json")["models"] == {"tokenizer": "baseline"}
+    e = entry(run(repo), "tokenizer")
     assert (e["state"], e["provenance"]) == ("training", "baseline")
+    assert e["reason"] == fill(template("records that the baseline produced"))
 
 
-def set_status(r: Path, row_id: str, status: str) -> None:
-    """Rewrite the status cell of catalog row ``row_id`` in the repository copy ``r``."""
-    cat = r / "docs" / "contracts" / "catalog.md"
-    text = cat.read_text(encoding="utf-8")
-    row = next(ln for ln in text.splitlines() if ln.startswith(f"| {row_id} |"))
-    cells = row.split("|")
-    cells[-2] = f" {status} "
-    cat.write_text(text.replace(row, "|".join(cells)), encoding="utf-8")
+def test_the_baseline_rule_comes_before_the_marker(repo):
+    set_status(repo, "tokenizer", "real")
+    released_checkpoint(repo)
+    (repo / "models" / "training").mkdir()
+    (repo / "models" / "training" / "tokenizer").write_text("started", encoding="utf-8")
+    assert entry(run(repo), "tokenizer")["provenance"] == "baseline"
+
+
+def test_adversarial_state_training_with_the_marker(repo):
+    set_status(repo, "tokenizer", "real")
+    released_checkpoint(repo)
+    p = repo / "data" / "derived" / "manifests" / "fx-grid.json"
+    m = read_json(p)
+    m["models"] = {"tokenizer": "real"}
+    write_json(p, m)
+    (repo / "models" / "training").mkdir()
+    (repo / "models" / "training" / "tokenizer").write_text("started", encoding="utf-8")
+    e = entry(run(repo), "tokenizer")
+    assert (e["state"], e["provenance"]) == ("training", "real")
+    assert e["reason"] == fill(template("the marker file"))
+
+
+def test_adversarial_state_missing_without_an_index(repo):
+    (repo / "data" / "derived" / "manifests" / "index.json").unlink()
+    doc = run(repo)
+    for row in ("case-index", "case-manifest", "case-bundle", "recovery-fixture", "method-matrix"):
+        e = entry(doc, row)
+        assert (e["state"], e["provenance"], e["missing"]) == ("missing", None, []), row
+        assert e["reason"] == fill(template("`data/derived/manifests/index.json` is absent")), row
 
 
 @pytest.mark.parametrize("bad", ["stub", "live", "Active", "REAL", "real extra", "baseline", ""])
@@ -220,77 +309,11 @@ def test_adversarial_check_readiness_reports_an_unknown_status(repo):
     assert "Traceback" not in p.stdout + p.stderr
 
 
-def bake_with_the_baseline(r: Path) -> None:
-    """Re-bake the repository copy's derived tree with no released bundle in reach: every manifest is a baseline's."""
-    shutil.rmtree(r / "data" / "derived")
-    pipeline.run_all(output_root=r / "data" / "derived", train=False)
-    shutil.rmtree(r / "data" / "derived" / "models", ignore_errors=True)
-    (r / "data" / "derived" / "readiness.json").unlink()
-
-
-def test_adversarial_a_baseline_bake_stays_baseline_after_a_bundle_appears(repo):
-    assert (repo / "models" / "surrogate.json").is_file()  # a valid released bundle is in place now
-    bake_with_the_baseline(repo)
-    for m in (repo / "data" / "derived" / "manifests").glob("EX*.json"):
-        assert json.loads(m.read_text(encoding="utf-8"))["models"] == {"surrogate-model": "baseline"}
-    e = entry(run(repo), "surrogate-model")
-    assert (e["state"], e["provenance"]) == ("training", "baseline")
-    assert e["reason"] == fill(template("a manifest records that the baseline produced"))
-
-
-def test_one_baseline_manifest_is_enough(repo):
-    path = repo / "data" / "derived" / "manifests" / "EX01_subcritical.json"
-    m = json.loads(path.read_text(encoding="utf-8"))
-    m["models"] = {"surrogate-model": "baseline"}
-    write_json(path, m)
-    assert entry(run(repo), "surrogate-model")["provenance"] == "baseline"
-
-
-def test_a_real_bake_with_a_bundle_is_available(repo):
-    for m in (repo / "data" / "derived" / "manifests").glob("EX*.json"):
-        assert json.loads(m.read_text(encoding="utf-8"))["models"] == {"surrogate-model": "real"}
-    assert entry(run(repo), "surrogate-model")["state"] == "available"
-
-
-def test_the_baseline_rule_comes_before_the_marker(repo):
-    path = repo / "data" / "derived" / "manifests" / "EX01_subcritical.json"
-    m = json.loads(path.read_text(encoding="utf-8"))
-    m["models"] = {"surrogate-model": "baseline"}
-    write_json(path, m)
-    (repo / "models" / "training").mkdir()
-    (repo / "models" / "training" / "surrogate-model").write_text("started", encoding="utf-8")
-    assert entry(run(repo), "surrogate-model")["provenance"] == "baseline"
-
-
-def test_adversarial_state_training_with_the_marker(repo):
-    (repo / "models" / "training").mkdir()
-    (repo / "models" / "training" / "surrogate-model").write_text("started", encoding="utf-8")
-    e = entry(run(repo), "surrogate-model")
-    assert (e["state"], e["provenance"]) == ("training", "real")
-    assert e["reason"] == fill(template("the marker file"))
-
-
-def test_adversarial_state_missing_without_an_index(repo):
-    (repo / "data" / "derived" / "manifests" / "index.json").unlink()
-    doc = run(repo)
-    for row in ("case-index", "case-manifest", "trace"):
-        e = entry(doc, row)
-        assert (e["state"], e["provenance"], e["missing"]) == ("missing", None, []), row
-        assert e["reason"] == fill(template("`data/derived/manifests/index.json` is absent")), row
-
-
-def test_state_missing_without_a_params_table(repo):
-    (repo / "data" / "examples" / "params.csv").unlink()
-    e = entry(run(repo), "params-record")
-    assert (e["state"], e["provenance"]) == ("missing", None)
-    assert e["reason"] == fill(template("`data/examples/params.csv` is absent"))
-
-
 def test_unknown_row_gets_only_the_generic_rules(repo):
     cat = repo / "docs" / "contracts" / "catalog.md"
     text = cat.read_text(encoding="utf-8")
-    row = next(ln for ln in text.splitlines() if ln.startswith("| params-record |"))
-    own = row.replace("| params-record |", "| my-own-row |", 1)
+    row = next(ln for ln in text.splitlines() if ln.startswith("| field-record |"))
+    own = row.replace("| field-record |", "| my-own-row |", 1)
     cat.write_text(text.replace(row, row + "\n" + own), encoding="utf-8")
     assert entry(run(repo), "my-own-row")["state"] == "available"
     own_active = own.split("|")
@@ -307,13 +330,19 @@ def test_determinism_and_normalised_hash(repo):
     assert run(repo)["catalog_sha256"] == a["catalog_sha256"]
 
 
-def test_run_all_writes_a_valid_readiness(tmp_path):
-    out = tmp_path / "bake"
-    pipeline.run_all(seed=42, output_root=out)
-    doc = json.loads((out / "readiness.json").read_text(encoding="utf-8"))
-    assert errors("readiness", doc) == []
-    for row in ("case-index", "case-manifest", "trace", "surrogate-model"):
-        assert entry(doc, row)["state"] == "available", row  # baked and trained by this version
+def test_the_document_is_compact_json_without_a_trailing_newline(tmp_path):
+    doc = readiness.compute(repo_root=ROOT, derived_root=ROOT / "data" / "derived", models_dir=ROOT / "models")
+    readiness.write(tmp_path, doc)
+    raw = (tmp_path / "readiness.json").read_bytes()
+    assert raw == json.dumps(doc, separators=(",", ":"), ensure_ascii=False).encode("utf-8") and not raw.endswith(b"\n")
+
+
+def test_the_pipeline_writes_a_valid_readiness_for_its_outputs(tmp_path, baked):
+    paths = pipeline.PipelinePaths.from_output(tmp_path / "out")
+    shutil.copytree(baked.derived, paths.root)
+    doc = pipeline.write_readiness(paths)
+    assert errors("readiness", json.loads((paths.root / "readiness.json").read_text(encoding="utf-8"))) == []
+    assert entry(doc, "case-index")["state"] in ("available", "partial", "stale", "missing")
 
 
 def test_check_readiness_passes_on_the_repository():

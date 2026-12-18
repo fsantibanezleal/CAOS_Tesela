@@ -1,0 +1,66 @@
+"""Catalog row result-record 1.0.0 (boundary B6, evaluate to the matrix and the manuscripts): evaluate writes valid records,
+the matrix aggregates any valid records, and the example is swappable for what evaluate writes."""
+from __future__ import annotations
+
+import copy
+
+import pytest
+from pipeline import methods
+from pipeline.stages import export
+
+from contract_schemas import ROOT, errors, load_json
+
+EXAMPLE = ROOT / "docs" / "contracts" / "examples" / "result-record.json"
+
+
+def test_evaluate_writes_valid_records(world):
+    for (mid, tag), rows in world.results.items():
+        assert rows, (mid, tag)
+        for r in rows:
+            assert errors("result-record", r) == [], (mid, tag)
+            assert r["bpv"] == pytest.approx(r["payload_bits"] / r["n_values"])
+    keys = [(r["sample_id"], r["method_id"], r["bound"]) for rows in world.results.values() for r in rows]
+    assert len(keys) == len(set(keys)), "one record per (case, sample, method, bound)"
+
+
+def test_the_example_conforms():
+    assert errors("result-record", load_json(EXAMPLE)) == []
+
+
+def test_matrix_aggregates_any_valid_records():
+    base = load_json(EXAMPLE)
+    rows = []
+    for i in range(7):
+        r = copy.deepcopy(base)
+        r["sample_id"] = f"test-{i:04d}"
+        r["payload_bits"] = base["payload_bits"] + 40 * i
+        r["bpv"] = r["payload_bits"] / r["n_values"]
+        assert errors("result-record", r) == []
+        rows.append(r)
+    cell = export.build_cell(base["case_id"], base["method_id"], base["bound"], rows, n_expected=7, failure=None)
+    assert cell["status"] == "measured" and cell["n"] == 7
+    assert cell["bpv"]["ci_low"] <= cell["bpv"]["median"] <= cell["bpv"]["ci_high"]
+    assert cell["bpv"]["median"] == pytest.approx(rows[3]["bpv"])
+    assert methods.get(base["method_id"]).name["en"]
+
+
+def test_adversarial_partial_records_make_a_failed_cell_that_states_the_count():
+    base = load_json(EXAMPLE)
+    cell = export.build_cell(base["case_id"], base["method_id"], base["bound"], [base] * 3, n_expected=5, failure=None)
+    assert cell["status"] == "failed" and cell["n"] == 3 and "3 of 5" in cell["reason"]["en"]
+
+
+def test_adversarial_an_invalid_record_is_named():
+    base = load_json(EXAMPLE)
+    for mutate, field in ((lambda d: d.update(bound="1e-3"), "bound"), (lambda d: d.update(bpv=-1), "bpv"),
+                          (lambda d: d["decoders"].pop("cuda"), "decoders"), (lambda d: d.pop("seed"), "seed")):
+        bad = copy.deepcopy(base)
+        mutate(bad)
+        assert any(field in e for e in errors("result-record", bad)), field
+
+
+def test_swap_fixture_and_evaluated_records(world):
+    """The example and what evaluate wrote carry the same fields."""
+    example = load_json(EXAMPLE)
+    written = world.results[("lorenzo", "e1e-3")][0]
+    assert set(example) == set(written) and set(example["decoders"]) == set(written["decoders"])
