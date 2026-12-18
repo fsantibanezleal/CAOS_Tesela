@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "field-record.schema.json",
   "title": "FieldRecord",
-  "description": "Contract field-record 1.0.0 (boundary B2, preprocess stage to features, train and infer): the header of one preprocessed field, written next to its array in the data root (<data root>/tesela/fields/<case_id>/<sample_id>.json and .npy), never committed. Rules the schema cannot state, checked by data-pipeline/pipeline/stages/preprocess.py and its tests: the array file's byte size and SHA-256 match; the array has domain.n_values finite values of dtype; stats are those of the array.",
+  "description": "Contract field-record 1.0.0 (boundary B2, preprocess stage to features, train and infer): the header of one preprocessed field, written next to its array in the data root (<data root>/tesela/fields/<case_id>/<sample_id>.json and .bin), never committed except the provider tree's one fixture field. The array file holds the domain.n_values values of dtype, little-endian, in C order of domain.shape (or in point order), with no header, so it memory-maps with the dtype and shape of the record. Rules the schema cannot state, checked by data-pipeline/pipeline/stages/preprocess.py and its tests: the array file's byte size and SHA-256 match; the array has domain.n_values finite values of dtype; stats are those of the array.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -124,7 +124,7 @@
           "$ref": "#/$defs/relpath"
         },
         "format": {
-          "const": "npy"
+          "const": "raw-le"
         },
         "bytes": {
           "type": "integer",
