@@ -230,7 +230,7 @@ def test_recovery_fixtures_validate_and_reproduce(fresh_bake: Path) -> None:
             names = {a["name"]: a for a in r["arrays"]}
             v0 = read_array(root, r, "v0").astype(np.float64).reshape(-1)
             box = names["box"]["scale"] * read_array(root, r, "box").astype(np.float64).reshape(-1)
-            w = names["weights"]["scale"] * read_array(root, r, "weights").astype(np.float64).reshape(-1)
+            w = (names["weights"]["scale"] or 1.0) * read_array(root, r, "weights").astype(np.float64).reshape(-1)
             labels = read_array(root, r, "labels").astype(np.int64).reshape(-1)
             targets = read_array(root, r, "targets").astype(np.float64).reshape(r["n_regions"], r["functionals"])
             expected = read_array(root, r, "expected_v").astype(np.float64).reshape(-1)

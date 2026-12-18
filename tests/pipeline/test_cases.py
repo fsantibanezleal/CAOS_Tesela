@@ -12,8 +12,9 @@ from pipeline.io import contract
 ROOT = Path(__file__).resolve().parents[2]
 
 
-def test_the_registry_lists_trl2d_as_the_default_case() -> None:
-    assert [c.id for c in registry.list_cases()] == ["trl2d"]
+def test_the_registry_lists_the_ten_cases_with_trl2d_as_the_default() -> None:
+    assert [c.id for c in registry.list_cases()] == ["trl2d", "darcy", "swe", "diffreact", "cavity", "era5", "airfrans", "nyx",
+                                                      "miranda", "isabel"]
     assert registry.default_case() == "trl2d"
     assert registry.get_case("trl2d").id == "trl2d"
     with pytest.raises(KeyError, match="trl2d"):
@@ -53,4 +54,7 @@ def test_the_variable_unit_is_the_one_the_source_manifest_documents() -> None:
 def test_the_case_manifest_source_block_validates_against_the_sources() -> None:
     src = json.loads((ROOT / "data" / "sources" / "the-well-trl2d.json").read_text(encoding="utf-8"))
     assert contract.validate(src, "source-manifest") == []
-    assert registry.list_categories() == {"Simulation on a regular grid": ["trl2d"]}
+    assert registry.list_categories() == {
+        "Simulation on a regular grid": ["trl2d", "darcy", "swe", "diffreact", "cavity"],
+        "Reanalysis on a sphere grid": ["era5"], "Simulation on an unstructured mesh": ["airfrans"],
+        "Volume from a simulation": ["nyx", "miranda", "isabel"]}

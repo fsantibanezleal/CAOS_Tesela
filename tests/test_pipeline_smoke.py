@@ -43,8 +43,10 @@ def test_a_single_bound_can_be_baked(tmp_path):
     assert [b["tag"] for b in w.manifest["bounds"]] == ["e1e-3"]
 
 
-def test_the_registry_holds_the_real_case_and_the_fixture_is_not_registered():
-    assert [c.id for c in registry.list_cases()] == ["trl2d"] and "fx-grid" not in {c.id for c in registry.list_cases()}
+def test_the_registry_holds_the_real_cases_and_the_fixture_is_not_registered():
+    ids = [c.id for c in registry.list_cases()]
+    assert ids == ["trl2d", "darcy", "swe", "diffreact", "cavity", "era5", "airfrans", "nyx", "miranda", "isabel"]
+    assert "fx-grid" not in ids
 
 
 def test_the_readiness_command_writes_the_document_of_the_outputs_it_is_given(world, tmp_path, capsys):

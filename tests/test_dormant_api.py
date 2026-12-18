@@ -18,6 +18,9 @@ def test_serves_the_index_every_manifest_and_every_artifact_it_names():
         m = content.load_manifest(entry["case_id"])
         assert m is not None and m["case_id"] == entry["case_id"]
         entries = content.artifact_entries(m)
+        if len(m["domain"].get("shape") or ()) == 3:
+            assert entries == [], f"{entry['case_id']}: a three-dimensional case is measured, not published"
+            continue
         assert {a["format"] for a in entries} == {"json", "binary"}, f"{entry['case_id']}: bundles and their binary"
         for art in entries:
             served = content.load_artifact(art["path"])
