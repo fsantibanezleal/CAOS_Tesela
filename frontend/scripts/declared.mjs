@@ -150,7 +150,7 @@ export function declaredFiles(derived) {
     const at = checked.get(manifest);
     if (at === null) continue; // reported among the missing files
     const paths = artifactPaths(JSON.parse(readFileSync(at, 'utf8')));
-    if (!paths.length) problems.push(`${manifest}: names no artifact (artifact or artifacts)`);
+    if (!paths.length && JSON.parse(readFileSync(at, 'utf8')).publish?.mode !== 'metrics') problems.push(`${manifest}: names no artifact (artifact or artifacts)`);
     for (const rel of paths) add(rel);
   }
   const unique = declared;
