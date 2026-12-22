@@ -5,7 +5,7 @@ regular grids, so the sphere grid is measured with the three conserving methods.
 from __future__ import annotations
 
 from ..datasets.weatherbench2 import WeatherBench2Reader
-from .base import BOUNDS, NO_PREDICTOR, Case, make_expect
+from .base import BOUNDS, Case, declared, make_expect
 
 CASE = Case(
     id="era5",
@@ -19,8 +19,8 @@ CASE = Case(
     shape=(32, 64),
     bounds=BOUNDS,
     default_bound="e1e-3",
-    methods=NO_PREDICTOR,
-    expect=make_expect(NO_PREDICTOR),
+    methods=declared("latlon"),
+    expect=make_expect(declared("latlon")),
     publish="fields",
     reader=WeatherBench2Reader("2m_temperature"),
     weights="cos-latitude",

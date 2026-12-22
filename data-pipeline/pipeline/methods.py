@@ -1,9 +1,20 @@
 """The methods this build measures, in the order of the ladder: each has a name, a reference and a factory that builds
 the engine codec and the keyword arguments of its ``encode`` for a bound. A method is a row of the method matrix and of
-the Benchmark page; it is named by what it does."""
+the Benchmark page; it is named by what it does.
+
+A row is built from one of four sources, stated by its fields:
+
+* nothing: the engine builds it from the bound alone (the established codecs, the certified recovery on a stateless base);
+* the selection (``tuned``): a value ``select`` chose on the validation fields (a patch size, a number of levels);
+* a fit (``fits``): a state fitted on the train selection (the patch components, the shape codebook);
+* a released model (``release``): the codec of a checkpoint the train stage wrote, loaded with its hashes checked.
+
+The factory takes the bound and a :class:`Build` holding what the source gave; the evaluate stage resolves the source, the
+factory only assembles the codec."""
 from __future__ import annotations
 
 import dataclasses
+import inspect
 from dataclasses import dataclass, field
 from typing import Any, Callable
 
@@ -12,6 +23,22 @@ from teselado import codecs
 from .bounds import BLOCK, Bound
 
 TECHNICAL_REPORT = "https://github.com/fsantibanezleal/CAOS_Tesela"
+ENGINE = "https://pypi.org/project/teselado/"
+SET_FIELD = "set-field"  # the release of a row that follows the set-field variant the selection chose
+ABLATION_BOUND = "e1e-3"
+DIMS_2D = (2,)
+
+LEARNED_3D = {"en": "learned descriptions are measured on two-dimensional cases only",
+              "es": "las descripciones aprendidas se miden solo en casos bidimensionales"}
+
+
+@dataclass(frozen=True)
+class Build:
+    """What a factory needs besides the bound: the values the selection chose for the row and the codec its source gave
+    (the released model, or the codec holding the fitted state)."""
+
+    params: dict[str, Any] = field(default_factory=dict)
+    codec: Any = None
 
 
 @dataclass(frozen=True)
@@ -23,7 +50,16 @@ class Method:
     conservation: bool
     bound_guaranteed: bool
     domains: tuple[str, ...]
-    _factory: Callable[[Bound], tuple[Any, dict]] = field(repr=False, default=None)  # type: ignore[assignment]
+    _factory: Callable[..., tuple[Any, dict]] = field(repr=False, default=None)  # type: ignore[assignment]
+    dims: tuple[int, ...] | None = None        # the dimensions the row runs on (None: any)
+    learned: bool = False                      # a row of a learned model: never on the three-dimensional cases
+    tuned: str | None = None                   # the selection entry whose chosen values the row reads
+    fits: bool = False                         # the state is fitted on the train selection
+    release: str | None = None                 # the model key the row loads; ``SET_FIELD``: the key the selection chose
+    derived_from: str | None = None            # the row whose descriptions this row recounts
+    cuda: bool = False                         # the row is decoded again on CUDA
+    integral_guaranteed: bool = False          # every region integral is certified within tau
+    only_bounds: tuple[str, ...] | None = None  # an ablation row is measured at these bounds only
 
     def replace(self, **changes: Any) -> "Method":
         """A copy with fields changed; ``build=`` replaces the factory (the tests plant a faulty codec this way)."""
@@ -31,13 +67,24 @@ class Method:
             changes["_factory"] = changes.pop("build")
         return dataclasses.replace(self, **changes)
 
-    def build(self, bound: Bound) -> tuple[Any, dict]:
-        """The codec and the keyword arguments of its ``encode`` (tau and delta for the conserving methods)."""
-        return self._factory(bound)
+    def build(self, bound: Bound, ctx: Build | None = None) -> tuple[Any, dict]:
+        """The codec and the keyword arguments of its ``encode`` (tau and delta for the conserving methods). A factory of one
+        parameter takes the bound only."""
+        if len(inspect.signature(self._factory).parameters) == 1:
+            return self._factory(bound)
+        return self._factory(bound, ctx or Build())
+
+    @property
+    def needs_source(self) -> bool:
+        """The row cannot be built from the bound alone."""
+        return bool(self.tuned or self.fits or self.release or self.derived_from)
 
 
-def _lorenzo(bound: Bound) -> tuple[Any, dict]:
-    return codecs.get("lorenzo"), {}
+def _plain(codec_id: str) -> Callable[[Bound], tuple[Any, dict]]:
+    def build(bound: Bound) -> tuple[Any, dict]:
+        return codecs.get(codec_id), {}
+
+    return build
 
 
 def _conserving(codec_id: str, **extra: Any) -> Callable[[Bound], tuple[Any, dict]]:
@@ -48,39 +95,233 @@ def _conserving(codec_id: str, **extra: Any) -> Callable[[Bound], tuple[Any, dic
     return build
 
 
-_GRIDS = ("grid", "latlon", "mesh2d", "pointcloud")
+def _certified_over(base: str, **extra: Any) -> Callable[[Bound], tuple[Any, dict]]:
+    def build(bound: Bound) -> tuple[Any, dict]:
+        codec = codecs.get("certified", base=base, regions="blocks", block=BLOCK, functionals=1, **{"beta": "auto", **extra})
+        return codec, {"tau": bound.tau, "delta": bound.delta}
 
-METHODS: dict[str, Method] = {
-    "lorenzo": Method(
-        "lorenzo", {"en": "Lorenzo predictor", "es": "Predictor de Lorenzo"}, "predictive",
-        {"text": "Tao, Di, Chen and Cappello (2017). Significantly improving lossy compression for scientific data "
-                 "sets based on multidimensional prediction and error-controlled quantization. IEEE IPDPS. "
-                 "arXiv:1706.03791.", "doi": None, "url": "https://arxiv.org/abs/1706.03791"},
-        False, True, ("grid",), _lorenzo),
-    "certified": Method(
-        "certified", {"en": "Certified conservative recovery", "es": "Recuperación conservativa certificada"},
-        "certified",
-        {"text": "This product's technical report: the Lorenzo description at a tightened pointwise bound, quantized "
-                 "region integrals, and a closed-form projection that restores every integral within its tolerance "
-                 "without leaving the pointwise bound.", "doi": None, "url": TECHNICAL_REPORT},
-        True, True, ("grid", "latlon", "mesh2d", "pointcloud"), _conserving("certified", functionals=1, beta="auto")),
-    "lsq-projection": Method(
-        "lsq-projection", {"en": "Least-squares integral projection", "es": "Proyección de integrales por mínimos cuadrados"},
-        "constraint",
-        {"text": "Hansen, Maddix, Alizadeh, Gupta and Mahoney (2023). Learning physical models that can respect "
-                 "conservation laws (ProbConserv). ICML. arXiv:2302.11002. Equality-constrained least-squares "
-                 "correction in closed form.", "doi": None, "url": "https://arxiv.org/abs/2302.11002"},
-        True, False, _GRIDS, _conserving("lsq-projection")),
-    "tightened-bound": Method(
-        "tightened-bound", {"en": "Tightened pointwise bound", "es": "Cota puntual ajustada"}, "constraint",
-        {"text": "This product's technical report: the base codec at the pointwise bound that makes every region "
-                 "integral fall within its tolerance, with no side stream.", "doi": None, "url": TECHNICAL_REPORT},
-        True, True, _GRIDS, _conserving("tightened-bound")),
-}
+    return build
+
+
+def _legendre(bound: Bound, ctx: Build) -> tuple[Any, dict]:
+    return codecs.get("legendre", patch=int(ctx.params["patch"])), {}
+
+
+def _given(bound: Bound, ctx: Build) -> tuple[Any, dict]:
+    """The codec the source gave: a fitted state or a released model."""
+    if ctx.codec is None:
+        raise ValueError("this row needs its fitted or released codec")
+    return ctx.codec, {}
+
+
+def _over_released(wrapper: str) -> Callable[[Bound, Build], tuple[Any, dict]]:
+    """The certified recovery over a released model: ``certified`` on the set-field, ``tesela`` on the tessellation."""
+
+    def build(bound: Bound, ctx: Build) -> tuple[Any, dict]:
+        if ctx.codec is None:
+            raise ValueError("this row needs its released model")
+        if wrapper == "tesela":
+            from teselado.learned.tessellation import TeselaCodec as cls
+        else:
+            from teselado.certify import CertifiedCodec as cls
+        codec = cls.with_base(ctx.codec, regions="blocks", block=BLOCK, functionals=1, beta="auto")
+        return codec, {"tau": bound.tau, "delta": bound.delta}
+
+    return build
+
+
+def _variant(**changes: Any) -> Callable[[Bound, Build], tuple[Any, dict]]:
+    """The released tessellation with encode-time switches changed; ``$patch`` and ``$levels`` take the selection's values."""
+
+    def build(bound: Bound, ctx: Build) -> tuple[Any, dict]:
+        if ctx.codec is None:
+            raise ValueError("this row needs the released tessellation")
+        use = {k: (ctx.params[v[1:]] if isinstance(v, str) and v.startswith("$") else v) for k, v in changes.items()}
+        return ctx.codec.variant(**use), {}
+
+    return build
+
+
+def _ref(text: str, doi: str | None = None, url: str | None = None) -> dict[str, str | None]:
+    return {"text": text, "doi": doi, "url": url}
+
+
+def _own(text: str) -> dict[str, str | None]:
+    return _ref(f"This product's technical report: {text}", None, TECHNICAL_REPORT)
+
+
+def _engine(text: str) -> dict[str, str | None]:
+    return _ref(f"{text} Implemented by the teselado engine.", None, ENGINE)
+
+
+_GRIDS = ("grid", "latlon", "mesh2d", "pointcloud")
+_FIELD2D = ("grid", "latlon", "mesh2d")
+_PATCHES = ("grid", "latlon")
+
+
+def _name(en: str, es: str) -> dict[str, str]:
+    return {"en": en, "es": es}
+
+
+def _ablation_name(en: str, es: str) -> dict[str, str]:
+    return _name(en, es)
+
+
+def _learned(mid: str, en: str, es: str, ref: dict, **more: Any) -> Method:
+    return Method(mid, _name(en, es), "learned", ref, False, True, _PATCHES, _given, dims=DIMS_2D, learned=True, release=mid, **more)
+
+
+def _set_field_variant(mid: str, en: str, es: str, domains: tuple[str, ...]) -> Method:
+    return Method(mid, _name(en, es), "learned", _SET_FIELD_REF, False, True, domains, _given, dims=DIMS_2D, learned=True,
+                  release=mid, only_bounds=(ABLATION_BOUND,))
+
+
+_SET_FIELD_REF = _ref(
+    "Set encoder with Fourier features, finite scalar quantization levels and a feature-wise modulated sine decoder on a fixed "
+    "tessellation, with an error-bounded residual. Fourier features: Tancik et al. (2020), arXiv:2006.10739; sine activations: "
+    "Sitzmann et al. (2020), arXiv:2006.09661; feature-wise modulation: Perez et al. (2018), arXiv:1709.07871.",
+    None, "https://arxiv.org/abs/2006.10739")
+_TESSELLATION_REF = _ref(
+    "This product's technical report: the tree and the symbol levels of every leaf chosen by bottom-up pruning of the total "
+    "coded bits under the pointwise bound, with a certified bound per leaf and prefix. The Lagrangian J = D + lambda R is "
+    "Sullivan and Wiegand (1998), Rate-distortion optimization for video compression, IEEE Signal Processing Magazine 15(6).",
+    "10.1109/79.733497", TECHNICAL_REPORT)
+_CERT_ABLATION = ("the certified recovery on the Lorenzo base with one parameter fixed, to measure what the automatic choice "
+                  "of that parameter contributes.")
+
+METHODS: dict[str, Method] = {m.id: m for m in (
+    Method("zstd", _name("Lossless reference", "Referencia sin pérdida"), "lossless",
+           _ref("Zstandard lossless coding of the raw values through the python-zstandard package, the reference for the rate "
+                "scale (level 19).", None, "https://pypi.org/project/zstandard/"),
+           False, True, _GRIDS, _plain("zstd")),
+    Method("lorenzo", _name("Lorenzo predictor", "Predictor de Lorenzo"), "predictive",
+           _ref("Tao, Di, Chen and Cappello (2017). Significantly improving lossy compression for scientific data "
+                "sets based on multidimensional prediction and error-controlled quantization. IEEE IPDPS. "
+                "arXiv:1706.03791.", None, "https://arxiv.org/abs/1706.03791"),
+           False, True, ("grid",), _plain("lorenzo")),
+    Method("sz3", _name("Interpolation and Lorenzo prediction (SZ3)", "Predicción por interpolación y Lorenzo (SZ3)"),
+           "predictive",
+           _ref("Liang et al. (2022). SZ3: a modular framework for composing prediction-based error-bounded lossy compressors. "
+                "IEEE Transactions on Big Data. arXiv:2111.02925. Run through its official Python binding.", None,
+                "https://arxiv.org/abs/2111.02925"),
+           False, True, ("grid",), _plain("sz3")),
+    Method("zfp", _name("Block transform coding with fixed accuracy (ZFP)", "Transformada por bloques con exactitud fija (ZFP)"),
+           "transform",
+           _ref("Lindstrom (2014). Fixed-rate compressed floating-point arrays. IEEE Transactions on Visualization and "
+                "Computer Graphics 20(12):2674-2683. Fixed-accuracy mode; its error is measured, not nominal.",
+                "10.1109/TVCG.2014.2346458", "https://doi.org/10.1109/TVCG.2014.2346458"),
+           False, True, ("grid",), _plain("zfp")),
+    Method("sperr", _name("Wavelet coding with outlier correction (SPERR)", "Codificación wavelet con corrección de atípicos (SPERR)"),
+           "transform",
+           _ref("Li, Lindstrom and Clyne (2023). Lossy scientific data compression with SPERR. IEEE IPDPS, pp. 1007-1017.",
+                "10.1109/IPDPS54959.2023.00104", "https://doi.org/10.1109/IPDPS54959.2023.00104"),
+           False, True, ("grid",), _plain("sperr"), dims=(2, 3)),
+    Method("patch-pca", _name("Patch principal components", "Componentes principales de parches"), "patch",
+           _engine("Principal directions of mean-removed patches (truncated singular value decomposition) fitted on the train "
+                   "fields, the number of components and the coefficient step chosen per field, with an error-bounded residual."),
+           False, True, _PATCHES, _given, dims=DIMS_2D, tuned="patch-pca", fits=True),
+    Method("shape-gain-vq", _name("Shape-gain vector quantization of patches", "Cuantización vectorial forma-ganancia de parches"),
+           "patch",
+           _ref("Gray (1984). Vector quantization. IEEE ASSP Magazine 1(2):4-29. A codebook of patch shapes trained by "
+                "generalized Lloyd with splitting on the train fields, a quantized gain per patch, and an error-bounded residual. "
+                "Implemented by the teselado engine.", None, "https://www.ee.columbia.edu/~dpwe/papers/Gray84-vq.pdf"),
+           False, True, _PATCHES, _given, dims=DIMS_2D, tuned="shape-gain-vq", fits=True),
+    Method("legendre", _name("Legendre polynomial patch fits", "Ajustes polinomiales de Legendre por parche"), "transform",
+           _engine("Tensor Legendre polynomials on every patch (grids and sphere grids) or k-d leaf (meshes), the degree chosen per "
+                   "field in three passes, with an error-bounded residual."),
+           False, True, _FIELD2D, _legendre, dims=DIMS_2D, tuned="legendre"),
+    _learned("vqvae", "Convolutional VQ-VAE tokenizer", "Tokenizador VQ-VAE convolucional",
+             _ref("van den Oord, Vinyals and Kavukcuoglu (2017). Neural discrete representation learning. NeurIPS. "
+                  "arXiv:1711.00937. Exponential-moving-average codebook; error-bounded residual.", None,
+                  "https://arxiv.org/abs/1711.00937")),
+    _learned("fsq", "Convolutional finite scalar quantization tokenizer", "Tokenizador convolucional por cuantización escalar finita",
+             _ref("Mentzer, Minnen, Agustsson and Tschannen (2023). Finite scalar quantization: VQ-VAE made simple. "
+                  "arXiv:2309.15505. Error-bounded residual.", None, "https://arxiv.org/abs/2309.15505")),
+    _learned("rfsq", "Residual finite scalar quantization tokenizer", "Tokenizador por cuantización escalar finita residual",
+             _ref("Residual levels make every prefix of the symbols decodable: Zeghidour et al. (2021). SoundStream: an end-to-end "
+                  "neural audio codec. arXiv:2107.03312; finite scalar quantization per level: Mentzer et al. (2023), "
+                  "arXiv:2309.15505. Error-bounded residual.", None, "https://arxiv.org/abs/2107.03312")),
+    _learned("ae-predictor", "Autoencoder prediction with an error-bounded quantizer",
+             "Predicción por autocodificador con cuantizador acotado",
+             _ref("Liu et al. (2021). Exploring autoencoder-based error-bounded compression for scientific data (AE-SZ). "
+                  "arXiv:2105.11730. An autoencoder prediction inside the linear-scale error-bounded quantizer.", None,
+                  "https://arxiv.org/abs/2105.11730")),
+    Method(SET_FIELD, _name("Set-field tokenizer", "Tokenizador de campos por conjuntos"), "learned", _SET_FIELD_REF, False, True,
+           _FIELD2D, _given, dims=DIMS_2D, learned=True, tuned=SET_FIELD, release=SET_FIELD),
+    Method("certified", _name("Certified conservative recovery", "Recuperación conservativa certificada"), "certified",
+           _own("the Lorenzo description at a tightened pointwise bound, quantized region integrals, and a closed-form projection "
+                "that restores every integral within its tolerance without leaving the pointwise bound."),
+           True, True, _GRIDS, _certified_over("lorenzo"), cuda=True, integral_guaranteed=True),
+    Method("lsq-projection", _name("Least-squares integral projection", "Proyección de integrales por mínimos cuadrados"),
+           "constraint",
+           _ref("Hansen, Maddix, Alizadeh, Gupta and Mahoney (2023). Learning physical models that can respect "
+                "conservation laws (ProbConserv). ICML. arXiv:2302.11002. Equality-constrained least-squares "
+                "correction in closed form.", None, "https://arxiv.org/abs/2302.11002"),
+           True, False, _GRIDS, _conserving("lsq-projection")),
+    Method("tightened-bound", _name("Tightened pointwise bound", "Cota puntual ajustada"), "constraint",
+           _own("the base codec at the pointwise bound that makes every region integral fall within its tolerance, with no "
+                "side stream."),
+           True, True, _GRIDS, _conserving("tightened-bound"), integral_guaranteed=True),
+    Method("certified-sz3", _name("Certified recovery over SZ3", "Recuperación certificada sobre SZ3"), "certified",
+           _own("the certified recovery over the interpolation and Lorenzo codec SZ3 (Liang et al. 2022, arXiv:2111.02925), the "
+                "same recovery on another error-bounded base."),
+           True, True, ("grid",), _certified_over("sz3"), cuda=True, integral_guaranteed=True),
+    Method("certified-set-field", _name("Certified recovery over the set-field tokenizer",
+                                        "Recuperación certificada sobre el tokenizador de campos por conjuntos"), "certified",
+           _own("the certified recovery over the released set-field tokenizer, the same recovery on a learned base."),
+           True, True, _FIELD2D, _over_released("certified"), dims=DIMS_2D, learned=True, tuned=SET_FIELD, release=SET_FIELD,
+           cuda=True, integral_guaranteed=True),
+    Method("tessellation", _name("Bound-targeted tessellation", "Teselación dirigida por la cota"), "tessellation",
+           _TESSELLATION_REF, False, True, _FIELD2D, _given, dims=DIMS_2D, learned=True, release="tessellation"),
+    Method("tesela", _name("Certified recovery over the tessellation", "Recuperación certificada sobre la teselación"),
+           "tessellation",
+           _own("the certified recovery over the released tessellation, with the same recovery parameters as the certified "
+                "recovery on the Lorenzo base."),
+           True, True, _FIELD2D, _over_released("tesela"), dims=DIMS_2D, learned=True, release="tessellation", cuda=True,
+           integral_guaranteed=True),
+    Method("tessellation-fixed-tree", _ablation_name("Tessellation with a fixed tree", "Teselación con árbol fijo"),
+           "tessellation", _TESSELLATION_REF, False, True, _FIELD2D, _variant(adapt_tree=False, fixed_patch="$patch"),
+           dims=DIMS_2D, learned=True, tuned="tessellation-fixed-tree", release="tessellation", only_bounds=(ABLATION_BOUND,)),
+    Method("tessellation-fixed-levels", _ablation_name("Tessellation with fixed symbol levels", "Teselación con niveles de símbolos fijos"),
+           "tessellation", _TESSELLATION_REF, False, True, _FIELD2D, _variant(adapt_levels=False, fixed_levels="$levels"),
+           dims=DIMS_2D, learned=True, tuned="tessellation-fixed-levels", release="tessellation", only_bounds=(ABLATION_BOUND,)),
+    Method("tessellation-no-bounds", _ablation_name("Tessellation without the prefix-bound stream", "Teselación sin el flujo de cotas de prefijo"),
+           "tessellation", _TESSELLATION_REF, False, True, _FIELD2D, _given, dims=DIMS_2D, learned=True, release="tessellation",
+           derived_from="tessellation", only_bounds=(ABLATION_BOUND,)),
+    _set_field_variant("set-field-p8", "Set-field tokenizer, patches of 8", "Tokenizador de campos por conjuntos, parches de 8", _PATCHES),
+    _set_field_variant("set-field-p16", "Set-field tokenizer, patches of 16", "Tokenizador de campos por conjuntos, parches de 16", _PATCHES),
+    _set_field_variant("set-field-p32", "Set-field tokenizer, patches of 32", "Tokenizador de campos por conjuntos, parches de 32", _PATCHES),
+    _set_field_variant("set-field-l64", "Set-field tokenizer, leaves of 64", "Tokenizador de campos por conjuntos, hojas de 64", ("mesh2d",)),
+    _set_field_variant("set-field-l256", "Set-field tokenizer, leaves of 256", "Tokenizador de campos por conjuntos, hojas de 256", ("mesh2d",)),
+    _set_field_variant("set-field-l1024", "Set-field tokenizer, leaves of 1024", "Tokenizador de campos por conjuntos, hojas de 1024", ("mesh2d",)),
+    Method("certified-beta-fixed", _ablation_name("Certified recovery with a fixed projection share", "Recuperación certificada con participación de proyección fija"),
+           "certified", _own(f"{_CERT_ABLATION[:-1]}: the share of the bound left to the projection fixed at 0.05, the middle of the four the "
+                             "automatic choice tries."),
+           True, True, _GRIDS, _certified_over("lorenzo", beta=0.05), integral_guaranteed=True, only_bounds=(ABLATION_BOUND,)),
+    Method("certified-anchor-none", _ablation_name("Certified recovery without an anchor", "Recuperación certificada sin ancla"),
+           "certified", _own(f"{_CERT_ABLATION[:-1]}: no region-mean anchor."),
+           True, True, _GRIDS, _certified_over("lorenzo", anchor="none"), integral_guaranteed=True, only_bounds=(ABLATION_BOUND,)),
+    Method("certified-anchor-means", _ablation_name("Certified recovery with a region-mean anchor", "Recuperación certificada con ancla de medias por región"),
+           "certified", _own(f"{_CERT_ABLATION[:-1]}: the region means always transmitted as an anchor."),
+           True, True, _GRIDS, _certified_over("lorenzo", anchor="means"), integral_guaranteed=True, only_bounds=(ABLATION_BOUND,)),
+)}
+
+# the rows of the ladder every case lists (a case where one does not apply shows it as not applicable) and the ablation rows
+LADDER = tuple(m for m, row in METHODS.items() if row.only_bounds is None)
+ABLATIONS = tuple(m for m, row in METHODS.items() if row.only_bounds is not None)
+MESH_ONLY = ("set-field-l64", "set-field-l256", "set-field-l1024")
+GRID_ONLY = ("set-field-p8", "set-field-p16", "set-field-p32")
+LEGACY = ("lorenzo", "certified", "lsq-projection", "tightened-bound")
+
+
+def all_ids() -> list[str]:
+    """Every row, in the order of the ladder (the order of the matrix)."""
+    return list(METHODS)
 
 
 def ids() -> list[str]:
-    return list(METHODS)
+    """The rows the engine builds from a bound alone: no fit, no released model, no validated parameter."""
+    return [m for m, row in METHODS.items() if not row.needs_source]
 
 
 def get(method_id: str) -> Method:

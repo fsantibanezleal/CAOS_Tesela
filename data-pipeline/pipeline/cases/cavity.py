@@ -5,7 +5,7 @@ the test samples."""
 from __future__ import annotations
 
 from ..datasets.cfdbench import CFDBenchReader
-from .base import ALL_METHODS, BOUNDS, Case, make_expect
+from .base import BOUNDS, Case, declared, make_expect
 
 CASE = Case(
     id="cavity",
@@ -19,8 +19,8 @@ CASE = Case(
     shape=(64, 64),
     bounds=BOUNDS,
     default_bound="e1e-3",
-    methods=ALL_METHODS,
-    expect=make_expect(ALL_METHODS, 64.0),
+    methods=declared("grid", criterion=True),
+    expect=make_expect(declared("grid", criterion=True), 64.0),
     publish="fields",
     max_bpv=64.0,
     reader=CFDBenchReader("u"),

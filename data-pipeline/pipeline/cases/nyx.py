@@ -5,7 +5,7 @@ The case publishes metrics only: the dataset states no licence for redistributin
 from __future__ import annotations
 
 from ..datasets.sdrbench import SDRBenchReader
-from .base import ALL_METHODS, BOUNDS, Case, SDRBENCH_REASON, make_expect
+from .base import BOUNDS, Case, SDRBENCH_REASON, declared, make_expect
 
 CASE = Case(
     id="nyx",
@@ -19,8 +19,8 @@ CASE = Case(
     shape=(128, 128, 128),
     bounds=BOUNDS,
     default_bound="e1e-3",
-    methods=ALL_METHODS,
-    expect=make_expect(ALL_METHODS),
+    methods=declared("grid"),
+    expect=make_expect(declared("grid")),
     publish="metrics-only",
     publish_reason=SDRBENCH_REASON,
     reader=SDRBenchReader((512, 512, 512), (128, 128, 128), "<f4", "baryon_density"),

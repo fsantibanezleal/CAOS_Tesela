@@ -4,7 +4,7 @@ fields are chosen by a step over the test samples."""
 from __future__ import annotations
 
 from ..datasets.pdebench import PDEBenchReader
-from .base import ALL_METHODS, BOUNDS, Case, make_expect
+from .base import BOUNDS, Case, declared, make_expect
 
 CASE = Case(
     id="diffreact",
@@ -18,8 +18,8 @@ CASE = Case(
     shape=(128, 128),
     bounds=BOUNDS,
     default_bound="e1e-3",
-    methods=ALL_METHODS,
-    expect=make_expect(ALL_METHODS),
+    methods=declared("grid", criterion=True),
+    expect=make_expect(declared("grid", criterion=True)),
     publish="fields",
     reader=PDEBenchReader("trajectories", "data", channel=0),
     split_spec={"policy": "contiguous", "file": "2D_diff-react_NA_NA.h5", "note": {

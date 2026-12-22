@@ -10,11 +10,21 @@ import numpy as np
 from teselado.domain import Domain
 
 from .. import bounds as bounds_mod
+from .. import methods as methods_mod
 
-ALL_METHODS = ("lorenzo", "certified", "lsq-projection", "tightened-bound")
+ALL_METHODS = methods_mod.LEGACY  # the four rows of the first build: the synthetic and the test cases measure these
 NO_PREDICTOR = ("certified", "lsq-projection", "tightened-bound")  # the Lorenzo predictor runs on regular grids only
-BOUNDED = ("lorenzo", "certified", "tightened-bound")  # the methods that hold the pointwise bound
-CERTIFYING = ("certified", "tightened-bound")  # the methods that hold every region integral
+
+
+def declared(kind: str, *, criterion: bool = False) -> tuple[str, ...]:
+    """The rows a case of domain ``kind`` lists, in the order of the ladder: every row that runs on the domain (a row that runs on
+    the domain but not on the case's dimension is listed, and its cell says so). The six criterion cases add the ablation rows,
+    each measured at one bound: the variants of the set-field of their domain (patches on grids, leaves on meshes), the
+    tessellation ablations and the certified-recovery ablations."""
+    skip = methods_mod.GRID_ONLY if kind == "mesh2d" else methods_mod.MESH_ONLY
+    rows = methods_mod.LADDER + (tuple(m for m in methods_mod.ABLATIONS if m not in skip) if criterion else ())
+    return tuple(m for m in rows if kind in methods_mod.get(m).domains)
+
 
 
 class Reader(Protocol):
@@ -70,15 +80,21 @@ class Case:
     def bound_rel(self, tag: str) -> float:
         return dict(self.bounds)[tag]
 
+    @property
+    def ndim(self) -> int:
+        """The dimension of the field: the grid's, 2 for a mesh (its domain is the plane), the point cloud's coordinates."""
+        return len(self.shape) if self.domain_kind in ("grid", "latlon") else 2
+
 
 def make_expect(methods: tuple[str, ...], max_bpv: float = 32.0) -> dict[str, tuple[float, float]]:
     """The expectations of a case: the methods that hold the pointwise bound stay within 1 eps, those that hold the integrals
     within 1 tau, every method's rate is above 0 and below the width of the stored dtype in bits."""
     e: dict[str, tuple[float, float]] = {}
     for m in methods:
-        if m in BOUNDED:
+        row = methods_mod.get(m)
+        if row.bound_guaranteed:
             e[f"max_err_over_eps.{m}"] = (0.0, 1.0)
-        if m in CERTIFYING:
+        if row.integral_guaranteed:
             e[f"integral_err_over_tau.{m}"] = (0.0, 1.0)
         e[f"bpv.{m}"] = (0.0, max_bpv)
     return e

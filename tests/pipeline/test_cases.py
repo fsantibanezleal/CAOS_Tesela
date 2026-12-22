@@ -29,7 +29,7 @@ def test_trl2d_is_declared_as_the_brief_says() -> None:
     assert (c.variable, c.domain_kind, c.shape) == ("density", "grid", (128, 384))
     assert [t for t, _ in c.bounds] == ["e1e-2", "e1e-3", "e1e-4"] and c.default_bound == "e1e-3"
     assert dict(c.bounds) == {"e1e-2": 1e-2, "e1e-3": 1e-3, "e1e-4": 1e-4}
-    assert c.methods == ("lorenzo", "certified", "lsq-projection", "tightened-bound")
+    assert c.methods[:2] == ("zstd", "lorenzo") and len(c.methods) == 29 and "tesela" in c.methods  # the whole ladder and the ablation rows (test_methods.py lists them)
     assert c.publish == "fields"
 
 

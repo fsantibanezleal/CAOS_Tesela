@@ -4,7 +4,7 @@ test draws."""
 from __future__ import annotations
 
 from ..datasets.pdebench import PDEBenchReader
-from .base import ALL_METHODS, BOUNDS, Case, make_expect
+from .base import BOUNDS, Case, declared, make_expect
 
 CASE = Case(
     id="darcy",
@@ -18,8 +18,8 @@ CASE = Case(
     shape=(128, 128),
     bounds=BOUNDS,
     default_bound="e1e-3",
-    methods=ALL_METHODS,
-    expect=make_expect(ALL_METHODS),
+    methods=declared("grid", criterion=True),
+    expect=make_expect(declared("grid", criterion=True)),
     publish="fields",
     reader=PDEBenchReader("flat", "tensor"),
     split_spec={"policy": "contiguous", "file": "2D_DarcyFlow_beta1.0_Train.hdf5", "note": {

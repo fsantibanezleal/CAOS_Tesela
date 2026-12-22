@@ -4,20 +4,13 @@ and 100 of the nine test simulations)."""
 from __future__ import annotations
 
 from ..datasets.the_well import TheWellReader
-from .base import Case
+from .base import ALL_METHODS, Case, declared, make_expect
 
-METHODS = ("lorenzo", "certified", "lsq-projection", "tightened-bound")
+METHODS = ALL_METHODS  # the four rows of the first build: the synthetic fixture case and the mini cases measure these
 
 
 def _expect() -> dict[str, tuple[float, float]]:
-    e: dict[str, tuple[float, float]] = {}
-    for m in ("lorenzo", "certified", "tightened-bound"):
-        e[f"max_err_over_eps.{m}"] = (0.0, 1.0)
-    for m in ("certified", "tightened-bound"):
-        e[f"integral_err_over_tau.{m}"] = (0.0, 1.0)
-    for m in METHODS:
-        e[f"bpv.{m}"] = (0.0, 32.0)
-    return e
+    return make_expect(METHODS)
 
 
 CASE = Case(
@@ -32,8 +25,8 @@ CASE = Case(
     shape=(128, 384),
     bounds=(("e1e-2", 1e-2), ("e1e-3", 1e-3), ("e1e-4", 1e-4)),
     default_bound="e1e-3",
-    methods=METHODS,
-    expect=_expect(),
+    methods=declared("grid", criterion=True),
+    expect=make_expect(declared("grid", criterion=True)),
     publish="fields",
     reader=TheWellReader("density"),
 )
