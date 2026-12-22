@@ -22,14 +22,23 @@ baseline tokenizer in the models root (``CAOS_MODELS_ROOT``); what is committed 
 from __future__ import annotations
 
 import argparse
+import json
+import os
+import shutil
+import subprocess
 import sys
 from dataclasses import dataclass
 from pathlib import Path
+
+import numpy as np
+from teselado import certify
+from teselado.description import Description
 
 from . import registry, roots
 from . import selection as selection_mod
 from .cases.base import Case
 from .core import readiness
+from .io import contract, formats
 from .roots import Tesela
 from .stages import evaluate, export, infer, ingest, preprocess, split
 from .stages import train as train_stage
@@ -293,6 +302,138 @@ def _cmd_calibrate(case_id: str, device: str, keys: list[str] | None, cap_minute
     return 1 if bad else 0
 
 
+# ---- the browser decoder platform -----------------------------------------------------------------------------------------------
+
+PLATFORM_ROWS = ("certified", "certified-sz3", "certified-set-field", "tesela")
+BROWSER_RUNNER = REPO_ROOT / "frontend" / "scripts" / "browser-decoder.mjs"
+TEMP_ENV = "CAOS_TEMP_ROOT"
+
+
+class PlatformError(RuntimeError):
+    """The browser platform could not decode what it was given; the message names every field."""
+
+
+def run_runner(directory: Path) -> dict:
+    """Run the node runner over ``directory``: its parsed document (``results`` and ``failures``). A runner that cannot start or
+    that prints no document is an error; failures it names are returned, never dropped."""
+    node = shutil.which("node")
+    if node is None:
+        raise PlatformError("node is not on the path: the browser decoder platform needs it")
+    done = subprocess.run([node, str(BROWSER_RUNNER), str(directory)], capture_output=True, text=True, check=False)
+    try:
+        return json.loads(done.stdout)
+    except json.JSONDecodeError as exc:
+        raise PlatformError(f"the browser runner printed no document (exit {done.returncode}): {done.stderr.strip()[:400]}") from exc
+
+
+def run_platforms(case: Case, source: dict, spl: dict, tree: Tesela, temp_root: str | Path, *, seed: int = 42,
+                  bounds: list[str] | None = None, selection: dict | None = None, manifests_dir: str | Path | None = None,
+                  models_root: str | Path | None = None, splits_dir: str | Path | None = None, log=_log) -> dict:
+    """Decode the recovery inputs of every held-out field of the certified rows and ``tesela`` with the web's own projection
+    (node, ``frontend/scripts/browser-decoder.mjs``) and write the worst errors into ``decoders.browser`` and
+    ``decoders_integral.browser`` of the result records. A field the runner cannot decode, or whose decode leaves the delta of the
+    engine's reference, is a failure named in the returned document; its record keeps null. Returns ``{"fields", "failures",
+    "excluded", "max_diff_expected", "rows"}``."""
+    stats = preprocess.ensure_statistics(case, source, spl, tree)
+    span = preprocess.value_range(stats)
+    samples = {s.sample_id: s for s in split.sample_ids(spl, source)["evaluate"]}
+    resolver = export.Resolver(case, source, spl, tree, selection=selection, manifests_dir=manifests_dir, models_root=models_root,
+                               splits_dir=splits_dir, seed=seed)
+    base = str(tree.base)
+    root = Path(temp_root) / "tesela" / "platforms" / case.id
+    if root.exists():
+        shutil.rmtree(root)
+    report: dict = {"fields": 0, "failures": [], "excluded": [], "max_diff_expected": 0.0, "rows": {}}
+    loaded: dict[Path, list[dict]] = {}
+    for mid in PLATFORM_ROWS:
+        if mid not in case.methods:
+            continue
+        for tag, _ in case.bounds:
+            if bounds is not None and tag not in bounds:
+                continue
+            path = tree.results_path(case.id, mid, tag)
+            rows = formats.read_jsonl(path)
+            if not rows:
+                continue
+            directory = root / mid / tag
+            directory.mkdir(parents=True, exist_ok=True)
+            by_sample = {r["sample_id"]: r for r in rows}
+            for r in rows:
+                ctx = evaluate._context(case, base, samples[r["sample_id"]])
+                bound = evaluate._bound(case, tag, span, ctx)
+                made = export._build_codec(resolver, mid, bound)
+                if made is None:
+                    report["failures"].append({"key": f"{mid}/{tag}/{r['sample_id']}", "error": "the row's codec does not resolve"})
+                    continue
+                desc = Description.from_bytes((tree.descriptions_dir(case.id, mid, tag) / f"{r['sample_id']}.tsd").read_bytes())
+                truth = preprocess.load_record(tree, case.id, r["sample_id"]).values
+                inputs = certify.recovery_inputs(desc, ctx.domain, codec=made[0])
+                if inputs["targets"].shape[1] != 1:
+                    report["excluded"].append({"key": f"{mid}/{tag}/{r['sample_id']}",
+                                               "reason": f"{inputs['targets'].shape[1]} functionals per region: the web ships the K=1 projection"})
+                    by_sample.pop(r["sample_id"], None)
+                    continue
+                export.write_platform_input(directory, bound, inputs, np.asarray(truth), r)
+            if not any(directory.glob("*.json")):
+                continue
+            out = run_runner(directory)
+            report["failures"] += [{"key": f"{mid}/{tag}/{f['key']}", "error": f["error"]} for f in out["failures"]]
+            for res in out["results"]:
+                sample = res["key"]
+                report["fields"] += 1
+                report["max_diff_expected"] = max(report["max_diff_expected"], res["max_diff_expected"])
+                row = by_sample[sample]
+                if res["max_diff_expected"] > max(res["tolerance"], 1e-12):
+                    report["failures"].append({"key": f"{mid}/{tag}/{sample}",
+                                               "error": f"the browser decode differs from the engine's by {res['max_diff_expected']:.3g} (delta {res['tolerance']:.3g})"})
+                    continue
+                row["decoders"]["browser"] = res["max_err_over_eps"]
+                row["decoders_integral"]["browser"] = res["integral_err_over_tau"]
+                contract.require(row, "result-record", f"{case.id} {mid} {tag} {sample}")
+            loaded[path] = rows
+            report["rows"][f"{mid}/{tag}"] = {"fields": len(out["results"]),
+                                              "max_err_over_eps": max((x["max_err_over_eps"] for x in out["results"]), default=None),
+                                              "max_integral_err_over_tau": max((x["integral_err_over_tau"] for x in out["results"]), default=None)}
+    for path, rows in loaded.items():
+        path.write_text("".join(json.dumps(r, sort_keys=True, ensure_ascii=False, allow_nan=False) + "\n" for r in rows), encoding="utf-8")
+    shutil.rmtree(root, ignore_errors=True)
+    return report
+
+
+def _cmd_platforms(case_arg: str, output: Path | None, selection_path: Path | None, manifests_dir: Path | None, temp_root: Path | None,
+                   bounds: list[str] | None, seed: int, no_train: bool) -> int:
+    temp = temp_root or (Path(os.environ[TEMP_ENV]) if os.environ.get(TEMP_ENV) else None)
+    if temp is None:
+        print(f"platforms: name the temp root with --temp-root or ${TEMP_ENV}; the recovery inputs are written there, never in the repository",
+              file=sys.stderr)
+        return 2
+    paths = PipelinePaths.from_output(output)
+    ids = [c.id for c in registry.list_cases()] if case_arg == "all" else [case_arg]
+    chosen = selection_file(output, selection_path)
+    if output is not None and not selection_path and not chosen.is_file():
+        chosen = selection_mod.CONFIG_PATH
+    selection = selection_mod.load(chosen)
+    failed = 0
+    for cid in ids:
+        case = registry.get_case(cid)
+        source, spl, tree = split.load_source(case.dataset_id), split.load(case.id), Tesela(roots.tesela_root())
+        rep = run_platforms(case, source, spl, tree, temp, seed=seed, bounds=bounds, selection=selection,
+                            manifests_dir=manifests_dir or MODELS / "tokenizer")
+        for key, v in sorted(rep["rows"].items()):
+            print(f"platforms {cid} {key}: {v['fields']} fields, browser max error {v['max_err_over_eps']:.6g} eps, "
+                  f"integral {v['max_integral_err_over_tau']:.6g} tau")
+        print(f"platforms {cid}: {rep['fields']} fields decoded, largest difference from the engine's decode {rep['max_diff_expected']:.3g}")
+        for e in rep["excluded"]:
+            print(f"platforms {cid} excluded {e['key']}: {e['reason']}")
+        for f in rep["failures"]:
+            print(f"platforms {cid} FAILED {f['key']}: {f['error']}", file=sys.stderr)
+        failed += len(rep["failures"])
+        rebuild_case(case, source, spl, tree, paths.root, seed=seed, bounds=bounds, baseline_dir=None if no_train else roots.baseline_dir(),
+                     selection=selection, manifests_dir=manifests_dir or MODELS / "tokenizer")
+        write_readiness(paths)
+    return 1 if failed else 0
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="pipeline.pipeline")
     ap.add_argument("command", nargs="?", default="all",
@@ -314,6 +455,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--no-cuda", action="store_true", help="the bake: skip the CUDA decode of the certified rows (the values stay null)")
     ap.add_argument("--selection", type=Path, help="select: the selection document to write; the bake: the one to read "
                     "(default <output>/selection.json when --output is given and holds one, else data-pipeline/config/selection.json)")
+    ap.add_argument("--temp-root", type=Path, help=f"platforms: where the recovery inputs are written (default ${TEMP_ENV})")
     ap.add_argument("--cap-minutes", type=float, default=20.0, help="calibrate: the training time cap per model")
     ap.add_argument("--training", type=Path, help="train, calibrate: a training.json whose keys replace the committed ones "
                     f"(also ${train_stage.CONFIG_ENV}); calibrate writes its result there")
@@ -352,6 +494,9 @@ def main(argv: list[str] | None = None) -> int:
         write_readiness(paths)
         print(f"exported {case.id} from its result records -> {paths.root}")
         return 0
+    if args.command == "platforms":
+        return _cmd_platforms(args.case or registry.default_case(), args.output, args.selection, args.manifests_dir, args.temp_root,
+                              bounds, args.seed, args.no_train)
     if args.command == "readiness":
         doc = write_readiness(paths)
         print(f"readiness -> {paths.root / 'readiness.json'} " + ", ".join(f"{e['id']}={e['state']}" for e in doc["contracts"]))

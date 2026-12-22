@@ -7,6 +7,8 @@ predictor, because the residual carries the rest."""
 from __future__ import annotations
 
 import dataclasses
+import json
+import shutil
 
 import numpy as np
 import pytest
@@ -137,6 +139,8 @@ def _minimal_record() -> dict:
 # One small case with the tiny CPU models of the evaluate tests: the three bounds of the ladder rows the bundle draws.
 
 from pathlib import Path  # noqa: E402
+
+ROOT = Path(__file__).resolve().parents[2]
 
 from teselado import certify  # noqa: E402
 from test_evaluate_rows import TRAINED, make_rig  # noqa: E402, F401
@@ -369,3 +373,44 @@ def test_the_export_refuses_a_bundle_over_the_budget(baked, monkeypatch, tmp_pat
     monkeypatch.setattr(export, "BUNDLE_BYTES_LIMIT", 1_000)
     with pytest.raises(Exception, match="over the 1000 budget"):
         export.run(rig.case, rig.toy.source, rig.toy.split, rig.tree, rig.stats, ev, tmp_path, seed=1, models={}, resolver=resolver)
+
+
+# ---- the browser decoder platform (last: it rewrites the result records of the module's rig) -------------------------------------------------
+
+def test_the_browser_runner_defines_no_projection_of_its_own() -> None:
+    text = (ROOT / "frontend" / "scripts" / "browser-decoder.mjs").read_text(encoding="utf-8")
+    assert "src', 'engine', 'recovery.ts'" in text and "projectK1" in text and "checkRecovery" in text
+    for own in ("function projectK1", "function solveRegion", "function checkRecovery", "bisect"):
+        assert own not in text, own
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed: the browser decoder platform cannot run")
+def test_the_browser_decode_matches_the_engine_within_delta_and_fills_the_records(baked, tmp_path) -> None:
+    from pipeline import pipeline as pl
+
+    rig, ev, *_ = baked
+    rep = pl.run_platforms(rig.case, rig.toy.source, rig.toy.split, rig.tree, tmp_path, seed=1, selection=rig.doc,
+                           manifests_dir=rig.manifests, models_root=rig.models, splits_dir=rig.splits, log=lambda m: None)
+    assert rep["failures"] == [] and rep["fields"] > 0
+    assert rep["max_diff_expected"] <= 1e-6
+    for mid in ("certified", "tesela"):
+        for tag in TAGS:
+            rows = formats.read_jsonl(rig.tree.results_path(rig.case.id, mid, tag))
+            assert rows
+            for r in rows:
+                assert contract.validate(r, "result-record") == []
+                assert r["decoders"]["browser"] is not None and r["decoders"]["browser"] <= 1.0 + 1e-6, (mid, tag)
+                assert r["decoders_integral"]["browser"] is not None and r["decoders_integral"]["browser"] <= 1.0 + 1e-6
+                assert abs(r["decoders"]["browser"] - r["decoders"]["cpu"]) <= 1e-3
+    assert not (tmp_path / "tesela" / "platforms" / rig.case.id).exists(), "the recovery inputs are removed after the run"
+
+
+def test_a_field_the_runner_cannot_decode_is_a_failure_named_never_a_skip(tmp_path) -> None:
+    from pipeline import pipeline as pl
+
+    if shutil.which("node") is None:
+        pytest.skip("node is not installed: the browser decoder platform cannot run")
+    (tmp_path / "bad").mkdir()
+    (tmp_path / "bad" / "f1.json").write_text(json.dumps({"binary": {"path": "missing.bin", "bytes": 1}, "arrays": []}), encoding="utf-8")
+    out = pl.run_runner(tmp_path)
+    assert out["results"] == [] and [f["key"] for f in out["failures"]] == ["bad/f1"]
