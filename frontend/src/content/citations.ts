@@ -246,6 +246,55 @@ export const CITATIONS: Citation[] = [
     citation: 'Licence to use Copernicus products.',
     url: 'https://cds.climate.copernicus.eu/licences/licence-to-use-copernicus-products',
   },
+  {
+    id: 'darus2022',
+    label: 'PDEBench datasets (DaRUS)',
+    citation: 'PDEBench Datasets (2022). DaRUS, University of Stuttgart. doi:10.18419/darus-2986. CC BY 4.0.',
+    doi: '10.18419/darus-2986',
+  },
+  {
+    id: 'hersbach2020',
+    label: 'Hersbach et al. 2020',
+    citation: 'Hersbach et al. (2020). The ERA5 global reanalysis. Quarterly Journal of the Royal Meteorological Society, 146, 1999-2049.',
+    doi: '10.1002/qj.3803',
+  },
+  {
+    id: 'rasp2024',
+    label: 'Rasp et al. 2024',
+    citation:
+      'Rasp, Hoyer, Merose, Langmore, Battaglia, Russell, et al. (2024). WeatherBench 2: a benchmark for the next generation of data-driven global weather models. Journal of Advances in Modeling Earth Systems, 16, e2023MS004019.',
+    doi: '10.1029/2023MS004019',
+  },
+  {
+    id: 'ecmwfera5',
+    label: 'ERA5 data documentation',
+    citation: 'ECMWF. ERA5: data documentation (parameter listing: 2 metre temperature, short name 2t, parameter id 167, K).',
+    url: 'https://confluence.ecmwf.int/display/CKB/ERA5%3A+data+documentation',
+  },
+  {
+    id: 'almgren2013',
+    label: 'Almgren et al. 2013',
+    citation: 'Almgren, Bell, Lijewski, Lukic, Van Andel (2013). Nyx: a massively parallel AMR code for computational cosmology. arXiv:1301.4498.',
+    url: arxiv('1301.4498'),
+  },
+  {
+    id: 'cabot2006',
+    label: 'Cabot and Cook 2006',
+    citation: 'Cabot, Cook (2006). Reynolds number effects on Rayleigh-Taylor instability with possible implications for type Ia supernovae. Nature Physics, 2, 562-568.',
+    doi: '10.1038/nphys361',
+  },
+  {
+    id: 'skamarock2008',
+    label: 'Skamarock et al. 2008',
+    citation: 'Skamarock, Klemp, Dudhia, Gill, Barker, Duda, et al. (2008). A description of the Advanced Research WRF version 3. NCAR Technical Note NCAR/TN-475+STR.',
+    doi: '10.5065/D68S4MVH',
+  },
+  {
+    id: 'vis2004',
+    label: 'IEEE Visualization 2004 contest',
+    citation: 'IEEE Visualization 2004 Contest: data set (Hurricane Isabel, NCAR WRF simulation; 500 x 500 x 100, 48 time steps).',
+    url: 'http://vis.computer.org/vis2004contest/data.html',
+  },
   // the product's own definitions
   {
     id: 'tesela-report',
