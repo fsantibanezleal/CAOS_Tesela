@@ -1,16 +1,25 @@
-"""The evaluate stage (boundary result-record): every method at every bound on every held-out field. A field is encoded,
-serialised to the description container, parsed back and decoded from the parsed bytes (the decode a reader would run),
-then measured: rate, pointwise error over eps, relative L2, PSNR and the largest region-integral error over tau (for
-every method, certified or not). A decode that leaves the bound of a method that guarantees it, a non-finite value, a
-description that does not parse or a value outside the case's expectations fails the bake naming case, method, bound and
-sample; a codec that raises is a failure of that cell, with its reason and count, and the other cells go on."""
+"""The evaluate stage (boundary result-record): every row of the method ladder at every bound on every held-out field. A field is
+encoded, serialised to the description container, parsed back and decoded from the parsed bytes (the decode a reader would
+run), then measured: rate and its streams, pointwise error over eps, relative L2, PSNR, the largest region-integral error over
+tau (for every method, certified or not) and the units gate. A decode that leaves the bound of a method that guarantees it, a
+non-finite value, a description that does not parse or a value outside the case's expectations fails the bake naming case,
+method, bound and sample; a codec that raises is a failure of that cell, with its reason and count, and the other cells go on.
+
+Rows that need more than the bound (a state fitted on the train selection, a released model, values the selection chose) are
+resolved by ``selection.plan_row``; a row whose model is absent or stale, or that has no validated parameters, is a not-measured
+cell with the reason, never filled by another model. The samples of a (row, bound) are spread over ``workers`` processes; the
+records are the same whatever the number of workers, the timings apart.
+
+The certified rows are decoded again with the torch backend on CUDA when a device with enough free memory exists; the decode
+must hold the bound and the integrals like the CPU one, and without a device the value stays null (not measured)."""
 from __future__ import annotations
 
 import hashlib
 import math
 import time
 from dataclasses import dataclass, field
-from typing import Callable
+from pathlib import Path
+from typing import Any, Callable
 
 import numpy as np
 from teselado import __version__ as TESELADO_VERSION
@@ -20,15 +29,18 @@ from teselado.domain import Domain
 
 from .. import bounds as bounds_mod
 from .. import methods as methods_mod
+from .. import selection as selection_mod
 from ..cases.base import Case
 from ..core import expect as expect_mod
 from ..io import contract, formats
-from ..roots import Tesela
+from ..roots import RootError, Tesela
+from ..roots import models_root as _models_root
 from . import preprocess
 from .split import sample_ids
 
 RESULT_SCHEMA = "tesela.result/v1"
 EPS_SLACK = 1e-12  # float64 rounding in the ratio only; the engines' own slacks are inside the codecs
+BOUND_OF_THE_ABLATIONS = methods_mod.ABLATION_BOUND
 
 
 class EvaluationError(RuntimeError):
@@ -49,20 +61,38 @@ class Evaluation:
     results: dict[tuple[str, str], list[dict]] = field(default_factory=dict)
     failures: dict[tuple[str, str], dict] = field(default_factory=dict)
     not_applicable: dict[tuple[str, str], dict] = field(default_factory=dict)
+    not_measured: dict[tuple[str, str], dict] = field(default_factory=dict)
 
 
 def applicability(case: Case, method) -> dict | None:
-    """None when the method runs on the case's domain, else the bilingual reason it does not."""
+    """None when the method runs on the case's domain and dimension, else the bilingual reason it does not."""
     m = methods_mod.get(method) if isinstance(method, str) else method
-    if case.domain_kind in m.domains:
-        return None
-    kinds = ", ".join(m.domains)
-    return {"en": f"{m.name['en']} runs on {kinds} domains; this case's domain is {case.domain_kind}.",
-            "es": f"{m.name['es']} funciona sobre dominios {kinds}; el dominio de este caso es {case.domain_kind}."}
+    if case.domain_kind not in m.domains:
+        kinds = ", ".join(m.domains)
+        return {"en": f"{m.name['en']} runs on {kinds} domains; this case's domain is {case.domain_kind}.",
+                "es": f"{m.name['es']} funciona sobre dominios {kinds}; el dominio de este caso es {case.domain_kind}."}
+    if m.dims is not None and case.ndim not in m.dims:
+        if m.learned:
+            return dict(methods_mod.LEARNED_3D)
+        dims = " or ".join(f"{d}D" for d in m.dims)
+        return {"en": f"{m.name['en']} runs on {dims} fields; this case is {case.ndim}D.",
+                "es": f"{m.name['es']} funciona sobre campos de {dims.replace(' or ', ' o ')}; este caso es de {case.ndim}D."}
+    return None
 
 
 def _finite(x: float) -> float | None:
     return float(x) if math.isfinite(x) else None
+
+
+def units_gate(truth: np.ndarray, decoded: np.ndarray) -> dict[str, bool]:
+    """The units gate (CONTRACT 3): the reconstruction is finite, lies within [min - R, max + R] with R the range of the field, and
+    is not constant when the field varies. It checks units, not accuracy: an inaccurate but honest reconstruction passes."""
+    finite = bool(np.isfinite(decoded).all())
+    lo, hi = float(np.min(truth)), float(np.max(truth))
+    span = hi - lo
+    out_of_range = finite and bool(decoded.min() < lo - span or decoded.max() > hi + span)
+    constant = finite and span > 0.0 and bool(decoded.min() == decoded.max())
+    return {"non_finite": not finite, "out_of_range": out_of_range, "constant": constant}
 
 
 def _measure(where: str, method, bound: bounds_mod.Bound, truth: np.ndarray, decoded: np.ndarray, domain: Domain,
@@ -78,7 +108,16 @@ def _measure(where: str, method, bound: bounds_mod.Bound, truth: np.ndarray, dec
     return {
         "max_err_over_eps": err, "rel_l2": l2, "psnr": _finite(metrics.psnr(truth, decoded, span)),
         "integral_err_over_tau": metrics.integral_error_over_tau(truth, decoded, weights, labels, n_regions, bound.tau),
+        "units": units_gate(truth, decoded),
     }
+
+
+def _not_measured_path(tree: Tesela, case_id: str, method_id: str, tag: str) -> Path:
+    return tree.results_path(case_id, method_id, tag).with_suffix(".not-measured.json")
+
+
+def _applies_at(method, tag: str) -> bool:
+    return method.only_bounds is None or tag in method.only_bounds
 
 
 def load(case: Case, tree: Tesela, *, bounds: list[str] | None = None) -> Evaluation:
@@ -87,109 +126,287 @@ def load(case: Case, tree: Tesela, *, bounds: list[str] | None = None) -> Evalua
     out = Evaluation()
     for tag in (bounds if bounds is not None else [t for t, _ in case.bounds]):
         for mid in case.methods:
-            reason = applicability(case, methods_mod.get(mid))
+            method = methods_mod.get(mid)
+            if not _applies_at(method, tag):
+                continue
+            reason = applicability(case, method)
             if reason is not None:
                 out.not_applicable[(mid, tag)] = reason
+                out.results[(mid, tag)] = []
+                continue
+            marker = _not_measured_path(tree, case.id, mid, tag)
+            if marker.is_file():
+                out.not_measured[(mid, tag)] = formats.read_json(marker)
                 out.results[(mid, tag)] = []
                 continue
             path = tree.results_path(case.id, mid, tag)
             if not path.is_file():
                 raise EvaluationError(f"{case.id} {mid} {tag}: no result records at {path}; run the bake")
-            out.results[(mid, tag)] = formats.read_jsonl(path)
+            rows = formats.read_jsonl(path)
+            for r in rows:
+                contract.require(r, "result-record", f"{case.id} {mid} {tag} {r.get('sample_id')}")  # records of an older contract are refused
+            out.results[(mid, tag)] = rows
     return out
+
+
+# ---- one sample: the work a process does ------------------------------------------------------------------------------------
+
+_CONTEXTS: dict[tuple, Context] = {}
+_BUILT: dict[tuple, tuple] = {}
+
+
+def _reset() -> None:
+    _CONTEXTS.clear()
+    _BUILT.clear()
+    selection_mod.clear_cache()
+
+
+def _context(case: Case, base: str, sample) -> Context:
+    """The domain, regions and weights of a sample: one for the case, or one per sample when every sample has a mesh."""
+    key = (case.id, base, sample.sample_id if case.per_sample else "")
+    if key not in _CONTEXTS:
+        raw_dir = Tesela(base).raw_dir(_dataset_of(case))
+        domain = case.domain_at(raw_dir / sample.file, sample.index)
+        labels, n_regions = certify.regions_for(domain, "blocks", bounds_mod.BLOCK)
+        _CONTEXTS[key] = Context(domain, labels, n_regions, domain.weights(), case.bound_spacing(domain))
+    return _CONTEXTS[key]
+
+
+def _dataset_of(case: Case) -> str:
+    return case.dataset_id
+
+
+def _bound(case: Case, tag: str, span: float, ctx: Context) -> bounds_mod.Bound:
+    return bounds_mod.Bound.make(tag, case.bound_rel(tag), span=span, spacing=ctx.spacing)
+
+
+def _sample_job(job: dict) -> dict:
+    """Encode, serialise, parse, decode and measure one held-out field with one row at one bound. Returns ``{"row": record}``, or
+    ``{"failed": reason}`` for a codec that cannot encode the field. Everything it needs is in ``job``, so a worker process runs it."""
+    case, method_id, tag, s, plan = job["case"], job["method_id"], job["tag"], job["sample"], job["plan"]
+    method = methods_mod.get(method_id)
+    base = job["base"]
+    tree = Tesela(base)
+    where = f"{case.id} {method_id} {tag} {s.sample_id}"
+    ctx = _context(case, base, s)
+    bound = _bound(case, tag, job["span"], ctx)
+    bkey = (case.id, method_id, tag, s.sample_id if case.per_sample else "")
+    if bkey not in _BUILT:
+        _BUILT[bkey] = selection_mod.materialize(method, plan, bound)
+    codec, kwargs = _BUILT[bkey]
+    domain = ctx.domain
+    values = preprocess.load_record(tree, case.id, s.sample_id).values
+    t0 = time.perf_counter()
+    try:
+        desc = codec.encode(values, domain, bound.eps, value_range=job["vrange"], **kwargs)
+    except Exception as exc:  # a codec that cannot encode a field is a failure of the cell, never a drop
+        return {"failed": f"{s.sample_id}: {exc}"}
+    encode_ms = (time.perf_counter() - t0) * 1000.0
+    try:
+        blob = desc.to_bytes()
+        parsed = Description.from_bytes(blob)
+    except Exception as exc:
+        raise EvaluationError(f"{where}: the description does not parse ({exc})") from exc
+    desc_dir = tree.descriptions_dir(case.id, method_id, tag)
+    desc_dir.mkdir(parents=True, exist_ok=True)
+    (desc_dir / f"{s.sample_id}.tsd").write_bytes(blob)
+    t0 = time.perf_counter()
+    try:
+        decoded = np.asarray(codec.decode(parsed, domain))
+    except Exception as exc:
+        raise EvaluationError(f"{where}: the decode failed ({exc})") from exc
+    decode_ms = (time.perf_counter() - t0) * 1000.0
+    m = _measure(where, method, bound, values, decoded, domain, ctx.labels, ctx.n_regions, ctx.weights, job["span"])
+    row = {
+        "schema": RESULT_SCHEMA, "case_id": case.id, "sample_id": s.sample_id, "method_id": method_id, "bound": tag,
+        "eps": bound.eps, "tau": bound.tau, "payload_bits": int(desc.payload_bits),
+        "n_values": int(domain.n_values), "bpv": desc.payload_bits / domain.n_values, **m,
+        "encode_ms": encode_ms, "decode_ms": decode_ms,
+        "decoders": {"cpu": m["max_err_over_eps"], "cuda": None, "browser": None},
+        "decoders_integral": {"cpu": m["integral_err_over_tau"], "cuda": None, "browser": None},
+        "stream_bits": {e["name"]: 8 * int(e["bytes"]) for e in parsed.header["streams"]},
+        "model": plan.model,
+        "description_sha256": hashlib.sha256(blob).hexdigest(), "engine_version": TESELADO_VERSION, "seed": job["seed"],
+    }
+    contract.require(row, "result-record", where)
+    return {"row": row}
+
+
+# ---- the CUDA decoder platform ----------------------------------------------------------------------------------------------
+
+def _cuda_free_bytes() -> int | None:
+    """Free memory of the CUDA device, or None without one."""
+    try:
+        import torch
+
+        if not torch.cuda.is_available():
+            return None
+        return int(torch.cuda.mem_get_info()[0])
+    except Exception:
+        return None
+
+
+def _decode_cuda(codec: Any, parsed: Description, domain: Domain) -> np.ndarray:
+    """The projection of the parsed description computed by torch in float64 on CUDA (the base decode stays on the CPU)."""
+    return np.asarray(codec.decode(parsed, domain, backend="torch", device="cuda"))
+
+
+def _cuda_pass(case: Case, method, plan, rows: list[dict], samples_by_id: dict, base: str, tag: str, span: float,
+               log: Callable[[str], None] | None) -> None:
+    """Decode the descriptions of a certified (row, bound) again on CUDA and record the worst errors; a decode outside the bound or
+    an integral outside tau fails the bake. Without a device, or under the free-memory floor read before the cell, nothing is
+    recorded: the values stay null."""
+    free = _cuda_free_bytes()
+    if free is None or free < selection_mod.MIN_GPU_BYTES or not rows:
+        if log and rows:
+            log(f"evaluate {case.id} {method.id} {tag}: no CUDA decode ({'no device' if free is None else f'{free / 2 ** 30:.1f} GiB free'})")
+        return
+    tree = Tesela(base)
+    for row in rows:
+        s = samples_by_id[row["sample_id"]]
+        where = f"{case.id} {method.id} {tag} {s.sample_id}"
+        ctx = _context(case, base, s)
+        bound = _bound(case, tag, span, ctx)
+        codec, _ = selection_mod.materialize(method, plan, bound)
+        parsed = Description.from_bytes((tree.descriptions_dir(case.id, method.id, tag) / f"{s.sample_id}.tsd").read_bytes())
+        truth = preprocess.load_record(tree, case.id, s.sample_id).values
+        decoded = _decode_cuda(codec, parsed, ctx.domain)
+        if decoded.shape != truth.shape or not np.isfinite(decoded).all():
+            raise EvaluationError(f"{where}: the CUDA decode is non-finite or has the wrong shape")
+        err = metrics.max_err_over_eps(truth, decoded, bound.eps)
+        integral = metrics.integral_error_over_tau(truth, decoded, ctx.weights, ctx.labels, ctx.n_regions, bound.tau)
+        if err > 1.0 + EPS_SLACK:
+            raise EvaluationError(f"{where}: the CUDA decode leaves the bound, max error {err:.6g} eps")
+        if integral > 1.0 + EPS_SLACK:
+            raise EvaluationError(f"{where}: the CUDA decode leaves the integral tolerance, {integral:.6g} tau")
+        row["decoders"]["cuda"] = err
+        row["decoders_integral"]["cuda"] = integral
+        contract.require(row, "result-record", where)
+
+
+# ---- the derived row --------------------------------------------------------------------------------------------------------
+
+def recount_without(row: dict, stream: str, method_id: str) -> dict:
+    """The record of a row that counts the descriptions of ``row`` without one stream: the same errors and checksum, the rate of the
+    other streams. No second encode."""
+    bits = dict(row["stream_bits"])
+    dropped = bits.pop(stream, 0)
+    out = dict(row, method_id=method_id, stream_bits=bits, payload_bits=int(row["payload_bits"]) - int(dropped))
+    out["bpv"] = out["payload_bits"] / out["n_values"]
+    out["decoders"] = dict(row["decoders"])
+    out["decoders_integral"] = dict(row["decoders_integral"])
+    out["units"] = dict(row["units"])
+    return out
+
+
+# ---- the run ----------------------------------------------------------------------------------------------------------------
+
+def _clear_outputs(tree: Tesela, case_id: str, mid: str, tag: str) -> None:
+    tree.results_path(case_id, mid, tag).unlink(missing_ok=True)
+    _not_measured_path(tree, case_id, mid, tag).unlink(missing_ok=True)
 
 
 def run(case: Case, source: dict, split: dict, tree: Tesela, stats: dict, *, seed: int,
         bounds: list[str] | None = None, method_ids: list[str] | None = None,
-        log: Callable[[str], None] | None = None) -> Evaluation:
-    """Measure ``method_ids`` (default: the case's) at ``bounds`` (default: the case's) on every evaluate field."""
+        log: Callable[[str], None] | None = None, selection: dict | None = None, manifests_dir: str | Path | None = None,
+        models_root: str | Path | None = None, splits_dir: str | Path | None = None, workers: int = 1,
+        cuda: bool = False) -> Evaluation:
+    """Measure ``method_ids`` (default: the case's) at ``bounds`` (default: the case's) on every evaluate field.
+
+    ``selection`` is the selection document (the values the tunable rows take), ``manifests_dir`` and ``models_root`` where the
+    released models are read, ``workers`` the number of processes the fields of a (row, bound) are spread over, ``cuda`` whether
+    the certified rows are decoded again on CUDA (the command line turns it on; a library call keeps the CPU records only)."""
     samples = sorted(sample_ids(split, source)["evaluate"], key=lambda s: s.sample_id)
-    raw_dir = tree.raw_dir(source["dataset_id"])
     span = preprocess.value_range(stats)
     vrange = (float(stats["min"]), float(stats["max"]))
-    records = {s.sample_id: preprocess.load_record(tree, case.id, s.sample_id) for s in samples}
-    contexts: dict[str, Context] = {}
+    base = str(tree.base)
+    if models_root is None:
+        try:
+            models_root = _models_root()
+        except RootError:
+            models_root = None
+    if manifests_dir is None:
+        from . import infer
 
-    def context(s) -> Context:
-        """The domain, regions and weights of a sample: one for the case, or one per sample when every sample has a mesh."""
-        key = s.sample_id if case.per_sample else ""
-        if key not in contexts:
-            domain = case.domain_at(raw_dir / s.file, s.index)
-            labels, n_regions = certify.regions_for(domain, "blocks", bounds_mod.BLOCK)
-            contexts[key] = Context(domain, labels, n_regions, domain.weights(), case.bound_spacing(domain))
-        return contexts[key]
-
+        manifests_dir = infer.MODELS_REPO / "tokenizer"
+    env = selection_mod.Env(source, split, tree, None if models_root is None else str(models_root), str(manifests_dir),
+                            None if splits_dir is None else str(splits_dir), int(seed))
+    sel_case = None if selection is None else selection.get("cases", {}).get(case.id)
     out = Evaluation()
     tags = bounds if bounds is not None else [t for t, _ in case.bounds]
-    for tag in tags:
-        def bound_of(s, tag=tag) -> bounds_mod.Bound:
-            return bounds_mod.Bound.make(tag, case.bound_rel(tag), span=span, spacing=context(s).spacing)
-
-        for mid in (method_ids if method_ids is not None else list(case.methods)):
-            method = methods_mod.get(mid)
-            key = (mid, tag)
-            reason = applicability(case, method)
-            if reason is not None:
-                out.not_applicable[key] = reason
-                out.results[key] = []
-                continue
-            built: dict[str, tuple] = {}
-            rows: list[dict] = []
-            failed = 0
-            first_reason = ""
-            desc_dir = tree.descriptions_dir(case.id, mid, tag)
-            desc_dir.mkdir(parents=True, exist_ok=True)
-            for s in samples:
-                where = f"{case.id} {mid} {tag} {s.sample_id}"
-                ctx = context(s)
-                bound = bound_of(s)
-                bkey = s.sample_id if case.per_sample else ""
-                if bkey not in built:
-                    built[bkey] = method.build(bound)
-                codec, kwargs = built[bkey]
-                domain, labels, n_regions, weights = ctx.domain, ctx.labels, ctx.n_regions, ctx.weights
-                values = records[s.sample_id].values
-                t0 = time.perf_counter()
-                try:
-                    desc = codec.encode(values, domain, bound.eps, value_range=vrange, **kwargs)
-                except Exception as exc:  # a codec that cannot encode a field is a failure of the cell, never a drop
-                    failed += 1
-                    first_reason = first_reason or f"{s.sample_id}: {exc}"
+    wanted = list(method_ids) if method_ids is not None else list(case.methods)
+    _reset()
+    executor = None
+    if workers > 1:
+        executor = selection_mod.pool(workers)
+    elif any(methods_mod.get(m).learned or methods_mod.get(m).fits for m in wanted):
+        selection_mod._init_worker()  # one intra-op thread: the learned decodes are CPU-deterministic
+    samples_by_id = {s.sample_id: s for s in samples}
+    try:
+        for tag in tags:
+            for mid in wanted:
+                method = methods_mod.get(mid)
+                if not _applies_at(method, tag):
                     continue
-                encode_ms = (time.perf_counter() - t0) * 1000.0
+                key = (mid, tag)
+                reason = applicability(case, method)
+                if reason is not None:
+                    out.not_applicable[key] = reason
+                    out.results[key] = []
+                    continue
+                _clear_outputs(tree, case.id, mid, tag)
+                if method.derived_from:
+                    src = out.results.get((method.derived_from, tag))
+                    if src is None:
+                        path = tree.results_path(case.id, method.derived_from, tag)
+                        src = formats.read_jsonl(path) if path.is_file() else []
+                    if not src:
+                        _mark_not_measured(out, tree, case, key, {
+                            "en": f"The row it recounts, {method.derived_from}, is not measured.",
+                            "es": f"La fila que recuenta, {method.derived_from}, no está medida."})
+                        continue
+                    rows = [recount_without(r, "bounds", mid) for r in src]
+                    for r in rows:
+                        contract.require(r, "result-record", f"{case.id} {mid} {tag} {r['sample_id']}")
+                    _write_rows(tree, case, mid, tag, rows, out, 0, "", log)
+                    continue
                 try:
-                    blob = desc.to_bytes()
-                    parsed = Description.from_bytes(blob)
-                except Exception as exc:
-                    raise EvaluationError(f"{where}: the description does not parse ({exc})") from exc
-                (desc_dir / f"{s.sample_id}.tsd").write_bytes(blob)
-                t0 = time.perf_counter()
-                try:
-                    decoded = np.asarray(codec.decode(parsed, domain))
-                except Exception as exc:
-                    raise EvaluationError(f"{where}: the decode failed ({exc})") from exc
-                decode_ms = (time.perf_counter() - t0) * 1000.0
-                m = _measure(where, method, bound, values, decoded, domain, labels, n_regions, weights, span)
-                row = {
-                    "schema": RESULT_SCHEMA, "case_id": case.id, "sample_id": s.sample_id, "method_id": mid, "bound": tag,
-                    "eps": bound.eps, "tau": bound.tau, "payload_bits": int(desc.payload_bits),
-                    "n_values": int(domain.n_values), "bpv": desc.payload_bits / domain.n_values, **m,
-                    "encode_ms": encode_ms, "decode_ms": decode_ms,
-                    "decoders": {"cpu": m["max_err_over_eps"], "cuda": None, "browser": None},
-                    "description_sha256": hashlib.sha256(blob).hexdigest(), "engine_version": TESELADO_VERSION, "seed": int(seed),
-                }
-                contract.require(row, "result-record", where)
-                rows.append(row)
-            path = tree.results_path(case.id, mid, tag)
-            path.unlink(missing_ok=True)
-            for row in rows:
-                formats.append_jsonl(path, row)
-            out.results[key] = rows
-            if failed:
-                out.failures[key] = {"count": failed, "reason": first_reason}
-            if log:
-                log(f"evaluate {case.id} {mid} {tag}: {len(rows)} fields, {failed} failed")
+                    plan = selection_mod.plan_row(case, method, sel_case, env)
+                except selection_mod.NotMeasured as exc:
+                    _mark_not_measured(out, tree, case, key, exc.reason)
+                    continue
+                jobs = [{"case": case, "method_id": mid, "tag": tag, "sample": s, "plan": plan, "base": base, "span": span,
+                         "vrange": vrange, "seed": int(seed)} for s in samples]
+                results = list(executor.map(_sample_job, jobs)) if executor is not None else [_sample_job(j) for j in jobs]
+                rows = [r["row"] for r in results if "row" in r]
+                failed = [r["failed"] for r in results if "failed" in r]
+                if cuda and method.cuda and rows:
+                    _cuda_pass(case, method, plan, rows, samples_by_id, base, tag, span, log)
+                _write_rows(tree, case, mid, tag, rows, out, len(failed), failed[0] if failed else "", log)
+    finally:
+        if executor is not None:
+            executor.shutdown()
     return out
+
+
+def _mark_not_measured(out: Evaluation, tree: Tesela, case: Case, key: tuple[str, str], reason: dict) -> None:
+    out.not_measured[key] = reason
+    out.results[key] = []
+    formats.write_json(_not_measured_path(tree, case.id, *key), reason)
+
+
+def _write_rows(tree: Tesela, case: Case, mid: str, tag: str, rows: list[dict], out: Evaluation, failed: int, first_reason: str,
+                log: Callable[[str], None] | None) -> None:
+    path = tree.results_path(case.id, mid, tag)
+    for row in rows:
+        formats.append_jsonl(path, row)
+    if not rows:
+        path.parent.mkdir(parents=True, exist_ok=True)
+    out.results[(mid, tag)] = rows
+    if failed:
+        out.failures[(mid, tag)] = {"count": failed, "reason": first_reason}
+    if log:
+        log(f"evaluate {case.id} {mid} {tag}: {len(rows)} fields, {failed} failed")
 
 
 def check_expectations(case: Case, results: dict[tuple[str, str], list[dict]]) -> dict[str, list[float]]:

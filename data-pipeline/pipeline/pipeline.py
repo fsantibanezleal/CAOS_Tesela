@@ -11,6 +11,8 @@ case through ``pipeline.fixtures``) so they cannot mutate committed scientific e
     python data-pipeline/run.py all --output build/smoke
     python data-pipeline/run.py calibrate trl2d --device cuda [--keys k,...] [--cap-minutes 20]   # measure the step budgets
     python data-pipeline/run.py train trl2d|all --device cuda|cpu [--keys k,...] [--force] [--manifests-dir DIR]
+    python data-pipeline/run.py select trl2d|all [--workers N] [--manifests-dir DIR] [--selection FILE]   # choose the tunable rows' values on validation
+    python data-pipeline/run.py trl2d --workers 8 --manifests-dir DIR [--selection FILE]   # the bake reads the models in DIR and the values in FILE
     python data-pipeline/run.py readiness               # recompute data/derived/readiness.json from the catalog (no bake)
     python data-pipeline/run.py fixtures                # regenerate the provider tree docs/contracts/fixtures
 
@@ -25,6 +27,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from . import registry, roots
+from . import selection as selection_mod
 from .cases.base import Case
 from .core import readiness
 from .roots import Tesela
@@ -61,7 +64,9 @@ def _log(msg: str) -> None:
 
 
 def bake_case(case: Case, source: dict, spl: dict, tree: Tesela, derived_root: str | Path, *, seed: int = 42,
-              bounds: list[str] | None = None, baseline_dir: str | Path | None = None, log=_log) -> dict:
+              bounds: list[str] | None = None, baseline_dir: str | Path | None = None, log=_log, selection: dict | None = None,
+              manifests_dir: str | Path | None = None, models_root: str | Path | None = None, splits_dir: str | Path | None = None,
+              workers: int = 1, cuda: bool = False) -> dict:
     """Preprocess if needed, evaluate and export one case under ``derived_root``; train the baseline tokenizer when
     ``baseline_dir`` is given. Returns the exported documents."""
     split.check(spl, source)
@@ -74,9 +79,10 @@ def bake_case(case: Case, source: dict, spl: dict, tree: Tesela, derived_root: s
         fields = [preprocess.load_record(tree, case.id, s.sample_id).values for s in split.sample_ids(spl, source)["evaluate"]]
         extra["tokenizer_baseline_rel_l2"] = infer.baseline_rel_l2(tok, fields)
         log(f"train {case.id}: baseline tokenizer sha256 {info['sha256'][:12]}, rel L2 {extra['tokenizer_baseline_rel_l2']:.4g}")
-    ev = evaluate.run(case, source, spl, tree, stats, seed=seed, bounds=bounds, method_ids=None, log=log)
-    return export.run(case, source, spl, tree, stats, ev, derived_root, seed=seed, models=infer.models_used(),
-                      extra_metrics=extra, log=log)
+    ev = evaluate.run(case, source, spl, tree, stats, seed=seed, bounds=bounds, method_ids=None, log=log, selection=selection,
+                      manifests_dir=manifests_dir, models_root=models_root, splits_dir=splits_dir, workers=workers, cuda=cuda)
+    return export.run(case, source, spl, tree, stats, ev, derived_root, seed=seed,
+                      models=infer.models_used(), extra_metrics=extra, log=log)
 
 
 def rebuild_case(case: Case, source: dict, spl: dict, tree: Tesela, derived_root: str | Path, *, seed: int = 42,
@@ -95,16 +101,31 @@ def rebuild_case(case: Case, source: dict, spl: dict, tree: Tesela, derived_root
                       extra_metrics=extra, log=log)
 
 
+def selection_file(output_root: str | Path | None, explicit: str | Path | None) -> Path:
+    """The selection document a command reads or writes: the one named, else ``<output>/selection.json`` when a sandbox output is
+    given and holds one (always, for ``select``), else the committed ``data-pipeline/config/selection.json``."""
+    if explicit:
+        return Path(explicit)
+    if output_root is not None:
+        return Path(output_root).resolve() / "selection.json"
+    return selection_mod.CONFIG_PATH
+
+
 def precompute(case_id: str, seed: int = 42, *, output_root: str | Path | None = None, train: bool = True,
-               bounds: list[str] | None = None) -> dict:
+               bounds: list[str] | None = None, workers: int = 1, manifests_dir: str | Path | None = None,
+               selection_path: str | Path | None = None, cuda: bool = True) -> dict:
     """Bake one registered case from the data root. ``train=False`` skips the baseline tokenizer."""
     paths = PipelinePaths.from_output(output_root)
     case = registry.get_case(case_id)
     source = split.load_source(case.dataset_id)
     spl = split.load(case.id)
     tree = Tesela(roots.tesela_root())
+    chosen = selection_file(output_root, selection_path)
+    if output_root is not None and not selection_path and not chosen.is_file():
+        chosen = selection_mod.CONFIG_PATH
     docs = bake_case(case, source, spl, tree, paths.root, seed=seed, bounds=bounds,
-                     baseline_dir=roots.baseline_dir() if train else None)
+                     baseline_dir=roots.baseline_dir() if train else None, selection=selection_mod.load(chosen),
+                     manifests_dir=manifests_dir or MODELS / "tokenizer", workers=workers, cuda=cuda)
     return docs["manifest"]
 
 
@@ -116,12 +137,14 @@ def write_readiness(paths: PipelinePaths) -> dict:
 
 
 def run_all(seed: int = 42, *, output_root: str | Path | None = None, train: bool = True,
-            bounds: list[str] | None = None) -> list[dict]:
+            bounds: list[str] | None = None, workers: int = 1, manifests_dir: str | Path | None = None,
+            selection_path: str | Path | None = None, cuda: bool = True) -> list[dict]:
     """Bake every registered case, then compute the readiness document."""
     paths = PipelinePaths.from_output(output_root)
     entries = []
     for c in registry.list_cases():
-        precompute(c.id, seed=seed, output_root=output_root, train=train, bounds=bounds)
+        precompute(c.id, seed=seed, output_root=output_root, train=train, bounds=bounds, workers=workers,
+                   manifests_dir=manifests_dir, selection_path=selection_path, cuda=cuda)
         entries.append({"case_id": c.id, "title": c.title, "category": c.category, "manifest_path": f"manifests/{c.id}.json"})
     write_readiness(paths)
     return entries
@@ -219,6 +242,37 @@ def _cmd_train(case_arg: str, device: str, keys: list[str] | None, force: bool, 
     return 0
 
 
+def _cmd_select(case_arg: str, output: Path | None, selection_path: Path | None, manifests_dir: Path | None, workers: int,
+                seed: int) -> int:
+    """Choose the values of the tunable rows on the validation selection and write them to the selection document (after each
+    case, so a stopped run keeps its progress); ``all``: every case with a tunable row."""
+    target = Path(selection_path) if selection_path else (output.resolve() / "selection.json" if output else selection_mod.CONFIG_PATH)
+    doc = selection_mod.load(target) or selection_mod.new_document(seed)
+    if doc["seed"] != seed:
+        print(f"select: {target.name} was written with seed {doc['seed']}, this run uses {seed}", file=sys.stderr)
+        return 1
+    models_root = roots.models_root()
+    tree = Tesela(roots.tesela_root())
+    cases = registry.list_cases() if case_arg == "all" else [registry.get_case(case_arg)]
+    stopped: list[str] = []
+    for case in cases:
+        try:
+            source, spl = split.load_source(case.dataset_id), split.load(case.id)
+            stats = preprocess.ensure_statistics(case, source, spl, tree)
+            selection_mod.run_select(case, source, spl, tree, stats, doc, models_root=str(models_root),
+                                     manifests_dir=str(manifests_dir or MODELS / "tokenizer"), workers=workers, log=_log)
+        except (split.SplitMissing, preprocess.RawMissing) as exc:
+            stopped.append(f"{case.id}: {exc}")
+            _log(f"select {case.id}: stopped: {exc}")
+            continue
+        selection_mod.write(target, doc)
+    if stopped:
+        print("\n".join(stopped), file=sys.stderr)
+        return 1
+    print(f"select: {len(cases)} case(s) -> {target}")
+    return 0
+
+
 def _cmd_calibrate(case_id: str, device: str, keys: list[str] | None, cap_minutes: float, manifests_dir: Path | None,
                    training: Path | None) -> int:
     """Measure the step budget of each key on a case and write it into training.json (``--training`` names another file)."""
@@ -248,7 +302,12 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--device", choices=("cuda", "cpu"), default="cuda", help="train, calibrate: the device (never a fallback)")
     ap.add_argument("--keys", help="train, calibrate: comma-separated model keys (default: the case's)")
     ap.add_argument("--force", action="store_true", help="train: retrain models whose checkpoint is finished")
-    ap.add_argument("--manifests-dir", type=Path, help="train, calibrate: where the checkpoint manifests are written (default models/tokenizer)")
+    ap.add_argument("--manifests-dir", type=Path, help="train, calibrate: where the checkpoint manifests are written; select and the bake: "
+                    "where they are read (default models/tokenizer)")
+    ap.add_argument("--workers", type=int, default=1, help="select and the bake: processes the fields of a row are spread over (the records do not depend on it)")
+    ap.add_argument("--no-cuda", action="store_true", help="the bake: skip the CUDA decode of the certified rows (the values stay null)")
+    ap.add_argument("--selection", type=Path, help="select: the selection document to write; the bake: the one to read "
+                    "(default <output>/selection.json when --output is given and holds one, else data-pipeline/config/selection.json)")
     ap.add_argument("--cap-minutes", type=float, default=20.0, help="calibrate: the training time cap per model")
     ap.add_argument("--training", type=Path, help="train, calibrate: a training.json whose keys replace the committed ones "
                     f"(also ${train_stage.CONFIG_ENV}); calibrate writes its result there")
@@ -261,6 +320,8 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "calibrate":
         return _cmd_calibrate(args.case or registry.default_case(), args.device, key_list, args.cap_minutes, args.manifests_dir,
                               args.training)
+    if args.command == "select":
+        return _cmd_select(args.case or registry.default_case(), args.output, args.selection, args.manifests_dir, args.workers, args.seed)
     if args.command == "ingest":
         return _cmd_ingest(args.case, args.dataset, args.plan_only, args.verify)
     if args.command == "splits":
@@ -292,10 +353,12 @@ def main(argv: list[str] | None = None) -> int:
         print(f"provider tree -> {out}")
         return 0
     if args.command == "all":
-        entries = run_all(args.seed, output_root=args.output, train=not args.no_train, bounds=bounds)
+        entries = run_all(args.seed, output_root=args.output, train=not args.no_train, bounds=bounds, workers=args.workers,
+                          manifests_dir=args.manifests_dir, selection_path=args.selection, cuda=not args.no_cuda)
         print(f"baked {len(entries)} cases -> {paths.root}")
         return 0
-    precompute(args.command, args.seed, output_root=args.output, train=not args.no_train, bounds=bounds)
+    precompute(args.command, args.seed, output_root=args.output, train=not args.no_train, bounds=bounds, workers=args.workers,
+               manifests_dir=args.manifests_dir, selection_path=args.selection, cuda=not args.no_cuda)
     write_readiness(paths)
     print(f"baked {args.command} -> {paths.root}")
     return 0

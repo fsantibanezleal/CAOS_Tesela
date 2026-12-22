@@ -77,7 +77,8 @@ def _text(en: str, es: str) -> dict[str, str]:
 def build_cell(case_id: str, method_id: str, tag: str, rows: list[dict], n_expected: int, failure: dict | None) -> dict:
     base = {"case_id": case_id, "method_id": method_id, "bound": tag, "n": len(rows)}
     empty = {"bpv": None, "max_err_over_eps": None, "rel_l2": None, "psnr": None, "integral_err_over_tau": None,
-             "bound_violations": None, "encode_ms": None, "decode_ms": None}
+             "bound_violations": None, "encode_ms": None, "decode_ms": None, "model": None,
+             "units_violations": {"out_of_range": 0, "constant": 0}, "decoders": {"cpu": None, "cuda": None, "browser": None}}
     if failure is not None:
         reason = _text(f"{failure['count']} of {n_expected} fields failed to encode; the first: {failure['reason']}",
                        f"{failure['count']} de {n_expected} campos fallaron al codificar; el primero: {failure['reason']}")
@@ -87,6 +88,7 @@ def build_cell(case_id: str, method_id: str, tag: str, rows: list[dict], n_expec
                        f"{len(rows)} de {n_expected} campos tienen un registro de resultado.")
         return {**base, "status": "failed", "reason": reason, **empty}
     psnr = [r["psnr"] for r in rows]
+    cuda = [r["decoders"].get("cuda") for r in rows]
     return {
         **base, "status": "measured", "reason": None,
         "bpv": _ci([r["bpv"] for r in rows]),
@@ -97,13 +99,30 @@ def build_cell(case_id: str, method_id: str, tag: str, rows: list[dict], n_expec
         "bound_violations": sum(1 for r in rows if r["max_err_over_eps"] > 1.0),
         "encode_ms": _ci([r["encode_ms"] for r in rows], digits3=True),
         "decode_ms": _ci([r["decode_ms"] for r in rows], digits3=True),
+        "model": rows[0].get("model"),
+        "units_violations": {"out_of_range": sum(1 for r in rows if r.get("units", {}).get("out_of_range")),
+                             "constant": sum(1 for r in rows if r.get("units", {}).get("constant"))},
+        # the worst max error over eps of each decoder; a platform not run on every field is null (not measured), never met
+        "decoders": {"cpu": max(r["decoders"]["cpu"] for r in rows),
+                     "cuda": None if any(c is None for c in cuda) else max(cuda), "browser": None},
     }
 
 
-def not_applicable_cell(case_id: str, method_id: str, tag: str, reason: dict) -> dict:
-    return {"case_id": case_id, "method_id": method_id, "bound": tag, "status": "not-applicable", "reason": reason, "n": 0,
+def _unmeasured_cell(case_id: str, method_id: str, tag: str, status: str, reason: dict) -> dict:
+    return {"case_id": case_id, "method_id": method_id, "bound": tag, "status": status, "reason": reason, "n": 0,
             "bpv": None, "max_err_over_eps": None, "rel_l2": None, "psnr": None, "integral_err_over_tau": None,
-            "bound_violations": None, "encode_ms": None, "decode_ms": None}
+            "bound_violations": None, "encode_ms": None, "decode_ms": None, "model": None,
+            "units_violations": {"out_of_range": 0, "constant": 0}, "decoders": {"cpu": None, "cuda": None, "browser": None}}
+
+
+def not_applicable_cell(case_id: str, method_id: str, tag: str, reason: dict) -> dict:
+    return _unmeasured_cell(case_id, method_id, tag, "not-applicable", reason)
+
+
+def not_measured_cell(case_id: str, method_id: str, tag: str, reason: dict) -> dict:
+    """A learned row whose released checkpoint is absent or stale, or a tunable row without validated parameters: the reason is the
+    loader's sentence, and no other model fills the cell."""
+    return _unmeasured_cell(case_id, method_id, tag, "not-measured", reason)
 
 
 def compare(case_id: str, tag: str, method_a: str, rows_a: list[dict], method_b: str, rows_b: list[dict]) -> dict:
@@ -182,10 +201,20 @@ def criteria(cells: list[dict], comparisons: list[dict]) -> list[dict]:
     return out
 
 
-def method_entry(method_id: str) -> dict:
+def model_bytes(method_id: str, cells: list[dict]) -> int | None:
+    """The bytes of the shared decoder state of a method: the largest ``model`` of its measured cells (a model per case; the cells
+    hold each one), 0 for a method with no state, null for a learned or fitted method no cell of which was measured."""
+    m = methods_mod.get(method_id)
+    sizes = [c["model"]["bytes"] for c in cells if c["method_id"] == method_id and c.get("model")]
+    if sizes:
+        return max(sizes)
+    return None if (m.learned or m.fits) else 0
+
+
+def method_entry(method_id: str, cells: list[dict] | None = None) -> dict:
     m = methods_mod.get(method_id)
     return {"method_id": m.id, "name": m.name, "family": m.family, "domains": list(m.domains),
-            "conservation": m.conservation, "model_bytes": 0, "reference": m.reference}
+            "conservation": m.conservation, "model_bytes": model_bytes(method_id, cells or []), "reference": m.reference}
 
 
 def case_cells(case: Case, ev: evaluate.Evaluation, n_expected: int) -> tuple[list[dict], list[dict]]:
@@ -198,6 +227,8 @@ def case_cells(case: Case, ev: evaluate.Evaluation, n_expected: int) -> tuple[li
                 continue
             if key in ev.not_applicable:
                 cells.append(not_applicable_cell(case.id, mid, tag, ev.not_applicable[key]))
+            elif key in ev.not_measured:
+                cells.append(not_measured_cell(case.id, mid, tag, ev.not_measured[key]))
             else:
                 cells.append(build_cell(case.id, mid, tag, ev.results[key], n_expected, ev.failures.get(key)))
         base = ev.results.get((CERTIFIED, tag)) or []
@@ -223,13 +254,13 @@ def write_matrix(derived_root: Path, case: Case, cells: list[dict], comparisons:
     used = {c["method_id"] for c in all_cells}
     methods = {m["method_id"]: m for m in (existing or {}).get("methods", [])}
     for mid in used:
-        methods[mid] = method_entry(mid)
+        methods[mid] = method_entry(mid, all_cells)
     doc = {
         "schema": MATRIX_SCHEMA, "engine_version": __version__, "teselado_version": TESELADO_VERSION,
         "bounds": [{"tag": t, "bound_rel": r} for t, r in sorted(bound_tags.items(), key=lambda kv: -kv[1])],
-        "methods": [methods[m] for m in methods_mod.ids() if m in methods],
+        "methods": [methods[m] for m in methods_mod.all_ids() if m in methods],
         "cases": [cases[k] for k in sorted(cases)],
-        "cells": sorted(all_cells, key=lambda c: (c["case_id"], methods_mod.ids().index(c["method_id"]), -bound_tags[c["bound"]])),
+        "cells": sorted(all_cells, key=lambda c: (c["case_id"], methods_mod.all_ids().index(c["method_id"]), -bound_tags[c["bound"]])),
         "comparisons": sorted(all_cmp, key=lambda c: (c["case_id"], -bound_tags[c["bound"]], c["method_a"], c["method_b"])),
         "criteria": [],
     }
@@ -312,7 +343,7 @@ def build_bound_documents(case: Case, tree: Tesela, derived_root: Path, bound: b
         binary.add(name, array)
     error_names: dict[str, str | None] = {}
     for mid in case.methods:
-        if mid not in rows_by_method:
+        if mid not in rows_by_method or methods_mod.get(mid).needs_source:  # the error of a row that needs its model is U7b2's stream
             error_names[mid] = None
             continue
         mdesc = Description.from_bytes((tree.descriptions_dir(case.id, mid, tag) / f"{sample_id}.tsd").read_bytes())
