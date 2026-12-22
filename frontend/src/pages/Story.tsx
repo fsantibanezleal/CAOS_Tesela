@@ -1,12 +1,16 @@
-import { BarChart, PlotCard, SceneCallouts, StoryFrame, formatNumber, pick, useLinkedView, useShellLang, type SceneCalloutDef, type StoryStep } from '@fasl-work/caos-app-shell';
+import { SceneCallouts, StoryFrame, formatNumber, pick, useShellLang, type SceneCalloutDef, type StoryStep } from '@fasl-work/caos-app-shell';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
 import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { loadCase, loadIndex, useArtifact } from '../api/artifacts';
-import { simulate } from '../engine/sir';
+import { loadIndex, useArtifact } from '../api/artifacts';
 import { caseAbsent } from '../readiness/readiness';
 import { useReadiness } from '../readiness/useReadiness';
-import { EulerStepView, eulerStepAt, PhasePlaneView, SystemDiagramView } from '../workbench/views';
-import { COVERAGE, type Selection } from '../workbench/model';
+import { CaseContext, LoadFailure, Loading, defaultSelection, metricsNote, useCaseData, useLive, type CaseState } from '../workbench/case-state';
+import { DecisionView } from '../workbench/DecisionView';
+import { FieldView } from '../workbench/FieldView';
+import { PatchView } from '../workbench/PatchView';
+import { PrefixView } from '../workbench/PrefixView';
+import { ProjectionView } from '../workbench/ProjectionView';
+import { decisionRows, streamBreakdown, type Selection } from '../workbench/logic';
 import './story.css';
 
 /**
@@ -45,111 +49,185 @@ function StoryStage({ items, children, onBand }: { items: SceneCalloutDef[]; chi
   return <div ref={host} className="template-story-stage"><SceneCallouts items={placed} placement="header" className="template-story-callouts" onLayout={({ bandHeight }) => { setBand(bandHeight); onBand?.(bandHeight); }}/><div className="template-story-drawing" style={band > 0 ? { paddingTop: band } : undefined}>{children}</div></div>;
 }
 
-function StoryCompareView({ sel }: { sel: Selection }) {
-  const lang = useShellLang();
-  const [metric, setMetric] = useState<'attack' | 'peak'>('attack');
-  const t = (en: string, es: string) => lang === 'es' ? es : en;
-  const rows = useMemo(() => COVERAGE.map((variant) => {
-    const run = simulate({ ...sel.data.manifest.params, beta: sel.beta, gamma: sel.gamma, vaccinated: variant.share });
-    return { id: variant.id, label: variant.label, value: metric === 'attack' ? run.attackRate : run.peakI, highlight: variant.share === sel.coverage };
-  }), [metric, sel]);
-  return <div className="template-story-compare">
-    <div className="template-story-metric" role="group" aria-label={t('Choose comparison measure', 'Elegir medida de comparación')}>
-      <button type="button" aria-pressed={metric === 'attack'} onClick={() => setMetric('attack')}>{t('Attack rate', 'Tasa de ataque')}</button>
-      <button type="button" aria-pressed={metric === 'peak'} onClick={() => setMetric('peak')}>{t('Peak infections', 'Pico de contagios')}</button>
-    </div>
-    <PlotCard fill title={{ en: metric === 'attack' ? 'Attack rate by immunisation' : 'Peak infections by immunisation', es: metric === 'attack' ? 'Tasa de ataque por inmunización' : 'Pico de contagios por inmunización' }} lane="live" provenance="synthetic">
-      <BarChart height="fill" title={{ en: metric === 'attack' ? 'Attack rate by immunisation' : 'Peak infections by immunisation', es: metric === 'attack' ? 'Tasa de ataque por inmunización' : 'Pico de contagios por inmunización' }} axis={{ label: metric === 'attack' ? { en: 'Attack rate', es: 'Tasa de ataque' } : { en: 'Peak infections', es: 'Pico de contagios' }, ...(metric === 'attack' ? { format: { percent: true, decimals: 1 } } : { unit: { en: 'people', es: 'personas' }, format: { decimals: 0 } }) }} data={rows}/>
-    </PlotCard>
-  </div>;
+export const STORY_STEPS = ['measure', 'describe', 'recover', 'certify', 'decide'] as const;
+export type StoryStepId = (typeof STORY_STEPS)[number];
+
+export interface StoryNumbers {
+  range: [number, number];
+  nValues: number;
+  eps: number;
+  tau: number;
+  nRegions: number;
+  /** The largest integral target over the regions, from the bundle's targets array. */
+  largestIntegral: number;
+  bitsPerValue: number;
+  streams: { name: string; bitsPerValue: number }[];
+  maxErrOverEps: number;
+  integralErrOverTau: number;
+  nOutOfReach: number;
+  replayed: boolean;
+  recommended: { name: { en: string; es: string }; bpv: number } | null;
+  nMeeting: number;
+  nMethods: number;
 }
 
-function readout(sel: Selection, lang: 'en' | 'es') {
-  const p = sel.data.manifest.params;
-  const peak = sel.run.peakI;
-  const r0 = sel.beta / sel.gamma;
-  return { peak: formatNumber(peak, lang, { decimals: 0 }), day: formatNumber(sel.run.tPeak, lang, { decimals: 1 }), r0: formatNumber(r0, lang, { decimals: 2 }), attack: formatNumber(sel.run.attackRate * 100, lang, { decimals: 1 }), final: formatNumber(sel.run.R.at(-1) ?? 0, lang, { decimals: 0 }), population: formatNumber(p.N, lang, { decimals: 0 }) };
+/** Every number the story shows, read from the manifest, the bundle, the live recovery and the matrix; none is a constant. */
+export function storyNumbers(state: Pick<CaseState, 'tag' | 'data' | 'manifest' | 'matrix' | 'live'>): StoryNumbers | null {
+  if (state.data.state !== 'ready' || state.manifest.state !== 'ready' || !state.live) return null;
+  const { doc, bundle } = state.data.data;
+  const m = state.manifest.data;
+  const targets = bundle.values('targets');
+  let largest = 0;
+  for (const t of targets) largest = Math.max(largest, Math.abs(t));
+  const streams = streamBreakdown(doc);
+  const rows = state.matrix.state === 'ready' ? decisionRows(state.matrix.data, m.case_id, state.tag, 'integrals') : { rows: [], recommended: null };
+  const best = rows.rows.find((r) => r.method_id === rows.recommended);
+  return {
+    range: m.variable.range,
+    nValues: doc.domain.n_values,
+    eps: doc.bound.eps,
+    tau: doc.bound.tau,
+    nRegions: targets.length,
+    largestIntegral: largest,
+    bitsPerValue: streams.reduce((s, x) => s + x.bitsPerValue, 0),
+    streams: streams.map((s) => ({ name: s.name, bitsPerValue: s.bitsPerValue })),
+    maxErrOverEps: state.live.check.maxErrOverEps,
+    integralErrOverTau: state.live.check.integralErrOverTau,
+    nOutOfReach: state.live.infeasible.length,
+    replayed: state.live.replayed,
+    recommended: best ? { name: best.name, bpv: best.bpv.median } : null,
+    nMeeting: rows.rows.filter((r) => r.meets).length,
+    nMethods: rows.rows.length,
+  };
 }
 
 export function Story() {
   const lang = useShellLang();
-  const { step = 'context' } = useParams();
+  const { step = 'measure' } = useParams();
   const [query] = useSearchParams();
   const navigate = useNavigate();
-  // the active step's measured callout band, which sets the phone stage floor (storyStageFloor)
   const [stageBand, setStageBand] = useState(0);
-  const sharedCursor = useLinkedView((state) => state.cursor);
-  const selectedState = useLinkedView((state) => state.selectedId);
-  const selectState = useLinkedView((state) => state.select);
   const readiness = useReadiness();
   const index = useArtifact((state) => loadIndex(state), []);
   const caseId = query.get('case') ?? (index.state === 'ready' ? index.data.default_case : null);
-  const indexEntry = index.state === 'ready' && caseId ? index.data.cases.find((entry) => entry.case_id === caseId) ?? null : null;
-  const loaded = useArtifact((state) => caseId ? loadCase(caseId, state) : new Promise<never>(() => undefined), [caseId]);
-  const data = loaded.state === 'ready' && loaded.data.manifest.case_id === caseId ? loaded.data : null;
-  const sel: Selection | null = useMemo(() => data ? { data, beta: data.manifest.params.beta, gamma: data.manifest.params.gamma, coverage: 0, run: simulate(data.manifest.params) } : null, [data]);
-  const unavailable = index.state === 'unavailable' ? index.reason : index.state === 'error' ? index.error : loaded.state === 'unavailable' ? loaded.reason : loaded.state === 'error' ? loaded.error : null;
-  const absent = data && indexEntry ? caseAbsent(readiness ?? null, data.manifest.case_id, indexEntry.manifest_path) : false;
+  const indexEntry = index.state === 'ready' && caseId ? (index.data.cases.find((entry) => entry.case_id === caseId) ?? null) : null;
+  const { manifest, data, matrix } = useCaseData({ caseId, tag: query.get('bound') });
+  const m = manifest.state === 'ready' && manifest.data.case_id === caseId ? manifest.data : null;
+  const tag = m ? (m.bounds.some((b) => b.tag === query.get('bound')) ? query.get('bound')! : m.default_bound) : null;
+  const ready = data.state === 'ready' && m && data.data.manifest.case_id === caseId && data.data.tag === tag ? data.data : null;
+  const live = useLive(ready, 1);
+  const selection: Selection | null = useMemo(() => (ready ? defaultSelection(ready, null) : null), [ready]);
+  const [prefix, setPrefix] = useState(0);
+  const [playing, setPlaying] = useState(false);
   const from = query.get('from');
   const safeFrom = from && from.startsWith('/app') && !from.startsWith('//') && !from.includes('\\') ? from : null;
-  const fallback = `/app?case=${encodeURIComponent(caseId ?? '')}`;
-  const t = (en: string, es: string) => lang === 'es' ? es : en;
+  const exit = `/app?case=${encodeURIComponent(caseId ?? '')}${tag ? `&bound=${encodeURIComponent(tag)}` : ''}`;
+  const t = (en: string, es: string) => (lang === 'es' ? es : en);
+  const absent = m && indexEntry ? caseAbsent(readiness ?? null, m.case_id, indexEntry.manifest_path) : false;
+  const note = metricsNote(m);
 
-  if (!sel || absent) return <section className="template-story-state" data-state={absent || unavailable ? 'unavailable' : 'loading'}>
-    <h1>{t('Guided case story', 'Recorrido guiado del caso')}</h1>
-    <p>{unavailable ? pick(unavailable, lang) : absent ? t('This case is listed as not available in the release evidence.', 'Este caso figura como no disponible en la evidencia de la versión.') : t('Loading the selected case artifacts.', 'Cargando los artefactos del caso seleccionado.')}</p>
-    <a href={fallback}>{t('Return to the workbench', 'Volver al banco de trabajo')}</a>
-  </section>;
+  const state: CaseState = { caseId: caseId ?? '', tag: tag ?? '', manifest, data, matrix, share: 1, prefix, setPrefix, playing, setPlaying, selection, select: () => undefined, live };
+  const nums = storyNumbers(state);
 
-  const values = readout(sel, lang);
-  const source = { en: `Live TypeScript run · ${sel.data.manifest.case_id}`, es: `Ejecución TypeScript en vivo · ${sel.data.manifest.case_id}` };
-  const methodStep = eulerStepAt(sel, sharedCursor ?? 0);
-  const newInfections = -methodStep.derivative.S * methodStep.dt;
-  const definitions: Record<string, SceneCalloutDef[]> = {
-    context: [
-      { id: 'r0', eyebrow: { en: 'BASIC R₀', es: 'R₀ BÁSICO' }, value: values.r0, unit: { en: 'ratio', es: 'razón' }, state: sel.beta > sel.gamma ? 'warning' : 'normal', anchor: { x: .72, y: .42 }, source },
-      { id: 'population', eyebrow: { en: 'POPULATION', es: 'POBLACIÓN' }, value: values.population, unit: { en: 'people', es: 'personas' }, state: 'normal', anchor: { x: .2, y: .54 }, source: { en: 'Case manifest · initial conditions', es: 'Manifiesto del caso · condiciones iniciales' } },
-      { id: 'horizon', eyebrow: { en: 'PEAK DAY', es: 'DÍA DEL PICO' }, value: values.day, unit: { en: 'days', es: 'días' }, state: 'selected', anchor: { x: .52, y: .5 }, source },
+  if (!ready || !nums || !m || !tag || absent) {
+    const failed = manifest.state === 'unavailable' || manifest.state === 'error' ? manifest : data.state === 'unavailable' || data.state === 'error' ? data : null;
+    return (
+      <section className="template-story-state" data-state={failed || absent || note ? 'unavailable' : 'loading'}>
+        <h1>{t('Guided case story', 'Recorrido guiado del caso')}</h1>
+        {note ? <p>{pick(note, lang)}</p> : failed ? <LoadFailure state={failed} /> : absent ? <p>{t('This case is listed as not available in the release evidence.', 'Este caso figura como no disponible en la evidencia de la versión.')}</p> : <Loading />}
+        <a href={safeFrom ?? exit}>{t('Return to the workbench', 'Volver al banco de trabajo')}</a>
+      </section>
+    );
+  }
+
+  const f = (v: number, digits = 4) => formatNumber(v, lang, { digits });
+  const unit = m.variable.unit;
+  const source = { en: `Case bundle and live recovery, ${m.case_id}, bound ${tag}`, es: `Paquete del caso y recuperación en vivo, ${m.case_id}, cota ${tag}` };
+  const matrixSource = { en: `Method matrix, ${m.case_id}, bound ${tag}`, es: `Matriz de métodos, ${m.case_id}, cota ${tag}` };
+  const biggest = [...nums.streams].sort((a, b) => b.bitsPerValue - a.bitsPerValue)[0];
+  const definitions: Record<StoryStepId, SceneCalloutDef[]> = {
+    measure: [
+      { id: 'range', eyebrow: { en: 'LARGEST VALUE', es: 'VALOR MÁXIMO' }, value: f(nums.range[1]), unit, state: 'normal', anchor: { x: 0.7, y: 0.3 }, source: { en: `Case manifest, ${m.case_id}`, es: `Manifiesto del caso, ${m.case_id}` } },
+      { id: 'eps', eyebrow: { en: 'POINTWISE BOUND', es: 'COTA PUNTUAL' }, value: f(nums.eps), unit, state: 'selected', anchor: { x: 0.3, y: 0.55 }, source },
+      { id: 'tau', eyebrow: { en: 'INTEGRAL TOLERANCE', es: 'TOLERANCIA INTEGRAL' }, value: f(nums.tau), unit: { en: `${unit} per region`, es: `${unit} por región` }, state: 'normal', anchor: { x: 0.6, y: 0.78 }, source },
     ],
-    phase: [
-      { id: 'susceptible', eyebrow: { en: 'S AT PEAK', es: 'S EN EL PICO' }, value: formatNumber(sel.run.S[sel.run.t.indexOf(sel.run.tPeak)] ?? 0, lang, { decimals: 0 }), unit: { en: 'people', es: 'personas' }, state: 'normal', anchor: { x: .22, y: .58 }, source },
-      { id: 'infected', eyebrow: { en: 'PEAK INFECTED', es: 'PICO DE CONTAGIADOS' }, value: values.peak, unit: { en: 'people', es: 'personas' }, state: 'warning', anchor: { x: .55, y: .2 }, source },
-      { id: 'threshold', eyebrow: { en: 'GROWTH THRESHOLD', es: 'UMBRAL DE CRECIMIENTO' }, value: formatNumber(sel.gamma / sel.beta * 100, lang, { decimals: 1 }), unit: '% S/N', state: 'selected', anchor: { x: Math.max(.04, Math.min(.96, sel.gamma / sel.beta)), y: .42 }, source: { en: 'Derived from dI/dt = 0: S/N = γ/β', es: 'Derivado de dI/dt = 0: S/N = γ/β' } },
+    describe: [
+      { id: 'bits', eyebrow: { en: 'BITS PER VALUE', es: 'BITS POR VALOR' }, value: f(nums.bitsPerValue), unit: { en: 'bits', es: 'bits' }, state: 'selected', anchor: { x: 0.25, y: 0.4 }, source },
+      { id: 'stream', eyebrow: { en: `LARGEST STREAM: ${biggest?.name ?? ''}`.toUpperCase(), es: `FLUJO MAYOR: ${biggest?.name ?? ''}`.toUpperCase() }, value: f(biggest?.bitsPerValue ?? 0), unit: { en: 'bits per value', es: 'bits por valor' }, state: 'normal', anchor: { x: 0.6, y: 0.3 }, source },
+      { id: 'values', eyebrow: { en: 'VALUES CODED', es: 'VALORES CODIFICADOS' }, value: formatNumber(nums.nValues, lang, { decimals: 0 }), unit: { en: 'values', es: 'valores' }, state: 'normal', anchor: { x: 0.75, y: 0.7 }, source: { en: `Case manifest, ${m.case_id}`, es: `Manifiesto del caso, ${m.case_id}` } },
     ],
-    decision: [
-      { id: 'attack', eyebrow: { en: 'ATTACK RATE', es: 'TASA DE ATAQUE' }, value: values.attack, unit: '%', state: 'normal', anchor: { x: .24, y: .52 }, source },
-      { id: 'peak', eyebrow: { en: 'PEAK INFECTED', es: 'PICO DE CONTAGIADOS' }, value: values.peak, unit: { en: 'people', es: 'personas' }, state: 'warning', anchor: { x: .53, y: .3 }, source },
-      { id: 'coverage', eyebrow: { en: 'SCENARIOS', es: 'ESCENARIOS' }, value: '3', unit: { en: 'immunisation levels', es: 'niveles de inmunización' }, state: 'selected', anchor: { x: .78, y: .55 }, source: { en: 'Re-run from identical initial case', es: 'Reejecución desde el mismo caso inicial' } },
+    recover: [
+      { id: 'err', eyebrow: { en: 'LARGEST ERROR OVER EPS', es: 'ERROR MÁXIMO SOBRE EPS' }, value: f(nums.maxErrOverEps), unit: { en: 'at most 1 holds the bound', es: 'a lo más 1 cumple la cota' }, state: nums.maxErrOverEps <= 1 ? 'selected' : 'warning', anchor: { x: 0.3, y: 0.35 }, source },
+      { id: 'int', eyebrow: { en: 'REGION INTEGRAL OVER TAU', es: 'INTEGRAL DE REGIÓN SOBRE TAU' }, value: f(nums.integralErrOverTau), unit: { en: 'at most 1 holds every integral', es: 'a lo más 1 cumple cada integral' }, state: nums.integralErrOverTau <= 1 ? 'normal' : 'warning', anchor: { x: 0.65, y: 0.6 }, source },
     ],
-    method: [
-      { id: 'step', eyebrow: { en: 'MODEL STEP', es: 'PASO DEL MODELO' }, value: formatNumber(methodStep.index, lang, { decimals: 0 }), unit: { en: 'Euler updates', es: 'pasos de Euler' }, state: 'selected', anchor: { x: .5, y: .86 }, source: { en: 'Live engine · Δt = 0.25 day', es: 'Motor en vivo · Δt = 0,25 días' } },
-      { id: 'infections', eyebrow: { en: 'NEW INFECTIONS', es: 'NUEVOS CONTAGIOS' }, value: formatNumber(newInfections, lang, { decimals: 2 }), unit: { en: 'people / step', es: 'personas / paso' }, state: 'warning', anchor: { x: .31, y: .37 }, source: { en: 'βSIΔt/N · forward Euler', es: 'βSIΔt/N · Euler explícito' } },
-      { id: 'balance', eyebrow: { en: 'MASS BALANCE', es: 'BALANCE POBLACIONAL' }, value: formatNumber(methodStep.massBalance, lang, { decimals: 6 }), unit: { en: 'people', es: 'personas' }, state: 'normal', anchor: { x: .72, y: .61 }, source: { en: 'S + I + R conserved by the update', es: 'S + I + R conservado por la actualización' } },
+    certify: [
+      { id: 'regions', eyebrow: { en: 'REGIONS CERTIFIED', es: 'REGIONES CERTIFICADAS' }, value: formatNumber(nums.nRegions - nums.nOutOfReach, lang, { decimals: 0 }), unit: { en: `of ${nums.nRegions}`, es: `de ${nums.nRegions}` }, state: 'selected', anchor: { x: 0.3, y: 0.5 }, source },
+      { id: 'reach', eyebrow: { en: 'REGIONS OUT OF REACH', es: 'REGIONES FUERA DE ALCANCE' }, value: formatNumber(nums.nOutOfReach, lang, { decimals: 0 }), unit: { en: 'regions', es: 'regiones' }, state: nums.nOutOfReach ? 'warning' : 'normal', anchor: { x: 0.7, y: 0.4 }, source },
+      { id: 'largest', eyebrow: { en: 'LARGEST REGION INTEGRAL', es: 'MAYOR INTEGRAL DE REGIÓN' }, value: f(nums.largestIntegral), unit: { en: `${unit} times weight`, es: `${unit} por peso` }, state: 'normal', anchor: { x: 0.5, y: 0.8 }, source },
+    ],
+    decide: [
+      { id: 'rec', eyebrow: { en: 'CHEAPEST METHOD THAT KEEPS THE INTEGRALS', es: 'MÉTODO MÁS BARATO QUE CUMPLE LAS INTEGRALES' }, value: nums.recommended ? pick(nums.recommended.name, lang) : '-', unit: nums.recommended ? { en: `${f(nums.recommended.bpv)} bits per value`, es: `${f(nums.recommended.bpv)} bits por valor` } : { en: 'none measured', es: 'ninguno medido' }, state: 'selected', anchor: { x: 0.3, y: 0.4 }, source: matrixSource },
+      { id: 'meet', eyebrow: { en: 'METHODS THAT MEET IT', es: 'MÉTODOS QUE LO CUMPLEN' }, value: formatNumber(nums.nMeeting, lang, { decimals: 0 }), unit: { en: `of ${nums.nMethods} measured`, es: `de ${nums.nMethods} medidos` }, state: 'normal', anchor: { x: 0.7, y: 0.65 }, source: matrixSource },
     ],
   };
-
-  const steps: StoryStep[] = [
-    { id: 'context', number: 1, verb: { en: 'Read the outbreak', es: 'Leer el brote' }, headline: { en: `R₀ is ${values.r0} in this case`, es: `R₀ es ${values.r0} en este caso` }, summary: { en: 'The boxes show compartment populations at one model day; arrows show the equation-derived flows.', es: 'Los bloques muestran las poblaciones por compartimento en un día; las flechas muestran los flujos derivados de las ecuaciones.' }, href: '', accent: 1, stage: null, panel: null },
-    { id: 'phase', number: 2, verb: { en: 'Find the turning point', es: 'Encontrar el punto de giro' }, headline: { en: `I peaks at ${values.peak} on day ${values.day}`, es: `I alcanza ${values.peak} en el día ${values.day}` }, summary: { en: 'The nullcline S/N = γ/β marks where infections stop growing.', es: 'La nulclina S/N = γ/β marca dónde dejan de crecer los contagios.' }, href: '', accent: 2, stage: null, panel: null },
-    { id: 'decision', number: 3, verb: { en: 'Compare interventions', es: 'Comparar intervenciones' }, headline: { en: `The reference attack rate is ${values.attack}%`, es: `La tasa de ataque de referencia es ${values.attack}%` }, summary: { en: 'All three scenarios use the same case, horizon and live engine.', es: 'Los tres escenarios usan el mismo caso, horizonte y motor en vivo.' }, href: '', accent: 3, stage: null, panel: null },
-    { id: 'method', number: 4, verb: { en: 'Inspect one update', es: 'Inspeccionar un paso' }, headline: { en: 'Euler advances by 0.25 day per step', es: 'Euler avanza 0,25 días en cada paso' }, summary: { en: 'The selected cursor exposes compartment updates, flows and the population residual.', es: 'El cursor expone las actualizaciones, los flujos y el residuo poblacional.' }, href: '', accent: 4, stage: null, panel: null },
-  ];
-  const params = new URLSearchParams({ case: sel.data.manifest.case_id });
+  const stage: Record<StoryStepId, ReactNode> = {
+    measure: <FieldView />,
+    describe: <PatchView />,
+    recover: <PrefixView />,
+    certify: <ProjectionView />,
+    decide: <DecisionView />,
+  };
+  const text: Record<StoryStepId, { verb: { en: string; es: string }; headline: { en: string; es: string }; summary: { en: string; es: string }; body: ReactNode }> = {
+    measure: {
+      verb: { en: 'Measure the field', es: 'Medir el campo' },
+      headline: { en: `${formatNumber(nums.nValues, 'en', { decimals: 0 })} values, each held within ${f(nums.eps)} ${unit}`, es: `${formatNumber(nums.nValues, 'es', { decimals: 0 })} valores, cada uno dentro de ${f(nums.eps)} ${unit}` },
+      summary: { en: 'The field and the two promises made about it: a pointwise bound and a tolerance on every region integral.', es: 'El campo y las dos promesas sobre él: una cota puntual y una tolerancia en cada integral de región.' },
+      body: <p>{t('Values run from', 'Los valores van de')} <strong>{f(nums.range[0])}</strong> {t('to', 'a')} <strong>{f(nums.range[1])} {unit}</strong>. {t('The integral of the', 'La integral de la')} {m.variable.name} {t('over the largest region is', 'sobre la mayor región es')} <strong>{f(nums.largestIntegral)}</strong>.</p>,
+    },
+    describe: {
+      verb: { en: 'Describe it in bits', es: 'Describirlo en bits' },
+      headline: { en: `${f(nums.bitsPerValue)} bits per value`, es: `${f(nums.bitsPerValue)} bits por valor` },
+      summary: { en: 'The stream the decoder reads, split by what each part carries.', es: 'El flujo que lee el decodificador, repartido según lo que lleva cada parte.' },
+      body: <p>{nums.streams.map((s) => `${s.name}: ${f(s.bitsPerValue)}`).join('; ')} {t('bits per value.', 'bits por valor.')}</p>,
+    },
+    recover: {
+      verb: { en: 'Recover it', es: 'Recuperarlo' },
+      headline: { en: `Largest error is ${f(nums.maxErrOverEps)} of the bound`, es: `El error máximo es ${f(nums.maxErrOverEps)} de la cota` },
+      summary: { en: 'The browser re-runs the recovery and measures its own result against the original.', es: 'El navegador repite la recuperación y mide su propio resultado contra el original.' },
+      body: <p>{nums.replayed ? t('The committed recovery is shown (no recovery fixture for this bound).', 'Se muestra la recuperación guardada (esta cota no tiene fixture de recuperación).') : t('Recomputed in this page from the decoded values and their boxes.', 'Recalculado en esta página desde los valores decodificados y sus cajas.')} {t('Largest error over eps:', 'Error máximo sobre eps:')} <strong>{f(nums.maxErrOverEps)}</strong>.</p>,
+    },
+    certify: {
+      verb: { en: 'Certify the integrals', es: 'Certificar las integrales' },
+      headline: { en: `Largest region integral error is ${f(nums.integralErrOverTau)} of its tolerance`, es: `El mayor error integral de región es ${f(nums.integralErrOverTau)} de su tolerancia` },
+      summary: { en: 'One multiplier per region moves every value inside its box until the integral is right.', es: 'Un multiplicador por región mueve cada valor dentro de su caja hasta que la integral sea la correcta.' },
+      body: <p>{formatNumber(nums.nOutOfReach, lang, { decimals: 0 })} {t('of', 'de')} {formatNumber(nums.nRegions, lang, { decimals: 0 })} {t('regions are out of reach at this box.', 'regiones quedan fuera de alcance con esta caja.')}</p>,
+    },
+    decide: {
+      verb: { en: 'Decide', es: 'Decidir' },
+      headline: nums.recommended ? { en: `${pick(nums.recommended.name, 'en')} is the cheapest that keeps the integrals`, es: `${pick(nums.recommended.name, 'es')} es el más barato que cumple las integrales` } : { en: 'No measured method keeps the integrals here', es: 'Ningún método medido cumple las integrales aquí' },
+      summary: { en: 'Every method measured on the same fields, with its interval.', es: 'Cada método medido sobre los mismos campos, con su intervalo.' },
+      body: <p>{formatNumber(nums.nMeeting, lang, { decimals: 0 })} {t('of', 'de')} {formatNumber(nums.nMethods, lang, { decimals: 0 })} {t('methods meet the bound and the integrals at', 'métodos cumplen la cota y las integrales a')} {tag}.</p>,
+    },
+  };
+  const params = new URLSearchParams({ case: m.case_id, bound: tag });
   if (safeFrom) params.set('from', safeFrom);
-  const views = [<div className="template-story-card" key="system"><SystemDiagramView sel={sel}/></div>, <div className="template-story-card" key="phase"><PhasePlaneView sel={sel}/></div>, <div className="template-story-card" key="compare"><StoryCompareView sel={sel}/></div>, <div className="template-story-card" key="euler"><EulerStepView sel={sel}/></div>];
-  const cursorIndex = Math.max(0, Math.min(sel.run.t.length - 1, sharedCursor ?? sel.run.I.reduce((best, value, index) => value > sel.run.I[best]! ? index : best, 0)));
-  const scrubbed = { day: formatNumber(sel.run.t[cursorIndex]!, lang, { decimals: 2 }), susceptible: formatNumber(sel.run.S[cursorIndex]!, lang, { decimals: 0 }), infected: formatNumber(sel.run.I[cursorIndex]!, lang, { decimals: 0 }) };
-  const statePicker = <div className="template-story-state-picker" aria-label={t('Select a compartment', 'Seleccionar un compartimento')}>{(['S', 'I', 'R'] as const).map((id) => <button key={id} type="button" data-linked-id={id} data-linked-view="panel" data-linked-selected={(selectedState ?? 'I') === id ? 'true' : 'false'} aria-pressed={(selectedState ?? 'I') === id} onClick={() => selectState(id, 'panel')}>{id} · {id === 'S' ? t('Susceptible', 'Susceptibles') : id === 'I' ? t('Infectious', 'Contagiados') : t('Recovered', 'Recuperados')}</button>)}</div>;
-  const panels = [
-    <><p>{t('The case starts with', 'El caso comienza con')} <strong>{values.population} {t('people', 'personas')}</strong> {t('and a basic reproduction ratio of', 'y una razón de reproducción básica de')} <strong>{values.r0}</strong>.</p><p>{t('At the linked day', 'En el día enlazado')} <strong>{scrubbed.day}</strong>: S = <strong>{scrubbed.susceptible}</strong>, I = <strong>{scrubbed.infected}</strong>.</p>{statePicker}<small>{t('Source: case manifest and synthetic replay trace.', 'Fuente: manifiesto del caso y traza de reproducción sintética.')}</small></>,
-    <><p>{t('The trajectory turns when susceptible fraction crosses', 'La trayectoria gira cuando la fracción susceptible cruza')} <strong>S/N = γ/β = {formatNumber(sel.gamma / sel.beta * 100, lang, { decimals: 2 })}%</strong>.</p><p>{t('At the linked day', 'En el día enlazado')} <strong>{scrubbed.day}</strong>: S = <strong>{scrubbed.susceptible}</strong>, I = <strong>{scrubbed.infected}</strong>.</p>{statePicker}<small>{t('Threshold is derived from the model equation; the trajectory is a live synthetic calculation.', 'El umbral se deriva de la ecuación del modelo; la trayectoria es un cálculo sintético en vivo.')}</small></>,
-    <><p>{t('Compare zero, 30% and 60% immunisation using the same initial case parameters.', 'Compare 0%, 30% y 60% de inmunización con los mismos parámetros iniciales.')}</p><p>{t('The current case reaches', 'El caso actual alcanza')} <strong>{values.attack}% {t('attack rate', 'de tasa de ataque')}</strong> {t('and', 'y')} <strong>{values.peak} {t('peak infections', 'contagios máximos')}</strong> {t('without immunisation.', 'sin inmunización.')}</p><p>{t('The shared cursor remains on day', 'El cursor compartido permanece en el día')} <strong>{scrubbed.day}</strong>.</p>{statePicker}<small>{t('Scenarios are recomputed by the live TypeScript engine; all inputs are synthetic.', 'Los escenarios se recalculan con el motor TypeScript en vivo; todos los datos son sintéticos.')}</small></>,
-    <><p>{t('The shared cursor selects step', 'El cursor compartido selecciona el paso')} <strong>{methodStep.index}</strong> {t('of the live forward-Euler trace.', 'de la traza Euler explícita en vivo.')}</p><p>ΔS = −βSIΔt/N · ΔI = βSIΔt/N − γIΔt · ΔR = γIΔt</p><p>{t('Euler is first order; this view displays the exact discrete update and its balance residual from the same selected run.', 'Euler es de primer orden; esta vista muestra la actualización discreta exacta y su residuo de balance del mismo cálculo.')}</p>{statePicker}<small>{t('Source: live TypeScript engine, DT = 0.25 day; synthetic case values are recomputed in the browser.', 'Fuente: motor TypeScript en vivo, DT = 0,25 días; los valores sintéticos se recalculan en el navegador.')}</small></>,
-  ];
-  steps.forEach((item, i) => {
-    item.href = `/story/${item.id}?${params.toString()}`;
-    item.stage = <StoryStage items={definitions[item.id]!} onBand={setStageBand}>{views[i]}</StoryStage>;
-    item.panel = <section className="template-story-evidence"><h2>{pick(item.verb, lang)}</h2>{panels[i]}<p><strong>{pick(sel.data.manifest.title, lang)}</strong> · {sel.data.manifest.case_id}</p><span className="badge" data-provenance="synthetic">{t('Synthetic case replay', 'Reproducción de caso sintético')}</span></section>;
-  });
-  return <StoryFrame className="template-story" steps={steps} activeId={steps.some((item) => item.id === step) ? step : 'context'} mobileStageMinHeight={storyStageFloor(stageBand)} onStepChange={(next) => navigate(`/story/${next}?${params.toString()}`)} onExit={() => navigate(safeFrom ?? fallback)}/>;
+  const steps: StoryStep[] = STORY_STEPS.map((id, i) => ({
+    id,
+    number: i + 1,
+    verb: text[id].verb,
+    headline: text[id].headline,
+    summary: text[id].summary,
+    href: `/story/${id}?${params.toString()}`,
+    accent: (i + 1) as 1 | 2 | 3 | 4 | 5,
+    stage: <StoryStage items={definitions[id]} onBand={setStageBand}><div className="template-story-card"><CaseContext.Provider value={state}>{stage[id]}</CaseContext.Provider></div></StoryStage>,
+    panel: (
+      <section className="template-story-evidence">
+        <h2>{pick(text[id].verb, lang)}</h2>
+        {text[id].body}
+        <p><strong>{pick(m.title, lang)}</strong> · {m.case_id} · {tag}</p>
+        <span className="badge" data-provenance={m.real_or_synthetic}>{m.real_or_synthetic === 'real' ? t('Real data', 'Datos reales') : t('Synthetic data', 'Datos sintéticos')}</span>
+      </section>
+    ),
+  }));
+  return <StoryFrame className="template-story" steps={steps} activeId={STORY_STEPS.includes(step as StoryStepId) ? step : 'measure'} mobileStageMinHeight={storyStageFloor(stageBand)} onStepChange={(next) => navigate(`/story/${next}?${params.toString()}`)} onExit={() => navigate(safeFrom ?? exit)} />;
 }

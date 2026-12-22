@@ -1,53 +1,171 @@
-import { LinkedViewProvider } from '@fasl-work/caos-app-shell';
-import { createElement } from 'react';
+// The views as a reader meets them, rendered on the synthetic bundle (every array of 1.1.0) and on the committed trl2d bundle
+// (which lacks the arrays U7 writes later): each declares loading, unavailable with its reason and the arrays it lacks, or ready;
+// a metrics-only case never fetches; the Context slot of a case without a write-up says so. No jsdom: static markup.
+import { describe, expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { MemoryRouter } from 'react-router';
-import { describe, expect, it } from 'vitest';
-import { simulate } from '../engine/sir';
-import type { CaseData } from '../api/artifacts';
-import type { Selection } from './model';
-import { eulerStepAt, EulerStepView, PhasePlaneView, SystemDiagramView, ValidationView } from './views';
+import type { ReactNode } from 'react';
+import type { BundleData } from '../api/artifacts';
+import { computeLive, CaseContext, type CaseState } from './case-state';
+import { ContextView } from './ContextView';
+import { DecisionView } from './DecisionView';
+import { FieldView } from './FieldView';
+import { PatchView } from './PatchView';
+import { PrefixView } from './PrefixView';
+import { ProjectionView } from './ProjectionView';
+import { RateDistortionView } from './RateDistortionView';
+import { writeupOf } from '../content/cases';
+import { SECTION_IDS } from '../content/cases/types';
+import { BAKE, readBundle as readDisk, readJson } from '../lib/bundle.disk';
+import { syntheticBundle } from './synthetic';
+import type { Loaded } from '../api/artifacts';
+import type { CaseManifest, MethodMatrix } from '../lib/contract.types';
 
-const params = { N: 1000, I0: 8, beta: .35, gamma: .1, days: 80 };
-const data = { manifest: { case_id: 'phase-fixture', params } } as unknown as CaseData;
-const selection: Selection = { data, beta: params.beta, gamma: params.gamma, coverage: 0, run: simulate(params) };
-const render = (view: React.ReactNode) => renderToStaticMarkup(createElement(MemoryRouter, null, createElement(LinkedViewProvider, null, view)));
+/** The committed bundle of a case as the views get it from the loader. */
+async function readBundle(caseId: string, tag: string): Promise<BundleData> {
+  const { doc, fixture, bundle } = await readDisk({ label: `${caseId}/${tag}`, caseId, tag, root: BAKE });
+  return { manifest: readJson<CaseManifest>(BAKE, `manifests/${caseId}.json`), tag, doc, bundle, fixture, fixtureReason: null };
+}
 
-describe('the example product visualization contract', () => {
-  it('draws the SIR system with equation-derived directed flows and a scrub control', () => {
-    const html = render(createElement(SystemDiagramView, { sel: selection }));
-    expect(html).toContain('SIR compartments, infection and recovery flows');
-    expect(html).toContain('data-stage');
-    expect(html).toContain('data-linked-selection');
-    expect(html).toContain('Scrub model day');
+const ready = <T,>(data: T): Loaded<T> => ({ state: 'ready', data });
+
+function stateOf(data: BundleData | Loaded<BundleData>, matrix: MethodMatrix | Loaded<MethodMatrix>, over: Partial<CaseState> = {}): CaseState {
+  const d: Loaded<BundleData> = 'state' in data ? data : ready(data);
+  const mx: Loaded<MethodMatrix> = 'state' in matrix ? matrix : ready(matrix);
+  const bd = d.state === 'ready' ? d.data : null;
+  const live = bd ? computeLive(bd, 1) : null;
+  return {
+    caseId: bd?.manifest.case_id ?? 'a',
+    tag: bd?.tag ?? 'e1e-2',
+    manifest: bd ? ready(bd.manifest) : { state: 'loading' },
+    data: d,
+    matrix: mx,
+    share: 1,
+    prefix: 1,
+    setPrefix: () => undefined,
+    playing: false,
+    setPlaying: () => undefined,
+    selection: bd ? { kind: 'region', id: 0 } : null,
+    select: () => undefined,
+    live,
+    ...over,
+  };
+}
+const html = (node: ReactNode, state: CaseState) => renderToStaticMarkup(<CaseContext.Provider value={state}>{node}</CaseContext.Provider>);
+const states = (markup: string) => [...markup.matchAll(/data-state="([a-z]+)"/g)].map((m) => m[1]);
+
+describe('every view declares its state, never an empty drawing', () => {
+  it('loading: each view says it is loading', async () => {
+    const { matrix } = await syntheticBundle();
+    const s = stateOf({ state: 'loading' }, matrix);
+    for (const v of [<FieldView />, <PatchView />, <PrefixView />, <ProjectionView />]) expect(states(html(v, s))).toContain('loading');
   });
 
-
-  it('adversarial: draws the phase trajectory, analytic growth nullcline and linked day readout', () => {
-    const html = render(createElement(PhasePlaneView, { sel: selection }));
-    expect(html).toContain('S-I trajectory and growth nullcline');
-    expect(html).toContain('data-phase-readout');
-    expect(html).toContain('arrow keys');
+  it('a failed load shows its reason in the reader language, not an error', async () => {
+    const { matrix } = await syntheticBundle();
+    const s = stateOf({ state: 'unavailable', reason: { en: 'This case publishes metrics only.', es: 'Este caso publica solo métricas.' } }, matrix);
+    const out = html(<FieldView />, s);
+    expect(out).toContain('data-state="unavailable"');
+    expect(out).toContain('This case publishes metrics only.');
   });
 
-  it('adversarial: the Euler step matches the live update and keeps the population balanced', () => {
-    const step = eulerStepAt(selection, 17);
-    expect(step.dt).toBeCloseTo(.25, 12);
-    expect(step.predicted.S).toBeCloseTo(step.observed.S, 8);
-    expect(step.predicted.I).toBeCloseTo(step.observed.I, 8);
-    expect(step.predicted.R).toBeCloseTo(step.observed.R, 8);
-    expect(step.massBalance).toBeCloseTo(0, 8);
-    const html = render(createElement(EulerStepView, { sel: selection }));
-    expect(html).toContain('Forward Euler: one model step');
-    expect(html).toContain('Euler step');
-    expect(html).toContain('Scrub Euler step');
-    expect(html).toContain('data-linked-cursor');
+  it('ready on the synthetic bundle: the five views that read arrays are ready', async () => {
+    const { data, matrix } = await syntheticBundle();
+    const s = stateOf(data, matrix, { selection: { kind: 'leaf', id: 0 } });
+    for (const v of [<FieldView />, <PatchView />, <PrefixView />, <ProjectionView />]) {
+      const out = html(v, s);
+      expect(states(out)).toContain('ready');
+      expect(out).not.toContain('data-state="unavailable"');
+    }
   });
 
-  it('places the domain phase plane in the validation view before engine parity', () => {
-    const html = render(createElement(ValidationView, { sel: selection }));
-    expect(html).toContain('S-I phase plane');
-    expect(html).toContain('Live against replay');
-    expect(html).toContain('Final size');
+  it('the committed trl2d bundle lacks prefixes and the pruning record: V4 and V5 name the missing arrays, V1 stays ready', async () => {
+    const trl = await readBundle('trl2d', 'e1e-3');
+    const { matrix } = await syntheticBundle();
+    const s = stateOf(trl, matrix);
+    const prefix = html(<PrefixView />, s);
+    expect(prefix).toContain('data-state="unavailable"');
+    expect(prefix).toContain('prefix.&lt;q&gt;');
+    const proj = html(<ProjectionView />, s);
+    expect(proj).toContain('data-state="ready"');
+    expect(proj).toContain('prune.parent');
+    expect(proj).toContain('Missing from the bundle');
+    expect(states(html(<FieldView />, s))).toContain('ready');
+  });
+
+  it('a bundle without a leaf of the tessellation says the overlay is the integral regions', async () => {
+    const trl = await readBundle('trl2d', 'e1e-3');
+    const { matrix } = await syntheticBundle();
+    expect(html(<FieldView />, stateOf(trl, matrix))).toMatch(/integral regions/i);
+  });
+});
+
+describe('V3 and V6 work from the matrix alone', () => {
+  it('V3 draws a curve per method for a case with measured cells and names the missing spectra', async () => {
+    const { data, matrix } = await syntheticBundle({ without: ['spectrum.k', 'spectrum.truth', 'spectrum.certified'] });
+    const out = html(<RateDistortionView />, stateOf(data, matrix, { caseId: 'a' }));
+    expect(out).toContain('data-chart="rate-distortion"');
+    expect(out).toContain('data-method="certified"');
+    expect(out).toContain('spectrum.k');
+  });
+
+  it('V3 on a metrics-only case draws the curves the matrix holds while the spectrum states there is no bundle', async () => {
+    const { matrix } = await syntheticBundle();
+    const s = stateOf({ state: 'unavailable', reason: { en: 'No bundle is published for this case.', es: 'No se publica un paquete de este caso.' } }, matrix, { caseId: 'm' });
+    const out = html(<RateDistortionView />, s);
+    expect(out).toContain('data-chart="rate-distortion"');
+    expect(out).toContain('No bundle is published for this case.');
+    expect(html(<RateDistortionView />, { ...s, caseId: 'nope' })).toContain('The matrix has no measured cell for this case.');
+  });
+
+  it('V6 marks the recommended method and lists every case of the matrix', async () => {
+    const { data, matrix } = await syntheticBundle();
+    const out = html(<DecisionView />, stateOf(data, matrix, { caseId: 'a' }));
+    expect((out.match(/data-case="/g) ?? []).length).toBe(matrix.cases.length);
+    expect(out).toContain('data-recommended="true"');
+    expect(out).toContain('data-table="criteria"');
+    expect(out).toContain('data-table="comparisons"');
+  });
+});
+
+describe('the Context slot', () => {
+  it('trl2d has a write-up with the six sections and its source, from the manifest', async () => {
+    const trl = await readBundle('trl2d', 'e1e-3');
+    const w = writeupOf('trl2d')!;
+    expect(w.sections.map((x) => x.id)).toEqual(SECTION_IDS);
+    const { matrix } = await syntheticBundle();
+    const out = html(<ContextView />, stateOf(trl, matrix, { caseId: 'trl2d' }));
+    for (const id of SECTION_IDS) expect(out).toContain(`data-section="${id}"`);
+    expect(out).toContain(trl.manifest.source.citation.slice(0, 40).replace(/&/g, '&amp;'));
+    expect(out).toContain('data-section="source"');
+  });
+
+  it('a case without a write-up declares itself unavailable and names the module', async () => {
+    const { data, matrix } = await syntheticBundle();
+    const out = html(<ContextView />, stateOf(data, matrix, { caseId: 'darcy' }));
+    expect(out).toContain('data-state="unavailable"');
+    expect(out).toContain('src/content/cases/darcy.tsx');
+  });
+});
+
+describe('a metrics-only case never fetches a bundle', () => {
+  it('loadBundle refuses before any request', async () => {
+    const fetchSpy = vi.fn();
+    vi.stubGlobal('fetch', fetchSpy);
+    const { loadBundle } = await import('../api/artifacts');
+    const trl = await readBundle('trl2d', 'e1e-3');
+    const m = { ...trl.manifest, publish: { mode: 'metrics', reason: { en: 'Too large.', es: 'Demasiado grande.' } } } as CaseManifest;
+    await expect(loadBundle(m, 'e1e-3')).rejects.toThrow();
+    expect(fetchSpy).not.toHaveBeenCalled();
+    vi.unstubAllGlobals();
+  });
+});
+
+describe('no number is a constant of the code', () => {
+  it('changing the manifest eps changes what the Context formalization quotes', async () => {
+    const trl = await readBundle('trl2d', 'e1e-3');
+    const m2 = { ...trl.manifest, bounds: trl.manifest.bounds.map((b) => ({ ...b, eps: 123.456 })) } as CaseManifest;
+    const { matrix } = await syntheticBundle();
+    const a = html(<ContextView />, stateOf({ ...trl, manifest: m2 }, matrix, { caseId: 'trl2d', manifest: ready(m2) }));
+    expect(a).toContain('123.5');
   });
 });

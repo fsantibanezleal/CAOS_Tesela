@@ -1,142 +1,170 @@
-// The App route (ADR-0016 s9, ADR-0071): one CaseWorkbench. The rail holds the case picker, the variants, the two
-// parameters of the live engine and its live values; the instrument holds the question groups. The replay lane is
-// the committed trace of the case; the live lane is the TypeScript engine re-run with the rail's values.
-// Focus mode (ADR-0070, shell 0.14.0) is on for every case: the `focus` prop puts a Focus button in the rail head that
-// opens the open group in the full viewport (?focus=1 beside ?case= and ?view=); Escape or the exit button returns to the
-// same case, group and sub-view. The template's gate runs with --require-focus, so an App built from it must set `focus`.
-import { CaseWorkbench, Knob, Readout, useShellLang, useWorkbenchState, type CaseDef } from '@fasl-work/caos-app-shell';
-import { useEffect, useMemo, useState } from 'react';
-import { loadCase, loadIndex, useArtifact, type CaseData } from '../api/artifacts';
-import { simulate } from '../engine/sir';
-import { caseAbsent } from '../readiness/readiness';
-import { useReadiness } from '../readiness/useReadiness';
-import { COVERAGE, type Selection } from './model';
-import { CompareView, ContextView, DynamicsView, EulerStepView, SystemDiagramView, UnavailableContext, ValidationView } from './views';
+// The App route (ADR-0016 s9, ADR-0071): one CaseWorkbench on the ten cases of the matrix. The rail holds the case picker (a
+// metrics-only case is marked and states why), the bounds as variants, the box share of the live recovery, the prefix the
+// reader is on and the live values; the instrument holds the question groups: describe (the field and a patch of it), recover
+// (error against bits and the field at the prefix), certify (the projection of a region, step by step), compare (every method
+// on the rate-distortion plane), decide (which method to use) and the case's write-up. The live lane is the browser's own
+// recovery (engine/recovery.ts) re-run at the rail's box share; the replay lane is the matrix and the committed bundle.
+// Focus mode is on (`focus`): the open group opens in the full viewport with ?focus=1 beside ?case= and ?view=. The URL also
+// holds the bound (?bound=) and the patch (?patch=l12 or r3), so any state can be shared and reloaded.
+import { CaseWorkbench, Knob, Readout, formatNumber, pick, replaceQueryParam, useShellLang, useWorkbenchState, type CaseDef } from '@fasl-work/caos-app-shell';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { isMetricsOnly, loadIndex, useArtifact } from '../api/artifacts';
+import { CaseContext, defaultSelection, metricsNote, useCase, useCaseData, useLive, type CaseState } from './case-state';
+import { ContextView } from './ContextView';
+import { DecisionView } from './DecisionView';
+import { FieldView } from './FieldView';
+import { formatSelection, parseSelection, type Selection } from './logic';
+import { PatchView } from './PatchView';
+import { PrefixView } from './PrefixView';
+import { ProjectionView } from './ProjectionView';
+import { RateDistortionView } from './RateDistortionView';
+import { ViewsRow } from '@fasl-work/caos-app-shell';
+import './workbench.css';
 
-function LiveValues({ sel }: { sel: Selection | null }) {
+const param = (name: string): string | null => (typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get(name));
+
+function LiveValues() {
+  const c = useCase();
   const stateKey = useWorkbenchState()?.stateKey;
+  const ready = c.data.state === 'ready' && c.live ? { data: c.data.data, live: c.live } : null;
+  const bits = ready ? ready.data.doc.description.streams.reduce((s, x) => s + x.bits, 0) / ready.data.doc.domain.n_values : null;
   return (
     <Readout
       title={{ en: 'Live values', es: 'Valores en vivo' }}
-      lane="live"
-      provenance="synthetic"
+      lane={ready?.live.replayed ? 'replay' : 'live'}
+      provenance="real"
       dataKey={stateKey}
       items={[
-        { label: { en: 'R₀', es: 'R₀' }, value: sel ? sel.beta / sel.gamma : null, unitless: true, format: { decimals: 2 }, good: 1, bad: 1.5, better: 'lower' },
-        { label: { en: 'Peak I', es: 'I máximo' }, value: sel ? sel.run.peakI : null, unit: { en: 'people', es: 'personas' }, format: { decimals: 0 } },
-        { label: { en: 'Peak day', es: 'Día del pico' }, value: sel ? sel.run.tPeak : null, unit: 'd', format: { decimals: 1 } },
-        { label: { en: 'Attack rate', es: 'Tasa de ataque' }, value: sel ? sel.run.attackRate : null, unitless: true, format: { percent: true, decimals: 1 } },
+        { label: { en: 'Largest error over eps', es: 'Error máximo sobre eps' }, value: ready ? ready.live.check.maxErrOverEps : null, unitless: true, format: { digits: 4 }, good: 1, bad: 1, better: 'lower', hint: { en: 'The bound holds when this is at most 1.', es: 'La cota se cumple cuando esto es a lo más 1.' } },
+        { label: { en: 'Largest region integral error over tau', es: 'Error integral máximo sobre tau' }, value: ready ? ready.live.check.integralErrOverTau : null, unitless: true, format: { digits: 4 }, good: 1, bad: 1, better: 'lower', hint: { en: 'Every region integral holds when this is at most 1.', es: 'Todas las integrales de región se cumplen cuando esto es a lo más 1.' } },
+        { label: { en: 'Bits per value', es: 'Bits por valor' }, value: bits, unit: { en: 'bits', es: 'bits' }, format: { digits: 4 } },
+        { label: { en: 'Regions out of reach', es: 'Regiones fuera de alcance' }, value: ready ? ready.live.infeasible.length : null, unitless: true, format: { decimals: 0 }, hint: { en: 'Regions whose target integral the box at this share cannot reach.', es: 'Regiones cuyo integral objetivo no alcanza la caja a esta proporción.' } },
       ]}
     />
   );
 }
 
+/** The state the rail and the views share; the CaseWorkbench below it holds the layout. */
 export function Workbench() {
   const lang = useShellLang();
-  const readiness = useReadiness();
   const index = useArtifact((s) => loadIndex(s), []);
-  const [caseId, setCaseId] = useState<string | null>(null);
+  const [caseId, setCaseId] = useState<string | null>(() => param('case'));
+  const [tagState, setTag] = useState<string | null>(() => param('bound'));
   const selected = caseId ?? (index.state === 'ready' ? index.data.default_case : null);
-  const loaded = useArtifact((s) => (selected ? loadCase(selected, s) : new Promise<CaseData>(() => undefined)), [selected]);
-  const [variant, setVariant] = useState<string>('v0');
-  const [params, setParams] = useState<{ caseId: string; beta: number; gamma: number } | null>(null);
+  const [selState, setSelState] = useState<Selection | null>(() => parseSelection(param('patch')));
+  const [share, setShare] = useState(1);
+  const [prefix, setPrefix] = useState(0);
+  const [playing, setPlaying] = useState(false);
+  const [group, setGroup] = useState<string>(() => param('view') ?? 'describe');
 
-  // A new case starts from its own parameters (the rail shows when they were moved, and resets them).
-  const data = loaded.state === 'ready' && loaded.data.manifest.case_id === selected ? loaded.data : null;
+  const { manifest, data, matrix } = useCaseData({ caseId: selected, tag: tagState });
+  const m = manifest.state === 'ready' && manifest.data.case_id === selected ? manifest.data : null;
+  const tag = m ? (tagState && m.bounds.some((b) => b.tag === tagState) ? tagState : m.default_bound) : null;
+  const ready = data.state === 'ready' && m && data.data.manifest.case_id === selected && data.data.tag === tag ? data.data : null;
+  const live = useLive(ready, share);
+  const metrics = m ? isMetricsOnly(m) : false;
+
+  // a metrics-only case has no field: the one group that works from the matrix alone opens
   useEffect(() => {
-    if (data) setParams({ caseId: data.manifest.case_id, beta: data.manifest.params.beta, gamma: data.manifest.params.gamma });
-  }, [data]);
-  const knobs = params && data && params.caseId === data.manifest.case_id ? params : null;
-  const coverage = COVERAGE.find((v) => v.id === variant)?.share ?? 0;
+    if (metrics && group !== 'compare' && group !== 'decide' && group !== 'context') {
+      setGroup('compare');
+      replaceQueryParam('view', 'compare');
+    }
+  }, [metrics, group]);
 
-  const sel: Selection | null = useMemo(() => {
-    if (!data || !knobs) return null;
-    const run = simulate({ ...data.manifest.params, beta: knobs.beta, gamma: knobs.gamma, vaccinated: coverage });
-    return { data, beta: knobs.beta, gamma: knobs.gamma, coverage, run };
-  }, [data, knobs, coverage]);
+  const selection = useMemo(() => (ready ? defaultSelection(ready, selState ? formatSelection(selState) : param('patch')) : null), [ready, selState]);
+  const select = useCallback((sel: Selection | null) => {
+    setSelState(sel);
+    if (sel) replaceQueryParam('patch', formatSelection(sel));
+  }, []);
+  const pickCase = useCallback((id: string) => {
+    setCaseId(id);
+    setTag(null);
+    setSelState(null);
+    setPrefix(0);
+    setPlaying(false);
+    replaceQueryParam('case', id);
+  }, []);
+  const pickBound = (id: string) => {
+    setTag(id);
+    setPlaying(false);
+    replaceQueryParam('bound', id);
+  };
 
-  // A case the readiness document lists as absent stays in the selector, marked, so its reason can be read.
-  const absent = lang === 'es' ? ' (aún no disponible)' : ' (not available yet)';
+  const state: CaseState = { caseId: selected ?? '', tag: tag ?? '', manifest, data, matrix, share, prefix, setPrefix, playing, setPlaying, selection, select, live, selectCase: pickCase };
+
+  const publishOf = new Map(matrix.state === 'ready' ? matrix.data.cases.map((c) => [c.case_id, c.publish]) : []);
+  const metricsTag = lang === 'es' ? ' (solo métricas)' : ' (metrics only)';
   const cases: CaseDef[] =
     index.state === 'ready'
-      ? index.data.cases.map((c) => ({ id: c.case_id, name: c.title[lang] + (caseAbsent(readiness ?? null, c.case_id, c.manifest_path) ? absent : ''), category: c.category[lang] }))
+      ? index.data.cases.map((c) => ({ id: c.case_id, name: c.title[lang] + (publishOf.get(c.case_id) === 'metrics-only' ? metricsTag : ''), category: c.category[lang] }))
       : [];
-  const unavailable = index.state === 'unavailable' ? index.reason : loaded.state === 'unavailable' ? loaded.reason : null;
-  const moved = data && knobs && (knobs.beta !== data.manifest.params.beta || knobs.gamma !== data.manifest.params.gamma);
-
-  // An unavailable case has no parameters to show: its knobs would read 0, which is not data.
-  const knobRail = unavailable ? (
-    <p className="caos-pending" data-state="unavailable">
-      {lang === 'es' ? 'Los parámetros de este caso aún no están disponibles.' : "This case's parameters are not available yet."}
-    </p>
-  ) : (
-    <>
-      <Knob
-        id="beta"
-        label={{ en: 'Contact rate', es: 'Tasa de contacto' }}
-        hint={{ en: 'New infections per infected person per day, in a fully susceptible population.', es: 'Contagios nuevos por persona contagiada y por día, en una población totalmente susceptible.' }}
-        value={knobs?.beta ?? 0}
-        min={0.05}
-        max={2}
-        step={0.01}
-        unit="1/d"
-        disabled={!knobs}
-        onChange={(beta) => knobs && setParams({ ...knobs, beta })}
-      />
-      <Knob
-        id="gamma"
-        label={{ en: 'Recovery rate', es: 'Tasa de recuperación' }}
-        hint={{ en: 'The inverse of the mean infectious period.', es: 'El inverso del período infeccioso medio.' }}
-        value={knobs?.gamma ?? 0}
-        min={0.05}
-        max={1}
-        step={0.01}
-        unit="1/d"
-        disabled={!knobs}
-        onChange={(gamma) => knobs && setParams({ ...knobs, gamma })}
-      />
-    </>
-  );
-
+  const note = metricsNote(m);
+  const Q = ready ? ready.doc.prefixes.length : 0;
   const rail = (
     <>
-      {knobRail}
-      {index.state === 'error' && <p role="alert">{index.error}</p>}
-      <LiveValues sel={sel} />
+      {note && <p className="wb-note" data-flag="metrics-only" role="status">{pick(note, lang)}</p>}
+      <Knob
+        id="box-share"
+        label={{ en: 'Share of the box', es: 'Proporción de la caja' }}
+        hint={{ en: 'The part of each value box the live recovery may use; below 1 some regions stop reaching their integral.', es: 'La parte de la caja de cada valor que la recuperación en vivo puede usar; bajo 1 algunas regiones dejan de alcanzar su integral.' }}
+        value={share}
+        min={0.02}
+        max={1}
+        step={0.01}
+        format={{ percent: true, decimals: 0 }}
+        disabled={!ready || !ready.fixture}
+        onChange={setShare}
+      />
+      <Knob
+        id="prefix"
+        label={{ en: 'Prefix', es: 'Prefijo' }}
+        hint={{ en: 'How many levels of the stream have arrived; the field view shows the recovery from that prefix.', es: 'Cuántos niveles del flujo han llegado; la vista del campo muestra la recuperación desde ese prefijo.' }}
+        value={Math.min(prefix, Math.max(Q - 1, 0))}
+        min={0}
+        max={Math.max(Q - 1, 1)}
+        step={1}
+        format={{ decimals: 0 }}
+        disabled={Q < 2}
+        onChange={(v) => {
+          setPlaying(false);
+          setPrefix(v);
+        }}
+      />
+      <LiveValues />
     </>
   );
-
+  const bounds = m?.bounds ?? [];
   return (
-    <UnavailableContext.Provider value={unavailable}>
-    <CaseWorkbench
-      caseId={selected ?? ''}
-      source={data?.manifest.real_or_synthetic}
-      cases={{
-        cases,
-        selectedId: selected ?? '',
-        onSelect: (id) => {
-          setCaseId(id);
-          setVariant('v0');
-        },
-        layout: 'select',
-        deepLink: true,
-        modifiedFromId: moved ? selected : null,
-        onResetToCanonical: () => data && setParams({ caseId: data.manifest.case_id, beta: data.manifest.params.beta, gamma: data.manifest.params.gamma }),
-      }}
-      controls={knobs ? { beta: knobs.beta, gamma: knobs.gamma } : {}}
-      variants={{ variants: COVERAGE.map((v) => ({ id: v.id, label: v.label, note: v.note, lane: 'live' })), activeId: variant, onSelect: setVariant, title: { en: 'Immunisation', es: 'Inmunización' } }}
-      rail={rail}
-      railWidth={186}
-      focus
-      groups={[
-        { id: 'system', label: { en: 'System', es: 'Sistema' }, lane: 'live', provenance: 'synthetic', content: <SystemDiagramView sel={sel} /> },
-        { id: 'dynamics', label: { en: 'Dynamics', es: 'Dinámica' }, lane: 'live', provenance: 'synthetic', content: <DynamicsView sel={sel} /> },
-        { id: 'validation', label: { en: 'Validation', es: 'Validación' }, lane: 'live', provenance: 'synthetic', content: <ValidationView sel={sel} /> },
-        { id: 'integration', label: { en: 'Integration step', es: 'Paso de integración' }, lane: 'live', provenance: 'synthetic', content: <EulerStepView sel={sel} /> },
-      ]}
-      compare={{ label: { en: 'Compare immunisation', es: 'Comparar inmunización' }, lane: 'live', provenance: 'synthetic', content: <CompareView sel={sel} /> }}
-      context={{ content: <ContextView sel={sel} /> }}
-    />
-    </UnavailableContext.Provider>
+    <CaseContext.Provider value={state}>
+      <CaseWorkbench
+        caseId={selected ?? ''}
+        source={m?.real_or_synthetic}
+        cases={{ cases, selectedId: selected ?? '', onSelect: pickCase, layout: 'select', deepLink: true }}
+        controls={{ box: share, prefix: Math.min(prefix, Math.max(Q - 1, 0)), patch: selection ? formatSelection(selection) : null }}
+        variants={{
+          variants: bounds.map((b) => ({ id: b.tag, label: { en: `Bound ${formatNumber(b.bound_rel * 100, 'en', { digits: 3 })} % of the range`, es: `Cota ${formatNumber(b.bound_rel * 100, 'es', { digits: 3 })} % del rango` }, note: { en: `eps ${formatNumber(b.eps, 'en', { digits: 4 })} ${m?.variable.unit ?? ''}; a tighter bound costs more bits per value.`, es: `eps ${formatNumber(b.eps, 'es', { digits: 4 })} ${m?.variable.unit ?? ''}; una cota más estricta cuesta más bits por valor.` }, lane: 'replay' as const })),
+          activeId: tag ?? '',
+          onSelect: pickBound,
+          title: { en: 'Pointwise bound', es: 'Cota puntual' },
+        }}
+        rail={rail}
+        railWidth={200}
+        focus
+        group={group}
+        onGroupChange={(id) => {
+          setGroup(id);
+          replaceQueryParam('view', id);
+        }}
+        groups={[
+          { id: 'describe', label: { en: 'Describe', es: 'Describir' }, lane: 'live', provenance: 'real', content: <ViewsRow shares={[3, 2]}><FieldView /><PatchView /></ViewsRow> },
+          { id: 'recover', label: { en: 'Recover', es: 'Recuperar' }, lane: 'live', provenance: 'real', content: <ViewsRow shares={[1, 1]}><PrefixView /><FieldView compact followPrefix /></ViewsRow> },
+          { id: 'certify', label: { en: 'Certify', es: 'Certificar' }, lane: 'live', provenance: 'real', content: <ProjectionView /> },
+          { id: 'decide', label: { en: 'Decide', es: 'Decidir' }, lane: 'replay', provenance: 'real', content: <DecisionView /> },
+        ]}
+        compare={{ label: { en: 'Compare methods', es: 'Comparar métodos' }, lane: 'replay', provenance: 'real', content: <RateDistortionView /> }}
+        context={{ content: <ContextView /> }}
+      />
+    </CaseContext.Provider>
   );
 }

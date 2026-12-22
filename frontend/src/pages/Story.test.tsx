@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PHONE_DRAWING_FLOOR, anchorInDrawing, storyStageFloor } from './Story';
+import { PHONE_DRAWING_FLOOR, STORY_STEPS, anchorInDrawing, storyNumbers, storyStageFloor } from './Story';
 
 describe('the story stage maps a callout anchor into the drawing under the measured band', () => {
   it('keeps the anchor before the band is measured', () => {
@@ -39,5 +39,33 @@ describe('the phone stage floor follows the measured band', () => {
   it('stays within the shell bounds of 300 to 900 px', () => {
     expect(storyStageFloor(600)).toBe(900);
     expect(Number.isInteger(storyStageFloor(212.4))).toBe(true);
+  });
+});
+
+describe('the story numbers come from the artifacts', () => {
+  it('names the five steps of the story in order', () => {
+    expect(STORY_STEPS).toEqual(['measure', 'describe', 'recover', 'certify', 'decide']);
+  });
+
+  it('reads eps, tau, bits and the recovery checks from the bundle and the live lane, not from constants', async () => {
+    const { syntheticBundle } = await import('../workbench/synthetic');
+    const { computeLive } = await import('../workbench/case-state');
+    const { data, matrix } = await syntheticBundle();
+    const live = computeLive(data, 1);
+    const nums = storyNumbers({ tag: data.tag, data: { state: 'ready', data }, manifest: { state: 'ready', data: data.manifest }, matrix: { state: 'ready', data: matrix }, live });
+    expect(nums).not.toBeNull();
+    expect(nums!.eps).toBe(data.doc.bound.eps);
+    expect(nums!.tau).toBe(data.doc.bound.tau);
+    expect(nums!.nValues).toBe(data.doc.domain.n_values);
+    expect(nums!.bitsPerValue).toBeCloseTo(data.doc.description.streams.reduce((s, x) => s + x.bits, 0) / data.doc.domain.n_values, 12);
+    expect(nums!.maxErrOverEps).toBe(live.check.maxErrOverEps);
+    expect(nums!.nRegions).toBe(data.bundle.decl('targets').shape[0]);
+    // changing the bound in the bundle changes the number the story shows
+    const other = { ...data, doc: { ...data.doc, bound: { ...data.doc.bound, eps: 7.5 } } };
+    expect(storyNumbers({ tag: data.tag, data: { state: 'ready', data: other }, manifest: { state: 'ready', data: data.manifest }, matrix: { state: 'ready', data: matrix }, live })!.eps).toBe(7.5);
+  });
+
+  it('is null while any artifact is still loading', () => {
+    expect(storyNumbers({ tag: 'e1e-2', data: { state: 'loading' }, manifest: { state: 'loading' }, matrix: { state: 'loading' }, live: null })).toBeNull();
   });
 });
