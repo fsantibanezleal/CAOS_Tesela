@@ -24,3 +24,7 @@
 .tfig .tfig-seg-text { font-size: 13px; font-weight: 700; fill: var(--color-accent-fg); }
 .tfig .tfig-axis { stroke: var(--color-fg-subtle); stroke-width: 1.4; fill: none; }
 .tfig .tfig-mark { stroke: var(--color-fg); stroke-width: 2; fill: none; }
+
+/* Tables wider than the column scroll inside their own region instead of the page; the key of a chart wraps under it. */
+.caos-table-scroll { overflow-x: auto; max-width: 100%; }
+.caos-key { display: flex; flex-wrap: wrap; gap: 0.4rem 1.2rem; list-style: none; padding: 0; margin: 0.6rem 0 0; }

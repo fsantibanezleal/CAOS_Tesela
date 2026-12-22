@@ -1,9 +1,9 @@
+import type React from 'react';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderToString } from 'react-dom/server';
 import { setTestLang, shellWithLang } from '../test-lang';
-import architecture_ from '../architecture/index';
 import { Coverage, Metrics, Protocol, Questions, Statistics } from './Experiments';
 import { Architecture, Contracts, CONTRACTS, Deployment, Engine, LiveRecovery, Lanes, PipelineStages, Reproducibility, STAGES } from './Implementation';
 import { TechnicalView } from './Introduction';
@@ -11,7 +11,6 @@ import { METHOD_SECTIONS } from './Methodology';
 import { FIXTURE_MATRIX } from './matrix.fixture';
 
 vi.mock('@fasl-work/caos-app-shell', async (orig) => shellWithLang(orig as never));
-void architecture_;
 
 const root = resolve(__dirname, '../../..');
 const read = (p: string) => readFileSync(resolve(root, p), 'utf8');
@@ -20,8 +19,8 @@ const TIER = /\b(classical|state of the art|state-of-the-art|SOTA|BS-\d|estado d
 const PATHISH = /(\b[\w-]+\/[\w-]+\.(py|ts|tsx|json|md)\b|data-pipeline|frontend\/|\.\.\/)/;
 
 const ready = (data: unknown) => ({ state: 'ready', data }) as never;
-const sections = (): [string, () => JSX.Element][] => [
-  ...Object.entries(METHOD_SECTIONS).map(([k, C]) => [`Methodology ${k}`, () => <C />] as [string, () => JSX.Element]),
+const sections = (): [string, () => React.ReactElement][] => [
+  ...Object.entries(METHOD_SECTIONS).map(([k, C]) => [`Methodology ${k}`, () => <C />] as [string, () => React.ReactElement]),
   ['Introduction technical view', () => <TechnicalView />],
   ['Implementation architecture', () => <Architecture />],
   ['Implementation stages', () => <PipelineStages />],
