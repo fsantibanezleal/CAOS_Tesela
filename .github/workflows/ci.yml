@@ -44,6 +44,8 @@ jobs:
           python -c "import sys, yaml, pathlib; [yaml.safe_load(p.read_text()) for p in pathlib.Path('.github/workflows').glob('*.yml')]; print('workflows: OK')"
       - name: CONTRACT 2, manifests and artifacts consistent
         run: python scripts/check_artifacts.py
+      - name: CONTRACT 3b, every float literal of the pipeline has a reviewed justification naming its quantity (units gate at author time)
+        run: python scripts/check_unit_constants.py
       - name: VERSION is the single source (T4)
         run: python scripts/check_version_coherence.py
       - name: The SDD, every requirement with a real gate (ADR-0075)

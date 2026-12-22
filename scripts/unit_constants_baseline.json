@@ -1,0 +1,621 @@
+{
+ "schema": "tesela.unit-constants/v1",
+ "constants": [
+  {
+   "file": "data-pipeline/pipeline/bounds.py",
+   "scope": "<module>",
+   "value": "0.01",
+   "justification": "fraction of the pointwise bound eps times the block integral weight that sets the region-integral tolerance tau (dimensionless share, TAU_SHARE)"
+  },
+  {
+   "file": "data-pipeline/pipeline/bounds.py",
+   "scope": "Bound.make",
+   "value": "1e-06",
+   "justification": "fraction of the field's value range that caps delta, the decoder's tolerance on its own arithmetic (dimensionless, relative to the range)"
+  },
+  {
+   "file": "data-pipeline/pipeline/bounds.py",
+   "scope": "Bound.make",
+   "value": "0.001",
+   "justification": "fraction of the pointwise bound eps that caps delta, the decoder's tolerance on its own arithmetic (dimensionless, relative to eps)"
+  },
+  {
+   "file": "data-pipeline/pipeline/cases/airfrans.py",
+   "scope": "<module>",
+   "value": "0.1",
+   "justification": "share of the training simulations held out for validation in the declared split (dimensionless fraction of a count)"
+  },
+  {
+   "file": "data-pipeline/pipeline/cases/base.py",
+   "scope": "<module>",
+   "value": "0.0001",
+   "justification": "relative pointwise bound of the third tag e1e-4: eps as a fraction of the field's value range (dimensionless)"
+  },
+  {
+   "file": "data-pipeline/pipeline/cases/base.py",
+   "scope": "<module>",
+   "value": "0.001",
+   "justification": "relative pointwise bound of the second tag e1e-3: eps as a fraction of the field's value range (dimensionless)"
+  },
+  {
+   "file": "data-pipeline/pipeline/cases/base.py",
+   "scope": "<module>",
+   "value": "0.01",
+   "justification": "relative pointwise bound of the first tag e1e-2: eps as a fraction of the field's value range (dimensionless)"
+  },
+  {
+   "file": "data-pipeline/pipeline/cases/base.py",
+   "scope": "Case",
+   "value": "32.0",
+   "justification": "bits per value: the width of a float32 value, the ceiling a measured rate may reach before it is a defect (bits per value)"
+  },
+  {
+   "file": "data-pipeline/pipeline/cases/base.py",
+   "scope": "Case.bound_spacing",
+   "value": "0.5",
+   "justification": "exponent of the square root that turns the heaviest block weight into a representative grid spacing (dimensionless)"
+  },
+  {
+   "file": "data-pipeline/pipeline/cases/base.py",
+   "scope": "make_expect",
+   "value": "0.0",
+   "justification": "lower end of an expected range of a ratio or a rate (dimensionless, bits per value)"
+  },
+  {
+   "file": "data-pipeline/pipeline/cases/base.py",
+   "scope": "make_expect",
+   "value": "1.0",
+   "justification": "upper end of the expected range of an error over its bound or over its tolerance (dimensionless ratio)"
+  },
+  {
+   "file": "data-pipeline/pipeline/cases/base.py",
+   "scope": "make_expect",
+   "value": "32.0",
+   "justification": "bits per value: the width of a float32 value, the ceiling a measured rate may reach before it is a defect (bits per value)"
+  },
+  {
+   "file": "data-pipeline/pipeline/cases/cavity.py",
+   "scope": "<module>",
+   "value": "64.0",
+   "justification": "bits per value: the ceiling of the expected rate of the cavity case, whose fields are float64 (bits per value)"
+  },
+  {
+   "file": "data-pipeline/pipeline/cases/fx_grid.py",
+   "scope": "<module>",
+   "value": "0.001",
+   "justification": "relative pointwise bound of the one tag of the synthetic grid fixture, e1e-3 (dimensionless fraction of the range)"
+  },
+  {
+   "file": "data-pipeline/pipeline/cases/fx_grid.py",
+   "scope": "generate",
+   "value": "0.001",
+   "justification": "standard deviation of the noise added to the synthetic fixture field, in the units of the fixture field"
+  },
+  {
+   "file": "data-pipeline/pipeline/cases/fx_grid.py",
+   "scope": "generate",
+   "value": "0.3",
+   "justification": "phase of the cosine of the synthetic fixture field, in radians"
+  },
+  {
+   "file": "data-pipeline/pipeline/cases/fx_grid.py",
+   "scope": "generate",
+   "value": "0.5",
+   "justification": "amplitude of the cosine term of the synthetic fixture field, in the units of the fixture field"
+  },
+  {
+   "file": "data-pipeline/pipeline/cases/fx_grid.py",
+   "scope": "generate",
+   "value": "2.0",
+   "justification": "offset of the synthetic fixture field, in the units of the fixture field (it keeps the field away from zero)"
+  },
+  {
+   "file": "data-pipeline/pipeline/cases/isabel.py",
+   "scope": "<module>",
+   "value": "32.0",
+   "justification": "bits per value: the ceiling of the expected rate of the Isabel blocks, float32 values (bits per value)"
+  },
+  {
+   "file": "data-pipeline/pipeline/cases/miranda.py",
+   "scope": "<module>",
+   "value": "64.0",
+   "justification": "bits per value: the ceiling of the expected rate of the Miranda blocks, float64 values (bits per value)"
+  },
+  {
+   "file": "data-pipeline/pipeline/cases/nyx.py",
+   "scope": "<module>",
+   "value": "32.0",
+   "justification": "bits per value: the ceiling of the expected rate of the Nyx blocks, float32 values (bits per value)"
+  },
+  {
+   "file": "data-pipeline/pipeline/cases/trl2d.py",
+   "scope": "<module>",
+   "value": "0.0001",
+   "justification": "relative pointwise bound of the third tag e1e-4: eps as a fraction of the field's value range (dimensionless)"
+  },
+  {
+   "file": "data-pipeline/pipeline/cases/trl2d.py",
+   "scope": "<module>",
+   "value": "0.001",
+   "justification": "relative pointwise bound of the second tag e1e-3: eps as a fraction of the field's value range (dimensionless)"
+  },
+  {
+   "file": "data-pipeline/pipeline/cases/trl2d.py",
+   "scope": "<module>",
+   "value": "0.01",
+   "justification": "relative pointwise bound of the first tag e1e-2: eps as a fraction of the field's value range (dimensionless)"
+  },
+  {
+   "file": "data-pipeline/pipeline/core/gate.py",
+   "scope": "<module>",
+   "value": "1500.0",
+   "justification": "milliseconds: the budget of one browser run of the recovery, above which the lane is no longer pure browser (time in ms)"
+  },
+  {
+   "file": "data-pipeline/pipeline/core/gate.py",
+   "scope": "measure_ms",
+   "value": "1000.0",
+   "justification": "milliseconds per second: converts a perf_counter interval in seconds to milliseconds"
+  },
+  {
+   "file": "data-pipeline/pipeline/datasets/cfdbench.py",
+   "scope": "CFDBenchReader.domain",
+   "value": "1.0",
+   "justification": "grid spacing in index units: the archive stores no coordinates, so a cell has unit length in each direction (length, index units; see the defects list)"
+  },
+  {
+   "file": "data-pipeline/pipeline/datasets/pdebench.py",
+   "scope": "<module>",
+   "value": "0.0001",
+   "justification": "relative tolerance of the test that a coordinate axis is uniformly spaced: allowed spread of the spacing relative to its mean (dimensionless)"
+  },
+  {
+   "file": "data-pipeline/pipeline/datasets/pdebench.py",
+   "scope": "_step",
+   "value": "0.0",
+   "justification": "absolute tolerance of the uniform-spacing test, zero so that only the relative tolerance applies and no length unit is hidden in it"
+  },
+  {
+   "file": "data-pipeline/pipeline/datasets/sdrbench.py",
+   "scope": "SDRBenchReader.domain",
+   "value": "1.0",
+   "justification": "grid spacing in index units: the raw array stores no coordinates, so a cell has unit length in each direction (length, index units; see the defects list)"
+  },
+  {
+   "file": "data-pipeline/pipeline/datasets/the_well.py",
+   "scope": "<module>",
+   "value": "0.0001",
+   "justification": "relative tolerance of the test that a coordinate axis is uniformly spaced: allowed spread of the spacing relative to its mean (dimensionless)"
+  },
+  {
+   "file": "data-pipeline/pipeline/datasets/the_well.py",
+   "scope": "spacing",
+   "value": "0.0",
+   "justification": "absolute tolerance of the uniform-spacing test, zero so that only the relative tolerance applies and no length unit is hidden in it"
+  },
+  {
+   "file": "data-pipeline/pipeline/datasets/weatherbench2.py",
+   "scope": "<module>",
+   "value": "0.0001",
+   "justification": "relative tolerance of the test that a coordinate axis is uniformly spaced: allowed spread of the spacing relative to its mean (dimensionless)"
+  },
+  {
+   "file": "data-pipeline/pipeline/datasets/weatherbench2.py",
+   "scope": "WeatherBench2Reader.domain",
+   "value": "0.0",
+   "justification": "absolute tolerance of the uniform-spacing test, zero so that only the relative tolerance applies and no angle unit is hidden in it"
+  },
+  {
+   "file": "data-pipeline/pipeline/fixtures.py",
+   "scope": "mini_case",
+   "value": "0.001",
+   "justification": "relative pointwise bound of the fixture case's one tag, e1e-3 (dimensionless fraction of the range)"
+  },
+  {
+   "file": "data-pipeline/pipeline/fixtures.py",
+   "scope": "sandbox",
+   "value": "1.0",
+   "justification": "grid spacing of the fixture case in index units (length, index units; a synthetic field with no physical size)"
+  },
+  {
+   "file": "data-pipeline/pipeline/methods.py",
+   "scope": "<module>",
+   "value": "0.05",
+   "justification": "fixed share of the projection used by the ablation without the automatic choice (dimensionless, between 0 and 1)"
+  },
+  {
+   "file": "data-pipeline/pipeline/model/baseline.py",
+   "scope": "Tokenizer.decode",
+   "value": "1.0",
+   "justification": "offset of the map between the field's range [a, b] and the network's [-1, 1], and the span floor for a constant channel (in scaled units, dimensionless)"
+  },
+  {
+   "file": "data-pipeline/pipeline/model/baseline.py",
+   "scope": "Tokenizer.decode",
+   "value": "2.0",
+   "justification": "width of the network's [-1, 1] range onto which the field's range [a, b] is mapped (dimensionless scale factor)"
+  },
+  {
+   "file": "data-pipeline/pipeline/model/baseline.py",
+   "scope": "Tokenizer.encode",
+   "value": "1.0",
+   "justification": "offset of the map between the field's range [a, b] and the network's [-1, 1], and the span floor for a constant channel (in scaled units, dimensionless)"
+  },
+  {
+   "file": "data-pipeline/pipeline/model/baseline.py",
+   "scope": "Tokenizer.scale",
+   "value": "1.0",
+   "justification": "offset of the map between the field's range [a, b] and the network's [-1, 1], and the span floor for a constant channel (in scaled units, dimensionless)"
+  },
+  {
+   "file": "data-pipeline/pipeline/model/baseline.py",
+   "scope": "Tokenizer.scale",
+   "value": "2.0",
+   "justification": "width of the network's [-1, 1] range onto which the field's range [a, b] is mapped (dimensionless scale factor)"
+  },
+  {
+   "file": "data-pipeline/pipeline/model/baseline.py",
+   "scope": "fit",
+   "value": "1.0",
+   "justification": "offset of the map between the field's range [a, b] and the network's [-1, 1], and the span floor for a constant channel (in scaled units, dimensionless)"
+  },
+  {
+   "file": "data-pipeline/pipeline/model/baseline.py",
+   "scope": "fit",
+   "value": "2.0",
+   "justification": "width of the network's [-1, 1] range onto which the field's range [a, b] is mapped (dimensionless scale factor)"
+  },
+  {
+   "file": "data-pipeline/pipeline/oracles.py",
+   "scope": "affine_ramp_residuals",
+   "value": "2.0",
+   "justification": "width of one quantization step in units of eps: a step of 2 eps keeps the error within eps (dimensionless factor)"
+  },
+  {
+   "file": "data-pipeline/pipeline/oracles.py",
+   "scope": "constant_field",
+   "value": "0.001",
+   "justification": "relative pointwise bound of the constant-field oracle, e1e-3 (dimensionless fraction of the range)"
+  },
+  {
+   "file": "data-pipeline/pipeline/oracles.py",
+   "scope": "constant_field",
+   "value": "1.0",
+   "justification": "floor of the value range of the constant-field oracle, in the units of the constant it plants (field units); a synthetic oracle field, not a case"
+  },
+  {
+   "file": "data-pipeline/pipeline/pipeline.py",
+   "scope": "<module>",
+   "value": "20.0",
+   "justification": "gigabytes of free space on the data root's drive below which the pipeline stops (the disks rule), in GB"
+  },
+  {
+   "file": "data-pipeline/pipeline/pipeline.py",
+   "scope": "_cmd_ingest",
+   "value": "1000000000.0",
+   "justification": "bytes per gigabyte (decimal): converts a byte count to GB for the free-space check and the ingest plan"
+  },
+  {
+   "file": "data-pipeline/pipeline/pipeline.py",
+   "scope": "_free_gb",
+   "value": "1000000000.0",
+   "justification": "bytes per gigabyte (decimal): converts a byte count to GB for the free-space check and the ingest plan"
+  },
+  {
+   "file": "data-pipeline/pipeline/pipeline.py",
+   "scope": "main",
+   "value": "20.0",
+   "justification": "minutes: default time cap of one calibration per model (time in minutes)"
+  },
+  {
+   "file": "data-pipeline/pipeline/pipeline.py",
+   "scope": "run_platforms",
+   "value": "0.0",
+   "justification": "starting value of the largest difference between the browser decode and the engine's reference, in the units of the field"
+  },
+  {
+   "file": "data-pipeline/pipeline/pipeline.py",
+   "scope": "run_platforms",
+   "value": "1e-12",
+   "justification": "absolute floor on the tolerance of the browser decoder against the engine's reference, in the units of the field (a tolerance that delta never goes below)"
+  },
+  {
+   "file": "data-pipeline/pipeline/selection.py",
+   "scope": "<module>",
+   "value": "0.005",
+   "justification": "relative tolerance within which two candidates' median bits per value are tied (dimensionless fraction)"
+  },
+  {
+   "file": "data-pipeline/pipeline/selection.py",
+   "scope": "<module>",
+   "value": "1.5",
+   "justification": "gibibytes of free GPU memory below which the CUDA decode is not run (memory in GiB)"
+  },
+  {
+   "file": "data-pipeline/pipeline/selection.py",
+   "scope": "_measure_candidates",
+   "value": "0.0",
+   "justification": "tau and delta of the selection bound, zero because the selection measures bits only and no integral or recovery (the units of the field's integral and of the field)"
+  },
+  {
+   "file": "data-pipeline/pipeline/selection.py",
+   "scope": "choose",
+   "value": "1.0",
+   "justification": "base of the tie test: a candidate ties when its median bits are at most the best times 1 plus the tolerance (dimensionless)"
+  },
+  {
+   "file": "data-pipeline/pipeline/stages/evaluate.py",
+   "scope": "<module>",
+   "value": "1e-12",
+   "justification": "float64 rounding allowance on a ratio of an error to its bound (dimensionless, relative to eps or tau)"
+  },
+  {
+   "file": "data-pipeline/pipeline/stages/evaluate.py",
+   "scope": "<module>",
+   "value": "1e-09",
+   "justification": "float64 rounding allowance of a prefix decode against its certified bound (dimensionless, relative to eps)"
+  },
+  {
+   "file": "data-pipeline/pipeline/stages/evaluate.py",
+   "scope": "_cuda_pass",
+   "value": "1.0",
+   "justification": "the pointwise bound or the integral tolerance itself in the units of the ratio error over eps or over tau (dimensionless ratio)"
+  },
+  {
+   "file": "data-pipeline/pipeline/stages/evaluate.py",
+   "scope": "_leaf_tightness",
+   "value": "0.0",
+   "justification": "zero of a ratio or of a range: no certified bound, or a constant-field test against a positive range (dimensionless / field units)"
+  },
+  {
+   "file": "data-pipeline/pipeline/stages/evaluate.py",
+   "scope": "_measure",
+   "value": "1.0",
+   "justification": "the pointwise bound or the integral tolerance itself in the units of the ratio error over eps or over tau (dimensionless ratio)"
+  },
+  {
+   "file": "data-pipeline/pipeline/stages/evaluate.py",
+   "scope": "_sample_job",
+   "value": "1000.0",
+   "justification": "milliseconds per second: converts a perf_counter interval in seconds to milliseconds"
+  },
+  {
+   "file": "data-pipeline/pipeline/stages/evaluate.py",
+   "scope": "units_gate",
+   "value": "0.0",
+   "justification": "zero of a ratio or of a range: no certified bound, or a constant-field test against a positive range (dimensionless / field units)"
+  },
+  {
+   "file": "data-pipeline/pipeline/stages/export.py",
+   "scope": "<module>",
+   "value": "0.01",
+   "justification": "p value below which a paired Wilcoxon comparison counts as significant (dimensionless probability)"
+  },
+  {
+   "file": "data-pipeline/pipeline/stages/export.py",
+   "scope": "<module>",
+   "value": "0.7",
+   "justification": "limit on the certified rate over the tightened bound's rate: at least 30 percent lower (dimensionless ratio of bits)"
+  },
+  {
+   "file": "data-pipeline/pipeline/stages/export.py",
+   "scope": "<module>",
+   "value": "0.9",
+   "justification": "limit on the tessellation's bits over the set-field's: at least 10 percent lower (dimensionless ratio of bits)"
+  },
+  {
+   "file": "data-pipeline/pipeline/stages/export.py",
+   "scope": "<module>",
+   "value": "1.05",
+   "justification": "limit on the certified rate over its base's rate: at most 5 percent overhead (dimensionless ratio of bits)"
+  },
+  {
+   "file": "data-pipeline/pipeline/stages/export.py",
+   "scope": "<module>",
+   "value": "1.25",
+   "justification": "limit on the median certified bound over the measured error of the leaves (dimensionless ratio of two errors)"
+  },
+  {
+   "file": "data-pipeline/pipeline/stages/export.py",
+   "scope": "_box_scale",
+   "value": "0.0",
+   "justification": "zero of a ratio, a count or a range: an exact lossless error, an empty prefix of the spectrum, a lower clip (dimensionless)"
+  },
+  {
+   "file": "data-pipeline/pipeline/stages/export.py",
+   "scope": "_box_scale",
+   "value": "1.0",
+   "justification": "the pointwise bound or the integral tolerance itself in the units of the ratio error over eps or over tau, and the share one, for tests and the clip of the error image (dimensionless)"
+  },
+  {
+   "file": "data-pipeline/pipeline/stages/export.py",
+   "scope": "_certified_guarantee",
+   "value": "1.0",
+   "justification": "the pointwise bound or the integral tolerance itself in the units of the ratio error over eps or over tau, and the share one, for tests and the clip of the error image (dimensionless)"
+  },
+  {
+   "file": "data-pipeline/pipeline/stages/export.py",
+   "scope": "_ladder_criteria",
+   "value": "0.0",
+   "justification": "zero of a ratio, a count or a range: an exact lossless error, an empty prefix of the spectrum, a lower clip (dimensionless)"
+  },
+  {
+   "file": "data-pipeline/pipeline/stages/export.py",
+   "scope": "_ladder_criteria",
+   "value": "1.0",
+   "justification": "the pointwise bound or the integral tolerance itself in the units of the ratio error over eps or over tau, and the share one, for tests and the clip of the error image (dimensionless)"
+  },
+  {
+   "file": "data-pipeline/pipeline/stages/export.py",
+   "scope": "_recovery_over_base",
+   "value": "1.0",
+   "justification": "the pointwise bound or the integral tolerance itself in the units of the ratio error over eps or over tau, and the share one, for tests and the clip of the error image (dimensionless)"
+  },
+  {
+   "file": "data-pipeline/pipeline/stages/export.py",
+   "scope": "add_recovery_arrays",
+   "value": "0.0",
+   "justification": "zero of a ratio, a count or a range: an exact lossless error, an empty prefix of the spectrum, a lower clip (dimensionless)"
+  },
+  {
+   "file": "data-pipeline/pipeline/stages/export.py",
+   "scope": "build_bound_documents",
+   "value": "0.0",
+   "justification": "zero of a ratio, a count or a range: an exact lossless error, an empty prefix of the spectrum, a lower clip (dimensionless)"
+  },
+  {
+   "file": "data-pipeline/pipeline/stages/export.py",
+   "scope": "build_bound_documents",
+   "value": "1e-12",
+   "justification": "tolerance of the closed-form projection recorded in the recovery fixture (dimensionless, relative)"
+  },
+  {
+   "file": "data-pipeline/pipeline/stages/export.py",
+   "scope": "build_bound_documents",
+   "value": "1.0",
+   "justification": "the pointwise bound or the integral tolerance itself in the units of the ratio error over eps or over tau, and the share one, for tests and the clip of the error image (dimensionless)"
+  },
+  {
+   "file": "data-pipeline/pipeline/stages/export.py",
+   "scope": "build_bound_documents",
+   "value": "255.0",
+   "justification": "number of steps of the 8-bit error image: error over eps in [0, 1] is stored as a uint8 (dimensionless count)"
+  },
+  {
+   "file": "data-pipeline/pipeline/stages/export.py",
+   "scope": "build_cell",
+   "value": "1.0",
+   "justification": "the pointwise bound or the integral tolerance itself in the units of the ratio error over eps or over tau, and the share one, for tests and the clip of the error image (dimensionless)"
+  },
+  {
+   "file": "data-pipeline/pipeline/stages/export.py",
+   "scope": "criteria",
+   "value": "1.0",
+   "justification": "the pointwise bound or the integral tolerance itself in the units of the ratio error over eps or over tau, and the share one, for tests and the clip of the error image (dimensionless)"
+  },
+  {
+   "file": "data-pipeline/pipeline/stages/export.py",
+   "scope": "criteria",
+   "value": "100.0",
+   "justification": "percent per unit: writes a limit expressed as a ratio as a percentage in the sentence of a criterion"
+  },
+  {
+   "file": "data-pipeline/pipeline/stages/export.py",
+   "scope": "write_platform_input",
+   "value": "1e-12",
+   "justification": "tolerance of the closed-form projection recorded in the recovery fixture (dimensionless, relative)"
+  },
+  {
+   "file": "data-pipeline/pipeline/stages/infer.py",
+   "scope": "baseline_rel_l2",
+   "value": "0.0",
+   "justification": "starting value of the sums of squares of the baseline tokenizer's relative L2 error (field units squared)"
+  },
+  {
+   "file": "data-pipeline/pipeline/stages/ingest.py",
+   "scope": "<module>",
+   "value": "5.0",
+   "justification": "seconds to wait before a download is retried (time in s)"
+  },
+  {
+   "file": "data-pipeline/pipeline/stages/ingest.py",
+   "scope": "Plan.report",
+   "value": "1000000000.0",
+   "justification": "bytes per gigabyte (decimal): the size of an ingest plan in GB"
+  },
+  {
+   "file": "data-pipeline/pipeline/stages/ingest.py",
+   "scope": "run",
+   "value": "1000000.0",
+   "justification": "bytes per megabyte (decimal): the size of a file in the ingest log, in MB"
+  },
+  {
+   "file": "data-pipeline/pipeline/stages/preprocess.py",
+   "scope": "training_statistics",
+   "value": "0.0",
+   "justification": "starting value of the running mean and sum of squares of a field's values (field units, field units squared)"
+  },
+  {
+   "file": "data-pipeline/pipeline/stages/split.py",
+   "scope": "<module>",
+   "value": "0.1",
+   "justification": "share of the training simulations held out for validation in the split policy (dimensionless fraction of a count)"
+  },
+  {
+   "file": "data-pipeline/pipeline/stages/split.py",
+   "scope": "_ranges",
+   "value": "0.1",
+   "justification": "share of the training simulations held out for validation in the split policy (dimensionless fraction of a count)"
+  },
+  {
+   "file": "data-pipeline/pipeline/stages/split.py",
+   "scope": "_ranges",
+   "value": "0.8",
+   "justification": "share of the simulations used for training in the split policy (dimensionless fraction of a count)"
+  },
+  {
+   "file": "data-pipeline/pipeline/stages/train.py",
+   "scope": "Rules",
+   "value": "1.02",
+   "justification": "plateau tolerance: the first curve step whose relative L2 error is within 2 percent of the curve's minimum (dimensionless ratio of two relative L2 errors)"
+  },
+  {
+   "file": "data-pipeline/pipeline/stages/train.py",
+   "scope": "_entry",
+   "value": "0.0",
+   "justification": "starting value of the seconds a training entry has taken (time in s)"
+  },
+  {
+   "file": "data-pipeline/pipeline/stages/train.py",
+   "scope": "calibrate_case",
+   "value": "20.0",
+   "justification": "minutes: default time cap of one calibration (time in minutes)"
+  },
+  {
+   "file": "data-pipeline/pipeline/stages/train.py",
+   "scope": "s_cap",
+   "value": "60.0",
+   "justification": "seconds per minute: converts the calibration cap in minutes to seconds"
+  },
+  {
+   "file": "data-pipeline/pipeline/stats.py",
+   "scope": "<module>",
+   "value": "2.5",
+   "justification": "lower percentile of the 95 percent bootstrap interval (percent)"
+  },
+  {
+   "file": "data-pipeline/pipeline/stats.py",
+   "scope": "<module>",
+   "value": "97.5",
+   "justification": "upper percentile of the 95 percent bootstrap interval (percent)"
+  },
+  {
+   "file": "data-pipeline/pipeline/stats.py",
+   "scope": "compare",
+   "value": "0.0",
+   "justification": "lower clip of a probability (dimensionless)"
+  },
+  {
+   "file": "data-pipeline/pipeline/stats.py",
+   "scope": "compare",
+   "value": "1.0",
+   "justification": "p value assigned to pairs that are all equal, and the upper clip of a probability (dimensionless probability)"
+  }
+ ],
+ "defects": [
+  {
+   "file": "data-pipeline/pipeline/datasets/cfdbench.py",
+   "scope": "CFDBenchReader.domain",
+   "value": "1.0",
+   "quantity": "grid spacing of the cavity case",
+   "statement": "The archive stores no coordinates and the reader declares unit spacing in index units, not the physical cell size. The pointwise bound is unaffected; the region weights, the integral tolerance tau and the integrals are in index units, and the reported error over tau is a ratio in which the unit cancels, but the integrals are not in physical units."
+  },
+  {
+   "file": "data-pipeline/pipeline/datasets/sdrbench.py",
+   "scope": "SDRBenchReader.domain",
+   "value": "1.0",
+   "quantity": "grid spacing of the Isabel, Miranda and Nyx blocks",
+   "statement": "The raw arrays store no coordinates and the reader declares unit spacing in index units, so the three metrics-only cases carry integral weights in index units; the ratio error over tau is unit free, the integrals are not in physical units."
+  }
+ ]
+}
