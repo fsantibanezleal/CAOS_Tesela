@@ -1,0 +1,282 @@
+{
+  "bound": "e1e-3",
+  "cases": {
+    "trl2d": {
+      "n_validation": 16,
+      "rows": {
+        "legendre": {
+          "candidates": [
+            {
+              "failed": null,
+              "median_bpv": 1.81103515625,
+              "model_bytes": null,
+              "n": 16,
+              "params": {
+                "patch": 8
+              }
+            },
+            {
+              "failed": null,
+              "median_bpv": 2.22509765625,
+              "model_bytes": null,
+              "n": 16,
+              "params": {
+                "patch": 16
+              }
+            },
+            {
+              "failed": null,
+              "median_bpv": 2.951253255208333,
+              "model_bytes": null,
+              "n": 16,
+              "params": {
+                "patch": 32
+              }
+            }
+          ],
+          "chosen": {
+            "patch": 8
+          },
+          "median_bpv": 1.81103515625,
+          "n": 16,
+          "reason": null
+        },
+        "patch-pca": {
+          "candidates": [
+            {
+              "failed": null,
+              "median_bpv": 2.071370442708333,
+              "model_bytes": 16511,
+              "n": 16,
+              "params": {
+                "patch": 8
+              }
+            },
+            {
+              "failed": null,
+              "median_bpv": 2.374267578125,
+              "model_bytes": 65665,
+              "n": 16,
+              "params": {
+                "patch": 16
+              }
+            },
+            {
+              "failed": null,
+              "median_bpv": 3.07763671875,
+              "model_bytes": 262274,
+              "n": 16,
+              "params": {
+                "patch": 32
+              }
+            }
+          ],
+          "chosen": {
+            "patch": 8
+          },
+          "median_bpv": 2.071370442708333,
+          "n": 16,
+          "reason": null
+        },
+        "set-field": {
+          "candidates": [
+            {
+              "failed": "The checkpoint manifest set-field-p8.json is absent from the manifests of trl2d, so no released set-field-p8 model exists.",
+              "median_bpv": null,
+              "model_bytes": null,
+              "n": 0,
+              "params": {
+                "key": "set-field-p8"
+              }
+            },
+            {
+              "failed": "The checkpoint manifest set-field-p16.json is absent from the manifests of trl2d, so no released set-field-p16 model exists.",
+              "median_bpv": null,
+              "model_bytes": null,
+              "n": 0,
+              "params": {
+                "key": "set-field-p16"
+              }
+            },
+            {
+              "failed": "The checkpoint manifest set-field-p32.json is absent from the manifests of trl2d, so no released set-field-p32 model exists.",
+              "median_bpv": null,
+              "model_bytes": null,
+              "n": 0,
+              "params": {
+                "key": "set-field-p32"
+              }
+            }
+          ],
+          "chosen": null,
+          "median_bpv": null,
+          "n": 16,
+          "reason": "every candidate failed; the first: The checkpoint manifest set-field-p8.json is absent from the manifests of trl2d, so no released set-field-p8 model exists."
+        },
+        "shape-gain-vq": {
+          "candidates": [
+            {
+              "failed": null,
+              "median_bpv": 2.719401041666667,
+              "model_bytes": 32901,
+              "n": 16,
+              "params": {
+                "codebook_bits": 8,
+                "patch": 4
+              }
+            },
+            {
+              "failed": null,
+              "median_bpv": 2.909342447916667,
+              "model_bytes": 131207,
+              "n": 16,
+              "params": {
+                "codebook_bits": 10,
+                "patch": 4
+              }
+            },
+            {
+              "failed": null,
+              "median_bpv": 3.177815755208333,
+              "model_bytes": 524423,
+              "n": 16,
+              "params": {
+                "codebook_bits": 12,
+                "patch": 4
+              }
+            },
+            {
+              "failed": null,
+              "median_bpv": 2.7379557291666665,
+              "model_bytes": 131205,
+              "n": 16,
+              "params": {
+                "codebook_bits": 8,
+                "patch": 8
+              }
+            },
+            {
+              "failed": null,
+              "median_bpv": 2.745768229166667,
+              "model_bytes": 524423,
+              "n": 16,
+              "params": {
+                "codebook_bits": 10,
+                "patch": 8
+              }
+            },
+            {
+              "failed": null,
+              "median_bpv": 2.742513020833333,
+              "model_bytes": 2097287,
+              "n": 16,
+              "params": {
+                "codebook_bits": 12,
+                "patch": 8
+              }
+            },
+            {
+              "failed": null,
+              "median_bpv": 3.215738932291667,
+              "model_bytes": 524423,
+              "n": 16,
+              "params": {
+                "codebook_bits": 8,
+                "patch": 16
+              }
+            },
+            {
+              "failed": null,
+              "median_bpv": 3.1494140625,
+              "model_bytes": 2097289,
+              "n": 16,
+              "params": {
+                "codebook_bits": 10,
+                "patch": 16
+              }
+            },
+            {
+              "failed": null,
+              "median_bpv": 3.0279947916666665,
+              "model_bytes": 8388745,
+              "n": 16,
+              "params": {
+                "codebook_bits": 12,
+                "patch": 16
+              }
+            }
+          ],
+          "chosen": {
+            "codebook_bits": 8,
+            "patch": 4
+          },
+          "median_bpv": 2.719401041666667,
+          "n": 16,
+          "reason": null
+        },
+        "tessellation-fixed-levels": {
+          "candidates": [
+            {
+              "failed": "The checkpoint manifest tessellation.json is absent from the manifests of trl2d, so no released tessellation model exists.",
+              "median_bpv": null,
+              "model_bytes": null,
+              "n": 0,
+              "params": {
+                "levels": 0
+              }
+            },
+            {
+              "failed": "The checkpoint manifest tessellation.json is absent from the manifests of trl2d, so no released tessellation model exists.",
+              "median_bpv": null,
+              "model_bytes": null,
+              "n": 0,
+              "params": {
+                "levels": 1
+              }
+            },
+            {
+              "failed": "The checkpoint manifest tessellation.json is absent from the manifests of trl2d, so no released tessellation model exists.",
+              "median_bpv": null,
+              "model_bytes": null,
+              "n": 0,
+              "params": {
+                "levels": 2
+              }
+            },
+            {
+              "failed": "The checkpoint manifest tessellation.json is absent from the manifests of trl2d, so no released tessellation model exists.",
+              "median_bpv": null,
+              "model_bytes": null,
+              "n": 0,
+              "params": {
+                "levels": 3
+              }
+            },
+            {
+              "failed": "The checkpoint manifest tessellation.json is absent from the manifests of trl2d, so no released tessellation model exists.",
+              "median_bpv": null,
+              "model_bytes": null,
+              "n": 0,
+              "params": {
+                "levels": 4
+              }
+            }
+          ],
+          "chosen": null,
+          "median_bpv": null,
+          "n": 16,
+          "reason": "every candidate failed; the first: The checkpoint manifest tessellation.json is absent from the manifests of trl2d, so no released tessellation model exists."
+        },
+        "tessellation-fixed-tree": {
+          "candidates": [],
+          "chosen": null,
+          "reason": "no set-field variant was chosen"
+        }
+      }
+    }
+  },
+  "engine_version": "0.1.1",
+  "max_fields": 16,
+  "schema": "tesela.selection/v1",
+  "seed": 42
+}
