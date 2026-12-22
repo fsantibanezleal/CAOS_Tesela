@@ -49,7 +49,7 @@ function Stack({ weights, children }: { weights: number[]; children: ReactNode[]
   return (
     <div className="wb-stack">
       {children.map((child, i) => (
-        <div key={i} className="caos-views-col" style={{ flex: `${weights[i] ?? 1} 1 0` }}>{child}</div>
+        <div key={i} className="wb-stack-cell" style={{ flex: `${weights[i] ?? 1} 1 0` }}>{child}</div>
       ))}
     </div>
   );

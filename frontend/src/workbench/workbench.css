@@ -44,4 +44,5 @@
 .wb-context p { margin: .25rem 0; overflow-wrap: anywhere; }
 .wb-source { color: var(--color-fg-subtle); font-size: .75rem; }
 .wb-stack { display: flex; flex-direction: column; gap: .6rem; height: 100%; min-height: 0; }
-@media (max-width: 899px) { .wb-stack { height: auto; } .wb-stack > .caos-views-col { flex: none !important; } }
+@media (max-width: 899px) { .wb-stack { height: auto; } .wb-stack > .wb-stack-cell { flex: none !important; } }
+.wb-stack-cell { display: flex; flex-direction: column; min-width: 0; min-height: 0; gap: .6rem; }
