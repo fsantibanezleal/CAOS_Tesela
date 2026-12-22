@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "checkpoint-manifest.schema.json",
   "title": "CheckpointManifest",
-  "description": "Contract checkpoint-manifest 1.0.0 (boundary B5, train stage to infer stage; the model slot tokenizer): the record of one trained tokenizer for one case, committed at models/tokenizer/<case_id>.json, its weights in the models root. Rules the schema cannot state, checked by data-pipeline/pipeline/stages/train.py and its tests: the weights file's size and SHA-256 match when present; split_sha256 is the hash of the case's committed split manifest.",
+  "description": "Contract checkpoint-manifest 1.1.0 (boundary B5, train stage to infer stage; the model slot tokenizer): the record of one trained model of one case, committed at models/tokenizer/<case_id>/<key>.json, its weights in the models root at tesela/<case_id>/<key>/<weights.file>. method_id is the engine codec id; key is the model key (set-field-p16 is the set-field codec at patch 16) and equals the manifest's file name. Rules the schema cannot state, checked by data-pipeline/pipeline/stages/train.py and infer.py and their tests: the weights file's size and SHA-256 match when present; split_sha256 is the hash of the case's committed split manifest file; engine.version is the installed teselado version. A manifest whose split or engine differs from the current one is not used: the baseline answers.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -25,6 +25,10 @@
     },
     "method_id": {
       "$ref": "#/$defs/id"
+    },
+    "key": {
+      "$ref": "#/$defs/id",
+      "description": "The model key (the unit of training), equal to the manifest's file name; absent in 1.0.0 manifests."
     },
     "case_id": {
       "$ref": "#/$defs/id"
@@ -100,14 +104,31 @@
             "fp16-mixed"
           ]
         }
-      }
+      },
+      "description": "The engine's training record (steps, epochs, batch, lr, seed, device, precision) plus split_sha256, the SHA-256 of the committed split manifest file."
     },
     "metrics": {
       "type": "object",
       "additionalProperties": {
         "type": "number"
       },
-      "description": "Validation metrics at the selected epoch."
+      "properties": {
+        "val_rel_l2": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Best validation relative L2 (the selected step)."
+        },
+        "codebook_usage": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "perplexity": {
+          "type": "number",
+          "minimum": 0
+        }
+      },
+      "description": "Validation metrics at the selected step: val_rel_l2 and, for the codebook models, codebook_usage and perplexity."
     },
     "weights": {
       "type": "object",

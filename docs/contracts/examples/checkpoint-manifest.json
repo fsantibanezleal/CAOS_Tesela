@@ -1,7 +1,7 @@
 {
   "architecture": {
     "n_parameters": 1085440,
-    "name": "residual vector quantizer",
+    "name": "fsq",
     "params": {
       "codes": 256,
       "levels": 8,
@@ -14,26 +14,26 @@
     "package": "teselado",
     "version": "0.1.0"
   },
-  "method_id": "residual-vq",
+  "key": "fsq",
+  "method_id": "fsq",
   "metrics": {
-    "val_codebook_use": 0.97,
     "val_rel_l2": 0.0042
   },
   "schema": "tesela.checkpoint/v1",
   "slot": "tokenizer",
   "training": {
-    "batch": 64,
+    "batch": 16,
     "device": "cuda",
     "epochs": 40,
-    "lr": 0.0003,
-    "precision": "bf16",
+    "lr": 0.0002,
+    "precision": "fp32",
     "seed": 0,
     "split_sha256": "aa59ab04b2a53b1d894553139221eadf7200d907724de0bc47c4bf68c4901034",
     "steps": 8000
   },
   "weights": {
     "bytes": 4341760,
-    "file": "trl2d-residual-vq.pt",
+    "file": "trl2d-fsq.pt",
     "sha256": "64b91ca7fe644b145a842e1006d9709c2178300072b068ca382399e95536e646"
   }
 }

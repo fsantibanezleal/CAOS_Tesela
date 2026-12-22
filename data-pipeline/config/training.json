@@ -1,0 +1,115 @@
+{
+  "schema": "tesela.training/v1",
+  "keys": {
+    "vqvae": {
+      "steps": null,
+      "batch": null,
+      "lr": 0.0002,
+      "warmup": 500,
+      "eval_every": 500,
+      "precision": "fp32",
+      "seed": 0,
+      "calibration": null
+    },
+    "fsq": {
+      "steps": null,
+      "batch": null,
+      "lr": 0.0002,
+      "warmup": 500,
+      "eval_every": 500,
+      "precision": "fp32",
+      "seed": 0,
+      "calibration": null
+    },
+    "rfsq": {
+      "steps": null,
+      "batch": null,
+      "lr": 0.0002,
+      "warmup": 500,
+      "eval_every": 500,
+      "precision": "fp32",
+      "seed": 0,
+      "calibration": null
+    },
+    "ae-predictor": {
+      "steps": null,
+      "batch": null,
+      "lr": 0.0002,
+      "warmup": 500,
+      "eval_every": 500,
+      "precision": "fp32",
+      "seed": 0,
+      "calibration": null
+    },
+    "set-field-p8": {
+      "steps": null,
+      "batch": null,
+      "lr": 0.0002,
+      "warmup": 500,
+      "eval_every": 500,
+      "precision": "fp32",
+      "seed": 0,
+      "calibration": null
+    },
+    "set-field-p16": {
+      "steps": null,
+      "batch": null,
+      "lr": 0.0002,
+      "warmup": 500,
+      "eval_every": 500,
+      "precision": "fp32",
+      "seed": 0,
+      "calibration": null
+    },
+    "set-field-p32": {
+      "steps": null,
+      "batch": null,
+      "lr": 0.0002,
+      "warmup": 500,
+      "eval_every": 500,
+      "precision": "fp32",
+      "seed": 0,
+      "calibration": null
+    },
+    "set-field-l64": {
+      "steps": null,
+      "batch": null,
+      "lr": 0.0002,
+      "warmup": 500,
+      "eval_every": 500,
+      "precision": "fp32",
+      "seed": 0,
+      "calibration": null
+    },
+    "set-field-l256": {
+      "steps": null,
+      "batch": null,
+      "lr": 0.0002,
+      "warmup": 500,
+      "eval_every": 500,
+      "precision": "fp32",
+      "seed": 0,
+      "calibration": null
+    },
+    "set-field-l1024": {
+      "steps": null,
+      "batch": null,
+      "lr": 0.0002,
+      "warmup": 500,
+      "eval_every": 500,
+      "precision": "fp32",
+      "seed": 0,
+      "calibration": null
+    },
+    "tessellation": {
+      "steps": null,
+      "batch": null,
+      "lr": 0.0002,
+      "warmup": 500,
+      "eval_every": 500,
+      "precision": "fp32",
+      "seed": 0,
+      "calibration": null
+    }
+  }
+}

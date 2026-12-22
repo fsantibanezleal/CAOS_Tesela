@@ -82,7 +82,7 @@ def _json(path: Path) -> Any | None:
 
 
 def _valid_checkpoint(doc: Any) -> bool:
-    """A checkpoint manifest in the form of its schema's required fields (the schema itself is validated by the tests)."""
+    """A checkpoint manifest (models/tokenizer/<case_id>/<key>.json) in the form of its schema's required fields (the schema itself is validated by the tests)."""
     return (isinstance(doc, dict) and doc.get("schema") == "tesela.checkpoint/v1" and doc.get("slot") == MODEL_SLOT
             and all(k in doc for k in ("method_id", "case_id", "architecture", "training", "metrics", "weights", "engine")))
 
@@ -131,7 +131,7 @@ class _Facts:
         self.sources_present = any((repo_root / SOURCES_REL).glob("*.json")) if (repo_root / SOURCES_REL).is_dir() else False
         self.splits_missing = [f"{SPLITS_REL}/{c}.json" for c in self.cases if not (repo_root / SPLITS_REL / f"{c}.json").is_file()]
         ckpt_dir = models_dir / CHECKPOINTS_REL
-        self.checkpoint_ok = ckpt_dir.is_dir() and any(_valid_checkpoint(_json(p)) for p in sorted(ckpt_dir.glob("*.json")))
+        self.checkpoint_ok = ckpt_dir.is_dir() and any(_valid_checkpoint(_json(p)) for p in sorted(ckpt_dir.glob("*/*.json")))
         self.marker = (models_dir / MARKER_REL).is_file()
 
 
