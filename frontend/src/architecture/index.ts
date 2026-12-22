@@ -16,9 +16,9 @@ export const architecture: ArchitectureConfig = {
       es: 'La app',
       svg: app,
       body_en:
-        'One workbench: the rail on the left holds the case, its immunisation variant, the two rates of the live engine and the live values; the instrument on the right holds the views of the case, grouped by question, and the open view takes the height the tab row leaves.',
+        'One site with a workbench and five documentation pages. The workbench lets the reader choose a case, a bound and a method and see the recovery; the Introduction, Methodology, Implementation, Experiments and Benchmark pages explain and report. Every number a page shows is read at render time from a committed artifact, and a page whose artifact is missing says so instead of showing a blank.',
       body_es:
-        'Un banco de trabajo: el panel de la izquierda contiene el caso, su variante de inmunización, las dos tasas del motor en vivo y los valores en vivo; el instrumento de la derecha contiene las vistas del caso, agrupadas por pregunta, y la vista abierta toma la altura que deja la fila de pestañas.',
+        'Un sitio con un banco de trabajo y cinco páginas de documentación. El banco de trabajo permite elegir un caso, una cota y un método y ver la recuperación; las páginas Introducción, Metodología, Implementación, Experimentos y Benchmark explican e informan. Cada número que muestra una página se lee al renderizar desde un artefacto versionado, y una página cuyo artefacto falta lo dice en lugar de mostrar un espacio en blanco.',
     },
     {
       id: 'lanes',
@@ -26,9 +26,9 @@ export const architecture: ArchitectureConfig = {
       es: 'Carriles',
       svg: lanes,
       body_en:
-        'Offline, the Python pipeline bakes every case and checks it against its expected range. The artifacts are committed and replayed by the web as they are. Live, a TypeScript port of the engine re-runs the case with the reader\'s values, and a parity test holds it to the baked traces.',
+        'Offline, the pipeline bakes every case on a workstation, measures every method and checks each result against its expected range. Replay reads the committed artifacts by version from a static site with no server. Live, a TypeScript port of the certified projection recovers a field in the browser, and a parity test keeps it equal to the reference within the decoder tolerance. A view says which lane its numbers come from.',
       body_es:
-        'Fuera de línea, el pipeline en Python precalcula cada caso y lo verifica contra su rango esperado. Los artefactos se comprometen y la web los reproduce tal cual. En vivo, una versión en TypeScript del motor vuelve a correr el caso con los valores del lector, y una prueba de paridad lo sujeta a las trazas precalculadas.',
+        'Fuera de línea, el pipeline compila cada caso en una estación de trabajo, mide cada método y verifica cada resultado contra su rango esperado. La reproducción lee los artefactos versionados por versión desde un sitio estático sin servidor. En vivo, un port en TypeScript de la proyección certificada recupera un campo en el navegador, y una prueba de paridad lo mantiene igual a la referencia dentro de la tolerancia del decodificador. Una vista dice de qué carril vienen sus números.',
     },
     {
       id: 'flow',
@@ -36,9 +36,9 @@ export const architecture: ArchitectureConfig = {
       es: 'Flujo web',
       svg: flow,
       body_en:
-        'The index names the cases and the one the App opens on; a case loads its manifest and trace as JSON; the live engine runs with the rail values; every view carries the key of the selection it draws. Before a deploy the gate walks all of it.',
+        'The case index names the cases the site offers; a case loads its manifest, which states its domain, source, licence and what it publishes; a case that publishes fields has a bundle, the values the recovery starts from. The recovery runs with the box share the reader chooses and checks the bound and the integrals of its own result, against a reference fixture that the port must match.',
       body_es:
-        'El índice nombra los casos y el caso en que abre la App; un caso carga su manifiesto y su traza como JSON; el motor en vivo corre con los valores del panel; cada vista lleva la clave de la selección que dibuja. Antes de desplegar, la compuerta lo recorre todo.',
+        'El índice de casos nombra los casos que ofrece el sitio; un caso carga su manifiesto, que declara su dominio, fuente, licencia y qué publica; un caso que publica campos tiene un paquete, los valores desde los que parte la recuperación. La recuperación corre con la parte de caja que elige el lector y verifica la cota y las integrales de su propio resultado, contra un fixture de referencia que el port debe igualar.',
     },
     {
       id: 'science',
@@ -46,9 +46,9 @@ export const architecture: ArchitectureConfig = {
       es: 'La ciencia',
       svg: science,
       body_en:
-        'The example model is SIR: infection by homogeneous contact and recovery at a constant rate. Its threshold is R0 = β/γ, and its final size z = 1 - exp(-R0 z) checks any engine independently of the time course. A product replaces this tab with its own science.',
+        'Values are predicted from decoded neighbours and quantized into bins of twice the bound, so the pointwise bound holds by construction. A mean-anchored base lets region means lead the stream, the tessellation prunes patches by the total coded bits under the bound, and the certified recovery projects onto the region integrals inside a box, so the bound and the integrals hold together. The Methodology page gives each definition with its source.',
       body_es:
-        'El modelo de ejemplo es SIR: contagio por contacto homogéneo y recuperación a tasa constante. Su umbral es R0 = β/γ, y su tamaño final z = 1 - exp(-R0 z) verifica cualquier motor independientemente de la trayectoria. Un producto reemplaza esta pestaña por su propia ciencia.',
+        'Los valores se predicen desde vecinos decodificados y se cuantizan en intervalos del doble de la cota, de modo que la cota puntual se cumple por construcción. Una base anclada en la media deja que las medias de región abran el flujo, la teselación poda parches por los bits totales codificados bajo la cota, y la recuperación certificada proyecta sobre las integrales de región dentro de una caja, de modo que la cota y las integrales se cumplen juntas. La página Metodología da cada definición con su fuente.',
     },
     {
       id: 'contracts',
@@ -56,9 +56,9 @@ export const architecture: ArchitectureConfig = {
       es: 'Contratos de datos',
       svg: contracts,
       body_en:
-        'Contract 1 validates what enters the pipeline; contract 2 is what the pipeline commits for the web. The web declares contract 2 in TypeScript, and a test reads every committed artifact against that declaration in both directions.',
+        'Every boundary has a versioned contract with a schema, an example and a test on each side: the source and split manifests, the field record, the description, the result record, the method matrix, the case manifests and bundles, and the readiness document that reports the state of every contract. The producer and the consumer validate against the same schema, and the site types are generated from it.',
       body_es:
-        'El contrato 1 valida lo que entra al pipeline; el contrato 2 es lo que el pipeline compromete para la web. La web declara el contrato 2 en TypeScript, y una prueba lee cada artefacto comprometido contra esa declaración en ambos sentidos.',
+        'Cada frontera tiene un contrato versionado con un esquema, un ejemplo y una prueba en cada lado: los manifiestos de fuente y división, el registro de campo, la descripción, el registro de resultado, la matriz de métodos, los manifiestos y paquetes de casos, y el documento de disponibilidad que informa el estado de cada contrato. El productor y el consumidor validan contra el mismo esquema, y los tipos del sitio se generan desde él.',
     },
   ],
 };

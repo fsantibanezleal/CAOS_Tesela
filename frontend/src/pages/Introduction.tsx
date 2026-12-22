@@ -58,7 +58,7 @@ function OverviewFigure() {
   );
 }
 
-function TechnicalView() {
+export function TechnicalView() {
   const t = useT();
   return (
     <>
@@ -72,14 +72,14 @@ function TechnicalView() {
           es={<>Las herramientas establecidas cubren una parte. Los códecs con cota de error cumplen la cota puntual en grillas regulares pero no producen símbolos discretos que puedan compartirse entre parches y no conservan integrales; los tokenizadores aprendidos producen símbolos discretos compactos pero no aceptan una cota de error como objetivo; y las formas publicadas de conservar integrales o aflojan la cota puntual o la estrechan a un gran costo de tasa <Cite id="tesela-report" />. El problema de esta versión es la brecha entre ellas: una descripción discreta corta con ambas garantías, en grillas, en la esfera y en mallas no estructuradas. Predecir con las descripciones, los tokenizadores aprendidos para volúmenes y la recuperación sin divergencia de campos vectoriales quedan fuera de su alcance.</>}
         />
       </DocSection>
-      <DocSection title={{ en: 'The principles it rests on', es: 'Los principios en que se apoya' }} area="principles" refs={['tao2017', 'vandenoord2017', 'zhang2010']}>
+      <DocSection title={{ en: 'The principles it rests on', es: 'Los principios en que se apoya' }} area="principles" refs={['tao2017', 'vandenoord2017', 'tesela-report']}>
         <P
           en={<>Error-bounded compression predicts each value from values the decoder already has and quantizes the prediction error into bins whose width is twice the bound, so the error of every value is at most the bound by construction <Cite id="tao2017" />. Everything the build runs as an established row stands on that mechanism, and so does the description of the proposed methods: the guarantee is a property of the quantizer, not of a model that might be wrong on a field it has not seen.</>}
           es={<>La compresión con cota de error predice cada valor a partir de valores que el decodificador ya tiene y cuantiza el error de predicción en intervalos cuyo ancho es el doble de la cota, de modo que el error de cada valor es a lo más la cota por construcción <Cite id="tao2017" />. Todo lo que la versión corre como fila establecida se apoya en ese mecanismo, y también la descripción de los métodos propuestos: la garantía es una propiedad del cuantizador y no de un modelo que podría equivocarse en un campo que no ha visto.</>}
         />
         <P
-          en={<>Learned tokenizers add the second principle: a vector-quantized code turns patches into a short sequence of discrete symbols that a model can share across patches <Cite id="vandenoord2017" />. Conserving an integral is a linear constraint on the recovered values, and the constrained recovery that satisfies it exactly while staying inside a box around the decoded values is a convex projection, solvable region by region <Cite id="zhang2010" />. The build combines the three: symbols for rate, the quantizer for the pointwise bound, and the projection for the integrals.</>}
-          es={<>Los tokenizadores aprendidos añaden el segundo principio: un código cuantizado vectorialmente convierte parches en una secuencia corta de símbolos discretos que un modelo puede compartir entre parches <Cite id="vandenoord2017" />. Conservar una integral es una restricción lineal sobre los valores recuperados, y la recuperación restringida que la satisface exactamente sin salir de una caja alrededor de los valores decodificados es una proyección convexa, que se resuelve región por región <Cite id="zhang2010" />. La versión combina los tres: símbolos para la tasa, el cuantizador para la cota puntual y la proyección para las integrales.</>}
+          en={<>Learned tokenizers add the second principle: a vector-quantized code turns patches into a short sequence of discrete symbols that a model can share across patches <Cite id="vandenoord2017" />. Conserving an integral is a linear constraint on the recovered values, and the constrained recovery that satisfies it exactly while staying inside a box around the decoded values is a convex projection, solvable region by region <Cite id="tesela-report" />. The build combines the three: symbols for rate, the quantizer for the pointwise bound, and the projection for the integrals.</>}
+          es={<>Los tokenizadores aprendidos añaden el segundo principio: un código cuantizado vectorialmente convierte parches en una secuencia corta de símbolos discretos que un modelo puede compartir entre parches <Cite id="vandenoord2017" />. Conservar una integral es una restricción lineal sobre los valores recuperados, y la recuperación restringida que la satisface exactamente sin salir de una caja alrededor de los valores decodificados es una proyección convexa, que se resuelve región por región <Cite id="tesela-report" />. La versión combina los tres: símbolos para la tasa, el cuantizador para la cota puntual y la proyección para las integrales.</>}
         />
       </DocSection>
       <DocSection title={{ en: 'The definitions', es: 'Las definiciones' }} area="math" refs={['tesela-report', 'tao2017']}>

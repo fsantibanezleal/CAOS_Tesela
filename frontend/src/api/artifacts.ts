@@ -126,7 +126,6 @@ export async function loadBundle(manifest: CaseManifest, tag: string, signal?: A
   return data;
 }
 
-export { loadLegacyCases as loadAllCases, type CaseData } from './legacy';
 
 /** A loaded value with its declared state; views write `data-state` from it, and the gate waits on it. */
 export type Loaded<T> =
