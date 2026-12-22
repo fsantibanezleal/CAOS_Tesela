@@ -1,7 +1,7 @@
 // What the write-ups of the cases have in common: number formatting, the bound list, the licence and split paragraphs read from
 // the manifest, the table of the three bounds (read from the method matrix, with the manifest's own headline numbers and the
 // readiness reason when the matrix is absent), and the reading section with the views that apply to the case.
-import { DocReferences, formatNumber } from '@fasl-work/caos-app-shell';
+import { formatNumber } from '@fasl-work/caos-app-shell';
 import { useContext, type ReactNode } from 'react';
 import { CaseContext } from '../../workbench/case-state';
 import type { CaseManifest, MatrixCell } from '../../lib/contract.types';
@@ -156,8 +156,8 @@ export function variantsSection(extra: { en: ReactNode; es: ReactNode }): CaseSe
 
 // ------------------------------------------------------------------------------------------------------- the views
 
-/** Section 6: which views apply to the case, what to look at first on this field, and the references of the write-up. */
-export function readingSection(first: { en: ReactNode; es: ReactNode }, refs: string[]): CaseSection {
+/** Section 6: which views apply to the case, what to look at first on this field. No references block: the Context tab ends with the source line, and the gate (ADR-0017 s4) wants such a block last. */
+export function readingSection(first: { en: ReactNode; es: ReactNode }): CaseSection {
   return {
     id: 'reading',
     title: { en: 'How to read and use the views', es: 'Cómo leer y usar las vistas' },
@@ -185,7 +185,6 @@ export function readingSection(first: { en: ReactNode; es: ReactNode }, refs: st
             ? 'Para usar el método sobre un campo propio, el contrato del paquete del caso describe lo que hay que escribir, y la página de implementación detalla el flujo.'
             : 'To use the method on your own field, the contract of the case bundle describes what has to be written, and the implementation page details the flow.'}
         </p>
-        <DocReferences ids={refs} />
       </>
     ),
   };

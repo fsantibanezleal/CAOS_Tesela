@@ -142,7 +142,6 @@ const reading = readingSection(
     en: 'Look first at the table of the bounds: the three rows differ by orders of magnitude in the allowed error, and the integral error over its tolerance is the number that says whether the block sums were kept. Then open the decision view and the comparison view, which show how each method behaves on a field this skewed.',
     es: 'Mire primero la tabla de las cotas: las tres filas difieren en órdenes de magnitud en el error permitido, y el error de integral sobre su tolerancia es el número que dice si se mantuvieron las sumas por bloque. Luego abra la vista de decisión y la de comparación, que muestran cómo se comporta cada método sobre un campo tan asimétrico.',
   },
-  ['almgren2013', 'zhao2020'],
 );
 
 export const nyx: CaseWriteup = { caseId: 'nyx', sections: [problem, variables, formalization, scope, variants, reading] };

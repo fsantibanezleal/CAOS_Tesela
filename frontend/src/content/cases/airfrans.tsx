@@ -133,7 +133,6 @@ const reading = readingSection(
     en: 'Look first at the field view near the leading edge and the suction side of the airfoil, where the pressure drops, and then at the error colour map to see that the errors are small against the bound even there. The mesh has far fewer nodes far from the airfoil, so a large share of the field is in the near region.',
     es: 'Mire primero la vista del campo cerca del borde de ataque y del lado de succión del perfil, donde la presión baja, y luego el mapa de color del error para ver que los errores son pequeños frente a la cota incluso ahí. La malla tiene muchos menos nodos lejos del perfil, de modo que gran parte del campo está en la zona cercana.',
   },
-  ['bonnet2022', 'odbl'],
 );
 
 export const airfrans: CaseWriteup = { caseId: 'airfrans', sections: [problem, variables, formalization, scope, variants, reading] };

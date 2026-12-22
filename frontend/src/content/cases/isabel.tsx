@@ -139,7 +139,6 @@ const reading = readingSection(
     en: 'Look first at the table of the bounds and at the integral error over its tolerance, then at the comparison view, which shows how each method fares on a smooth atmospheric field with a flat region. The decision view picks the cheapest method that meets the requirement for this case.',
     es: 'Mire primero la tabla de las cotas y el error de integral sobre su tolerancia, y luego la vista de comparación, que muestra cómo le va a cada método sobre un campo atmosférico suave con una región plana. La vista de decisión elige el método más barato que cumple el requisito en este caso.',
   },
-  ['vis2004', 'skamarock2008', 'zhao2020'],
 );
 
 export const isabel: CaseWriteup = { caseId: 'isabel', sections: [problem, variables, formalization, scope, variants, reading] };

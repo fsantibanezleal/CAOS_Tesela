@@ -138,7 +138,6 @@ const reading = readingSection(
     en: 'Look first at the table of the bounds and compare its bits per value with those of the skewed Nyx density at the same relative bound. Then open the comparison view to see which methods keep the block sums within their tolerance on a turbulent field, which is the question this case asks.',
     es: 'Mire primero la tabla de las cotas y compare sus bits por valor con los de la densidad asimétrica de Nyx con la misma cota relativa. Luego abra la vista de comparación para ver qué métodos mantienen las sumas por bloque dentro de su tolerancia sobre un campo turbulento, que es la pregunta de este caso.',
   },
-  ['cabot2006', 'zhao2020'],
 );
 
 export const miranda: CaseWriteup = { caseId: 'miranda', sections: [problem, variables, formalization, scope, variants, reading] };

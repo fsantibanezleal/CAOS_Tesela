@@ -135,7 +135,6 @@ const reading = readingSection(
     en: 'Look first at the patch view on a spot of the pattern, where the values change sign across a short distance, and at the field view of a step from the early part of a trajectory, which is close to noise. Then read the bits per value against the other fields of the benchmark in the comparison view.',
     es: 'Mire primero la vista del parche sobre una mancha del patrón, donde los valores cambian de signo en una distancia corta, y la vista del campo de un paso de la parte inicial de una trayectoria, que se parece al ruido. Luego lea los bits por valor frente a los otros campos del banco en la vista de comparación.',
   },
-  ['takamoto2022', 'darus2022'],
 );
 
 export const diffreact: CaseWriteup = { caseId: 'diffreact', sections: [problem, variables, formalization, scope, variants, reading] };

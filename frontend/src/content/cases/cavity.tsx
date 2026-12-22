@@ -12,7 +12,7 @@ const problem: CaseSection = {
     lang === 'es' ? (
       <>
         <p>
-          Un fluido llena un recipiente cuadrado cerrado cuya tapa se desliza con velocidad constante y arrastra al fluido por viscosidad hasta formar un vórtice principal y vórtices secundarios en las esquinas. La cavidad con tapa deslizante es un problema de referencia para verificar métodos de mecánica de fluidos computacional, y tiene usos como el recubrimiento de superficies y el flujo oceánico impulsado por el viento <Cite id="luo2023" />. El caso toma la componente x de la velocidad, en una malla de {shapeText(m, lang)} valores.
+          Un fluido llena un recipiente rectangular cerrado (cuadrado en la corrida base) cuya tapa se desliza con velocidad constante y arrastra al fluido por viscosidad hasta formar un vórtice principal y vórtices secundarios en las esquinas. La cavidad con tapa deslizante es un problema de referencia para verificar métodos de mecánica de fluidos computacional, y tiene usos como el recubrimiento de superficies y el flujo oceánico impulsado por el viento <Cite id="luo2023" />. El caso toma la componente x de la velocidad, en una malla de {shapeText(m, lang)} valores.
         </p>
         <p>
           Quien entrena o evalúa modelos sustitutos de estos flujos maneja muchas corridas con distintas velocidades de tapa, propiedades del fluido y geometrías. Un campo reducido sirve si cada velocidad guardada se desvía a lo más una cota del original, y si los balances por región se mantienen dentro de una tolerancia declarada, aunque aquí los balances son sumas por celda y no una magnitud física, como se explica abajo.
@@ -21,7 +21,7 @@ const problem: CaseSection = {
     ) : (
       <>
         <p>
-          A fluid fills a closed square container whose lid slides at constant speed and drags the fluid by viscosity until a main vortex and secondary vortices in the corners form. The lid-driven cavity is a standard problem for verifying methods of computational fluid dynamics, with uses such as surface coating and wind-driven ocean flow <Cite id="luo2023" />. The case takes the x component of the velocity, on a grid of {shapeText(m, lang)} values.
+          A fluid fills a closed rectangular container (square in the baseline run) whose lid slides at constant speed and drags the fluid by viscosity until a main vortex and secondary vortices in the corners form. The lid-driven cavity is a standard problem for verifying methods of computational fluid dynamics, with uses such as surface coating and wind-driven ocean flow <Cite id="luo2023" />. The case takes the x component of the velocity, on a grid of {shapeText(m, lang)} values.
         </p>
         <p>
           Whoever trains or evaluates surrogate models of these flows handles many runs with different lid speeds, fluid properties and geometries. A reduced copy of the field is useful when every stored velocity departs from the original by at most a bound, and when the region budgets stay within a declared tolerance, although here the budgets are sums over cells and not a physical quantity, as explained below.
@@ -41,7 +41,7 @@ const variables: CaseSection = {
             La variable codificada es la componente {m.variable.name} de la velocidad ({m.variable.unit}), con valores entre {n(m.variable.range[0], lang)} y {n(m.variable.range[1], lang)}, en una malla de {shapeText(m, lang)} valores ({count(m.domain.n_values, lang)} en total). El conjunto interpola la salida del solver a 64 por 64 celdas; el valor de cada celda es el promedio de los puntos del solver que caen en ella, y las celdas vacías se llenan con el promedio de las vecinas. La primera dimensión del arreglo es y, y la tapa es su última fila.
           </p>
           <p>
-            Cada corrida cambia una condición: la velocidad de la tapa (de 1 a 50 m/s), las propiedades del fluido (densidad y viscosidad) o la geometría, con lados de 0,01 a 0,05 m; la corrida base tiene un recipiente de 0,01 m de lado, tapa a 10 m/s, densidad de 1 kg/m3 y viscosidad de 1e-5 Pa s <Cite id="luo2023" />. Como el rango de valores lo fija la corrida de tapa más rápida, una cota que es una fracción del rango es grande para una corrida lenta. El eje de muestras es el par (corrida, paso de tiempo), con un paso de 0,1 s entre cuadros.
+            Cada corrida cambia una condición: la velocidad de la tapa (de 1 a 50 m/s), las propiedades del fluido (densidad y viscosidad) o la geometría, donde el largo y el ancho toman cada uno uno de los valores 0,01, 0,02, 0,03, 0,04 y 0,05 m; la corrida base tiene un recipiente de 0,01 por 0,01 m, tapa a 10 m/s, densidad de 1 kg/m3 y viscosidad de 1e-5 Pa s <Cite id="luo2023" />. Como el rango de valores lo fija la corrida de tapa más rápida, una cota que es una fracción del rango es grande para una corrida lenta. El eje de muestras es el par (corrida, paso de tiempo), con un paso de 0,1 s entre cuadros.
           </p>
         </>
       ) : (
@@ -50,15 +50,15 @@ const variables: CaseSection = {
             The coded variable is the {m.variable.name} component of the velocity ({m.variable.unit}), with values from {n(m.variable.range[0], lang)} to {n(m.variable.range[1], lang)}, on a grid of {shapeText(m, lang)} values ({count(m.domain.n_values, lang)} in all). The dataset interpolates the solver output to 64 by 64 cells; the value of each cell is the average of the solver points that fall in it, and empty cells are filled with the average of their neighbours. The first dimension of the array is y, and the lid is its last row.
           </p>
           <p>
-            Each run changes one condition: the lid speed (from 1 to 50 m/s), the properties of the fluid (density and viscosity) or the geometry, with sides from 0.01 to 0.05 m; the baseline run has a container of 0.01 m on a side, a lid at 10 m/s, density of 1 kg/m3 and viscosity of 1e-5 Pa s <Cite id="luo2023" />. Since the value range is set by the fastest-lid run, a bound that is a fraction of the range is large for a slow run. The sample axis is the pair (run, time step), with a step of 0.1 s between frames.
+            Each run changes one condition: the lid speed (from 1 to 50 m/s), the properties of the fluid (density and viscosity) or the geometry, where the length and the width each take one of 0.01, 0.02, 0.03, 0.04 and 0.05 m; the baseline run has a container of 0.01 by 0.01 m, a lid at 10 m/s, density of 1 kg/m3 and viscosity of 1e-5 Pa s <Cite id="luo2023" />. Since the value range is set by the fastest-lid run, a bound that is a fraction of the range is large for a slow run. The sample axis is the pair (run, time step), with a step of 0.1 s between frames.
           </p>
         </>
       )}
       <UnitSpacingNote lang={lang} what={{ en: 'not a mass, an energy or a flux', es: 'no una masa, una energía ni un flujo' }} />
       <p>
         {lang === 'es'
-          ? 'El dominio físico es el de cada corrida: de 0,01 a 0,05 m de lado, con una celda de 1/64 del lado según la construcción del artículo (apéndice E.1), de modo que el espaciado físico cambia de una corrida a otra, y la malla del caso no lo lleva.'
-          : 'The physical domain is that of each run: 0.01 to 0.05 m on a side, with a cell of 1/64 of the side by the construction in the paper (appendix E.1), so the physical spacing changes from one run to another, and the grid of the case does not carry it.'}
+          ? 'El dominio físico es el de cada corrida: largo y ancho de 0,01 a 0,05 m cada uno, con una celda de largo/64 por ancho/64 según la construcción del artículo (apéndice E.1), de modo que el espaciado físico cambia de una corrida a otra y puede diferir entre las dos direcciones, y la malla del caso no lo lleva.'
+          : 'The physical domain is that of each run: a length and a width of 0.01 to 0.05 m each, with a cell of length/64 by width/64 by the construction in the paper (appendix E.1), so the physical spacing changes from one run to another and can differ between the two directions, and the grid of the case does not carry it.'}
       </p>
     </>
   ),
@@ -135,7 +135,6 @@ const reading = readingSection(
     en: 'Look first at the field view of a run with a fast lid: the shear layer under the lid and the main vortex, and then at the error colour map, where the largest errors should sit in that layer. Remember when reading integral errors that the sums are in index units.',
     es: 'Mire primero la vista del campo de una corrida con tapa rápida: la capa de cizalle bajo la tapa y el vórtice principal, y luego el mapa de color del error, donde los mayores errores deben estar en esa capa. Al leer los errores de integral recuerde que las sumas están en unidades de índice.',
   },
-  ['luo2023'],
 );
 
 export const cavity: CaseWriteup = { caseId: 'cavity', sections: [problem, variables, formalization, scope, variants, reading] };

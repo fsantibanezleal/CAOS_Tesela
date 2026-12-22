@@ -134,7 +134,6 @@ const reading = readingSection(
     en: 'Look first at the error view with the colour scale from -1 to 1: the error should look like fine, unstructured noise, with no pattern that follows the permeability. Then read the integral error over its tolerance in the table of the bounds: a value near but below one means the region budgets are kept at the edge of what was promised.',
     es: 'Mire primero la vista del error con la escala de color de -1 a 1: el error debe verse como ruido fino y sin estructura, sin un patrón que siga a la permeabilidad. Luego lea el error de integral sobre su tolerancia en la tabla de las cotas: un valor cercano a uno pero menor significa que los balances por región se mantienen al borde de lo prometido.',
   },
-  ['takamoto2022', 'darus2022'],
 );
 
 export const darcy: CaseWriteup = { caseId: 'darcy', sections: [problem, variables, formalization, scope, variants, reading] };

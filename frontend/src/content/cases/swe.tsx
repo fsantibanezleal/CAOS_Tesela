@@ -134,7 +134,6 @@ const reading = readingSection(
     en: 'Look first at the front of the wave in the field view and at where the largest errors sit in the error colour map: they gather on the front, where the depth changes fastest. Then compare the volume error over its tolerance across the three bounds.',
     es: 'Mire primero el frente de la onda en la vista del campo y dónde están los mayores errores en el mapa de color del error: se juntan en el frente, donde la profundidad cambia más rápido. Luego compare el error de volumen sobre su tolerancia en las tres cotas.',
   },
-  ['takamoto2022', 'darus2022'],
 );
 
 export const swe: CaseWriteup = { caseId: 'swe', sections: [problem, variables, formalization, scope, variants, reading] };

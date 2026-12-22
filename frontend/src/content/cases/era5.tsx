@@ -130,7 +130,6 @@ const reading = readingSection(
     en: 'Look first at the field view on the land-sea contrast and the mountain ranges, where the temperature changes fastest, and then at the error colour map to see whether the errors gather there. Because the grid has no poles, the first and last rows are near 90 degrees but not at them.',
     es: 'Mire primero la vista del campo en el contraste entre tierra y mar y en las cordilleras, donde la temperatura cambia más rápido, y luego el mapa de color del error para ver si los errores se juntan allí. Como la malla no tiene polos, la primera y la última fila están cerca de los 90 grados, pero no en ellos.',
   },
-  ['hersbach2020', 'rasp2024', 'weatherbench2', 'ecmwfera5', 'copernicus'],
 );
 
 export const era5: CaseWriteup = { caseId: 'era5', sections: [problem, variables, formalization, scope, variants, reading] };
