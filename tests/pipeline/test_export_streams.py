@@ -6,6 +6,8 @@ leaves of certified over measured. A fixture codec with a freshly initialised ne
 predictor, because the residual carries the rest."""
 from __future__ import annotations
 
+import dataclasses
+
 import numpy as np
 import pytest
 from teselado.domain import Domain
@@ -129,3 +131,241 @@ def _minimal_record() -> dict:
             "decoders_integral": {"cpu": 0.1, "cuda": None, "browser": None}, "model": None,
             "units": {"non_finite": False, "out_of_range": False, "constant": False}, "stream_bits": {"symbols": 100},
             "description_sha256": "0" * 64, "engine_version": "0.1.0", "seed": 0}
+
+
+# ---- the streams of a case bundle ---------------------------------------------------------------------------------------------
+# One small case with the tiny CPU models of the evaluate tests: the three bounds of the ladder rows the bundle draws.
+
+from pathlib import Path  # noqa: E402
+
+from teselado import certify  # noqa: E402
+from test_evaluate_rows import TRAINED, make_rig  # noqa: E402, F401
+
+from pipeline import bounds as bounds_mod  # noqa: E402
+from pipeline import methods  # noqa: E402
+from pipeline.io import formats  # noqa: E402
+from pipeline.stages import export  # noqa: E402
+
+TAGS = ("e1e-2", "e1e-3", "e1e-4")
+ROWS = ["zstd", "lorenzo", "sz3", "tightened-bound", "certified", "vqvae", "tessellation", "tesela"]
+
+
+@pytest.fixture(scope="module")
+def baked(tmp_path_factory):
+    rig = make_rig(tmp_path_factory.mktemp("streams"))
+    ev = rig.run(ROWS, tags=TAGS)
+    case = rig.case
+    resolver = export.Resolver(case, rig.toy.source, rig.toy.split, rig.tree, selection=rig.doc, manifests_dir=rig.manifests,
+                               models_root=rig.models, splits_dir=rig.splits, seed=1)
+    derived = tmp_path_factory.mktemp("derived")
+    lines: list[str] = []
+    docs = export.run(case, rig.toy.source, rig.toy.split, rig.tree, rig.stats, ev, derived, seed=1, models={"tokenizer": "baseline"},
+                      log=lines.append, resolver=resolver)
+    return rig, ev, derived, docs, resolver, lines
+
+
+def arrays_of(derived: Path, case_id: str, tag: str):
+    bundle = formats.read_json(derived / case_id / tag / "bundle.json")
+    names = {a["name"]: a for a in bundle["arrays"]}
+    raw = (derived / bundle["binary"]["path"]).read_bytes()
+
+    def read(name: str) -> np.ndarray:
+        a = names[name]
+        return np.frombuffer(raw[a["offset"]: a["offset"] + a["bytes"]], dtype=np.dtype(a["dtype"]).newbyteorder("<")).reshape(a["shape"])
+
+    return bundle, names, read
+
+
+def test_the_records_of_the_rows_with_prefixes_carry_them_and_the_codebook_row_its_statistics(baked) -> None:
+    rig, ev, *_ = baked
+    for mid in ("tessellation", "tesela"):
+        for r in ev.results[(mid, "e1e-3")]:
+            assert contract.validate(r, "result-record") == [] and r["prefixes"], mid
+            assert all(p["violations"] == 0 for p in r["prefixes"]), mid
+            assert [p["bits"] for p in r["prefixes"]] == sorted(p["bits"] for p in r["prefixes"])
+    assert all(r["prefixes"] == [] and r["learned_stats"] is None for r in ev.results[("lorenzo", "e1e-3")])
+    for r in ev.results[("vqvae", "e1e-3")]:
+        assert r["learned_stats"]["codebook_size"] >= r["learned_stats"]["n_used"] >= 1
+    tess = {c["method_id"]: c for c in export.case_cells(rig.case, ev, 4)[0] if c["bound"] == "e1e-3"}
+    assert tess["tessellation"]["prefixes"] and tess["vqvae"]["learned_stats"]["perplexity"]["median"] >= 1.0
+
+
+def test_the_bundle_names_the_full_codec_its_prefixes_and_every_array_it_refers_to(baked) -> None:
+    rig, ev, derived, docs, *_ = baked
+    for tag in TAGS:
+        bundle, names, read = arrays_of(derived, rig.case.id, tag)
+        assert contract.validate(bundle, "case-bundle") == []
+        assert bundle["description"]["codec_id"] == "tesela"
+        assert [p["array"] for p in bundle["prefixes"]] == [f"prefix.{p['level']}" for p in bundle["prefixes"]] and bundle["prefixes"]
+        refs = [m["error_array"] for m in bundle["methods"] if m["error_array"]] + [p["array"] for p in bundle["prefixes"]]
+        refs.append(bundle["tessellation"]["leaves"])
+        assert set(refs) <= set(names)
+        n = bundle["domain"]["n_values"]
+        for p in bundle["prefixes"]:
+            a = names[p["array"]]
+            assert a["dtype"] == "float32" and int(np.prod(a["shape"])) == n
+            err = np.abs(read(p["array"]).astype(np.float64).reshape(-1) - read("truth").astype(np.float64).reshape(-1)).max()
+            assert err <= p["bound"] * (1 + 1e-6) + 1e-6, "a prefix decode is within the bound its entry states"
+        assert bundle["tessellation"]["kind"] == "quadtree"
+
+
+def test_the_tessellation_arrays_have_the_shapes_and_dtypes_of_the_contract(baked) -> None:
+    rig, _, derived, *_ = baked
+    bundle, names, read = arrays_of(derived, rig.case.id, "e1e-3")
+    n_leaves = bundle["tessellation"]["n_leaves"]
+    n = bundle["domain"]["n_values"]
+    want = {"tess.leaf": ("int32", [n]), "tess.levels": ("uint8", [n_leaves]), "tess.mean": ("float64", [n_leaves]),
+            "tess.gain": ("float64", [n_leaves]), "tess.bits": ("float32", [n_leaves]), "tess.rect": ("int32", [n_leaves, 4]),
+            "residual.codes": ("int32", [32, 32])}
+    for name, (dtype, shape) in want.items():
+        assert names[name]["dtype"] == dtype and names[name]["shape"] == shape, name
+    assert names["tess.bounds"]["dtype"] == "float64" and names["tess.bounds"]["shape"][0] == n_leaves
+    leaf = read("tess.leaf").reshape(-1)
+    assert leaf.min() == 0 and leaf.max() == n_leaves - 1 and leaf.size == n
+    rect = read("tess.rect")
+    assert int((rect[:, 2] * rect[:, 3]).sum()) == n, "the leaves tile the field"
+    assert (rect[:, 0] >= 0).all() and (rect[:, 0] + rect[:, 2] <= 32).all() and (rect[:, 1] + rect[:, 3] <= 32).all()
+
+
+def test_the_pruning_record_is_one_entry_per_decision_node_and_agrees_with_the_description(baked) -> None:
+    rig, _, derived, *_ = baked
+    bundle, names, read = arrays_of(derived, rig.case.id, "e1e-3")
+    prune = [k for k in names if k.startswith("prune.")]
+    if not prune:  # the base was coded over an anchor: the record is not reproduced from the field, the arrays are absent
+        pytest.skip("this bundle's description is anchored: no pruning record")
+    assert {"prune.parent", "prune.depth", "prune.j_leaf", "prune.j_split", "prune.leaf", "prune.rect"} == set(prune)
+    m = names["prune.parent"]["shape"][0]
+    for k in prune:
+        assert names[k]["shape"][0] == m, k
+    assert names["prune.parent"]["dtype"] == "int32" and names["prune.depth"]["dtype"] == "uint8"
+    assert names["prune.j_leaf"]["dtype"] == "float32" and names["prune.leaf"]["dtype"] == "uint8"
+    parent = read("prune.parent")
+    assert (parent < np.arange(m)).all() and (parent >= -1).all(), "a parent is an earlier decision node, -1 for a root"
+    assert set(np.unique(read("prune.leaf"))) <= {0, 1}
+
+
+def test_the_radial_spectra_cover_the_field_and_every_decoded_row(baked) -> None:
+    rig, ev, derived, *_ = baked
+    bundle, names, read = arrays_of(derived, rig.case.id, "e1e-3")
+    k = read("spectrum.k")
+    assert k[0] == 0.0 and k.size == 17 and np.all(np.diff(k) == 1.0)
+    assert read("spectrum.truth").shape == k.shape and (read("spectrum.truth") >= 0).all()
+    for m in bundle["methods"]:
+        assert m["error_array"] == f"error.{m['method_id']}" and f"spectrum.{m['method_id']}" in names
+        assert names[f"spectrum.{m['method_id']}"]["dtype"] == "float64"
+    assert {m["method_id"] for m in bundle["methods"]} == set(ROWS)
+    lossless = read("spectrum.zstd")
+    assert np.allclose(lossless, read("spectrum.truth"), rtol=1e-5), "the lossless row has the field's own spectrum"
+
+
+def test_the_spectrum_of_a_pure_wave_sits_in_its_bin() -> None:
+    x = np.cos(2 * np.pi * 5 * np.arange(32) / 32)[None, :] * np.ones((32, 1))
+    k, power = export.radial_spectrum(x)
+    assert int(np.argmax(power)) == 5 and power[5] > 100 * np.delete(power, 5).max()
+
+
+def test_the_main_recovery_of_the_bundle_keeps_the_bound_and_the_fixture_reproduces_it(baked) -> None:
+    rig, _, derived, *_ = baked
+    for tag in TAGS:
+        bundle, names, read = arrays_of(derived, rig.case.id, tag)
+        eps = bundle["bound"]["eps"]
+        err = np.abs(read("recovered").astype(np.float64) - read("truth").astype(np.float64)).max()
+        assert err <= eps * (1 + 1e-6)
+        rec = formats.read_json(derived / rig.case.id / tag / "recovery.json")
+        assert contract.validate(rec, "recovery-fixture") == [] and rec["binary"] == bundle["binary"]
+        box = names["box"]["scale"] * read("box").astype(np.float64).reshape(-1)
+        w = names["weights"]["scale"] * read("weights").astype(np.float64).reshape(-1)
+        v, _, _ = certify.project(read("v0").astype(np.float64).reshape(-1), w, read("labels").astype(np.int64).reshape(-1),
+                                  rec["n_regions"], read("targets").astype(np.float64).reshape(rec["n_regions"], rec["functionals"]),
+                                  box, rec["functionals"])
+        assert np.abs(v - read("expected_v").astype(np.float64).reshape(-1)).max() <= max(rec["tolerance"], 1e-12)
+
+
+def test_exporting_again_from_the_records_gives_byte_identical_bundles_and_matrix(baked, tmp_path) -> None:
+    from pipeline.stages import evaluate
+
+    rig, _, derived, _, resolver, _ = baked
+    again = tmp_path / "again"
+    only = dataclasses.replace(rig.case, methods=[m for m in rig.case.methods if m in ROWS])
+    export.run(rig.case, rig.toy.source, rig.toy.split, rig.tree, rig.stats, evaluate.load(only, rig.tree, bounds=list(TAGS)), again,
+               seed=1, models={"tokenizer": "baseline"}, resolver=resolver)
+    # the load reads the records the first run wrote; the rows the first run did not measure are absent from both
+    for tag in TAGS:
+        for name in ("bundle.bin", "bundle.json", "recovery.json"):
+            assert (derived / rig.case.id / tag / name).read_bytes() == (again / rig.case.id / tag / name).read_bytes(), (tag, name)
+    assert (derived / "matrix.json").read_bytes() == (again / "matrix.json").read_bytes()
+
+
+def test_a_bake_of_some_of_the_bounds_writes_the_matrix_and_skips_the_bundles(baked, tmp_path) -> None:
+    rig, *_ = baked
+    ev = rig.run(["lorenzo", "certified"], tags=("e1e-3",))
+    lines: list[str] = []
+    docs = export.run(rig.case, rig.toy.source, rig.toy.split, rig.tree, rig.stats, ev, tmp_path, seed=1, models={}, log=lines.append)
+    assert lines.count("bundles skipped: they need every bound of the case") == 1
+    assert (tmp_path / "matrix.json").is_file() and not (tmp_path / rig.case.id).exists()
+    assert docs["manifest"] is None and contract.validate(formats.read_json(tmp_path / "matrix.json"), "method-matrix") == []
+
+
+def test_a_row_the_resolver_cannot_build_has_no_error_array_and_the_bundle_says_so(baked, tmp_path) -> None:
+    rig, ev, _, _, resolver, _ = baked
+    broken = export.Resolver(rig.case, rig.toy.source, rig.toy.split, rig.tree, selection=rig.doc, manifests_dir=rig.manifests / "absent",
+                             models_root=rig.models, splits_dir=rig.splits, seed=1)
+    lines: list[str] = []
+    export.run(rig.case, rig.toy.source, rig.toy.split, rig.tree, rig.stats, ev, tmp_path, seed=1, models={}, resolver=broken, log=lines.append)
+    bundle = formats.read_json(tmp_path / rig.case.id / "e1e-3" / "bundle.json")
+    assert bundle["description"]["codec_id"] == "certified" and bundle["prefixes"] == []
+    errors = {m["method_id"]: m["error_array"] for m in bundle["methods"]}
+    assert errors["lorenzo"] == "error.lorenzo" and errors["tessellation"] is None and errors["vqvae"] is None
+
+
+def test_the_bundle_of_a_bound_stays_under_the_size_budget_of_a_bundle(baked) -> None:
+    rig, _, derived, *_ = baked
+    for tag in TAGS:
+        size = (derived / rig.case.id / tag / "bundle.bin").stat().st_size
+        assert size < export.BUNDLE_BYTES_LIMIT
+    _ = bounds_mod, methods  # imported for the size tests of the next module
+
+
+# ---- the size budget ----------------------------------------------------------------------------------------------------------
+
+def _load_check_artifacts():
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("check_artifacts_budget", Path(__file__).resolve().parents[2] / "scripts" / "check_artifacts.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def test_the_budget_figures_of_the_export_and_of_the_check_are_the_same_and_the_findings() -> None:
+    check = _load_check_artifacts()
+    assert check.BUNDLE_BYTES_LIMIT == export.BUNDLE_BYTES_LIMIT == 25_000_000
+    assert check.TOTAL_BYTES_LIMIT == export.DERIVED_BYTES_LIMIT == 120_000_000
+
+
+def test_a_tree_over_the_budget_is_refused_with_its_figures_and_a_tree_within_it_passes(tmp_path) -> None:
+    check = _load_check_artifacts()
+    big = tmp_path / "airfrans" / "e1e-3"
+    big.mkdir(parents=True)
+    (big / "bundle.json").write_text("{}", encoding="utf-8")
+    (big / "bundle.bin").write_bytes(b"\0" * 1_000)
+    assert check.size_violations(tmp_path) == []
+    (big / "bundle.bin").write_bytes(b"\0" * (check.BUNDLE_BYTES_LIMIT + 1))
+    found = check.size_violations(tmp_path)
+    assert len(found) == 1 and "airfrans/e1e-3" in found[0] and "25000000" in found[0]
+    (big / "bundle.bin").write_bytes(b"\0" * 1_000)
+    (tmp_path / "filler.bin").write_bytes(b"\0" * (check.TOTAL_BYTES_LIMIT + 1))
+    found = check.size_violations(tmp_path)
+    assert len(found) == 1 and "120000000" in found[0] and "case-bundle 1.2.0" in found[0]
+
+
+def test_the_committed_tree_is_within_the_budget() -> None:
+    check = _load_check_artifacts()
+    assert check.size_violations(Path(__file__).resolve().parents[2] / "data" / "derived") == []
+
+
+def test_the_export_refuses_a_bundle_over_the_budget(baked, monkeypatch, tmp_path) -> None:
+    rig, ev, _, _, resolver, _ = baked
+    monkeypatch.setattr(export, "BUNDLE_BYTES_LIMIT", 1_000)
+    with pytest.raises(Exception, match="over the 1000 budget"):
+        export.run(rig.case, rig.toy.source, rig.toy.split, rig.tree, rig.stats, ev, tmp_path, seed=1, models={}, resolver=resolver)

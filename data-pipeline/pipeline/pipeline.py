@@ -81,12 +81,16 @@ def bake_case(case: Case, source: dict, spl: dict, tree: Tesela, derived_root: s
         log(f"train {case.id}: baseline tokenizer sha256 {info['sha256'][:12]}, rel L2 {extra['tokenizer_baseline_rel_l2']:.4g}")
     ev = evaluate.run(case, source, spl, tree, stats, seed=seed, bounds=bounds, method_ids=None, log=log, selection=selection,
                       manifests_dir=manifests_dir, models_root=models_root, splits_dir=splits_dir, workers=workers, cuda=cuda)
+    resolver = export.Resolver(case, source, spl, tree, selection=selection, manifests_dir=manifests_dir, models_root=models_root,
+                               splits_dir=splits_dir, seed=seed)
     return export.run(case, source, spl, tree, stats, ev, derived_root, seed=seed,
-                      models=infer.models_used(), extra_metrics=extra, log=log)
+                      models=infer.models_used(), extra_metrics=extra, log=log, resolver=resolver)
 
 
 def rebuild_case(case: Case, source: dict, spl: dict, tree: Tesela, derived_root: str | Path, *, seed: int = 42,
-                 bounds: list[str] | None = None, baseline_dir: str | Path | None = None, log=_log) -> dict:
+                 bounds: list[str] | None = None, baseline_dir: str | Path | None = None, log=_log, selection: dict | None = None,
+                 manifests_dir: str | Path | None = None, models_root: str | Path | None = None,
+                 splits_dir: str | Path | None = None) -> dict:
     """Export one case from the result records of an earlier bake, with no field encoded again: the documents are what ``bake_case``
     writes for the same results. The baseline tokenizer is read from ``baseline_dir``, never fitted."""
     split.check(spl, source)
@@ -97,8 +101,10 @@ def rebuild_case(case: Case, source: dict, spl: dict, tree: Tesela, derived_root
         fields = [preprocess.load_record(tree, case.id, s.sample_id).values for s in split.sample_ids(spl, source)["evaluate"]]
         extra["tokenizer_baseline_rel_l2"] = infer.baseline_rel_l2(tok, fields)
     ev = evaluate.load(case, tree, bounds=bounds)
+    resolver = export.Resolver(case, source, spl, tree, selection=selection, manifests_dir=manifests_dir, models_root=models_root,
+                               splits_dir=splits_dir, seed=seed)
     return export.run(case, source, spl, tree, stats, ev, derived_root, seed=seed, models=infer.models_used(),
-                      extra_metrics=extra, log=log)
+                      extra_metrics=extra, log=log, resolver=resolver)
 
 
 def selection_file(output_root: str | Path | None, explicit: str | Path | None) -> Path:
@@ -337,8 +343,12 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     if args.command == "export":
         case = registry.get_case(args.case or registry.default_case())
+        chosen = selection_file(args.output, args.selection)
+        if args.output is not None and not args.selection and not chosen.is_file():
+            chosen = selection_mod.CONFIG_PATH
         rebuild_case(case, split.load_source(case.dataset_id), split.load(case.id), Tesela(roots.tesela_root()), paths.root,
-                     seed=args.seed, bounds=bounds, baseline_dir=None if args.no_train else roots.baseline_dir())
+                     seed=args.seed, bounds=bounds, baseline_dir=None if args.no_train else roots.baseline_dir(),
+                     selection=selection_mod.load(chosen), manifests_dir=args.manifests_dir or MODELS / "tokenizer")
         write_readiness(paths)
         print(f"exported {case.id} from its result records -> {paths.root}")
         return 0

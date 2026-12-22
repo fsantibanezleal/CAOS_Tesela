@@ -22,6 +22,7 @@ import hashlib
 import math
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 from teselado import __version__ as TESELADO_VERSION
@@ -54,6 +55,8 @@ TESSELLATION_RATE = 0.90       # tessellation bits over set-field bits at most t
 TESSELLATION_P = 0.01          # ... with a paired Wilcoxon p below this ...
 TESSELLATION_CASES = 4         # ... on at least this many of the counted cases
 TIGHTNESS_LIMIT = 1.25         # median certified bound over measured error of the leaves
+BUNDLE_BYTES_LIMIT = 25_000_000    # one bound's bundle (json and binary); scripts/check_artifacts.py holds the same figure
+DERIVED_BYTES_LIMIT = 120_000_000  # everything under data/derived
 
 
 def pairs_of_comparison() -> list[tuple[str, str]]:
@@ -660,17 +663,223 @@ def _box_scale(box: np.ndarray) -> float:
     return top
 
 
+# ---- the codecs behind a bundle -------------------------------------------------------------------------------------------------
+
+class Resolver:
+    """The codec of any row of a case at a bound, resolved as the evaluate stage resolves it: the stateless engine codec, the values
+    the selection chose, the state fitted on the train selection, the released model of a learned row with its hashes checked. A row
+    that cannot be resolved raises ``selection.NotMeasured`` with its reason; no other model stands in for it."""
+
+    def __init__(self, case: Case, source: dict, split: dict, tree: Tesela, *, selection: dict | None = None,
+                 manifests_dir: str | Path | None = None, models_root: str | Path | None = None,
+                 splits_dir: str | Path | None = None, seed: int = 42) -> None:
+        from .. import roots
+        from .. import selection as selection_mod
+        from . import infer
+
+        if models_root is None:
+            try:
+                models_root = roots.models_root()
+            except roots.RootError:
+                models_root = None
+        if manifests_dir is None:
+            manifests_dir = infer.MODELS_REPO / "tokenizer"
+        self.case = case
+        self.selection_mod = selection_mod
+        self.env = selection_mod.Env(source, split, tree, None if models_root is None else str(models_root), str(manifests_dir),
+                                     None if splits_dir is None else str(splits_dir), int(seed))
+        self.sel_case = None if selection is None else selection.get("cases", {}).get(case.id)
+        self._plans: dict[str, Any] = {}
+        selection_mod._init_worker()  # one intra-op thread: the learned decodes are CPU-deterministic
+
+    def codec(self, method_id: str, bound: bounds_mod.Bound) -> tuple[Any, dict]:
+        method = methods_mod.get(method_id)
+        if method_id not in self._plans:
+            self._plans[method_id] = self.selection_mod.plan_row(self.case, method, self.sel_case, self.env)
+        return self.selection_mod.materialize(method, self._plans[method_id], bound)
+
+    def available(self, method_id: str, bound: bounds_mod.Bound) -> bool:
+        try:
+            self.codec(method_id, bound)
+        except self.selection_mod.NotMeasured:
+            return False
+        return True
+
+
+def _build_codec(resolver: Resolver | None, method_id: str, bound: bounds_mod.Bound) -> tuple[Any, dict] | None:
+    """The codec of a row, from the resolver or (a row built from the bound alone) from the engine; None for a row that needs a
+    source and has no resolver, or whose model is absent."""
+    method = methods_mod.get(method_id)
+    if resolver is not None:
+        try:
+            return resolver.codec(method_id, bound)
+        except resolver.selection_mod.NotMeasured:
+            return None
+    return None if method.needs_source else method.build(bound)
+
+
+def radial_spectrum(field: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """The radial power spectrum of a field on its index grid: the integer wavenumber bins 0..n/2 (n the shortest side) and the
+    mean of |FFT|^2 over the frequencies whose radius rounds to each bin."""
+    x = np.asarray(field, dtype=np.float64)
+    power = np.abs(np.fft.fftn(x - x.mean())) ** 2
+    freqs = np.meshgrid(*[np.fft.fftfreq(n) * n for n in x.shape], indexing="ij")
+    radius = np.rint(np.sqrt(sum(f * f for f in freqs))).astype(np.int64)
+    top = min(x.shape) // 2
+    keep = radius <= top
+    sums = np.bincount(radius[keep], weights=power[keep], minlength=top + 1)
+    counts = np.bincount(radius[keep], minlength=top + 1)
+    return np.arange(top + 1, dtype=np.float64), sums / np.maximum(counts, 1)
+
+
+def quad_rects(levels: np.ndarray, keys: np.ndarray, shape: tuple[int, ...]) -> np.ndarray:
+    """The rectangles (row origin, column origin, rows, columns) of quadtree cells given as (level, Morton key), clipped to the
+    shape: a cell of level l has the side 2^(root - l) with root the bit length of (longest side - 1)."""
+    from teselado.tree import morton_decode
+
+    root = max(int(max(shape)) - 1, 0).bit_length()
+    side = np.left_shift(1, root - np.asarray(levels, dtype=np.int64))
+    origin = morton_decode(np.asarray(keys), 2).astype(np.int64) * side[:, None]
+    extent = np.minimum(origin + side[:, None], np.asarray(shape, dtype=np.int64)) - origin
+    return np.concatenate([origin, extent], axis=1).astype(np.int32)
+
+
+def candidate_tree(base: Any, domain: Domain):
+    """The candidate tree the tessellation codec prunes over: the quadtree of a grid or sphere grid, the k-d tree of a mesh or
+    point cloud, with the patch range of the codec's parameters (a fixed tree has one patch size)."""
+    from teselado import tessellate as T
+
+    p = base.params
+    grid = domain.shape is not None
+    hi, lo = (p["p_max"], p["p_min"]) if grid else (p["l_max"], p["l_min"])
+    if not p["adapt_tree"]:
+        hi = lo = int(p["fixed_patch"] if p["fixed_patch"] is not None else hi)
+    return T.CandidateTree.quad(domain.shape, hi, lo) if grid else T.CandidateTree.kd(domain.points(), hi, lo)
+
+
+def prune_arrays(base: Any, truth: np.ndarray, domain: Domain, eps_q: float, leaf_nodes: np.ndarray) -> list[tuple[str, np.ndarray]]:
+    """The pruning record of the final iteration of the base's encode (``prune.*``), or nothing when the re-encode does not give the
+    leaves the description holds (a description whose base was coded over an anchor is not reproduced from the field alone)."""
+    from teselado import tessellate as T
+
+    tree = candidate_tree(base, domain)
+    _, rec = base.encode_with_record(truth, domain, eps_q)
+    last = rec["iterations"][-1]
+    nodes = np.asarray(last["node"], dtype=np.int64)
+    split = tree.kind == T.SPLIT
+    split[nodes] = np.asarray(last["split"], dtype=bool)
+    if not np.array_equal(T.leaves_from_choices(tree, split), np.asarray(leaf_nodes)):
+        return []
+    index = {int(n): i for i, n in enumerate(nodes)}
+    parent = np.full(nodes.size, -1, dtype=np.int32)
+    for i, n in enumerate(nodes):
+        a = int(tree.parent[n])
+        while a != -1 and a not in index:
+            a = int(tree.parent[a])
+        parent[i] = -1 if a == -1 else index[a]
+    j_leaf = np.min(np.asarray(last["j_leaf"], dtype=np.float64), axis=1) if np.ndim(last["j_leaf"]) > 1 else np.asarray(last["j_leaf"])
+    out = [("prune.parent", parent), ("prune.depth", tree.depth[nodes].astype(np.uint8)),
+           ("prune.j_leaf", j_leaf.astype(np.float32)), ("prune.j_split", np.asarray(last["j_split"], dtype=np.float32)),
+           ("prune.leaf", (~np.asarray(last["split"], dtype=bool)).astype(np.uint8))]
+    if tree.family == "quad":
+        out.append(("prune.rect", quad_rects(tree.depth[nodes], tree.key[nodes], domain.shape)))
+    return out
+
+
+def tessellation_arrays(codec: Any, desc: Description, domain: Domain, truth: np.ndarray, eps_q: float) -> tuple[list, dict]:
+    """The named arrays of the tessellation inside a ``tesela`` or ``tessellation`` description (``tess.*`` and ``prune.*``) and the
+    bundle's tessellation block."""
+    insp = codec.inspect(desc, domain)
+    names = [str(n) for n in insp["stream_names"]]
+    out: list[tuple[str, np.ndarray]] = [
+        ("tess.leaf", insp["value_leaf"].astype(np.int32).reshape(-1)), ("tess.levels", insp["levels"].astype(np.uint8)),
+        ("tess.mean", insp["m_hat"].astype(np.float64)), ("tess.gain", insp["g_hat"].astype(np.float64)),
+        ("tess.bits", sum(insp[f"ideal_bits.{n}"] for n in names).astype(np.float32)),
+        ("tess.bounds", insp["bounds"].astype(np.float64))]
+    grid = domain.shape is not None
+    if grid:
+        out.append(("tess.rect", quad_rects(insp["leaf_level"], insp["leaf_key"], domain.shape)))
+    base = codec.base if hasattr(codec, "base") else codec
+    out += prune_arrays(base, truth, domain, eps_q, insp["leaf_node"])
+    block = {"kind": "quadtree" if grid else "kdtree", "n_leaves": int(insp["levels"].size), "leaves": "tess.leaf"}
+    return out, block
+
+
+def residual_codes(desc: Description, n_values: int) -> np.ndarray | None:
+    """The residual quantizer codes of a description (the ``residual`` stream, or the base's inside a certified one)."""
+    from teselado.entropy import decode_ints
+
+    streams = dict(desc.streams)
+    name = next((n for n in ("residual", "base.residual") if n in streams), None)
+    return None if name is None else decode_ints(streams[name], n_values).astype(np.int32)
+
+
+def add_recovery_arrays(binary: Binary, inputs: dict, shape: tuple[int, ...]) -> None:
+    """The arrays of the recovery fixture, in its order: v0, the box (a two-valued uint8 mask with its scale), the weights (a ones
+    mask and its scale when one weight holds everywhere, else the weight of every value), the targets and the engine's reference."""
+    box = inputs["box"]
+    scale_box = _box_scale(box)
+    binary.add("v0", inputs["v0"].reshape(shape))
+    binary.add("box", np.rint(box / scale_box).astype(np.uint8).reshape(shape), scale=scale_box, origin=0.0)
+    w_all = np.asarray(inputs["weights"], dtype=np.float64)
+    if np.all(w_all == w_all[0]):
+        binary.add("weights", np.ones(shape, dtype=np.uint8), scale=float(w_all[0]), origin=0.0)
+    else:
+        binary.add("weights", w_all.reshape(shape))
+    binary.add("targets", inputs["targets"])
+    binary.add("expected_v", inputs["expected_v"].reshape(shape))
+    binary.add("expected_lambda", inputs["expected_lambda"])
+
+
+def write_platform_input(directory: Path, bound: bounds_mod.Bound, inputs: dict, truth: np.ndarray, row: dict) -> Path:
+    """One field's input of the browser decoder platform, in the layout of recovery-fixture 1.0.0 (<sample>.json and its
+    <sample>.bin) with the field's ``truth`` as one more array, so the runner measures the recovery itself. Returns the JSON path."""
+    sample = row["sample_id"]
+    binary = Binary([])
+    binary.add("labels", inputs["labels"].reshape(truth.shape).astype(np.uint16))
+    binary.add("truth", np.asarray(truth, dtype=np.float64))
+    add_recovery_arrays(binary, inputs, truth.shape)
+    meta = binary.write(directory / f"{sample}.bin")
+    doc = {
+        "schema": "tesela.recovery/v1", "case_id": row["case_id"], "sample_id": sample,
+        "bound": {"tag": bound.tag, "eps": bound.eps, "eps_q": inputs["eps_q"], "delta": inputs["delta"], "tau": bound.tau},
+        "n_values": int(truth.size), "n_regions": int(inputs["targets"].shape[0]), "functionals": int(inputs["targets"].shape[1]),
+        "solver": {"method": "closed-form", "tol": 1e-12, "max_iter": 1},
+        "binary": {"path": f"{sample}.bin", **meta}, "arrays": binary.entries,
+        "expected": {"max_err_over_eps": row["max_err_over_eps"], "integral_err_over_tau": row["integral_err_over_tau"],
+                     "iterations": int(inputs["iterations"])},
+        "tolerance": inputs["delta"],
+    }
+    contract.require(doc, "recovery-fixture", f"{row['case_id']} {row['method_id']} {bound.tag} {sample}")
+    formats.write_json(directory / f"{sample}.json", doc)
+    return directory / f"{sample}.json"
+
+
 def build_bound_documents(case: Case, tree: Tesela, derived_root: Path, bound: bounds_mod.Bound, sample_id: str,
                           domain: Domain, rows_by_method: dict[str, dict], record: preprocess.Record, run_ms: list[float],
-                          geometry: list[tuple[str, np.ndarray]] | None = None) -> dict:
-    """Write bundle.json, bundle.bin and recovery.json of one bound; return their sizes and the gate verdicts."""
+                          geometry: list[tuple[str, np.ndarray]] | None = None, resolver: Resolver | None = None) -> dict:
+    """Write bundle.json, bundle.bin and recovery.json of one bound; return their sizes and the gate verdicts.
+
+    The main description is the full codec ``tesela`` when its row is measured and its model resolves, else the certified recovery
+    on the Lorenzo base; the prefix decodes, the tessellation, the pruning record and the residual codes come from it, the radial
+    spectra and the error arrays from every measured row."""
     tag = bound.tag
     out_dir = derived_root / case.id / tag
     truth = record.values
-    cert_desc = Description.from_bytes((tree.descriptions_dir(case.id, CERTIFIED, tag) / f"{sample_id}.tsd").read_bytes())
-    codec, _ = methods_mod.get(CERTIFIED).build(bound)
-    recovered = np.asarray(codec.decode(cert_desc, domain), dtype=np.float32)
-    inputs = certify.recovery_inputs(cert_desc, domain)
+
+    def description_of(mid: str) -> Description:
+        return Description.from_bytes((tree.descriptions_dir(case.id, mid, tag) / f"{sample_id}.tsd").read_bytes())
+
+    main_id, main_codec = CERTIFIED, None
+    if "tesela" in rows_by_method:
+        made = _build_codec(resolver, "tesela", bound)
+        if made is not None:
+            main_id, main_codec = "tesela", made[0]
+    if main_codec is None:
+        main_codec = methods_mod.get(CERTIFIED).build(bound)[0]
+    main_desc = description_of(main_id)
+    recovered = np.asarray(main_codec.decode(main_desc, domain), dtype=np.float32)
+    inputs = certify.recovery_inputs(main_desc, domain, codec=main_codec)
     n_regions = int(inputs["targets"].shape[0])
     functionals = int(inputs["targets"].shape[1])
     binary = Binary([])
@@ -679,34 +888,56 @@ def build_bound_documents(case: Case, tree: Tesela, derived_root: Path, bound: b
     binary.add("labels", inputs["labels"].reshape(truth.shape).astype(np.uint16))
     for name, array in geometry or []:
         binary.add(name, array)
+    prefixes: list[dict] = []
+    tessellation = {"kind": "uniform", "n_leaves": n_regions, "leaves": "labels"}
+    if main_id == "tesela":
+        for entry in main_desc.header["prefixes"]:
+            q = int(entry["level"])
+            binary.add(f"prefix.{q}", np.asarray(main_codec.decode_prefix(main_desc, domain, q), dtype=np.float32).reshape(truth.shape))
+            prefixes.append({"level": q, "bits": int(entry["bits"]), "bound": float(entry["bound"]), "array": f"prefix.{q}"})
+        arrays, tessellation = tessellation_arrays(main_codec, main_desc, domain, truth, float(inputs["eps_q"]))
+        for name, array in arrays:
+            binary.add(name, array)
+        codes = residual_codes(main_desc, domain.n_values)
+        if codes is not None:
+            binary.add("residual.codes", codes.reshape(truth.shape))
+    spectral = domain.kind in ("grid", "latlon")
+    spectra: dict[str, np.ndarray] = {}
+    if spectral:
+        k, spectra["truth"] = radial_spectrum(truth)
+        binary.add("spectrum.k", k)
     error_names: dict[str, str | None] = {}
     for mid in case.methods:
-        if mid not in rows_by_method or methods_mod.get(mid).needs_source:  # the error of a row that needs its model is U7b2's stream
+        method = methods_mod.get(mid)
+        if mid not in rows_by_method:
             error_names[mid] = None
             continue
-        mdesc = Description.from_bytes((tree.descriptions_dir(case.id, mid, tag) / f"{sample_id}.tsd").read_bytes())
-        mcodec, _ = methods_mod.get(mid).build(bound)
-        dec = np.asarray(mcodec.decode(mdesc, domain), dtype=np.float64)
+        if method.derived_from:  # a recount of another row's descriptions: its error is that row's
+            error_names[mid] = f"error.{method.derived_from}" if method.derived_from in rows_by_method else None
+            continue
+        made = _build_codec(resolver, mid, bound)
+        if made is None:
+            error_names[mid] = None
+            continue
+        dec = np.asarray(made[0].decode(description_of(mid), domain), dtype=np.float64)
         err = np.abs(dec - truth.astype(np.float64)) / bound.eps
         binary.add(f"error.{mid}", np.rint(np.clip(err, 0.0, 1.0) * 255.0).astype(np.uint8), scale=1.0 / 255.0, origin=0.0)
         error_names[mid] = f"error.{mid}"
+        if spectral:
+            spectra[mid] = radial_spectrum(dec)[1]
+    for name, power in spectra.items():
+        binary.add(f"spectrum.{name}", power)
     box = inputs["box"]
-    scale_box = _box_scale(box)
-    binary.add("v0", inputs["v0"].reshape(truth.shape))
-    binary.add("box", np.rint(box / scale_box).astype(np.uint8).reshape(truth.shape), scale=scale_box, origin=0.0)
-    w_all = np.asarray(inputs["weights"], dtype=np.float64)
-    if np.all(w_all == w_all[0]):  # one weight everywhere: a stored ones mask and its scale
-        binary.add("weights", np.ones(truth.shape, dtype=np.uint8), scale=float(w_all[0]), origin=0.0)
-    else:  # a sphere grid or a mesh: the weight of every value
-        binary.add("weights", w_all.reshape(truth.shape))
-    binary.add("targets", inputs["targets"])
-    binary.add("expected_v", inputs["expected_v"].reshape(truth.shape))
-    binary.add("expected_lambda", inputs["expected_lambda"])
+    add_recovery_arrays(binary, inputs, truth.shape)
     bin_path = out_dir / "bundle.bin"
     meta = binary.write(bin_path)
+    if meta["bytes"] > BUNDLE_BYTES_LIMIT:
+        bin_path.unlink()
+        raise evaluate.EvaluationError(f"{case.id} {tag}: the bundle is {meta['bytes']} bytes, over the {BUNDLE_BYTES_LIMIT} budget "
+                                       "(F24): move the geometry to one file per case (case-bundle 1.2.0)")
     binary_doc = {"path": bin_path.relative_to(derived_root).as_posix(), **meta}
     arrays = binary.entries
-    cert_row = rows_by_method[CERTIFIED]
+    main_row = rows_by_method[main_id]
     dom = domain.to_header()
     bundle = {
         "schema": "tesela.bundle/v1", "case_id": case.id, "sample_id": sample_id,
@@ -716,14 +947,14 @@ def build_bound_documents(case: Case, tree: Tesela, derived_root: Path, bound: b
         "variable": {"name": case.variable, "unit": case.unit, "min": record.header["stats"]["min"],
                      "max": record.header["stats"]["max"]},
         "binary": binary_doc, "arrays": arrays,
-        "tessellation": {"kind": "uniform", "n_leaves": n_regions, "leaves": "labels"},
-        "prefixes": [],
+        "tessellation": tessellation,
+        "prefixes": prefixes,
         "methods": [{"method_id": mid, "payload_bits": rows_by_method[mid]["payload_bits"], "bpv": rows_by_method[mid]["bpv"],
                      "max_err_over_eps": rows_by_method[mid]["max_err_over_eps"], "error_array": error_names[mid]}
                     for mid in case.methods if mid in rows_by_method],
-        "description": {"codec_id": CERTIFIED, "payload_bits": int(cert_desc.payload_bits),
+        "description": {"codec_id": main_id, "payload_bits": int(main_desc.payload_bits),
                         "streams": [{"name": s["name"], "role": s["role"], "bits": 8 * int(s["bytes"])}
-                                    for s in cert_desc.header["streams"]]},
+                                    for s in main_desc.header["streams"]]},
     }
     contract.require(bundle, "case-bundle", f"{case.id} {tag}")
     bundle_bytes = formats.write_json(out_dir / "bundle.json", bundle)
@@ -734,7 +965,7 @@ def build_bound_documents(case: Case, tree: Tesela, derived_root: Path, bound: b
         "n_values": int(domain.n_values), "n_regions": n_regions, "functionals": functionals,
         "solver": {"method": "closed-form", "tol": 1e-12, "max_iter": 1},
         "binary": binary_doc, "arrays": [a for a in arrays if a["name"] in wanted],
-        "expected": {"max_err_over_eps": cert_row["max_err_over_eps"], "integral_err_over_tau": cert_row["integral_err_over_tau"],
+        "expected": {"max_err_over_eps": main_row["max_err_over_eps"], "integral_err_over_tau": main_row["integral_err_over_tau"],
                      "iterations": int(inputs["iterations"])},
         "tolerance": inputs["delta"],
     }
@@ -778,7 +1009,8 @@ def headline_metrics(case: Case, cells: list[dict], comparisons: list[dict]) -> 
 
 
 def run(case: Case, source: dict, split: dict, tree: Tesela, stats: dict, ev: evaluate.Evaluation, derived_root: str | Path,
-        *, seed: int, models: dict[str, str], extra_metrics: dict[str, float] | None = None, log=None) -> dict:
+        *, seed: int, models: dict[str, str], extra_metrics: dict[str, float] | None = None, log=None,
+        resolver: Resolver | None = None) -> dict:
     """Write the matrix, the bundles and recovery fixtures, the case manifest and the index under ``derived_root``;
     return the documents. The matrix and the index keep the other baked cases of the root."""
     derived = Path(derived_root)
@@ -819,7 +1051,7 @@ def run(case: Case, source: dict, split: dict, tree: Tesela, stats: dict, ev: ev
         if case.publish == "fields":
             rows = {mid: next(r for r in ev.results[(mid, tag)] if r["sample_id"] == sample_id)
                     for mid in case.methods if ev.results.get((mid, tag))}
-            made = build_bound_documents(case, tree, derived, bound, sample_id, domain, rows, record, run_ms, geometry)
+            made = build_bound_documents(case, tree, derived, bound, sample_id, domain, rows, record, run_ms, geometry, resolver)
             artifacts += made["artifacts"]
             if log:
                 log(f"export {case.id} {tag}: bundle for {sample_id}")

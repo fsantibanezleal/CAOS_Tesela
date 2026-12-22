@@ -56,6 +56,24 @@ def unit_violations(path: Path) -> list[str]:
     return out
 
 
+TOTAL_BYTES_LIMIT = 120_000_000   # everything under data/derived (F24)
+BUNDLE_BYTES_LIMIT = 25_000_000   # the files of one bound of one case (bundle.json and bundle.bin), the airfrans bundle included
+
+
+def size_violations(derived: Path) -> list[str]:
+    """The size budget (F24): data/derived at most 120 MB in all and no bound's bundle over 25 MB; a tree over either is refused
+    with the figures, and the way out (the geometry in one file per case, case-bundle 1.2.0)."""
+    out = []
+    total = sum(f.stat().st_size for f in derived.rglob("*") if f.is_file()) if derived.is_dir() else 0
+    if total > TOTAL_BYTES_LIMIT:
+        out.append(f"size budget: {derived.name} holds {total} bytes, over {TOTAL_BYTES_LIMIT}; move the geometry to one file per case (case-bundle 1.2.0)")
+    for d in sorted(p.parent for p in derived.glob("*/*/bundle.json")):
+        size = sum(f.stat().st_size for f in d.iterdir() if f.name in ("bundle.json", "bundle.bin"))
+        if size > BUNDLE_BYTES_LIMIT:
+            out.append(f"size budget: the bundle {d.parent.name}/{d.name} is {size} bytes, over {BUNDLE_BYTES_LIMIT}")
+    return out
+
+
 def main() -> int:
     idx_path = MANIFESTS / "index.json"
     if not idx_path.exists():
@@ -110,6 +128,7 @@ def main() -> int:
             if (a.get("gate") or {}).get("lane") != a.get("lane"):
                 errs.append(f"lane/gate mismatch: {entry['case_id']} {a['path']}")
     errs += unit_violations(DERIVED / "matrix.json")
+    errs += size_violations(DERIVED)
     if errs:
         print("CONTRACT 2 DRIFT:")
         for e in errs:
