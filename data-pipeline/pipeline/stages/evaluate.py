@@ -11,7 +11,12 @@ cell with the reason, never filled by another model. The samples of a (row, boun
 records are the same whatever the number of workers, the timings apart.
 
 The certified rows are decoded again with the torch backend on CUDA when a device with enough free memory exists; the decode
-must hold the bound and the integrals like the CPU one, and without a device the value stays null (not measured)."""
+must hold the bound and the integrals like the CPU one, and without a device the value stays null (not measured).
+
+The rows that describe a field in prefixes (the residual quantizer, the tessellation, the full codec and the tessellation
+ablations) are also measured prefix by prefix: each header prefix is decoded and compared with the field (``measure_prefixes``), and
+a description that certifies a bound per value has its bound read for every value, the values above it counted and the median over
+leaves of certified over measured taken. The vector-quantized row records the use of its codebook (``vq_stats``)."""
 from __future__ import annotations
 
 import hashlib
@@ -41,6 +46,8 @@ from .split import sample_ids
 RESULT_SCHEMA = "tesela.result/v1"
 EPS_SLACK = 1e-12  # float64 rounding in the ratio only; the engines' own slacks are inside the codecs
 BOUND_OF_THE_ABLATIONS = methods_mod.ABLATION_BOUND
+PREFIX_SLACK = 1e-9  # float64 rounding of a prefix decode against its certified bound, relative to eps
+PREFIX_ROWS = ("rfsq", "tessellation", "tesela", "tessellation-fixed-tree", "tessellation-fixed-levels")
 
 
 class EvaluationError(RuntimeError):
@@ -149,6 +156,62 @@ def load(case: Case, tree: Tesela, *, bounds: list[str] | None = None) -> Evalua
     return out
 
 
+# ---- the prefixes and the codebook ------------------------------------------------------------------------------------------
+
+def _leaf_tightness(err: np.ndarray, bound: np.ndarray, leaf: np.ndarray) -> float | None:
+    """The median over leaves of the certified bound over the largest measured error in the leaf (leaves with no error excluded)."""
+    n = int(leaf.max()) + 1
+    worst = np.zeros(n)
+    np.maximum.at(worst, leaf, err)
+    cert = np.zeros(n)
+    cert[leaf] = bound
+    ok = worst > 0.0
+    return float(np.median(cert[ok] / worst[ok])) if ok.any() else None
+
+
+def measure_prefixes(codec: Any, parsed: Description, truth: np.ndarray, domain: Domain, eps: float) -> list[dict]:
+    """One entry per header prefix level of ``parsed``, each decoded and compared with ``truth``: its bits, the largest error over
+    eps and, when the codec certifies a bound per value (``prefix_bounds``), the largest bound over eps, the number of values whose
+    error exceeds their bound and the median over leaves of certified over measured. A description without prefixes gives an empty
+    list; a level is read from the header and never interpolated."""
+    entries = parsed.header.get("prefixes") or []
+    if not entries:
+        return []
+    x = np.asarray(truth, dtype=np.float64).reshape(-1)
+    certifying = hasattr(codec, "prefix_bounds")
+    leaf = np.asarray(codec.inspect(parsed, domain)["value_leaf"]).reshape(-1) if certifying else None
+    out = []
+    for entry in entries:
+        level = int(entry["level"])
+        err = np.abs(x - np.asarray(codec.decode_prefix(parsed, domain, level), dtype=np.float64).reshape(-1))
+        rec = {"level": level, "bits": int(entry["bits"]), "max_err_over_eps": float(err.max() / eps), "bound_over_eps": None,
+               "violations": None, "tightness": None}
+        if certifying:
+            bound = np.asarray(codec.prefix_bounds(parsed, domain, level), dtype=np.float64).reshape(-1)
+            rec["bound_over_eps"] = float(bound.max() / eps)
+            rec["violations"] = int(np.count_nonzero(err > bound + PREFIX_SLACK * eps))
+            rec["tightness"] = _leaf_tightness(err, bound, leaf)
+        out.append(rec)
+    return out
+
+
+def vq_stats(parsed: Description) -> dict | None:
+    """The use of the codebook by the symbols of a vector-quantized description: the codebook size, the symbols, the distinct codes
+    used and the perplexity exp(H) of their empirical distribution; None for a description without a ``symbols`` stream."""
+    from teselado.entropy import decode_ints
+
+    entry = next((e for e in parsed.header["streams"] if e["name"] == "symbols"), None)
+    if entry is None:
+        return None
+    codes = decode_ints(dict(parsed.streams)["symbols"], int(entry["count"]))
+    counts = np.bincount(codes)
+    counts = counts[counts > 0].astype(np.float64)
+    p = counts / counts.sum()
+    size = int(parsed.header["codec"]["params"].get("codebook_size", 512))
+    return {"codebook_size": size, "n_symbols": int(codes.size), "n_used": int(counts.size),
+            "perplexity": float(math.exp(-(p * np.log(p)).sum()))}
+
+
 # ---- one sample: the work a process does ------------------------------------------------------------------------------------
 
 _CONTEXTS: dict[tuple, Context] = {}
@@ -217,6 +280,10 @@ def _sample_job(job: dict) -> dict:
         raise EvaluationError(f"{where}: the decode failed ({exc})") from exc
     decode_ms = (time.perf_counter() - t0) * 1000.0
     m = _measure(where, method, bound, values, decoded, domain, ctx.labels, ctx.n_regions, ctx.weights, job["span"])
+    try:
+        prefixes = measure_prefixes(codec, parsed, values, domain, bound.eps) if method_id in PREFIX_ROWS else []
+    except Exception as exc:
+        raise EvaluationError(f"{where}: a prefix does not decode ({exc})") from exc
     row = {
         "schema": RESULT_SCHEMA, "case_id": case.id, "sample_id": s.sample_id, "method_id": method_id, "bound": tag,
         "eps": bound.eps, "tau": bound.tau, "payload_bits": int(desc.payload_bits),
@@ -225,7 +292,7 @@ def _sample_job(job: dict) -> dict:
         "decoders": {"cpu": m["max_err_over_eps"], "cuda": None, "browser": None},
         "decoders_integral": {"cpu": m["integral_err_over_tau"], "cuda": None, "browser": None},
         "stream_bits": {e["name"]: 8 * int(e["bytes"]) for e in parsed.header["streams"]},
-        "model": plan.model,
+        "model": plan.model, "prefixes": prefixes, "learned_stats": vq_stats(parsed) if method_id == "vqvae" else None,
         "description_sha256": hashlib.sha256(blob).hexdigest(), "engine_version": TESELADO_VERSION, "seed": job["seed"],
     }
     contract.require(row, "result-record", where)
@@ -296,6 +363,7 @@ def recount_without(row: dict, stream: str, method_id: str) -> dict:
     out["decoders"] = dict(row["decoders"])
     out["decoders_integral"] = dict(row["decoders_integral"])
     out["units"] = dict(row["units"])
+    out["prefixes"] = [{**p, "bits": int(p["bits"]) - int(dropped)} for p in row.get("prefixes") or []]
     return out
 
 
