@@ -3,9 +3,9 @@
 // rail's share), at the iterate of a bisection on the multiplier the reader scrubs or plays; the last iterate is the live
 // lane's own answer. A region whose integral target is out of reach at that share is marked with its remaining integral error.
 // Beside it, the pruning tree of the tessellation from the bundle's prune.* arrays, or a declared state naming them.
-import { PlotCard, formatNumber, prefersReducedMotion, usePausedViz, useShellLang, useWorkbenchState, type Provenance } from '@fasl-work/caos-app-shell';
+import { PlotCard, formatNumber, prefersReducedMotion, useLinkedCursor, usePausedViz, useShellLang, useWorkbenchState, type Provenance } from '@fasl-work/caos-app-shell';
 import { UPlotChart, type ChartSeries } from '@fasl-work/caos-app-shell/chart';
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import type { BundleData } from '../api/artifacts';
 import { bisectionTrace, projectK1, regionIndices } from '../engine/recovery';
 import { LoadFailure, Loading, Unavailable, useCase } from './case-state';
@@ -34,7 +34,10 @@ function ProjectionBody({ data }: { data: BundleData }) {
   const c = useCase();
   const lang = useShellLang();
   const reduced = prefersReducedMotion();
-  const [step, setStep] = useState(0);
+  // the iterate is the shared scrub cursor: the story's scrub control and this view's slider move the same value
+  const linked = useLinkedCursor();
+  const step = Math.max(0, Math.min(BISECTION_STEPS, Math.round(linked.cursor ?? 0)));
+  const setStep = (next: number | ((s: number) => number)) => linked.scrub(typeof next === 'function' ? next(step) : next);
   const inputs = c.live!.inputs!;
   const region = (c.selection ? regionOf(data, c.selection) : null) ?? 0;
   const trace = useMemo(() => bisectionTrace(inputs, region, BISECTION_STEPS, c.share), [inputs, region, c.share]);
@@ -48,7 +51,7 @@ function ProjectionBody({ data }: { data: BundleData }) {
   );
   const f = (v: number) => formatNumber(v, lang, { digits: 4 });
   const s = Math.min(step, BISECTION_STEPS);
-  const unit = data.doc.variable.unit;
+  const unit = data.doc.variable.unit.replace(/ /g, '\u00a0');
   const idx = trace.indices;
   const v0 = inputs.v0;
   const shift = Array.from(trace.values[s], (v, i) => v - v0[idx[i]]);

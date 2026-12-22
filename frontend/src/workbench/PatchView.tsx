@@ -66,7 +66,7 @@ function PatchBody({ data }: { data: BundleData }) {
     return [...base, ...shown.slice(0, upTo + 1).flatMap((l) => layerSeries(l, c, indices))];
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [data, indices, shown.length, upTo, live, sel]);
-  const unit = data.doc.variable.unit;
+  const unit = data.doc.variable.unit.replace(/ /g, '\u00a0');
   const fmt = (v: number | null) => (v === null ? '-' : formatNumber(v, lang, { digits: 5 }));
   if (indices.length === 0) return <Unavailable reason={{ en: 'This patch holds no value.', es: 'Este parche no contiene ningún valor.' }} />;
   return (
@@ -84,7 +84,7 @@ function PatchBody({ data }: { data: BundleData }) {
             title={{ en: `Values of the ${sel.kind === 'leaf' ? 'patch' : 'region'} ${sel.id}, layer by layer`, es: `Valores del ${sel.kind === 'leaf' ? 'parche' : 'región'} ${sel.id}, capa por capa` }}
             height="fill"
             x={{ values: Array.from(indices, (_, i) => i), label: { en: 'Position in the patch', es: 'Posición en el parche' }, format: { decimals: 0, grouping: false } }}
-            y={{ label: { en: data.doc.variable.name, es: data.doc.variable.name }, unit }}
+            y={{ label: { en: data.doc.variable.name, es: data.doc.variable.name }, unit, format: { decimals: 4 } }}
             series={series}
             zoomOff={undefined}
           />

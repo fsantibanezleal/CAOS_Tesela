@@ -3,6 +3,7 @@
 // a metrics-only case never fetches; the Context slot of a case without a write-up says so. No jsdom: static markup.
 import { describe, expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
+import { LinkedViewProvider } from '@fasl-work/caos-app-shell';
 import type { ReactNode } from 'react';
 import type { BundleData } from '../api/artifacts';
 import { computeLive, CaseContext, type CaseState } from './case-state';
@@ -50,7 +51,7 @@ function stateOf(data: BundleData | Loaded<BundleData>, matrix: MethodMatrix | L
     ...over,
   };
 }
-const html = (node: ReactNode, state: CaseState) => renderToStaticMarkup(<CaseContext.Provider value={state}>{node}</CaseContext.Provider>);
+const html = (node: ReactNode, state: CaseState) => renderToStaticMarkup(<LinkedViewProvider><CaseContext.Provider value={state}>{node}</CaseContext.Provider></LinkedViewProvider>);
 const states = (markup: string) => [...markup.matchAll(/data-state="([a-z]+)"/g)].map((m) => m[1]);
 
 describe('every view declares its state, never an empty drawing', () => {

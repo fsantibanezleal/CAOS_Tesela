@@ -20,13 +20,18 @@ export function PrefixView() {
   if (c.data.state !== 'ready') body = c.data.state === 'loading' && c.manifest.state === 'ready' ? <Loading /> : <LoadFailure state={c.data.state === 'loading' ? c.manifest : c.data} />;
   else {
     const need = availability('prefixes', c.data.data);
-    body = need.ok ? <PrefixBody data={c.data.data} /> : <Unavailable reason={{ en: 'The description of this case carries no prefixes in the bundle yet, so the error of each prefix cannot be measured.', es: 'La descripción de este caso aún no trae prefijos en el paquete, así que no se puede medir el error de cada prefijo.' }} missing={need.missing} />;
+    body = need.ok ? <PrefixBody data={c.data.data} /> : <PrefixUnavailable missing={need.missing} />;
   }
   return (
     <PlotCard fill title={{ en: 'Error against bits, prefix by prefix', es: 'Error frente a bits, prefijo a prefijo' }} lane="live" provenance={prov} dataKey={stateKey}>
       {body}
     </PlotCard>
   );
+}
+
+/** The declared state of the prefix chart, also shown under the field when the recover group has no card for the chart. */
+export function PrefixUnavailable({ missing }: { missing: string[] }) {
+  return <Unavailable reason={{ en: 'The description of this case carries no prefixes in the bundle yet, so the error of each prefix cannot be measured.', es: 'La descripción de este caso aún no trae prefijos en el paquete, así que no se puede medir el error de cada prefijo.' }} missing={missing} />;
 }
 
 function PrefixBody({ data }: { data: BundleData }) {
@@ -51,7 +56,7 @@ function PrefixBody({ data }: { data: BundleData }) {
     if (!c.playing && viz.playing) viz.pause();
   }, [c.playing, viz]);
   const now = rows[Math.min(c.prefix, Q - 1)];
-  const unit = data.doc.variable.unit;
+  const unit = data.doc.variable.unit.replace(/ /g, '\u00a0');
   const f = (v: number) => formatNumber(v, lang, { digits: 4 });
   const series: ChartSeries[] = [
     { id: 'bound', label: { en: 'Certified bound (field)', es: 'Cota certificada (campo)' }, values: rows.map((r) => r.bound), color: '--color-accent', dash: [6, 4], dots: true },

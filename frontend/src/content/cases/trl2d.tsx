@@ -96,7 +96,7 @@ const scope: CaseSection = {
         <p>
           Las integrales se certifican por región de la partición del caso, no por cualquier subconjunto de la malla. El campo recuperado sale de la proyección con la caja que decodifica el flujo guardado; si una región pide más movimiento del que su caja permite, el caso queda fuera de alcance en esa región y la vista de la proyección lo marca con el error integral que queda.
         </p>
-        <p>Los datos son reales ({m.real_or_synthetic === 'real' ? 'no sintéticos' : 'sintéticos'}), con licencia {m.source.licence_id}; los valores que se muestran vienen del paquete del caso, no de constantes del código.</p>
+        <p>Los datos son reales ({m.real_or_synthetic === 'real' ? 'no sintéticos' : 'sintéticos'}), con licencia {m.source.licence_id.replace('.', ',')}; los valores que se muestran vienen del paquete del caso, no de constantes del código.</p>
       </>
     ) : (
       <>

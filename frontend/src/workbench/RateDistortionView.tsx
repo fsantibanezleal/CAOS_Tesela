@@ -5,7 +5,7 @@
 // ratio of each method's recovery over the field's, from the bundle's spectrum arrays or a declared state naming them.
 import { PlotCard, ViewsRow, formatNumber, pick, useShellLang, useWorkbenchState, type Provenance } from '@fasl-work/caos-app-shell';
 import { UPlotChart } from '@fasl-work/caos-app-shell/chart';
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import type { MethodMatrix } from '../lib/contract.types';
 import { LoadFailure, Loading, Unavailable, useCase } from './case-state';
 import { availability, rdCurves, spectrumRatios, streamBreakdown, type CurvePoint, type DistortionMetric } from './logic';
@@ -16,28 +16,35 @@ const H = 340;
 const M = { l: 62, r: 16, t: 14, b: 44 };
 
 export function RateDistortionView() {
-  return (
-    <ViewsRow shares={[3, 2]}>
-      <PlanePanel />
-      <SpectrumPanel />
-    </ViewsRow>
-  );
+  const c = useCase();
+  // the spectrum card is drawn only when the bundle holds the spectra; otherwise the plane takes the whole view and the card's
+  // reason is stated under it, so no half of the view is a note
+  const spectrumDrawable = c.data.state === 'ready' && (c.data.data.doc.domain.kind === 'grid' || c.data.data.doc.domain.kind === 'latlon') && availability('spectrum', c.data.data).ok && spectrumRatios(c.data.data) !== null;
+  if (spectrumDrawable) {
+    return (
+      <ViewsRow shares={[3, 2]}>
+        <PlanePanel />
+        <SpectrumPanel />
+      </ViewsRow>
+    );
+  }
+  return <PlanePanel below={<SpectrumNote />} />;
 }
 
-function PlanePanel() {
+function PlanePanel({ below }: { below?: ReactNode }) {
   const c = useCase();
   const stateKey = useWorkbenchState()?.stateKey;
   const manifest = c.manifest.state === 'ready' ? c.manifest.data : null;
   const prov: Provenance = manifest?.real_or_synthetic === 'synthetic' ? 'synthetic' : 'real';
-  const body = c.matrix.state === 'ready' ? <Plane matrix={c.matrix.data} /> : c.matrix.state === 'loading' ? <Loading /> : <LoadFailure state={c.matrix} />;
+  const body = c.matrix.state === 'ready' ? <Plane matrix={c.matrix.data} below={below} /> : c.matrix.state === 'loading' ? <Loading /> : <LoadFailure state={c.matrix} />;
   return (
-    <PlotCard fill title={{ en: 'Rate and distortion by method', es: 'Tasa y distorsión por método' }} lane="replay" provenance={prov} dataKey={stateKey} note={{ en: 'Medians over the held-out fields of the case; the whisker is the bootstrap interval of the bits.', es: 'Medianas sobre los campos reservados del caso; el bigote es el intervalo bootstrap de los bits.' }}>
+    <PlotCard fill title={{ en: 'Rate and distortion by method', es: 'Tasa y distorsión por método' }} lane="replay" provenance={prov} dataKey={stateKey} note={{ en: 'Medians over the held-out fields of the case; the whisker is the exact bootstrap interval of the bits; markers of different methods are spread up to 12 px apart so each can be reached.', es: 'Medianas sobre los campos reservados del caso; el bigote es el intervalo bootstrap exacto de los bits; los marcadores de métodos distintos se separan hasta 12 px para poder alcanzar cada uno.' }}>
       {body}
     </PlotCard>
   );
 }
 
-function Plane({ matrix }: { matrix: MethodMatrix }) {
+function Plane({ matrix, below }: { matrix: MethodMatrix; below?: ReactNode }) {
   const c = useCase();
   const lang = useShellLang();
   const [metric, setMetric] = useState<DistortionMetric>('max-err');
@@ -85,24 +92,40 @@ function Plane({ matrix }: { matrix: MethodMatrix }) {
             <g key={k.method_id} data-method={k.method_id}>
               <polyline fill="none" stroke={color} strokeWidth={1.6} points={k.points.map((p) => `${x(p.x)},${y(p.y)}`).join(' ')} />
               {k.points.map((p) => (
-                <g key={p.tag}>
-                  <line x1={x(p.ciLow)} x2={x(p.ciHigh)} y1={y(p.y)} y2={y(p.y)} stroke={color} strokeWidth={1} opacity={0.5} />
-                  <g tabIndex={0} role="img" aria-label={`${pick(k.name, lang)} ${p.tag}: ${f(p.x)} ${lang === 'es' ? 'bits por valor' : 'bits per value'}, ${f(p.y)}`} onMouseEnter={() => setHover({ method: k.method_id, point: p })} onFocus={() => setHover({ method: k.method_id, point: p })} onMouseLeave={() => setHover(null)} onBlur={() => setHover(null)} style={{ cursor: 'pointer', outline: 'none' }}>
-                    <circle cx={x(p.x)} cy={y(p.y)} r={11} fill="transparent" />
-                    <Marker x={x(p.x)} y={y(p.y)} shape={idx} color={color} filled={p.tag === c.tag} />
-                  </g>
-                </g>
+                <line key={p.tag} x1={x(p.ciLow)} x2={x(p.ciHigh)} y1={y(p.y)} y2={y(p.y)} stroke={color} strokeWidth={1} opacity={0.5} />
               ))}
             </g>
           );
         })}
+        {shown.flatMap((k) => {
+          const idx = curves.findIndex((q) => q.method_id === k.method_id);
+          const color = `var(${METHOD_TOKENS[idx % METHOD_TOKENS.length]})`;
+          return k.points.map((p) => (
+            <g key={`${k.method_id}-${p.tag}`} data-point={`${k.method_id}-${p.tag}`} tabIndex={0} role="img" aria-label={`${pick(k.name, lang)} ${p.tag}: ${f(p.x)} ${lang === 'es' ? 'bits por valor' : 'bits per value'}, ${f(p.y)}`} onMouseEnter={() => setHover({ method: k.method_id, point: p })} onFocus={() => setHover({ method: k.method_id, point: p })} onMouseLeave={() => setHover(null)} onBlur={() => setHover(null)} style={{ cursor: 'pointer', outline: 'none' }}>
+              <circle cx={x(p.x) + dodge(idx)} cy={y(p.y)} r={5} fill="transparent" />
+              <Marker x={x(p.x) + dodge(idx)} y={y(p.y)} shape={idx} size={4} color={color} filled={p.tag === c.tag} />
+            </g>
+          ));
+        })}
       </svg>
       <p className="wb-readline" aria-live="polite">{readout}</p>
+      {below}
     </div>
   );
 }
 
+/** Markers of different methods at one location are spread 8 px apart (the whisker and the curve stay exact), so each stays reachable. */
+const dodge = (idx: number) => ((idx % 4) - 1.5) * 8;
+
 const manifest = (c: ReturnType<typeof useCase>) => (c.manifest.state === 'ready' ? c.manifest.data : null);
+
+function SpectrumNote() {
+  const c = useCase();
+  if (c.data.state !== 'ready') return <Unavailable reason={c.data.state === 'unavailable' ? c.data.reason : { en: 'The spectra come with the bundle of the case.', es: 'Los espectros vienen con el paquete del caso.' }} />;
+  const kind = c.data.data.doc.domain.kind;
+  if (kind !== 'grid' && kind !== 'latlon') return <Unavailable reason={{ en: 'The radial spectrum is defined on a grid or the sphere grid only.', es: 'El espectro radial se define solo en una malla regular o en la malla esférica.' }} />;
+  return <Unavailable reason={{ en: 'The spectra of the recoveries are not in this bundle yet, so the spectrum ratio cannot be drawn.', es: 'Los espectros de las recuperaciones aún no están en este paquete, así que no se puede dibujar la razón de espectros.' }} missing={availability('spectrum', c.data.data).missing} />;
+}
 
 function SpectrumPanel() {
   const c = useCase();

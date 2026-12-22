@@ -1,5 +1,7 @@
 /* The workbench's own classes. Only shell tokens (--color-*, --space-*), never a restyle of a reserved shell class. */
-.wb-field, .wb-patch, .wb-prefix, .wb-rd, .wb-projection, .wb-decision, .wb-context { display: flex; flex-direction: column; gap: .4rem; min-width: 0; min-height: 0; flex: 1 1 auto; }
+.wb-field, .wb-patch, .wb-prefix, .wb-rd, .wb-projection, .wb-decision, .wb-context { display: flex; flex-direction: column; gap: .4rem; min-width: 0; min-height: 0; height: 100%; }
+.wb-decision, .wb-context { overflow: auto; }
+.wb-projection { overflow: hidden; }
 .wb-field-stage { position: relative; flex: 1 1 0; min-height: 0; }
 .wb-canvas { display: block; width: 100%; height: 100%; touch-action: none; image-rendering: auto; border-radius: 4px; }
 .wb-canvas:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 1px; }
@@ -15,14 +17,15 @@
 .wb-legend li { display: inline-flex; align-items: center; gap: .3rem; }
 .wb-legend-bar { display: inline-block; width: 8rem; height: .6rem; border: 1px solid var(--color-border); border-radius: 3px; }
 .wb-legend-unit { color: var(--color-fg-faint); }
-.wb-patch-body, .wb-projection-body { display: flex; flex: 1 1 0; gap: .6rem; min-height: 0; min-width: 0; }
-.wb-patch-chart, .wb-projection-chart { flex: 2 1 0; min-width: 0; min-height: 0; }
+.wb-patch-body, .wb-projection-body { display: flex; flex-direction: column; flex: 1 1 0; gap: .4rem; min-height: 0; min-width: 0; }
+.wb-patch-chart, .wb-projection-chart { flex: 2 1 0; min-width: 0; min-height: 8rem; }
 .wb-projection-chart.wb-compact { flex: 1 1 0; }
-.wb-layer-table { flex: 1 1 0; min-width: 0; align-self: flex-start; font-size: .75rem; }
+.wb-layer-table { flex: 0 1 auto; min-width: 0; max-height: 38%; overflow: auto; display: block; font-size: .75rem; }
 .wb-layer-table tr.wb-layer-on { background: var(--color-accent-soft); }
 .wb-prefix-chart { flex: 1 1 0; min-height: 0; min-width: 0; }
 .wb-scrub { display: inline-flex; align-items: center; gap: .4rem; font-size: .78rem; color: var(--color-fg-subtle); }
-.wb-svg { display: block; width: 100%; flex: 1 1 0; min-height: 0; }
+.wb-svg { display: block; width: 100%; flex: 1 1 0; min-height: 12rem; }
+.wb-rd { overflow: auto; }
 .wb-axis text { font-variant-numeric: tabular-nums; }
 .wb-tree { margin: 0; }
 .wb-tree svg { display: block; width: 100%; height: auto; max-height: 9rem; }
@@ -40,3 +43,5 @@
 .wb-context h3 { margin: 0 0 .25rem; font-size: .95rem; }
 .wb-context p { margin: .25rem 0; overflow-wrap: anywhere; }
 .wb-source { color: var(--color-fg-subtle); font-size: .75rem; }
+.wb-stack { display: flex; flex-direction: column; gap: .6rem; height: 100%; min-height: 0; }
+@media (max-width: 899px) { .wb-stack { height: auto; } .wb-stack > .caos-views-col { flex: none !important; } }

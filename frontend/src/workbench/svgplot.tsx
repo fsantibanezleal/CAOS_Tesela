@@ -30,7 +30,7 @@ export function axisTicks(domain: [number, number], room: number, log: boolean):
   const mult = hi - lo < 2 ? [1, 2, 5] : [1];
   for (let e = lo; e <= hi; e += 1) for (const m of mult) out.push(m * 10 ** e);
   const inside = out.filter((t) => t >= domain[0] * 0.999999 && t <= domain[1] * 1.000001);
-  return inside.length >= 2 ? inside : out;
+  return inside.length >= 2 ? inside : [domain[0], domain[1]];
 }
 
 /** The padded domain of positive values, so a point never sits on the frame. */
@@ -79,7 +79,7 @@ export function Axis({ scale, ticks, lang, orient, at, from, to, title, far }: A
       })}
       <line x1={orient === 'x' ? from : at} x2={orient === 'x' ? to : at} y1={orient === 'x' ? at : from} y2={orient === 'x' ? at : to} stroke="var(--color-fg-subtle)" strokeWidth={1} />
       {orient === 'x' ? (
-        <text x={mid} y={at + 32} textAnchor="middle" fontSize={12} fill="var(--color-fg)">{title}</text>
+        <text x={mid} y={at + 30} textAnchor="middle" fontSize={12} fill="var(--color-fg)">{title}</text>
       ) : (
         <text transform={`translate(${at - 44} ${mid}) rotate(-90)`} textAnchor="middle" fontSize={12} fill="var(--color-fg)">{title}</text>
       )}

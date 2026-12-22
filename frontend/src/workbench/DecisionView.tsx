@@ -12,7 +12,7 @@ import { Axis, Marker, METHOD_TOKENS, axisTicks, makeScale, paddedDomain } from 
 
 const W = 300;
 const ROW = 20;
-const M = { l: 8, r: 8, t: 6, b: 30 };
+const M = { l: 14, r: 12, t: 8, b: 40 };
 
 export function DecisionView() {
   const c = useCase();
@@ -73,7 +73,7 @@ function Decision({ matrix }: { matrix: MethodMatrix }) {
             <figure key={k.case_id} className={`wb-multiple${selected ? ' on' : ''}`} data-case={k.case_id} data-selected={selected || undefined}>
               <figcaption>
                 <button type="button" className="wb-link" onClick={() => c.selectCase?.(k.case_id)} disabled={!c.selectCase} aria-current={selected || undefined}>{pick(k.title, lang)}</button>
-                {k.publish === 'metrics-only' ? <span className="wb-tag"> {lang === 'es' ? 'solo métricas' : 'metrics only'}</span> : null}
+                {k.publish === 'metrics-only' ? <span className="wb-tag"> {lang === 'es' ? 'solo métricas' : 'metrics only'}</span> : null}{recommended ? <span className="wb-tag"> {lang === 'es' ? '· recomendado:' : '· recommended:'} {pick(rows.find((q) => q.method_id === recommended)!.name, lang)}</span> : null}
               </figcaption>
               {shown.length === 0 ? (
                 <p className="wb-note">{lang === 'es' ? 'Sin celdas medidas a esta cota.' : 'No measured cells at this bound.'}</p>
@@ -86,10 +86,11 @@ function Decision({ matrix }: { matrix: MethodMatrix }) {
                     const color = `var(${METHOD_TOKENS[idx % METHOD_TOKENS.length]})`;
                     const best = r.method_id === recommended;
                     return (
-                      <g key={r.method_id} data-method={r.method_id} data-meets={r.meets || undefined} data-recommended={best || undefined} opacity={r.meets ? 1 : 0.4} tabIndex={0} role="img" aria-label={`${pick(r.name, lang)} ${f(r.bpv.median)}`} onMouseEnter={() => setHover({ caseId: k.case_id, methodId: r.method_id })} onFocus={() => setHover({ caseId: k.case_id, methodId: r.method_id })} onMouseLeave={() => setHover(null)} onBlur={() => setHover(null)} style={{ outline: 'none' }}>
+                      <g key={r.method_id} data-method={r.method_id} data-meets={r.meets || undefined} data-recommended={best || undefined} opacity={r.meets ? 1 : 0.4} onMouseEnter={() => setHover({ caseId: k.case_id, methodId: r.method_id })} onMouseLeave={() => setHover(null)}>
+                        <title>{`${pick(r.name, lang)}: ${f(r.bpv.median)}`}</title>
                         <line x1={x(r.bpv.ci_low)} x2={x(r.bpv.ci_high)} y1={y} y2={y} stroke={color} strokeWidth={1.4} />
                         <Marker x={x(r.bpv.median)} y={y} shape={idx} size={4.5} color={color} filled={r.meets} />
-                        {best && <text x={x(r.bpv.ci_high) + 6} y={y + 4} fontSize={10} fill="var(--color-good)">{lang === 'es' ? 'recomendado' : 'recommended'}</text>}
+                        {best && <circle cx={x(r.bpv.median)} cy={y} r={9} fill="none" stroke="var(--color-good)" strokeWidth={1.6} />}
                       </g>
                     );
                   })}

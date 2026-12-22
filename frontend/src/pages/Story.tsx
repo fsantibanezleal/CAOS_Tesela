@@ -1,7 +1,7 @@
-import { SceneCallouts, StoryFrame, formatNumber, pick, useShellLang, type SceneCalloutDef, type StoryStep } from '@fasl-work/caos-app-shell';
+import { SceneCallouts, StoryFrame, formatNumber, pick, useLinkedCursor, useLinkedItem, useLinkedView, useShellLang, type SceneCalloutDef, type StoryStep } from '@fasl-work/caos-app-shell';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
 import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { loadIndex, useArtifact } from '../api/artifacts';
+import { loadIndex, useArtifact, type BundleData } from '../api/artifacts';
 import { caseAbsent } from '../readiness/readiness';
 import { useReadiness } from '../readiness/useReadiness';
 import { CaseContext, LoadFailure, Loading, defaultSelection, metricsNote, useCaseData, useLive, type CaseState } from '../workbench/case-state';
@@ -9,8 +9,8 @@ import { DecisionView } from '../workbench/DecisionView';
 import { FieldView } from '../workbench/FieldView';
 import { PatchView } from '../workbench/PatchView';
 import { PrefixView } from '../workbench/PrefixView';
-import { ProjectionView } from '../workbench/ProjectionView';
-import { decisionRows, streamBreakdown, type Selection } from '../workbench/logic';
+import { BISECTION_STEPS, ProjectionView } from '../workbench/ProjectionView';
+import { decisionRows, formatSelection, parseSelection, regionsOf, streamBreakdown, type Selection } from '../workbench/logic';
 import './story.css';
 
 /**
@@ -47,6 +47,20 @@ function StoryStage({ items, children, onBand }: { items: SceneCalloutDef[]; chi
   }, []);
   const placed = useMemo(() => items.map((item) => ({ ...item, anchor: anchorInDrawing(item.anchor, band, height) })), [items, band, height]);
   return <div ref={host} className="template-story-stage"><SceneCallouts items={placed} placement="header" className="template-story-callouts" onLayout={({ bandHeight }) => { setBand(bandHeight); onBand?.(bandHeight); }}/><div className="template-story-drawing" style={band > 0 ? { paddingTop: band } : undefined}>{children}</div></div>;
+}
+
+/** The regions the story offers as selectable objects: the largest by number of values, so each is a patch worth looking at. */
+export function storyRegions(data: BundleData, count = 4): { id: string; region: number; n: number }[] {
+  const { starts } = regionsOf(data);
+  return Array.from({ length: starts.length - 1 }, (_, region) => ({ id: formatSelection({ kind: 'region', id: region }), region, n: starts[region + 1] - starts[region] }))
+    .sort((a, b) => b.n - a.n || a.region - b.region)
+    .slice(0, count);
+}
+/** One selectable region, drawn on the scene side (over the stage) or the panel side; both read and write the shared selection. */
+function RegionChip({ id, side, label }: { id: string; side: 'scene' | 'panel'; label: string }) {
+  const linked = useLinkedItem(id, side);
+  const select = useLinkedView((state) => state.select);
+  return <button type="button" className="template-story-chip" {...linked} onClick={() => select(id, side)}>{label}</button>;
 }
 
 export const STORY_STEPS = ['measure', 'describe', 'recover', 'certify', 'decide'] as const;
@@ -116,8 +130,11 @@ export function Story() {
   const tag = m ? (m.bounds.some((b) => b.tag === query.get('bound')) ? query.get('bound')! : m.default_bound) : null;
   const ready = data.state === 'ready' && m && data.data.manifest.case_id === caseId && data.data.tag === tag ? data.data : null;
   const live = useLive(ready, 1);
-  const selection: Selection | null = useMemo(() => (ready ? defaultSelection(ready, null) : null), [ready]);
-  const [prefix, setPrefix] = useState(0);
+  const selectedId = useLinkedView((state) => state.selectedId);
+  const cursor = useLinkedCursor();
+  const selection: Selection | null = useMemo(() => (ready ? defaultSelection(ready, selectedId ? formatSelection(parseSelection(selectedId) ?? { kind: 'region', id: 0 }) : null) : null), [ready, selectedId]);
+  const prefix = ready ? Math.max(0, Math.min(Math.max(ready.doc.prefixes.length - 1, 0), Math.round(cursor.cursor ?? 0))) : 0;
+  const setPrefix = cursor.scrub;
   const [playing, setPlaying] = useState(false);
   const from = query.get('from');
   const safeFrom = from && from.startsWith('/app') && !from.startsWith('//') && !from.includes('\\') ? from : null;
@@ -158,6 +175,7 @@ export function Story() {
     ],
     recover: [
       { id: 'err', eyebrow: { en: 'LARGEST ERROR OVER EPS', es: 'ERROR MÁXIMO SOBRE EPS' }, value: f(nums.maxErrOverEps), unit: { en: 'at most 1 holds the bound', es: 'a lo más 1 cumple la cota' }, state: nums.maxErrOverEps <= 1 ? 'selected' : 'warning', anchor: { x: 0.3, y: 0.35 }, source },
+      { id: 'bound', eyebrow: { en: 'POINTWISE BOUND', es: 'COTA PUNTUAL' }, value: f(nums.eps), unit, state: 'normal', anchor: { x: 0.5, y: 0.2 }, source },
       { id: 'int', eyebrow: { en: 'REGION INTEGRAL OVER TAU', es: 'INTEGRAL DE REGIÓN SOBRE TAU' }, value: f(nums.integralErrOverTau), unit: { en: 'at most 1 holds every integral', es: 'a lo más 1 cumple cada integral' }, state: nums.integralErrOverTau <= 1 ? 'normal' : 'warning', anchor: { x: 0.65, y: 0.6 }, source },
     ],
     certify: [
@@ -167,6 +185,7 @@ export function Story() {
     ],
     decide: [
       { id: 'rec', eyebrow: { en: 'CHEAPEST METHOD THAT KEEPS THE INTEGRALS', es: 'MÉTODO MÁS BARATO QUE CUMPLE LAS INTEGRALES' }, value: nums.recommended ? pick(nums.recommended.name, lang) : '-', unit: nums.recommended ? { en: `${f(nums.recommended.bpv)} bits per value`, es: `${f(nums.recommended.bpv)} bits por valor` } : { en: 'none measured', es: 'ninguno medido' }, state: 'selected', anchor: { x: 0.3, y: 0.4 }, source: matrixSource },
+      { id: 'bits', eyebrow: { en: 'THE CERTIFIED STREAM', es: 'EL FLUJO CERTIFICADO' }, value: f(nums.bitsPerValue), unit: { en: 'bits per value', es: 'bits por valor' }, state: 'normal', anchor: { x: 0.5, y: 0.2 }, source },
       { id: 'meet', eyebrow: { en: 'METHODS THAT MEET IT', es: 'MÉTODOS QUE LO CUMPLEN' }, value: formatNumber(nums.nMeeting, lang, { decimals: 0 }), unit: { en: `of ${nums.nMethods} measured`, es: `de ${nums.nMethods} medidos` }, state: 'normal', anchor: { x: 0.7, y: 0.65 }, source: matrixSource },
     ],
   };
@@ -204,11 +223,13 @@ export function Story() {
     },
     decide: {
       verb: { en: 'Decide', es: 'Decidir' },
-      headline: nums.recommended ? { en: `${pick(nums.recommended.name, 'en')} is the cheapest that keeps the integrals`, es: `${pick(nums.recommended.name, 'es')} es el más barato que cumple las integrales` } : { en: 'No measured method keeps the integrals here', es: 'Ningún método medido cumple las integrales aquí' },
+      headline: nums.recommended ? { en: `${pick(nums.recommended.name, 'en')} keeps the integrals at ${f(nums.recommended.bpv)} bits per value`, es: `${pick(nums.recommended.name, 'es')} cumple las integrales con ${f(nums.recommended.bpv)} bits por valor` } : { en: 'No measured method keeps the integrals here', es: 'Ningún método medido cumple las integrales aquí' },
       summary: { en: 'Every method measured on the same fields, with its interval.', es: 'Cada método medido sobre los mismos campos, con su intervalo.' },
       body: <p>{formatNumber(nums.nMeeting, lang, { decimals: 0 })} {t('of', 'de')} {formatNumber(nums.nMethods, lang, { decimals: 0 })} {t('methods meet the bound and the integrals at', 'métodos cumplen la cota y las integrales a')} {tag}.</p>,
     },
   };
+  const chips = storyRegions(ready);
+  const chipLabel = (c: { region: number; n: number }) => `${t('Region', 'Región')} ${c.region} (${formatNumber(c.n, lang, { decimals: 0 })})`;
   const params = new URLSearchParams({ case: m.case_id, bound: tag });
   if (safeFrom) params.set('from', safeFrom);
   const steps: StoryStep[] = STORY_STEPS.map((id, i) => ({
@@ -219,11 +240,13 @@ export function Story() {
     summary: text[id].summary,
     href: `/story/${id}?${params.toString()}`,
     accent: (i + 1) as 1 | 2 | 3 | 4 | 5,
-    stage: <StoryStage items={definitions[id]} onBand={setStageBand}><div className="template-story-card"><CaseContext.Provider value={state}>{stage[id]}</CaseContext.Provider></div></StoryStage>,
+    stage: <StoryStage items={definitions[id]} onBand={setStageBand}><div className="template-story-card"><CaseContext.Provider value={state}>{stage[id]}</CaseContext.Provider></div><div className="template-story-chips" role="group" aria-label={t('Regions on the scene', 'Regiones en la escena')}>{chips.map((c) => <RegionChip key={c.id} id={c.id} side="scene" label={chipLabel(c)} />)}</div></StoryStage>,
     panel: (
       <section className="template-story-evidence">
         <h2>{pick(text[id].verb, lang)}</h2>
         {text[id].body}
+        <div className="template-story-chips" role="group" aria-label={t('Select a region', 'Elegir una región')}>{chips.map((c) => <RegionChip key={c.id} id={c.id} side="panel" label={chipLabel(c)} />)}</div>
+        <label className="template-story-scrub"><span {...cursor.markerProps}>{t('Scrub the iteration and the level', 'Recorrer la iteración y el nivel')} {Math.round(cursor.cursor ?? 0)}</span><input type="range" min={0} max={BISECTION_STEPS} step={1} {...cursor.inputProps} aria-label={t('Scrub the bisection iteration and the prefix level', 'Recorrer la iteración de la bisección y el nivel del prefijo')} /></label>
         <p><strong>{pick(m.title, lang)}</strong> · {m.case_id} · {tag}</p>
         <span className="badge" data-provenance={m.real_or_synthetic}>{m.real_or_synthetic === 'real' ? t('Real data', 'Datos reales') : t('Synthetic data', 'Datos sintéticos')}</span>
       </section>

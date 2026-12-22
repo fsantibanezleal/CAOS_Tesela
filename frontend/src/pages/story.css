@@ -24,3 +24,9 @@
 }
 
 .template-phase-readout { margin: .2rem 0; padding: .4rem .65rem; border-left: 3px solid var(--color-accent); background: var(--color-surface-2); font-variant-numeric: tabular-nums; }
+
+.template-story-chips { display: flex; flex-wrap: wrap; gap: .35rem; }
+.template-story-chip { min-height: 2rem; padding: .25rem .6rem; border: 1px solid var(--color-border); border-radius: 999px; color: var(--color-fg-subtle); background: var(--color-surface-2); font: inherit; font-size: .78rem; cursor: pointer; }
+.template-story-chip[data-linked-selected="true"] { color: var(--color-fg); border-color: var(--color-accent); background: var(--color-accent-soft); }
+.template-story-scrub { display: grid; gap: .2rem; font-size: .78rem; color: var(--color-fg-subtle); }
+.template-story-scrub input { width: 100%; accent-color: var(--color-accent); }

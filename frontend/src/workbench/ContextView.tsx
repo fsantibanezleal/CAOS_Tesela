@@ -23,7 +23,7 @@ export function ContextView() {
         <p className="wb-source" data-section="source">
           {m.source.citation}{' '}
           <a href={m.source.url} target="_blank" rel="noreferrer">{m.source.url}</a>{' '}
-          {m.source.licence_id}
+          {lang === 'es' ? m.source.licence_id.replace('.', ',') : m.source.licence_id}
         </p>
       </article>
     ) : (

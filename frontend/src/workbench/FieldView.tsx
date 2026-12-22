@@ -5,7 +5,7 @@
 // overlay is the tessellation, each patch shaded by its bits per value, or while the tessellation arrays are absent the
 // integral regions, named as such. A click selects the patch or region under the pointer and publishes it to V2, V4 and V5.
 import { PlotCard, Scene3DFrame, Stage, formatNumber, useShellLang, useThemeTokens, useWorkbenchState, type Provenance } from '@fasl-work/caos-app-shell';
-import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import type { BundleData } from '../api/artifacts';
 import { LoadFailure, Loading, Unavailable, useCase, type CaseState } from './case-state';
 import { DIVERGING, DIVERGING_STOPS, VIRIDIS, VIRIDIS_STOPS, cssGradient, makeLut, pack } from './colors';
@@ -96,7 +96,7 @@ export function channelValues(channel: Channel, data: BundleData, live: Float64A
   return { values, lut: VIRIDIS, lo: doc.variable.min, hi: doc.variable.max };
 }
 
-export function FieldView({ compact = false, followPrefix = false }: { compact?: boolean; followPrefix?: boolean }) {
+export function FieldView({ compact = false, followPrefix = false, extra }: { compact?: boolean; followPrefix?: boolean; extra?: ReactNode }) {
   const c = useCase();
   const lang = useShellLang();
   const stateKey = useWorkbenchState()?.stateKey;
@@ -107,7 +107,7 @@ export function FieldView({ compact = false, followPrefix = false }: { compact?:
   if (c.data.state !== 'ready') body = c.manifest.state === 'ready' && c.data.state === 'loading' ? <Loading /> : <LoadFailure state={c.data.state === 'loading' && c.manifest.state !== 'ready' ? c.manifest : c.data} />;
   else {
     const missing = availability('geometry', c.data.data);
-    body = !missing.ok ? <Unavailable reason={{ en: 'The geometry of the domain is not in the bundle.', es: 'La geometría del dominio no está en el paquete.' }} missing={missing.missing} /> : <FieldBody c={c} data={c.data.data} compact={compact} followPrefix={followPrefix} lang={lang} />;
+    body = !missing.ok ? <Unavailable reason={{ en: 'The geometry of the domain is not in the bundle.', es: 'La geometría del dominio no está en el paquete.' }} missing={missing.missing} /> : <FieldBody c={c} data={c.data.data} compact={compact} followPrefix={followPrefix} lang={lang} extra={extra} />;
   }
   return (
     <PlotCard fill title={title} lane={c.live?.replayed === false ? 'live' : 'replay'} provenance={prov} dataKey={stateKey}>
@@ -118,7 +118,7 @@ export function FieldView({ compact = false, followPrefix = false }: { compact?:
 
 const SEG = (on: boolean) => ({ 'aria-pressed': on, className: `wb-seg${on ? ' on' : ''}` });
 
-function FieldBody({ c, data, compact, followPrefix, lang }: { c: CaseState; data: BundleData; compact: boolean; followPrefix: boolean; lang: 'en' | 'es' }) {
+function FieldBody({ c, data, compact, followPrefix, lang, extra }: { c: CaseState; data: BundleData; compact: boolean; followPrefix: boolean; lang: 'en' | 'es'; extra?: ReactNode }) {
   const geo = useMemo(() => geometryOf(data), [data]);
   const keys = useMemo(() => patchKeys(data), [data]);
   const tess = availability('tessellation', data);
@@ -179,7 +179,7 @@ function FieldBody({ c, data, compact, followPrefix, lang }: { c: CaseState; dat
       {toolbar}
       <div className="wb-field-stage">
         {geo.kind === 'latlon' ? (
-          <Scene3DFrame label={lang === 'es' ? 'Globo con el campo' : 'Globe with the field'} legend={legend} status={note ? <span className="wb-note">{note}</span> : undefined}>
+          <Scene3DFrame label={lang === 'es' ? 'Globo con el campo' : 'Globe with the field'} controls={<span className="wb-note">{lang === 'es' ? 'Arrastre para girar el globo' : 'Drag to rotate the globe'}</span>} legend={legend} status={note ? <span className="wb-note">{note}</span> : undefined}>
             <Stage label={{ en: 'Globe', es: 'Globo' }}>{({ width, height }) => canvas(width, height)}</Stage>
           </Scene3DFrame>
         ) : (
@@ -191,6 +191,7 @@ function FieldBody({ c, data, compact, followPrefix, lang }: { c: CaseState; dat
       {geo.kind !== 'latlon' && legend}
       {geo.kind !== 'latlon' && note && <p className="wb-note">{note}</p>}
       <p className="wb-readline" aria-live="polite">{info}</p>
+      {extra}
     </div>
   );
 }

@@ -6,16 +6,16 @@
 // recovery (engine/recovery.ts) re-run at the rail's box share; the replay lane is the matrix and the committed bundle.
 // Focus mode is on (`focus`): the open group opens in the full viewport with ?focus=1 beside ?case= and ?view=. The URL also
 // holds the bound (?bound=) and the patch (?patch=l12 or r3), so any state can be shared and reloaded.
-import { CaseWorkbench, Knob, Readout, formatNumber, pick, replaceQueryParam, useShellLang, useWorkbenchState, type CaseDef } from '@fasl-work/caos-app-shell';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { CaseWorkbench, Knob, Readout, formatNumber, pick, replaceQueryParam, useShellLang, useWorkbenchState, type CaseDef, type WorkbenchGroup } from '@fasl-work/caos-app-shell';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { isMetricsOnly, loadIndex, useArtifact } from '../api/artifacts';
 import { CaseContext, defaultSelection, metricsNote, useCase, useCaseData, useLive, type CaseState } from './case-state';
 import { ContextView } from './ContextView';
 import { DecisionView } from './DecisionView';
 import { FieldView } from './FieldView';
-import { formatSelection, parseSelection, type Selection } from './logic';
+import { availability, formatSelection, parseSelection, type Selection } from './logic';
 import { PatchView } from './PatchView';
-import { PrefixView } from './PrefixView';
+import { PrefixUnavailable, PrefixView } from './PrefixView';
 import { ProjectionView } from './ProjectionView';
 import { RateDistortionView } from './RateDistortionView';
 import { ViewsRow } from '@fasl-work/caos-app-shell';
@@ -35,12 +35,23 @@ function LiveValues() {
       provenance="real"
       dataKey={stateKey}
       items={[
-        { label: { en: 'Largest error over eps', es: 'Error máximo sobre eps' }, value: ready ? ready.live.check.maxErrOverEps : null, unitless: true, format: { digits: 4 }, good: 1, bad: 1, better: 'lower', hint: { en: 'The bound holds when this is at most 1.', es: 'La cota se cumple cuando esto es a lo más 1.' } },
-        { label: { en: 'Largest region integral error over tau', es: 'Error integral máximo sobre tau' }, value: ready ? ready.live.check.integralErrOverTau : null, unitless: true, format: { digits: 4 }, good: 1, bad: 1, better: 'lower', hint: { en: 'Every region integral holds when this is at most 1.', es: 'Todas las integrales de región se cumplen cuando esto es a lo más 1.' } },
+        { label: { en: 'Error over eps', es: 'Error sobre eps' }, value: ready ? ready.live.check.maxErrOverEps : null, unitless: true, format: { digits: 4 }, good: 1, bad: 1, better: 'lower' },
+        { label: { en: 'Integral error over tau', es: 'Error integral sobre tau' }, value: ready ? ready.live.check.integralErrOverTau : null, unitless: true, format: { digits: 4 }, good: 1, bad: 1, better: 'lower' },
         { label: { en: 'Bits per value', es: 'Bits por valor' }, value: bits, unit: { en: 'bits', es: 'bits' }, format: { digits: 4 } },
-        { label: { en: 'Regions out of reach', es: 'Regiones fuera de alcance' }, value: ready ? ready.live.infeasible.length : null, unitless: true, format: { decimals: 0 }, hint: { en: 'Regions whose target integral the box at this share cannot reach.', es: 'Regiones cuyo integral objetivo no alcanza la caja a esta proporción.' } },
+        { label: { en: 'Regions out of reach', es: 'Regiones fuera de alcance' }, value: ready ? ready.live.infeasible.length : null, unitless: true, format: { decimals: 0 } },
       ]}
     />
+  );
+}
+
+/** Views one above the other, each taking its weight of the height. */
+function Stack({ weights, children }: { weights: number[]; children: ReactNode[] }) {
+  return (
+    <div className="wb-stack">
+      {children.map((child, i) => (
+        <div key={i} className="caos-views-col" style={{ flex: `${weights[i] ?? 1} 1 0` }}>{child}</div>
+      ))}
+    </div>
   );
 }
 
@@ -101,9 +112,10 @@ export function Workbench() {
       : [];
   const note = metricsNote(m);
   const Q = ready ? ready.doc.prefixes.length : 0;
-  const rail = (
+  const rail = metrics ? (
+    <>{note && <p className="wb-note" data-flag="metrics-only" role="status">{pick(note, lang)}</p>}</>
+  ) : (
     <>
-      {note && <p className="wb-note" data-flag="metrics-only" role="status">{pick(note, lang)}</p>}
       <Knob
         id="box-share"
         label={{ en: 'Share of the box', es: 'Proporción de la caja' }}
@@ -135,6 +147,25 @@ export function Workbench() {
     </>
   );
   const bounds = m?.bounds ?? [];
+  // the field of a wide grid sits above the prefix chart, a squarer one beside it; with no prefix to chart the field keeps the whole card and says why
+  const shape = ready?.doc.domain.shape ?? null;
+  const wide = shape !== null && shape.length === 2 && shape[1] / shape[0] >= 2;
+  const prefixOk = ready ? availability('prefixes', ready).ok : true;
+  const recoverContent = !prefixOk && ready ? (
+    <FieldView compact followPrefix extra={<PrefixUnavailable missing={availability('prefixes', ready).missing} />} />
+  ) : wide ? (
+    <Stack weights={[3, 2]}><FieldView compact followPrefix /><PrefixView /></Stack>
+  ) : (
+    <ViewsRow shares={[1, 1]}><PrefixView /><FieldView compact followPrefix /></ViewsRow>
+  );
+  const allGroups: WorkbenchGroup[] = [
+    { id: 'describe', label: { en: 'Describe', es: 'Describir' }, lane: 'live', provenance: 'real', content: <ViewsRow shares={[3, 2]}><FieldView /><PatchView /></ViewsRow> },
+    { id: 'recover', label: { en: 'Recover', es: 'Recuperar' }, lane: 'live', provenance: 'real', content: recoverContent },
+    { id: 'certify', label: { en: 'Certify', es: 'Certificar' }, lane: 'live', provenance: 'real', content: <ProjectionView /> },
+    { id: 'decide', label: { en: 'Decide', es: 'Decidir' }, lane: 'replay', provenance: 'real', content: <DecisionView /> },
+  ];
+  // a metrics-only case has no field: only the group that works from the matrix alone is offered
+  const groups = allGroups.filter((g) => !metrics || g.id === 'decide');
   return (
     <CaseContext.Provider value={state}>
       <CaseWorkbench
@@ -147,6 +178,7 @@ export function Workbench() {
           activeId: tag ?? '',
           onSelect: pickBound,
           title: { en: 'Pointwise bound', es: 'Cota puntual' },
+          layout: 'select' as const,
         }}
         rail={rail}
         railWidth={200}
@@ -156,12 +188,7 @@ export function Workbench() {
           setGroup(id);
           replaceQueryParam('view', id);
         }}
-        groups={[
-          { id: 'describe', label: { en: 'Describe', es: 'Describir' }, lane: 'live', provenance: 'real', content: <ViewsRow shares={[3, 2]}><FieldView /><PatchView /></ViewsRow> },
-          { id: 'recover', label: { en: 'Recover', es: 'Recuperar' }, lane: 'live', provenance: 'real', content: <ViewsRow shares={[1, 1]}><PrefixView /><FieldView compact followPrefix /></ViewsRow> },
-          { id: 'certify', label: { en: 'Certify', es: 'Certificar' }, lane: 'live', provenance: 'real', content: <ProjectionView /> },
-          { id: 'decide', label: { en: 'Decide', es: 'Decidir' }, lane: 'replay', provenance: 'real', content: <DecisionView /> },
-        ]}
+        groups={groups}
         compare={{ label: { en: 'Compare methods', es: 'Comparar métodos' }, lane: 'replay', provenance: 'real', content: <RateDistortionView /> }}
         context={{ content: <ContextView /> }}
       />
