@@ -349,7 +349,7 @@ export interface components {
         };
         /**
          * MethodMatrix
-         * @description Contract method-matrix 1.0.0 (boundary B7, evaluate and export stages to the web's replay lane): every method on every case at every bound, with medians and bootstrap intervals over the held-out fields, the paired comparisons and the declared criteria of the proposed methods, written by data-pipeline/pipeline/stages/export.py to data/derived/matrix.json. Rules the schema cannot state, checked by the producer and consumer tests: one cell per (case, method, bound); every method_id and case_id a cell names is listed; a measured cell has bpv and max_err_over_eps; a not-applicable or failed cell has a reason.
+         * @description Contract method-matrix 1.1.0 (boundary B7, evaluate and export stages to the web's replay lane): every method on every case at every bound, with medians and bootstrap intervals over the held-out fields, the paired comparisons and the declared criteria of the proposed methods, written by data-pipeline/pipeline/stages/export.py to data/derived/matrix.json. Rules the schema cannot state, checked by the producer and consumer tests: one cell per (case, method, bound); every method_id and case_id a cell names is listed; a measured cell has bpv and max_err_over_eps; a not-applicable, not-measured or failed cell has a reason; a not-measured cell is a learned row whose released checkpoint is absent or stale (its reason is the loader's sentence), or a tunable row without validated parameters, and is never filled by another model; a decoder platform that was not run is null, never met.
          */
         MethodMatrix: {
             /** @constant */
@@ -367,7 +367,7 @@ export interface components {
                 family: "lossless" | "predictive" | "transform" | "patch" | "learned" | "constraint" | "certified" | "tessellation";
                 domains: components["schemas"]["kind"][];
                 conservation: boolean;
-                /** @description Bytes of the shared decoder state (codebooks, network weights), not counted in the per-field rate. */
+                /** @description Bytes of the shared decoder state (codebooks, network weights), not counted in the per-field rate: the largest over the method's measured cells (each cell's model holds its case's), 0 for a method with no state, null for a learned or fitted method with no measured cell. */
                 model_bytes: number | null;
                 reference: {
                     text: string;
@@ -388,7 +388,7 @@ export interface components {
                 method_id: components["schemas"]["id"];
                 bound: components["schemas"]["tag"];
                 /** @enum {unknown} */
-                status: "measured" | "not-applicable" | "failed";
+                status: "measured" | "not-applicable" | "failed" | "not-measured";
                 reason: null | components["schemas"]["text"];
                 n: number;
                 bpv: null | {
@@ -419,6 +419,22 @@ export interface components {
                     median: number;
                     ci_low: number;
                     ci_high: number;
+                };
+                model: null | {
+                    key: string;
+                    weights_sha256: components["schemas"]["sha256"];
+                    bytes: number;
+                };
+                /** @description Held-out fields whose reconstruction left [min - R, max + R] or is constant while the field varies (the units gate); the shipped matrix shows zero of each. */
+                units_violations: {
+                    out_of_range: number;
+                    constant: number;
+                };
+                /** @description The worst max error over eps of each decoder platform over the cell's fields; null when that platform was not run on every field. */
+                decoders: {
+                    cpu: number | null;
+                    cuda: number | null;
+                    browser: number | null;
                 };
             }[];
             comparisons: {

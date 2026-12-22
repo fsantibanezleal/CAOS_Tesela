@@ -39,6 +39,23 @@ def declared_absent() -> set[str]:
         return set()
 
 
+def unit_violations(path: Path) -> list[str]:
+    """The units gate over the shipped matrix (CONTRACT 3): a cell that counts a reconstruction outside [min - R, max + R] or a
+    constant one of a varying field is refused. A matrix of the first contract version has no counts: nothing to refuse."""
+    if not path.is_file():
+        return []
+    try:
+        matrix = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return [f"unreadable matrix: {path}"]
+    out = []
+    for c in matrix.get("cells", []):
+        for kind, n in (c.get("units_violations") or {}).items():
+            if n:
+                out.append(f"units gate: {c.get('case_id')} {c.get('method_id')} {c.get('bound')} counts {n} {kind} reconstructions")
+    return out
+
+
 def main() -> int:
     idx_path = MANIFESTS / "index.json"
     if not idx_path.exists():
@@ -92,6 +109,7 @@ def main() -> int:
                 errs.append(f"empty artifact: {art}")
             if (a.get("gate") or {}).get("lane") != a.get("lane"):
                 errs.append(f"lane/gate mismatch: {entry['case_id']} {a['path']}")
+    errs += unit_violations(DERIVED / "matrix.json")
     if errs:
         print("CONTRACT 2 DRIFT:")
         for e in errs:

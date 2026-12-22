@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "result-record.schema.json",
   "title": "ResultRecord",
-  "description": "Contract result-record 1.0.0 (boundary B6, evaluate stage to the matrix and the manuscripts): one measurement of one method on one held-out field at one bound, one JSON object per line in <data root>/tesela/results/<case_id>.jsonl, never committed (archived with each release). Rules the schema cannot state, checked by data-pipeline/pipeline/stages/evaluate.py and its tests: bpv equals payload_bits / n_values; one record per (case, sample, method, bound).",
+  "description": "Contract result-record 1.1.0 (boundary B6, evaluate stage to the matrix and the manuscripts): one measurement of one method on one held-out field at one bound, one JSON object per line in <data root>/tesela/results/<case_id>.jsonl, never committed (archived with each release). Rules the schema cannot state, checked by data-pipeline/pipeline/stages/evaluate.py and its tests: bpv equals payload_bits / n_values; one record per (case, sample, method, bound); stream_bits sums to payload_bits except for a row that recounts another row's descriptions without a stream (tessellation-no-bounds), whose payload_bits is the sum of its own stream_bits; a null decoder value means that platform was not run, never that it was met.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -23,6 +23,10 @@
     "encode_ms",
     "decode_ms",
     "decoders",
+    "model",
+    "units",
+    "decoders_integral",
+    "stream_bits",
     "description_sha256",
     "engine_version",
     "seed"
@@ -130,6 +134,98 @@
           "description": "max |error| / eps of that decoder; null when not run."
         }
       }
+    },
+    "decoders_integral": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "cpu",
+        "cuda",
+        "browser"
+      ],
+      "description": "The largest region-integral error over tau of each decoder; null when that decoder was not run.",
+      "properties": {
+        "cpu": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "cuda": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "browser": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0
+        }
+      }
+    },
+    "units": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "non_finite",
+        "out_of_range",
+        "constant"
+      ],
+      "description": "The units gate on this reconstruction: it holds a non-finite value (the bake fails on one), a value outside [min - R, max + R] with R the field's range, or it is constant while the field varies. It checks units, not accuracy.",
+      "properties": {
+        "non_finite": {
+          "type": "boolean"
+        },
+        "out_of_range": {
+          "type": "boolean"
+        },
+        "constant": {
+          "type": "boolean"
+        }
+      }
+    },
+    "stream_bits": {
+      "type": "object",
+      "description": "Bits of each named stream of the description (8 times its bytes), in the description's own stream names.",
+      "additionalProperties": {
+        "type": "integer",
+        "minimum": 0
+      }
+    },
+    "model": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "key",
+            "weights_sha256",
+            "bytes"
+          ],
+          "description": "The shared decoder state behind the row: the released checkpoint (its model key, the SHA-256 and the bytes of its weights file) or the state fitted on the train selection; null for a row without one.",
+          "properties": {
+            "key": {
+              "type": "string",
+              "minLength": 1
+            },
+            "weights_sha256": {
+              "$ref": "#/$defs/sha256"
+            },
+            "bytes": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        }
+      ]
     },
     "description_sha256": {
       "$ref": "#/$defs/sha256"

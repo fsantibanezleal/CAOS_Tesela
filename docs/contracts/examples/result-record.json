@@ -8,6 +8,11 @@
     "cpu": 0.999764313132931,
     "cuda": null
   },
+  "decoders_integral": {
+    "browser": null,
+    "cpu": 7.683817478495886,
+    "cuda": null
+  },
   "description_sha256": "e36dac3b920983e7d9af83f241b529545aaf921ec736432a76d9ae4f737cdf63",
   "encode_ms": 3.5,
   "engine_version": "0.1.0",
@@ -15,6 +20,7 @@
   "integral_err_over_tau": 7.683817478495886,
   "max_err_over_eps": 0.999764313132931,
   "method_id": "lorenzo",
+  "model": null,
   "n_values": 1024,
   "payload_bits": 2936,
   "psnr": 64.7714994157563,
@@ -22,5 +28,14 @@
   "sample_id": "test-0000",
   "schema": "tesela.result/v1",
   "seed": 0,
-  "tau": 0.007669959564208985
+  "stream_bits": {
+    "codes": 2840,
+    "escapes": 96
+  },
+  "tau": 0.007669959564208985,
+  "units": {
+    "constant": false,
+    "non_finite": false,
+    "out_of_range": false
+  }
 }

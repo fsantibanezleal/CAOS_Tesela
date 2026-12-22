@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "method-matrix.schema.json",
   "title": "MethodMatrix",
-  "description": "Contract method-matrix 1.0.0 (boundary B7, evaluate and export stages to the web's replay lane): every method on every case at every bound, with medians and bootstrap intervals over the held-out fields, the paired comparisons and the declared criteria of the proposed methods, written by data-pipeline/pipeline/stages/export.py to data/derived/matrix.json. Rules the schema cannot state, checked by the producer and consumer tests: one cell per (case, method, bound); every method_id and case_id a cell names is listed; a measured cell has bpv and max_err_over_eps; a not-applicable or failed cell has a reason.",
+  "description": "Contract method-matrix 1.1.0 (boundary B7, evaluate and export stages to the web's replay lane): every method on every case at every bound, with medians and bootstrap intervals over the held-out fields, the paired comparisons and the declared criteria of the proposed methods, written by data-pipeline/pipeline/stages/export.py to data/derived/matrix.json. Rules the schema cannot state, checked by the producer and consumer tests: one cell per (case, method, bound); every method_id and case_id a cell names is listed; a measured cell has bpv and max_err_over_eps; a not-applicable, not-measured or failed cell has a reason; a not-measured cell is a learned row whose released checkpoint is absent or stale (its reason is the loader's sentence), or a tunable row without validated parameters, and is never filled by another model; a decoder platform that was not run is null, never met.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -97,7 +97,7 @@
               "null"
             ],
             "minimum": 0,
-            "description": "Bytes of the shared decoder state (codebooks, network weights), not counted in the per-field rate."
+            "description": "Bytes of the shared decoder state (codebooks, network weights), not counted in the per-field rate: the largest over the method's measured cells (each cell's model holds its case's), 0 for a method with no state, null for a learned or fitted method with no measured cell."
           },
           "reference": {
             "type": "object",
@@ -193,7 +193,10 @@
           "integral_err_over_tau",
           "bound_violations",
           "encode_ms",
-          "decode_ms"
+          "decode_ms",
+          "model",
+          "units_violations",
+          "decoders"
         ],
         "properties": {
           "case_id": {
@@ -209,7 +212,8 @@
             "enum": [
               "measured",
               "not-applicable",
-              "failed"
+              "failed",
+              "not-measured"
             ]
           },
           "reason": {
@@ -380,6 +384,88 @@
                 }
               }
             ]
+          },
+          "model": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "key",
+                  "weights_sha256",
+                  "bytes"
+                ],
+                "description": "The shared decoder state behind the row in this case (see result-record model).",
+                "properties": {
+                  "key": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "weights_sha256": {
+                    "$ref": "#/$defs/sha256"
+                  },
+                  "bytes": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                }
+              }
+            ]
+          },
+          "units_violations": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "out_of_range",
+              "constant"
+            ],
+            "description": "Held-out fields whose reconstruction left [min - R, max + R] or is constant while the field varies (the units gate); the shipped matrix shows zero of each.",
+            "properties": {
+              "out_of_range": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "constant": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          },
+          "decoders": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "cpu",
+              "cuda",
+              "browser"
+            ],
+            "description": "The worst max error over eps of each decoder platform over the cell's fields; null when that platform was not run on every field.",
+            "properties": {
+              "cpu": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "minimum": 0
+              },
+              "cuda": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "minimum": 0
+              },
+              "browser": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "minimum": 0
+              }
+            }
           }
         }
       }
@@ -510,6 +596,10 @@
         "mesh2d",
         "pointcloud"
       ]
+    },
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
     }
   }
 }

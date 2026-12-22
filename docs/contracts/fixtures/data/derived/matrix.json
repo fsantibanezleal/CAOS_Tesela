@@ -28,10 +28,16 @@
       },
       "case_id": "fx-grid",
       "decode_ms": null,
+      "decoders": {
+        "browser": null,
+        "cpu": 0.999764313132931,
+        "cuda": null
+      },
       "encode_ms": null,
       "integral_err_over_tau": 7.683817478495886,
       "max_err_over_eps": 0.999764313132931,
       "method_id": "lorenzo",
+      "model": null,
       "n": 1,
       "psnr": {
         "ci_high": 64.7714994157563,
@@ -44,7 +50,11 @@
         "ci_low": 0.0008043281131253154,
         "median": 0.0008043281131253154
       },
-      "status": "measured"
+      "status": "measured",
+      "units_violations": {
+        "constant": 0,
+        "out_of_range": 0
+      }
     },
     {
       "bound": "e1e-3",
@@ -56,10 +66,16 @@
       },
       "case_id": "fx-grid",
       "decode_ms": null,
+      "decoders": {
+        "browser": null,
+        "cpu": 0.9452143520032598,
+        "cuda": null
+      },
       "encode_ms": null,
       "integral_err_over_tau": 0.8880828045133706,
       "max_err_over_eps": 0.9452143520032598,
       "method_id": "certified",
+      "model": null,
       "n": 1,
       "psnr": {
         "ci_high": 65.71868695084932,
@@ -72,7 +88,11 @@
         "ci_low": 0.0007212301472030878,
         "median": 0.0007212301472030878
       },
-      "status": "measured"
+      "status": "measured",
+      "units_violations": {
+        "constant": 0,
+        "out_of_range": 0
+      }
     },
     {
       "bound": "e1e-3",
@@ -84,10 +104,16 @@
       },
       "case_id": "fx-grid",
       "decode_ms": null,
+      "decoders": {
+        "browser": null,
+        "cpu": 1.0739697671860577,
+        "cuda": null
+      },
       "encode_ms": null,
       "integral_err_over_tau": 0.8874222541201782,
       "max_err_over_eps": 1.0739697671860577,
       "method_id": "lsq-projection",
+      "model": null,
       "n": 1,
       "psnr": {
         "ci_high": 64.79849090560056,
@@ -100,7 +126,11 @@
         "ci_low": 0.0008018325349094105,
         "median": 0.0008018325349094105
       },
-      "status": "measured"
+      "status": "measured",
+      "units_violations": {
+        "constant": 0,
+        "out_of_range": 0
+      }
     },
     {
       "bound": "e1e-3",
@@ -112,10 +142,16 @@
       },
       "case_id": "fx-grid",
       "decode_ms": null,
+      "decoders": {
+        "browser": null,
+        "cpu": 0.008912612175817906,
+        "cuda": null
+      },
       "encode_ms": null,
       "integral_err_over_tau": 0.026080083759456,
       "max_err_over_eps": 0.008912612175817906,
       "method_id": "tightened-bound",
+      "model": null,
       "n": 1,
       "psnr": {
         "ci_high": 105.63117251210515,
@@ -128,7 +164,11 @@
         "ci_low": 7.285336125781515e-06,
         "median": 7.285336125781515e-06
       },
-      "status": "measured"
+      "status": "measured",
+      "units_violations": {
+        "constant": 0,
+        "out_of_range": 0
+      }
     }
   ],
   "comparisons": [
