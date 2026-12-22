@@ -98,3 +98,40 @@ def test_the_swap_a_cell_from_records_carries_units_and_the_model_bytes():
     base["units"] = {"non_finite": False, "out_of_range": True, "constant": False}
     cell = export.build_cell(base["case_id"], base["method_id"], base["bound"], [base] * 3, n_expected=3, failure=None)
     assert cell["status"] == "measured" and cell["units_violations"] == {"out_of_range": 3, "constant": 0}
+
+
+def test_version_1_2_0_prefixes_and_learned_stats_are_optional_typed_and_bounded():
+    base = load_json(EXAMPLE)
+    assert errors("result-record", base) == [], "a 1.1.0 record stays valid"
+    ok = copy.deepcopy(base)
+    ok["prefixes"] = [{"level": 0, "bits": 120, "max_err_over_eps": 3.5, "bound_over_eps": 4.0, "violations": 0, "tightness": 1.1},
+                      {"level": 1, "bits": 300, "max_err_over_eps": 1.0, "bound_over_eps": None, "violations": None, "tightness": None}]
+    ok["learned_stats"] = {"codebook_size": 512, "n_symbols": 192, "n_used": 77, "perplexity": 60.5}
+    assert errors("result-record", ok) == []
+    for mutate, field in ((lambda d: d["prefixes"][0].pop("bits"), "bits"),
+                          (lambda d: d["prefixes"][0].update(violations=-1), "violations"),
+                          (lambda d: d["prefixes"][0].update(tightness=0.0), "tightness"),
+                          (lambda d: d["prefixes"][0].update(extra=1), "extra"),
+                          (lambda d: d["learned_stats"].pop("perplexity"), "learned_stats"),
+                          (lambda d: d["learned_stats"].update(n_used=0), "learned_stats")):
+        bad = copy.deepcopy(ok)
+        mutate(bad)
+        assert any(field in e for e in errors("result-record", bad)), field
+    none = copy.deepcopy(ok)
+    none["learned_stats"] = None
+    assert errors("result-record", none) == []
+
+
+def test_the_swap_a_cell_from_records_carries_prefixes_integrals_and_learned_stats():
+    base = load_json(EXAMPLE)
+    base["decoders_integral"] = {"cpu": 0.4, "cuda": 0.5, "browser": None}
+    base["prefixes"] = [{"level": 0, "bits": 100, "max_err_over_eps": 2.0, "bound_over_eps": 2.5, "violations": 0, "tightness": 1.25}]
+    base["learned_stats"] = {"codebook_size": 8, "n_symbols": 16, "n_used": 4, "perplexity": 3.0}
+    cell = export.build_cell(base["case_id"], base["method_id"], base["bound"], [base] * 3, n_expected=3, failure=None)
+    assert cell["decoders_integral"] == {"cpu": 0.4, "cuda": 0.5, "browser": None}
+    assert cell["prefixes"] == [{"level": 0, "bits": 100.0, "max_err_over_eps": 2.0, "bound_over_eps": 2.5, "violations": 0,
+                                 "tightness": 1.25}]
+    assert cell["learned_stats"]["codebook_size"] == 8 and cell["learned_stats"]["perplexity"]["median"] == 3.0
+    assert cell["interval_reason"] is None
+    one = export.build_cell(base["case_id"], base["method_id"], base["bound"], [base], n_expected=1, failure=None)
+    assert one["interval_reason"]["en"] and one["interval_reason"]["es"]

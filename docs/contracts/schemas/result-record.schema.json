@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "result-record.schema.json",
   "title": "ResultRecord",
-  "description": "Contract result-record 1.1.0 (boundary B6, evaluate stage to the matrix and the manuscripts): one measurement of one method on one held-out field at one bound, one JSON object per line in <data root>/tesela/results/<case_id>.jsonl, never committed (archived with each release). Rules the schema cannot state, checked by data-pipeline/pipeline/stages/evaluate.py and its tests: bpv equals payload_bits / n_values; one record per (case, sample, method, bound); stream_bits sums to payload_bits except for a row that recounts another row's descriptions without a stream (tessellation-no-bounds), whose payload_bits is the sum of its own stream_bits; a null decoder value means that platform was not run, never that it was met.",
+  "description": "Contract result-record 1.2.0 (boundary B6, evaluate stage to the matrix and the manuscripts): one measurement of one method on one held-out field at one bound, one JSON object per line in <data root>/tesela/results/<case_id>.jsonl, never committed (archived with each release). Rules the schema cannot state, checked by data-pipeline/pipeline/stages/evaluate.py and its tests: bpv equals payload_bits / n_values; one record per (case, sample, method, bound); stream_bits sums to payload_bits except for a row that recounts another row's descriptions without a stream (tessellation-no-bounds), whose payload_bits is the sum of its own stream_bits; a null decoder value means that platform was not run, never that it was met. Version 1.2.0 (additive, both optional): prefixes, one entry per prefix level of the description's header (the evaluate stage decodes each prefix against the field: its bits, the largest error over eps, and for a description that certifies a bound per value the largest certified bound over eps, the number of values whose error exceeds their certified bound and the median over leaves of certified over measured; a level is never interpolated), and learned_stats, the codebook usage and perplexity of the symbols of a vector-quantized description on this field.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -235,6 +235,93 @@
     },
     "seed": {
       "type": "integer"
+    },
+    "prefixes": {
+      "type": "array",
+      "description": "One entry per prefix level of the description, coarse to fine; empty for a row without prefixes. bits is the payload bits up to that level; max_err_over_eps the largest |error| of the prefix decode over eps; bound_over_eps the largest certified bound over eps, violations the number of values whose error exceeds their certified bound and tightness the median over leaves of certified over measured, each null for a row that certifies no bound per value.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "level",
+          "bits",
+          "max_err_over_eps",
+          "bound_over_eps",
+          "violations",
+          "tightness"
+        ],
+        "properties": {
+          "level": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "bits": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "max_err_over_eps": {
+            "type": "number",
+            "minimum": 0
+          },
+          "bound_over_eps": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "violations": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "tightness": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "exclusiveMinimum": 0
+          }
+        }
+      }
+    },
+    "learned_stats": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "codebook_size",
+            "n_symbols",
+            "n_used",
+            "perplexity"
+          ],
+          "description": "The symbols of a vector-quantized description on this field: the codebook size, the number of symbols, the distinct codes used and the perplexity exp(H) of their empirical distribution.",
+          "properties": {
+            "codebook_size": {
+              "type": "integer",
+              "minimum": 2
+            },
+            "n_symbols": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "n_used": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "perplexity": {
+              "type": "number",
+              "minimum": 1
+            }
+          }
+        }
+      ]
     }
   },
   "$defs": {

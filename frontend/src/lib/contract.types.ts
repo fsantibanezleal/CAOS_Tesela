@@ -6,7 +6,7 @@
 // fails `tsc`). contract.test.ts reads the committed artifacts and the provider tree against the descriptors in both
 // directions, types included, so the pipeline cannot ship a shape the web does not read, and the web cannot read a key
 // the pipeline does not write (T11). Consumed: case-index 3.0.0, case-manifest 5.1.0, case-bundle 1.1.0,
-// recovery-fixture 1.0.0, method-matrix 1.0.0, readiness 2.0.0.
+// recovery-fixture 1.0.0, method-matrix 1.2.0, readiness 2.0.0.
 import type { components } from './contract.gen';
 
 type Schemas = components['schemas'];
@@ -271,12 +271,38 @@ export const MATRIX = {
         model: { optional: { nullable: { object: { key: 'string', weights_sha256: 'string', bytes: 'integer' } } } },
         units_violations: { optional: { object: { out_of_range: 'integer', constant: 'integer' } } },
         decoders: { optional: { object: { cpu: { nullable: 'number' }, cuda: { nullable: 'number' }, browser: { nullable: 'number' } } } },
+        decoders_integral: { optional: { object: { cpu: { nullable: 'number' }, cuda: { nullable: 'number' }, browser: { nullable: 'number' } } } },
+        prefixes: {
+          optional: {
+            array: {
+              object: { level: 'integer', bits: 'number', max_err_over_eps: 'number', bound_over_eps: { nullable: 'number' }, violations: { nullable: 'integer' }, tightness: { nullable: 'number' } },
+            },
+          },
+        },
+        learned_stats: { optional: { nullable: { object: { codebook_size: 'integer', codebook_usage: interval, perplexity: interval } } } },
+        interval_reason: { optional: { nullable: 'text' } },
       } satisfies Record<keyof MatrixCell, Kind>,
     },
   },
   comparisons: {
     array: {
-      object: { case_id: 'string', bound: 'string', method_a: 'string', method_b: 'string', n: 'integer', median_ratio: 'number', wilcoxon_p: 'number' } satisfies Record<keyof MethodMatrix['comparisons'][number], Kind>,
+      object: { case_id: 'string', bound: 'string', method_a: 'string', method_b: 'string', n: 'integer', median_ratio: 'number', wilcoxon_p: { nullable: 'number' }, reason: { optional: { nullable: 'text' } } } satisfies Record<keyof MethodMatrix['comparisons'][number], Kind>,
+    },
+  },
+  ablation: {
+    optional: {
+      array: {
+        object: {
+          case_id: 'string',
+          bound: 'string',
+          group: { enum: ['tessellation', 'set-field', 'certified'] },
+          rows: {
+            array: {
+              object: { method_id: 'string', n: 'integer', bits: interval, refine_share: { nullable: 'number' } },
+            },
+          },
+        },
+      },
     },
   },
   criteria: {

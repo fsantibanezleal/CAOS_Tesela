@@ -336,3 +336,38 @@ def test_a_not_measured_cell_and_the_version_1_1_0_cell_fields_validate_and_drif
     bad = copy.deepcopy(matrix)
     bad["cells"][0]["units_violations"] = {"out_of_range": -1, "constant": 0}
     assert cs.errors("method-matrix", bad)
+
+
+def test_version_1_2_0_matrix_fields_validate_and_drift_is_rejected() -> None:
+    matrix = cs.load_json(FIXTURE / "matrix.json")
+    assert cs.errors("method-matrix", matrix) == [], "a 1.1.0 matrix stays valid"
+    probe = copy.deepcopy(matrix)
+    c = probe["cells"][0]
+    c["decoders_integral"] = {"cpu": 0.5, "cuda": None, "browser": None}
+    c["prefixes"] = [{"level": 0, "bits": 12.0, "max_err_over_eps": 1.5, "bound_over_eps": 2.0, "violations": 0, "tightness": 1.2}]
+    interval = {"median": 1.0, "ci_low": 0.9, "ci_high": 1.1}
+    c["learned_stats"] = {"codebook_size": 512, "codebook_usage": interval, "perplexity": interval}
+    c["interval_reason"] = {"en": "One held-out field.", "es": "Un campo reservado."}
+    probe["comparisons"][0]["wilcoxon_p"] = None
+    probe["comparisons"][0]["reason"] = {"en": "One paired field.", "es": "Un campo pareado."}
+    probe["ablation"] = [{"case_id": c["case_id"], "bound": c["bound"], "group": "certified",
+                          "rows": [{"method_id": "certified", "n": 4, "bits": interval, "refine_share": 0.2},
+                                   {"method_id": "certified-anchor-none", "n": 4, "bits": None, "refine_share": None}]}]
+    assert cs.errors("method-matrix", probe) == []
+    for mutate, field in ((lambda d: d["cells"][0]["prefixes"][0].pop("level"), "level"),
+                          (lambda d: d["cells"][0]["decoders_integral"].pop("browser"), "browser"),
+                          (lambda d: d["cells"][0]["learned_stats"].pop("perplexity"), "learned_stats"),
+                          (lambda d: d["ablation"][0].update(group="other"), "group"),
+                          (lambda d: d["ablation"][0]["rows"][0].update(refine_share=1.5), "refine_share"),
+                          (lambda d: d["comparisons"][0].update(wilcoxon_p=1.5), "wilcoxon_p"),
+                          (lambda d: d["comparisons"][0].update(reason="text"), "reason")):
+        bad = copy.deepcopy(probe)
+        mutate(bad)
+        assert any(field in e for e in cs.errors("method-matrix", bad)), field
+
+
+def test_the_catalog_and_the_schemas_name_the_1_2_0_contracts() -> None:
+    catalog = (cs.CONTRACTS / "catalog.md").read_text(encoding="utf-8")
+    for cid in ("result-record", "method-matrix"):
+        assert f"| {cid} | 1.2.0 |" in catalog and f"| {cid} | 1.2.0 | 2026-12-22 |" in catalog
+        assert f"Contract {cid} 1.2.0" in cs.load_json(cs.SCHEMAS / f"{cid}.schema.json")["description"]

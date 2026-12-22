@@ -349,7 +349,7 @@ export interface components {
         };
         /**
          * MethodMatrix
-         * @description Contract method-matrix 1.1.0 (boundary B7, evaluate and export stages to the web's replay lane): every method on every case at every bound, with medians and bootstrap intervals over the held-out fields, the paired comparisons and the declared criteria of the proposed methods, written by data-pipeline/pipeline/stages/export.py to data/derived/matrix.json. Rules the schema cannot state, checked by the producer and consumer tests: one cell per (case, method, bound); every method_id and case_id a cell names is listed; a measured cell has bpv and max_err_over_eps; a not-applicable, not-measured or failed cell has a reason; a not-measured cell is a learned row whose released checkpoint is absent or stale (its reason is the loader's sentence), or a tunable row without validated parameters, and is never filled by another model; a decoder platform that was not run is null, never met.
+         * @description Contract method-matrix 1.2.0 (boundary B7, evaluate and export stages to the web's replay lane): every method on every case at every bound, with medians and bootstrap intervals over the held-out fields, the paired comparisons and the declared criteria of the proposed methods, written by data-pipeline/pipeline/stages/export.py to data/derived/matrix.json. Rules the schema cannot state, checked by the producer and consumer tests: one cell per (case, method, bound); every method_id and case_id a cell names is listed; a measured cell has bpv and max_err_over_eps; a not-applicable, not-measured or failed cell has a reason; a not-measured cell is a learned row whose released checkpoint is absent or stale (its reason is the loader's sentence), or a tunable row without validated parameters, and is never filled by another model; a decoder platform that was not run is null, never met. Version 1.2.0 (additive): per cell decoders_integral (the worst integral error over tau of each decoder platform), prefixes (per prefix level the worst error, the largest certified bound, the violations and the median tightness over the held-out fields), learned_stats (codebook usage and perplexity of a vector-quantized row) and interval_reason (why a cell has no interval: one held-out field); per comparison a nullable wilcoxon_p with its reason (null with fewer than two paired fields; 1 with the reason when every pair is equal); the top-level ablation sections; criteria for every ladder row, the tessellation and the full codec, with decoder platforms not measured never met.
          */
         MethodMatrix: {
             /** @constant */
@@ -436,6 +436,36 @@ export interface components {
                     cuda: number | null;
                     browser: number | null;
                 };
+                /** @description The worst integral error over tau of each decoder platform over the cell's fields; null when that platform was not run on every field. */
+                decoders_integral?: {
+                    cpu: number | null;
+                    cuda: number | null;
+                    browser: number | null;
+                };
+                /** @description Per prefix level over the cell's held-out fields: bits (median), the largest error over eps, the largest certified bound over eps, the number of violated bounds summed over fields, and the median over fields of the median over leaves of certified over measured (null where the row certifies no bound per value). */
+                prefixes?: {
+                    level: number;
+                    bits: number;
+                    max_err_over_eps: number;
+                    bound_over_eps: number | null;
+                    violations: number | null;
+                    tightness: number | null;
+                }[];
+                learned_stats?: null | {
+                    codebook_size: number;
+                    codebook_usage: {
+                        median: number;
+                        ci_low: number;
+                        ci_high: number;
+                    };
+                    perplexity: {
+                        median: number;
+                        ci_low: number;
+                        ci_high: number;
+                    };
+                };
+                /** @description Why the interval of this cell is the point itself: one held-out field. Null when the intervals are bootstrap intervals. */
+                interval_reason?: null | components["schemas"]["text"];
             }[];
             comparisons: {
                 case_id: components["schemas"]["id"];
@@ -445,7 +475,9 @@ export interface components {
                 n: number;
                 /** @description Median over fields of bits(a) / bits(b). */
                 median_ratio: number;
-                wilcoxon_p: number;
+                /** @description Two-sided Wilcoxon signed-rank p of the paired bits; null when fewer than two fields are paired (see reason); 1 when every pair is equal (see reason). */
+                wilcoxon_p: number | null;
+                reason?: null | components["schemas"]["text"];
             }[];
             criteria: {
                 id: components["schemas"]["id"];
@@ -453,6 +485,24 @@ export interface components {
                 statement: components["schemas"]["text"];
                 measured: components["schemas"]["text"];
                 met: boolean;
+            }[];
+            /** @description The ablation tables, one entry per (case, group) at the ablation bound: the median total bits per field of each row of the group with its 95% interval. group tessellation: the tessellation and its three ablations; set-field: the selected set-field and its variants; certified: the certified recovery on the Lorenzo base and its three ablations, with the median share of the refine streams. */
+            ablation?: {
+                case_id: components["schemas"]["id"];
+                bound: components["schemas"]["tag"];
+                /** @enum {unknown} */
+                group: "tessellation" | "set-field" | "certified";
+                rows: {
+                    method_id: components["schemas"]["id"];
+                    n: number;
+                    bits: null | {
+                        median: number;
+                        ci_low: number;
+                        ci_high: number;
+                    };
+                    /** @description Median over fields of the share of the description's bits that sit in the refine streams; set for the certified rows only. */
+                    refine_share: number | null;
+                }[];
             }[];
         };
         /**

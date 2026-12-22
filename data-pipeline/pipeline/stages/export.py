@@ -2,12 +2,14 @@
 records become the documents the site reads.
 
 * The method matrix: one cell per (case, method, bound) with medians and 95% bootstrap intervals over the held-out
-  fields (2000 resamples, seed 0), the paired comparisons of the certified recovery with the other methods (median ratio
-  of bits and a two-sided Wilcoxon signed-rank p-value) and the criteria of the certified recovery, each with its
-  measured value.
+  fields (2000 resamples, seed 0, ``stats``), the paired comparisons (median ratio of bits and a two-sided Wilcoxon
+  signed-rank p-value), the ablation tables and the declared criteria, each with its measured value. The criteria are
+  computed from the cells and the comparisons alone; a criterion whose inputs are absent is not met and says what is
+  missing, and a decoder platform that was not measured is never met.
 * A case bundle and a recovery fixture per bound, for the one field whose Lorenzo rate is the median at the case's
-  default bound: the truth, the certified decode, the regions, the error of every method and the inputs of the
-  projection, in one binary file of 8-byte aligned arrays.
+  default bound: the truth, the certified decode, the regions, the error of every method, the prefix decodes, the
+  tessellation and its pruning record, the radial spectra and the inputs of the projection, in one binary file of
+  8-byte aligned arrays.
 * The case manifest and the index.
 
 The bundle of a case that publishes fields carries the geometry of its domain as named arrays (case-bundle 1.1.0): grid
@@ -18,12 +20,10 @@ from __future__ import annotations
 
 import hashlib
 import math
-import warnings
 from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
-from scipy import stats as scipy_stats
 from teselado import __version__ as TESELADO_VERSION
 from teselado import certify
 from teselado.description import Description
@@ -36,59 +36,95 @@ from ..cases.base import Case
 from ..core import gate, manifest
 from ..io import contract, formats
 from ..roots import Tesela
+from ..stats import BOOTSTRAP_SEED, N_RESAMPLES, ONE_FIELD, bootstrap_ci, compare, num, say, sig3, text  # noqa: F401 (re-exported)
+from ..stats import ci as _ci
 from . import evaluate, preprocess
 from .split import sample_ids
 
-N_RESAMPLES = 2000
-BOOTSTRAP_SEED = 0
 MATRIX_SCHEMA = "tesela.matrix/v1"
 ALIGN = 8
 CERTIFIED = "certified"
+SET_FIELD = methods_mod.SET_FIELD
+PLATFORMS = ("cpu", "cuda", "browser")
+PLATFORM_NAMES = {"cpu": "CPU", "cuda": "CUDA", "browser": "browser"}
 OVERHEAD_LIMIT = 1.05          # the certified rate may exceed Lorenzo's by at most 5%
 TIGHTENED_LIMIT = 0.70         # and must be at least 30% below the tightened pointwise bound's
+COUNTED = ("trl2d", "darcy", "swe", "diffreact", "cavity", "airfrans")  # the cases the tessellation criteria count; era5 is reported
+TESSELLATION_RATE = 0.90       # tessellation bits over set-field bits at most this, at every bound ...
+TESSELLATION_P = 0.01          # ... with a paired Wilcoxon p below this ...
+TESSELLATION_CASES = 4         # ... on at least this many of the counted cases
+TIGHTNESS_LIMIT = 1.25         # median certified bound over measured error of the leaves
 
 
-def sig3(x: float) -> float:
-    """Three significant digits (timings: more digits are noise)."""
-    return float(f"{x:.3g}")
+def pairs_of_comparison() -> list[tuple[str, str]]:
+    """The (a, b) pairs compared per case and bound: the certified recovery against its competitors, the tessellation against the
+    selected set-field and every variant against it, the full codec against its parts, each recovery against its own base, and
+    each ablation against the row it ablates."""
+    out = [(CERTIFIED, other) for other in ("lsq-projection", "tightened-bound", "lorenzo")]
+    out += [("tessellation", SET_FIELD)]
+    out += [(m, SET_FIELD) for m in methods_mod.ABLATIONS if m.startswith("set-field-")]
+    out += [("tesela", "tessellation"), ("tesela", CERTIFIED), ("tesela", "sz3"), ("certified-sz3", "sz3"),
+            ("certified-set-field", SET_FIELD)]
+    out += [(m, "tessellation") for m in ("tessellation-fixed-tree", "tessellation-fixed-levels", "tessellation-no-bounds")]
+    out += [(m, CERTIFIED) for m in ("certified-beta-fixed", "certified-anchor-none", "certified-anchor-means")]
+    return out
 
 
-def bootstrap_ci(values: list[float]) -> dict[str, float]:
-    """Median and 95% percentile interval of the median over bootstrap resamples; a fresh seeded generator per call."""
-    v = np.asarray(values, dtype=np.float64)
-    med = float(np.median(v))
-    if v.size == 1:
-        return {"median": med, "ci_low": med, "ci_high": med}
-    rng = np.random.default_rng(BOOTSTRAP_SEED)
-    meds = np.median(v[rng.integers(0, v.size, size=(N_RESAMPLES, v.size))], axis=1)
-    lo, hi = np.percentile(meds, [2.5, 97.5])
-    return {"median": med, "ci_low": float(lo), "ci_high": float(hi)}
+def build_comparisons(case_id: str, tag: str, results: dict[str, list[dict]]) -> list[dict]:
+    """The comparisons of one case at one bound from the records of its rows (``method id -> records``); a pair with a row absent
+    or sharing no field is not compared."""
+    out = []
+    for a, b in pairs_of_comparison():
+        if results.get(a) and results.get(b):
+            cmp = compare(case_id, tag, a, results[a], b, results[b])
+            if cmp is not None:
+                out.append(cmp)
+    return out
 
 
-def _ci(values: list[float], *, digits3: bool = False) -> dict[str, float]:
-    ci = bootstrap_ci(values)
-    return {k: sig3(v) for k, v in ci.items()} if digits3 else ci
+def _worst(values: list[float | None]) -> float | None:
+    """The largest value; null when any is null (a platform not run on every field is not measured)."""
+    return None if any(v is None for v in values) else max(values)
 
 
-def _text(en: str, es: str) -> dict[str, str]:
-    return {"en": en, "es": es}
+def _prefix_levels(rows: list[dict]) -> list[dict]:
+    """Per prefix level over the fields that have it (a missing level is never interpolated): the median bits, the largest error, the
+    largest certified bound, the violations summed and the median tightness."""
+    levels = sorted({p["level"] for r in rows for p in r.get("prefixes") or []})
+    out = []
+    for lv in levels:
+        ps = [p for r in rows for p in r.get("prefixes") or [] if p["level"] == lv]
+        bound = [p["bound_over_eps"] for p in ps if p["bound_over_eps"] is not None]
+        viol = [p["violations"] for p in ps if p["violations"] is not None]
+        tight = [p["tightness"] for p in ps if p["tightness"] is not None]
+        out.append({"level": lv, "bits": float(np.median([p["bits"] for p in ps])),
+                    "max_err_over_eps": max(p["max_err_over_eps"] for p in ps),
+                    "bound_over_eps": max(bound) if bound else None, "violations": sum(viol) if viol else None,
+                    "tightness": float(np.median(tight)) if tight else None})
+    return out
+
+
+def _learned_stats(rows: list[dict]) -> dict | None:
+    stats = [r["learned_stats"] for r in rows if r.get("learned_stats")]
+    if not stats:
+        return None
+    return {"codebook_size": stats[0]["codebook_size"],
+            "codebook_usage": _ci([s["n_used"] / s["codebook_size"] for s in stats]),
+            "perplexity": _ci([s["perplexity"] for s in stats])}
 
 
 def build_cell(case_id: str, method_id: str, tag: str, rows: list[dict], n_expected: int, failure: dict | None) -> dict:
     base = {"case_id": case_id, "method_id": method_id, "bound": tag, "n": len(rows)}
-    empty = {"bpv": None, "max_err_over_eps": None, "rel_l2": None, "psnr": None, "integral_err_over_tau": None,
-             "bound_violations": None, "encode_ms": None, "decode_ms": None, "model": None,
-             "units_violations": {"out_of_range": 0, "constant": 0}, "decoders": {"cpu": None, "cuda": None, "browser": None}}
+    empty = _empty_cell_fields()
     if failure is not None:
-        reason = _text(f"{failure['count']} of {n_expected} fields failed to encode; the first: {failure['reason']}",
-                       f"{failure['count']} de {n_expected} campos fallaron al codificar; el primero: {failure['reason']}")
+        reason = text(f"{failure['count']} of {n_expected} fields failed to encode; the first: {failure['reason']}",
+                      f"{failure['count']} de {n_expected} campos fallaron al codificar; el primero: {failure['reason']}")
         return {**base, "status": "failed", "reason": reason, **empty}
     if len(rows) != n_expected:
-        reason = _text(f"{len(rows)} of {n_expected} fields have a result record.",
-                       f"{len(rows)} de {n_expected} campos tienen un registro de resultado.")
+        reason = text(f"{len(rows)} of {n_expected} fields have a result record.",
+                      f"{len(rows)} de {n_expected} campos tienen un registro de resultado.")
         return {**base, "status": "failed", "reason": reason, **empty}
     psnr = [r["psnr"] for r in rows]
-    cuda = [r["decoders"].get("cuda") for r in rows]
     return {
         **base, "status": "measured", "reason": None,
         "bpv": _ci([r["bpv"] for r in rows]),
@@ -102,17 +138,26 @@ def build_cell(case_id: str, method_id: str, tag: str, rows: list[dict], n_expec
         "model": rows[0].get("model"),
         "units_violations": {"out_of_range": sum(1 for r in rows if r.get("units", {}).get("out_of_range")),
                              "constant": sum(1 for r in rows if r.get("units", {}).get("constant"))},
-        # the worst max error over eps of each decoder; a platform not run on every field is null (not measured), never met
-        "decoders": {"cpu": max(r["decoders"]["cpu"] for r in rows),
-                     "cuda": None if any(c is None for c in cuda) else max(cuda), "browser": None},
+        # the worst of each decoder; a platform not run on every field is null (not measured), never met
+        "decoders": {p: _worst([r["decoders"].get(p) for r in rows]) for p in PLATFORMS},
+        "decoders_integral": {p: _worst([(r.get("decoders_integral") or {"cpu": r["integral_err_over_tau"]}).get(p) for r in rows])
+                              for p in PLATFORMS},
+        "prefixes": _prefix_levels(rows),
+        "learned_stats": _learned_stats(rows),
+        "interval_reason": dict(ONE_FIELD) if len(rows) == 1 else None,
     }
+
+
+def _empty_cell_fields() -> dict:
+    return {"bpv": None, "max_err_over_eps": None, "rel_l2": None, "psnr": None, "integral_err_over_tau": None,
+            "bound_violations": None, "encode_ms": None, "decode_ms": None, "model": None,
+            "units_violations": {"out_of_range": 0, "constant": 0}, "decoders": dict.fromkeys(PLATFORMS),
+            "decoders_integral": dict.fromkeys(PLATFORMS), "prefixes": [], "learned_stats": None, "interval_reason": None}
 
 
 def _unmeasured_cell(case_id: str, method_id: str, tag: str, status: str, reason: dict) -> dict:
     return {"case_id": case_id, "method_id": method_id, "bound": tag, "status": status, "reason": reason, "n": 0,
-            "bpv": None, "max_err_over_eps": None, "rel_l2": None, "psnr": None, "integral_err_over_tau": None,
-            "bound_violations": None, "encode_ms": None, "decode_ms": None, "model": None,
-            "units_violations": {"out_of_range": 0, "constant": 0}, "decoders": {"cpu": None, "cuda": None, "browser": None}}
+            **_empty_cell_fields()}
 
 
 def not_applicable_cell(case_id: str, method_id: str, tag: str, reason: dict) -> dict:
@@ -125,79 +170,366 @@ def not_measured_cell(case_id: str, method_id: str, tag: str, reason: dict) -> d
     return _unmeasured_cell(case_id, method_id, tag, "not-measured", reason)
 
 
-def compare(case_id: str, tag: str, method_a: str, rows_a: list[dict], method_b: str, rows_b: list[dict]) -> dict:
-    """Paired by field: median of bits(a) / bits(b) and the two-sided Wilcoxon signed-rank p on the bits."""
-    by_b = {r["sample_id"]: r for r in rows_b}
-    pairs = [(r["payload_bits"], by_b[r["sample_id"]]["payload_bits"]) for r in rows_a if r["sample_id"] in by_b]
-    a = np.array([p[0] for p in pairs], dtype=np.float64)
-    b = np.array([p[1] for p in pairs], dtype=np.float64)
-    diff = a - b
-    if not np.any(diff != 0):
-        p = 1.0
-    else:
-        with warnings.catch_warnings():
-            warnings.simplefilter("ignore")
-            p = float(scipy_stats.wilcoxon(a, b, alternative="two-sided").pvalue)
-    return {"case_id": case_id, "bound": tag, "method_a": method_a, "method_b": method_b, "n": len(pairs),
-            "median_ratio": float(np.median(a / b)), "wilcoxon_p": min(1.0, max(0.0, p))}
-
-
 def median_sample(rows: list[dict]) -> str:
     """The sample whose rate is the (lower) median, ties broken by sample id."""
     ordered = sorted(rows, key=lambda r: (r["bpv"], r["sample_id"]))
     return ordered[(len(ordered) - 1) // 2]["sample_id"]
 
 
-def criteria(cells: list[dict], comparisons: list[dict]) -> list[dict]:
-    """The declared criteria of the certified recovery, each with the value measured over every case and bound."""
-    cert = [c for c in cells if c["method_id"] == CERTIFIED and c["status"] == "measured"]
-    n_fields = sum(c["n"] for c in cert)
-    worst_err = max((c["max_err_over_eps"] for c in cert), default=math.nan)
-    worst_int = max((c["integral_err_over_tau"] for c in cert), default=math.nan)
-    violations = sum(c["bound_violations"] for c in cert)
+# ---- the criteria -----------------------------------------------------------------------------------------------------------
 
-    def ratios(other: str) -> list[float]:
-        return [c["median_ratio"] for c in comparisons if c["method_a"] == CERTIFIED and c["method_b"] == other]
+def _cells_of(cells: list[dict], method_id: str) -> tuple[list[dict], dict[str, int]]:
+    """The measured cells of a row and the counts of its cells that are not (failed, not measured); not-applicable cells are the
+    row's own domain limits and are left out."""
+    mine = [c for c in cells if c["method_id"] == method_id]
+    measured = [c for c in mine if c["status"] == "measured"]
+    return measured, {"failed": sum(c["status"] == "failed" for c in mine), "not measured": sum(c["status"] == "not-measured" for c in mine)}
 
-    over, tight = ratios("lorenzo"), ratios("tightened-bound")
+
+def _gaps(gaps: dict[str, int]) -> str:
+    return ", ".join(f"{n} {k}" for k, n in gaps.items() if n)
+
+
+def _absent(cid: str, method_id: str, statement: dict, what: str) -> dict:
+    return {"id": cid, "method_id": method_id, "statement": statement,
+            "measured": say(f"No measured cell of {method_id}: the row is absent from the matrix, so {what} is not checked.",
+                            f"Ninguna celda medida de {method_id}: la fila falta en la matriz, así que {what} no se comprueba."),
+            "met": False}
+
+
+def _platforms(measured: list[dict], key: str) -> dict[str, tuple[float | None, int]]:
+    """Per decoder platform the worst value over the cells and the number of cells where it was not measured. A cell without the
+    integral per platform (an older cell) has its CPU value in ``integral_err_over_tau``."""
+    out = {}
+    for p in PLATFORMS:
+        vals = []
+        for c in measured:
+            if key == "decoders_integral":
+                vals.append((c.get(key) or {"cpu": c["integral_err_over_tau"]}).get(p))
+            else:
+                vals.append((c.get(key) or {}).get(p))
+        have = [v for v in vals if v is not None]
+        out[p] = (max(have) if have else None, len(vals) - len(have))
+    return out
+
+
+def _platform_sentence(plat: dict[str, tuple[float | None, int]], n_cells: int, unit: str, only: tuple[str, ...] = PLATFORMS) -> dict:
+    en, es = [], []
+    for p in only:
+        worst, missing = plat[p]
+        name = PLATFORM_NAMES[p]
+        if worst is None:
+            en.append(f"{name} not measured on {missing} of {n_cells} cells")
+            es.append(f"{name} sin medir en {missing} de {n_cells} celdas")
+        else:
+            s = say("{name} {w} {unit}", "{name} {w} {unit}", name=name, w=float(worst), unit=unit)
+            miss_en = f" (not measured on {missing} of {n_cells} cells)" if missing else ""
+            miss_es = f" (sin medir en {missing} de {n_cells} celdas)" if missing else ""
+            en.append(s["en"] + miss_en)
+            es.append(s["es"] + miss_es)
+    return {"en": "; ".join(en), "es": "; ".join(es)}
+
+
+def _certified_guarantee(cells: list[dict], cid: str, method_id: str, platform: str | None, statement: dict) -> dict:
+    """bound on one decoder platform (``platform``), or the integrals on every platform (None)."""
+    measured, gaps = _cells_of(cells, method_id)
+    if not measured:
+        return _absent(cid, method_id, statement, "the guarantee")
+    if platform is not None:
+        plat = _platforms(measured, "decoders")
+        worst, missing = plat[platform]
+        sent = _platform_sentence(plat, len(measured), "eps", (platform,))
+        met = worst is not None and missing == 0 and worst <= 1.0 and not any(gaps.values())
+    else:
+        plat = _platforms(measured, "decoders_integral")
+        sent = _platform_sentence(plat, len(measured), "tau")
+        met = all(plat[p][0] is not None and plat[p][1] == 0 and plat[p][0] <= 1.0 for p in PLATFORMS) and not any(gaps.values())
+    if any(gaps.values()):
+        sent = {"en": f"{sent['en']}; cells {_gaps(gaps)}", "es": f"{sent['es']}; celdas {_gaps(gaps)}"}
+    return {"id": cid, "method_id": method_id, "statement": statement, "measured": sent, "met": met}
+
+
+def _ratios(comparisons: list[dict], a: str, b: str) -> list[float]:
+    return [c["median_ratio"] for c in comparisons if c["method_a"] == a and c["method_b"] == b]
+
+
+def _recovery_over_base(cells: list[dict], comparisons: list[dict], method_id: str, base: str, cid: str, label: str,
+                        label_es: str, statement: dict, *, every_platform: bool) -> dict:
+    """A certified recovery on another base: the bound and the integrals on every platform measured (every platform, for the full
+    codec), and the median rate over its base reported, with no limit."""
+    measured, gaps = _cells_of(cells, method_id)
+    if not measured:
+        return _absent(cid, method_id, statement, "the recovery")
+    bound = _platforms(measured, "decoders")
+    integral = _platforms(measured, "decoders_integral")
+    ok = bound["cpu"][0] is not None and not any(gaps.values())
+    for p in PLATFORMS:
+        for plat in (bound, integral):
+            worst, missing = plat[p]
+            if worst is not None and worst > 1.0:
+                ok = False
+            if every_platform and (worst is None or missing):
+                ok = False
+    ratios = _ratios(comparisons, method_id, base)
+    over = float(np.median(ratios)) if ratios else math.nan
+    n = len(measured)
+    b = _platform_sentence(bound, n, "eps")
+    i = _platform_sentence(integral, n, "tau")
+    r = say("median rate {r} times {label} over {k} comparisons", "razón mediana de tasa {r} veces {label_es} en {k} comparaciones",
+            r=over, label=label, label_es=label_es, k=len(ratios)) if ratios else \
+        say("no rate comparison with {label}", "sin comparación de tasa con {label_es}", label=label, label_es=label_es)
+    sentence = {"en": f"Bound: {b['en']}. Integrals: {i['en']}. {r['en'][0].upper() + r['en'][1:]}.",
+                "es": f"Cota: {b['es']}. Integrales: {i['es']}. {r['es'][0].upper() + r['es'][1:]}."}
+    if any(gaps.values()):
+        sentence = {"en": f"{sentence['en']} Cells {_gaps(gaps)}.", "es": f"{sentence['es']} Celdas {_gaps(gaps)}."}
+    return {"id": cid, "method_id": method_id, "statement": statement, "measured": sentence, "met": ok}
+
+
+def _tessellation_rate(comparisons: list[dict], bounds: list[str]) -> dict:
+    statement = say("The tessellation codes at most {r} of the set-field tokenizer's bits and the paired Wilcoxon p is below {p}, "
+                    "on at least {k} of the six counted cases at every bound.",
+                    "La teselación codifica a lo más {r} de los bits del tokenizador de campos por conjuntos y el p de Wilcoxon "
+                    "pareado es menor que {p}, en al menos {k} de los seis casos contados en cada cota.",
+                    r=TESSELLATION_RATE, p=TESSELLATION_P, k=str(TESSELLATION_CASES))
+    mine = [c for c in comparisons if c["method_a"] == "tessellation" and c["method_b"] == SET_FIELD]
+    if not mine:
+        return {"id": "tessellation-rate", "method_id": "tessellation", "statement": statement, "met": False,
+                "measured": say("No comparison of the tessellation with the set-field tokenizer: one of the rows is absent, so the rate is not checked.",
+                                "Sin comparación de la teselación con el tokenizador de campos por conjuntos: falta una de las filas, así que la tasa no se comprueba.")}
+    en_parts, es_parts, ok = [], [], True
+    for tag in bounds:
+        at = {c["case_id"]: c for c in mine if c["bound"] == tag}
+        meets = 0
+        en_c, es_c = [], []
+        for case in COUNTED + tuple(sorted(set(at) - set(COUNTED))):
+            c = at.get(case)
+            tail_en, tail_es = ("", "") if case in COUNTED else (" (not counted)", " (no contado)")
+            if c is None:
+                en_c.append(f"{case}{tail_en} not compared")
+                es_c.append(f"{case}{tail_es} sin comparar")
+                continue
+            p = c["wilcoxon_p"]
+            meets += int(case in COUNTED and c["median_ratio"] <= TESSELLATION_RATE and p is not None and p < TESSELLATION_P)
+            ps = say("p {p}", "p {p}", p=float(p)) if p is not None else {"en": "p undefined", "es": "p indefinido"}
+            en_c.append(f"{case}{tail_en} {num(c['median_ratio'])} {ps['en']}")
+            es_c.append(f"{case}{tail_es} {num(c['median_ratio'], True)} {ps['es']}")
+        ok = ok and meets >= TESSELLATION_CASES
+        en_parts.append(f"{tag}: {meets} of 6 ({', '.join(en_c)})")
+        es_parts.append(f"{tag}: {meets} de 6 ({', '.join(es_c)})")
+    return {"id": "tessellation-rate", "method_id": "tessellation", "statement": statement, "met": ok,
+            "measured": {"en": "; ".join(en_parts), "es": "; ".join(es_parts)}}
+
+
+def _prefix_cells(cells: list[dict]) -> tuple[list[dict], dict[str, int], int]:
+    """The measured cells of the tessellation and the full codec, the gaps, and the cells that have no prefix measured."""
+    measured, gaps = [], {"failed": 0, "not measured": 0}
+    for mid in ("tessellation", "tesela"):
+        m, g = _cells_of(cells, mid)
+        measured += m
+        for k, v in g.items():
+            gaps[k] += v
+    return measured, gaps, sum(1 for c in measured if not c.get("prefixes"))
+
+
+def _prefix_bounds(cells: list[dict]) -> dict:
+    statement = text("No value of a prefix decode of the tessellation or of the full codec has an error above its certified bound.",
+                     "Ningún valor de una decodificación por prefijo de la teselación ni del códec completo tiene un error mayor que su cota certificada.")
+    measured, gaps, bare = _prefix_cells(cells)
+    if not measured:
+        return {"id": "tessellation-prefix-bounds", "method_id": "tessellation", "statement": statement, "met": False,
+                "measured": text("No measured cell of the tessellation or the full codec: the prefix bounds are not checked.",
+                                 "Ninguna celda medida de la teselación ni del códec completo: las cotas de prefijo no se comprueban.")}
+    violations = sum(p["violations"] or 0 for c in measured for p in c["prefixes"])
+    levels = sum(len(c["prefixes"]) for c in measured)
+    sent = say("{v} violations over {l} prefix levels of {n} cells.", "{v} violaciones en {l} niveles de prefijo de {n} celdas.",
+               v=str(violations), l=str(levels), n=str(len(measured)))
+    if violations == 1:
+        sent = say("1 violation over {l} prefix levels of {n} cells.", "1 violación en {l} niveles de prefijo de {n} celdas.",
+                   l=str(levels), n=str(len(measured)))
+    if bare:
+        sent = {"en": f"{sent['en']} {bare} cells have no prefix measured.", "es": f"{sent['es']} {bare} celdas no tienen prefijo medido."}
+    if any(gaps.values()):
+        sent = {"en": f"{sent['en']} Cells {_gaps(gaps)}.", "es": f"{sent['es']} Celdas {_gaps(gaps)}."}
+    return {"id": "tessellation-prefix-bounds", "method_id": "tessellation", "statement": statement, "measured": sent,
+            "met": violations == 0 and bare == 0 and not any(gaps.values())}
+
+
+def _tightness(cells: list[dict]) -> dict:
+    statement = say("The median of the certified bound over the measured error of the leaves is at most {t}.",
+                    "La mediana de la cota certificada sobre el error medido de las hojas es a lo más {t}.", t=TIGHTNESS_LIMIT)
+    measured, gaps, bare = _prefix_cells(cells)
+    vals = [p["tightness"] for c in measured for p in c["prefixes"] if p["tightness"] is not None]
+    if not vals:
+        return {"id": "tessellation-bound-tightness", "method_id": "tessellation", "statement": statement, "met": False,
+                "measured": text("No measured tightness: no prefix of the tessellation or the full codec has a certified bound over a measured error.",
+                                 "Sin estrechez medida: ningún prefijo de la teselación ni del códec completo tiene una cota certificada sobre un error medido.")}
+    med = float(np.median(vals))
+    sent = say("Median {m} over {n} values, each the median over leaves of a prefix level of a cell (cases, bounds and prefixes pooled).",
+               "Mediana {m} sobre {n} valores, cada uno la mediana sobre hojas de un nivel de prefijo de una celda (casos, cotas y prefijos juntos).",
+               m=med, n=str(len(vals)))
+    return {"id": "tessellation-bound-tightness", "method_id": "tessellation", "statement": statement, "measured": sent,
+            "met": med <= TIGHTNESS_LIMIT and bare == 0 and not any(gaps.values())}
+
+
+# the ladder rows with an acceptance criterion of their own: (method id, id of the criterion, kind)
+LADDER_BOUND_ROWS = ("lorenzo", "sz3", "zfp", "sperr", "patch-pca", "shape-gain-vq", "legendre", "vqvae", "fsq", "rfsq",
+                     "ae-predictor", SET_FIELD, "tightened-bound", "tessellation")
+
+
+def _ladder(cells: list[dict], mid: str, cid: str, statement: dict, check, describe) -> dict:
+    """One ladder criterion: the row's measured cells, every one checked; a failed or not-measured cell counts against it."""
+    measured, gaps = _cells_of(cells, mid)
+    if not measured:
+        return _absent(cid, mid, statement, "the acceptance criterion")
+    bad = [c for c in measured if not check(c)]
+    sent = describe(measured, bad)
+    if any(gaps.values()):
+        sent = {"en": f"{sent['en']} Cells {_gaps(gaps)}.", "es": f"{sent['es']} Celdas {_gaps(gaps)}."}
+    return {"id": cid, "method_id": mid, "statement": statement, "measured": sent, "met": not bad and not any(gaps.values())}
+
+
+def _ladder_criteria(cells: list[dict]) -> list[dict]:
+    out = []
+    for mid in methods_mod.LADDER:
+        name = methods_mod.get(mid).name
+        if mid == "zstd":
+            out.append(_ladder(
+                cells, mid, "zstd-exact", say("The lossless reference decodes every value exactly.", "La referencia sin pérdida decodifica cada valor exactamente."),
+                lambda c: c["max_err_over_eps"] == 0.0,
+                lambda m, bad: say("Largest error {e} eps over {n} cells.", "Mayor error {e} eps en {n} celdas.", e=float(max(c["max_err_over_eps"] for c in m)), n=str(len(m)))))
+        if mid in LADDER_BOUND_ROWS:
+            out.append(_ladder(
+                cells, mid, f"{mid}-bound-holds",
+                say(f"{name['en']} decodes every value within the pointwise bound.", f"{name['es']} decodifica cada valor dentro de la cota puntual."),
+                lambda c: c["max_err_over_eps"] <= 1.0 and not c["bound_violations"],
+                lambda m, bad: say("Largest error {e} eps over {n} cells; {b} cells above the bound.", "Mayor error {e} eps en {n} celdas; {b} celdas sobre la cota.",
+                                   e=float(max(c["max_err_over_eps"] for c in m)), n=str(len(m)), b=str(len(bad)))))
+        if mid in ("lsq-projection", "tightened-bound"):
+            out.append(_ladder(
+                cells, mid, f"{mid}-integrals",
+                say(f"{name['en']} keeps every region integral within its tolerance.", f"{name['es']} mantiene cada integral por región dentro de su tolerancia."),
+                lambda c: c["integral_err_over_tau"] is not None and c["integral_err_over_tau"] <= 1.0,
+                lambda m, bad: say("Largest region-integral error {e} tau over {n} cells; {b} cells above the tolerance.",
+                                   "Mayor error de integral por región {e} tau en {n} celdas; {b} celdas sobre la tolerancia.",
+                                   e=float(max(c["integral_err_over_tau"] or 0.0 for c in m)), n=str(len(m)), b=str(len(bad)))))
+        if mid == "rfsq":
+            out.append(_ladder(
+                cells, mid, "rfsq-prefixes-decode",
+                say("Every prefix of the residual finite scalar quantization description decodes.", "Cada prefijo de la descripción de cuantización escalar finita residual se decodifica."),
+                lambda c: bool(c.get("prefixes")),
+                lambda m, bad: say("{k} prefix levels decoded on {n} cells; {b} cells with no prefix measured.", "{k} niveles de prefijo decodificados en {n} celdas; {b} celdas sin prefijo medido.",
+                                   k=str(max((len(c["prefixes"]) for c in m), default=0)), n=str(len(m)), b=str(len(bad)))))
+        if mid == "vqvae":
+            out.append(_ladder(
+                cells, mid, "vqvae-usage-perplexity",
+                say("The codebook usage and the perplexity of the vector-quantized tokenizer are reported.", "El uso del libro de códigos y la perplejidad del tokenizador cuantizado vectorialmente se informan."),
+                lambda c: c.get("learned_stats") is not None,
+                lambda m, bad: _usage_sentence(m, bad)))
+    return out
+
+
+def _usage_sentence(measured: list[dict], bad: list[dict]) -> dict:
+    stats = [c["learned_stats"] for c in measured if c.get("learned_stats")]
+    if not stats:
+        return text(f"{len(bad)} cells with no codebook statistics.", f"{len(bad)} celdas sin estadísticas del libro de códigos.")
+    usage = float(np.median([s["codebook_usage"]["median"] for s in stats]))
+    perp = float(np.median([s["perplexity"]["median"] for s in stats]))
+    return say("Median codebook usage {u} and median perplexity {p} over {n} cells of codebook size {k}.",
+               "Uso mediano del libro de códigos {u} y perplejidad mediana {p} en {n} celdas con libro de tamaño {k}.",
+               u=usage, p=perp, n=str(len(stats)), k=str(stats[0]["codebook_size"]))
+
+
+def criteria(cells: list[dict], comparisons: list[dict], bounds: list[str] | None = None) -> list[dict]:
+    """The declared criteria, each with the value measured over every case and bound, computed from the cells and the comparisons
+    alone: the certified recovery on the Lorenzo base, on the other bases, the tessellation, the full codec and every row of the
+    ladder. A criterion whose inputs are absent is not met and its sentence says what is missing."""
+    if bounds is None:
+        bounds = sorted({c["bound"] for c in cells}, key=lambda t: -float(t[1:]))
+    out = []
+    bound_statement = {
+        "cpu": text("The certified recovery decodes every value within the pointwise bound on the CPU decoder.",
+                    "La recuperación certificada decodifica cada valor dentro de la cota puntual en el decodificador de CPU."),
+        "cuda": text("The certified recovery decodes every value within the pointwise bound on the CUDA decoder.",
+                     "La recuperación certificada decodifica cada valor dentro de la cota puntual en el decodificador CUDA."),
+        "browser": text("The certified recovery decodes every value within the pointwise bound in the browser decoder.",
+                        "La recuperación certificada decodifica cada valor dentro de la cota puntual en el decodificador del navegador."),
+    }
+    for p in PLATFORMS:
+        out.append(_certified_guarantee(cells, f"certified-bound-{p}", CERTIFIED, p, bound_statement[p]))
+    out.append(_certified_guarantee(cells, "certified-integrals", CERTIFIED, None,
+                                    text("Every region integral of the certified recovery is within its tolerance on every decoder platform.",
+                                         "Cada integral por región de la recuperación certificada está dentro de su tolerancia en cada plataforma de decodificación.")))
+    over, tight = _ratios(comparisons, CERTIFIED, "lorenzo"), _ratios(comparisons, CERTIFIED, "tightened-bound")
     med_over = float(np.median(over)) if over else math.nan
     med_tight = float(np.median(tight)) if tight else math.nan
-    out = [
-        {"id": "certified-bound-cpu", "method_id": CERTIFIED,
-         "statement": _text("The certified recovery decodes every value within the pointwise bound on the CPU decoder.",
-                            "La recuperación certificada decodifica cada valor dentro de la cota puntual en el decodificador de CPU."),
-         "measured": _text(f"Largest error {worst_err:.4g} eps over {n_fields} field-bound pairs; {violations} violations.",
-                           f"Mayor error {worst_err:.4g} eps en {n_fields} pares campo-cota; {violations} violaciones."),
-         "met": bool(cert) and violations == 0 and worst_err <= 1.0},
-        {"id": "certified-bound-cuda", "method_id": CERTIFIED,
-         "statement": _text("The certified recovery decodes every value within the pointwise bound on the CUDA decoder.",
-                            "La recuperación certificada decodifica cada valor dentro de la cota puntual en el decodificador CUDA."),
-         "measured": _text("The CUDA decoder is not yet measured.", "El decodificador de CUDA aún no se mide."),
-         "met": False},
-        {"id": "certified-bound-browser", "method_id": CERTIFIED,
-         "statement": _text("The certified recovery decodes every value within the pointwise bound in the browser decoder.",
-                            "La recuperación certificada decodifica cada valor dentro de la cota puntual en el decodificador del navegador."),
-         "measured": _text("The browser decoder is not yet measured.", "El decodificador del navegador aún no se mide."),
-         "met": False},
-        {"id": "certified-integrals", "method_id": CERTIFIED,
-         "statement": _text("Every region integral of the certified recovery is within its tolerance.",
-                            "Cada integral por región de la recuperación certificada está dentro de su tolerancia."),
-         "measured": _text(f"Largest region-integral error {worst_int:.4g} tau over {n_fields} field-bound pairs.",
-                           f"Mayor error de integral por región {worst_int:.4g} tau en {n_fields} pares campo-cota."),
-         "met": bool(cert) and worst_int <= 1.0},
-        {"id": "certified-overhead", "method_id": CERTIFIED,
-         "statement": _text("The median rate of the certified recovery exceeds the Lorenzo predictor's by at most 5%.",
-                            "La tasa mediana de la recuperación certificada supera la del predictor de Lorenzo en a lo más 5%."),
-         "measured": _text(f"Median rate ratio {med_over:.4g} against the Lorenzo predictor over {len(over)} comparisons.",
-                           f"Razón mediana de tasa {med_over:.4g} frente al predictor de Lorenzo en {len(over)} comparaciones."),
-         "met": bool(over) and med_over <= OVERHEAD_LIMIT},
-        {"id": "certified-rate-vs-tightened", "method_id": CERTIFIED,
-         "statement": _text("The median rate of the certified recovery is at least 30% below the tightened pointwise bound's.",
-                            "La tasa mediana de la recuperación certificada es al menos 30% menor que la de la cota puntual ajustada."),
-         "measured": _text(f"Median rate ratio {med_tight:.4g} against the tightened pointwise bound over {len(tight)} comparisons.",
-                           f"Razón mediana de tasa {med_tight:.4g} frente a la cota puntual ajustada en {len(tight)} comparaciones."),
-         "met": bool(tight) and med_tight <= TIGHTENED_LIMIT},
-    ]
+    out.append({"id": "certified-overhead", "method_id": CERTIFIED,
+                "statement": say("The median rate of the certified recovery exceeds the Lorenzo predictor's by at most {pc}%.",
+                                 "La tasa mediana de la recuperación certificada supera la del predictor de Lorenzo en a lo más {pc}%.",
+                                 pc=float(round((OVERHEAD_LIMIT - 1.0) * 100.0, 6))),
+                "measured": say("Median rate ratio {r} against the Lorenzo predictor over {n} comparisons (limit {lim}).",
+                                "Razón mediana de tasa {r} frente al predictor de Lorenzo en {n} comparaciones (límite {lim}).",
+                                r=med_over, n=str(len(over)), lim=OVERHEAD_LIMIT) if over else
+                text("No comparison of the certified recovery with the Lorenzo predictor: a row is absent.",
+                     "Sin comparación de la recuperación certificada con el predictor de Lorenzo: falta una fila."),
+                "met": bool(over) and med_over <= OVERHEAD_LIMIT})
+    out.append({"id": "certified-rate-vs-tightened", "method_id": CERTIFIED,
+                "statement": say("The median rate of the certified recovery is at least {pc}% below the tightened pointwise bound's.",
+                                 "La tasa mediana de la recuperación certificada es al menos {pc}% menor que la de la cota puntual ajustada.",
+                                 pc=float(round((1.0 - TIGHTENED_LIMIT) * 100.0, 6))),
+                "measured": say("Median rate ratio {r} against the tightened pointwise bound over {n} comparisons (limit {lim}).",
+                                "Razón mediana de tasa {r} frente a la cota puntual ajustada en {n} comparaciones (límite {lim}).",
+                                r=med_tight, n=str(len(tight)), lim=TIGHTENED_LIMIT) if tight else
+                text("No comparison of the certified recovery with the tightened pointwise bound: a row is absent.",
+                     "Sin comparación de la recuperación certificada con la cota puntual ajustada: falta una fila."),
+                "met": bool(tight) and med_tight <= TIGHTENED_LIMIT})
+    out.append(_recovery_over_base(
+        cells, comparisons, "certified-sz3", "sz3", "certified-sz3-recovery", "SZ3", "SZ3",
+        text("The certified recovery over SZ3 keeps the pointwise bound and every region integral on every platform measured.",
+             "La recuperación certificada sobre SZ3 mantiene la cota puntual y cada integral por región en cada plataforma medida."), every_platform=False))
+    out.append(_recovery_over_base(
+        cells, comparisons, "certified-set-field", SET_FIELD, "certified-set-field-recovery", "the set-field tokenizer",
+        "el tokenizador de campos por conjuntos",
+        text("The certified recovery over the set-field tokenizer keeps the pointwise bound and every region integral on every platform measured.",
+             "La recuperación certificada sobre el tokenizador de campos por conjuntos mantiene la cota puntual y cada integral por región en cada plataforma medida."),
+        every_platform=False))
+    out.append(_tessellation_rate(comparisons, bounds))
+    out.append(_prefix_bounds(cells))
+    out.append(_tightness(cells))
+    out.append(_recovery_over_base(
+        cells, comparisons, "tesela", "tessellation", "tesela-recovery", "the tessellation", "la teselación",
+        text("The full codec keeps the pointwise bound and every region integral on every decoder platform.",
+             "El códec completo mantiene la cota puntual y cada integral por región en cada plataforma de decodificación."), every_platform=True))
+    out += _ladder_criteria(cells)
+    return out
+
+
+# ---- the ablation tables ------------------------------------------------------------------------------------------------------
+
+ABLATION_GROUPS = (
+    ("tessellation", ("tessellation", "tessellation-fixed-tree", "tessellation-fixed-levels", "tessellation-no-bounds")),
+    ("set-field", (SET_FIELD,) + tuple(m for m in methods_mod.ABLATIONS if m.startswith("set-field-"))),
+    ("certified", (CERTIFIED, "certified-beta-fixed", "certified-anchor-none", "certified-anchor-means")),
+)
+
+
+def _refine_share(row: dict) -> float:
+    bits = row["stream_bits"]
+    return sum(v for k, v in bits.items() if k.startswith("refine")) / max(1, sum(bits.values()))
+
+
+def ablation_tables(case_id: str, tag: str, results: dict[str, list[dict]]) -> list[dict]:
+    """The ablation tables of one case at the ablation bound: per group, the median total bits per field of each row with its
+    interval, and for the certified group the median share of the refine streams. A row with no record shows null bits and n 0."""
+    out = []
+    for group, ids in ABLATION_GROUPS:
+        if not any(results.get(m) for m in ids[1:]):
+            continue
+        rows = []
+        for mid in ids:
+            recs = results.get(mid) or []
+            rows.append({"method_id": mid, "n": len(recs), "bits": _ci([r["payload_bits"] for r in recs]) if recs else None,
+                         "refine_share": float(np.median([_refine_share(r) for r in recs])) if recs and group == "certified" else None})
+        out.append({"case_id": case_id, "bound": tag, "group": group, "rows": rows})
     return out
 
 
@@ -231,20 +563,24 @@ def case_cells(case: Case, ev: evaluate.Evaluation, n_expected: int) -> tuple[li
                 cells.append(not_measured_cell(case.id, mid, tag, ev.not_measured[key]))
             else:
                 cells.append(build_cell(case.id, mid, tag, ev.results[key], n_expected, ev.failures.get(key)))
-        base = ev.results.get((CERTIFIED, tag)) or []
-        for other in ("lsq-projection", "tightened-bound", "lorenzo"):
-            rows_b = ev.results.get((other, tag)) or []
-            if base and rows_b:
-                comparisons.append(compare(case.id, tag, CERTIFIED, base, other, rows_b))
+        comparisons += build_comparisons(case.id, tag, {m: r for (m, t), r in ev.results.items() if t == tag})
     return cells, comparisons
 
 
+def case_ablation(case: Case, ev: evaluate.Evaluation) -> list[dict]:
+    tag = methods_mod.ABLATION_BOUND
+    if tag not in dict(case.bounds):
+        return []
+    return ablation_tables(case.id, tag, {m: r for (m, t), r in ev.results.items() if t == tag})
+
+
 def write_matrix(derived_root: Path, case: Case, cells: list[dict], comparisons: list[dict], n_evaluate: int,
-                 existing: dict | None = None) -> dict:
+                 existing: dict | None = None, ablation: list[dict] | None = None) -> dict:
     """Merge this case into the matrix of the derived root (other baked cases stay) and write it."""
     cases = {c["case_id"]: c for c in (existing or {}).get("cases", [])}
     all_cells = [c for c in (existing or {}).get("cells", []) if c["case_id"] != case.id]
     all_cmp = [c for c in (existing or {}).get("comparisons", []) if c["case_id"] != case.id]
+    all_abl = [a for a in (existing or {}).get("ablation", []) if a["case_id"] != case.id] + (ablation or [])
     cases[case.id] = {"case_id": case.id, "title": case.title, "domain_kind": case.domain_kind, "n_evaluate": n_evaluate,
                       "publish": case.publish}
     all_cells += cells
@@ -255,16 +591,18 @@ def write_matrix(derived_root: Path, case: Case, cells: list[dict], comparisons:
     methods = {m["method_id"]: m for m in (existing or {}).get("methods", [])}
     for mid in used:
         methods[mid] = method_entry(mid, all_cells)
+    order = sorted(bound_tags, key=lambda t: -bound_tags[t])
     doc = {
         "schema": MATRIX_SCHEMA, "engine_version": __version__, "teselado_version": TESELADO_VERSION,
-        "bounds": [{"tag": t, "bound_rel": r} for t, r in sorted(bound_tags.items(), key=lambda kv: -kv[1])],
+        "bounds": [{"tag": t, "bound_rel": bound_tags[t]} for t in order],
         "methods": [methods[m] for m in methods_mod.all_ids() if m in methods],
         "cases": [cases[k] for k in sorted(cases)],
         "cells": sorted(all_cells, key=lambda c: (c["case_id"], methods_mod.all_ids().index(c["method_id"]), -bound_tags[c["bound"]])),
         "comparisons": sorted(all_cmp, key=lambda c: (c["case_id"], -bound_tags[c["bound"]], c["method_a"], c["method_b"])),
+        "ablation": sorted(all_abl, key=lambda a: (a["case_id"], a["group"])),
         "criteria": [],
     }
-    doc["criteria"] = criteria(doc["cells"], doc["comparisons"])
+    doc["criteria"] = criteria(doc["cells"], doc["comparisons"], order)
     contract.require(doc, "method-matrix", "matrix")
     formats.write_json(derived_root / "matrix.json", doc)
     return doc
@@ -452,13 +790,17 @@ def run(case: Case, source: dict, split: dict, tree: Tesela, stats: dict, ev: ev
         prior = formats.read_json(derived / "matrix.json")
         if not contract.validate(prior, "method-matrix"):
             existing = prior
-    matrix = write_matrix(derived, case, cells, comparisons, n_eval, existing)
+    matrix = write_matrix(derived, case, cells, comparisons, n_eval, existing, case_ablation(case, ev))
     expect_ranges = evaluate.check_expectations(case, ev.results)
 
     span = preprocess.value_range(stats)
     artifacts: list[dict] = []
     bounds_doc: list[dict] = []
     if case.publish == "fields":
+        if {t for _, t in ev.results} < {t for t, _ in case.bounds}:  # a bake of some of the bounds: the matrix is complete, the bundles need all
+            if log:
+                log("bundles skipped: they need every bound of the case")
+            return {"matrix": matrix, "manifest": None, "index": None, "sample_id": None}
         default_rows = ev.results.get(("lorenzo", case.default_bound)) or ev.results.get((CERTIFIED, case.default_bound)) or []
         if not default_rows or any(not ev.results.get((CERTIFIED, t)) for t, _ in case.bounds):
             raise evaluate.EvaluationError(f"{case.id}: the bundles need the certified recovery measured at every bound")
