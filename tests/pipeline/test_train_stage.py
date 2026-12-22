@@ -285,7 +285,7 @@ def test_mesh_case_trains_with_per_field_domains(tmp_path: Path, monkeypatch: py
     monkeypatch.setattr(learned, "codec_for", spy)
     entries = w.run(["set-field-l64"])
     assert entries[0]["status"] == "trained", entries
-    assert isinstance(seen["domains"], list) and len(seen["domains"]) == seen["n"] == 8
+    assert isinstance(seen["domains"], list) and len(seen["domains"]) == seen["n"] == w.toy.split["counts"]["train"] == 6
     assert len({d.n_values for d in seen["domains"]}) > 1  # meshes of different node counts train together
     assert seen["val_domains"] is not None and len(seen["val_domains"]) == len(list(seen["val"]))
     assert contract.validate(w.manifest("set-field-l64"), "checkpoint-manifest") == []
@@ -330,3 +330,16 @@ def test_the_committed_training_config_is_valid() -> None:
     for entry in cfg["keys"].values():
         assert entry["lr"] == 2e-4 and entry["warmup"] == 500 and entry["eval_every"] == 500
         assert entry["precision"] == "fp32" and entry["seed"] == 0
+
+
+def test_train_command_refuses_3d_and_stops_a_case_without_raw_files(data_roots, capsys, tmp_path) -> None:
+    from pipeline import pipeline as pl
+
+    with pytest.raises(learned.NoLearnedKeys, match="3D"):
+        pl.main(["train", "nyx", "--device", "cpu", "--manifests-dir", str(tmp_path / "m")])
+    over = tmp_path / "over.json"
+    over.write_text(json.dumps({"keys": {"fsq": {"steps": 4}}}), encoding="utf-8")  # the --training overlay of one run
+    code = pl.main(["train", "trl2d", "--device", "cpu", "--keys", "fsq", "--manifests-dir", str(tmp_path / "m"),
+                    "--training", str(over)])
+    assert code == 1 and "run ingest" in capsys.readouterr().err
+    assert not (data_roots["models"] / "tesela" / "train-log.jsonl").exists()

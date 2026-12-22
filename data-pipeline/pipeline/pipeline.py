@@ -9,6 +9,8 @@ case through ``pipeline.fixtures``) so they cannot mutate committed scientific e
     python data-pipeline/run.py preprocess trl2d        # training statistics and the held-out field records
     python data-pipeline/run.py trl2d                   # bake the case: split, preprocess, evaluate, export, readiness
     python data-pipeline/run.py all --output build/smoke
+    python data-pipeline/run.py calibrate trl2d --device cuda [--keys k,...] [--cap-minutes 20]   # measure the step budgets
+    python data-pipeline/run.py train trl2d|all --device cuda|cpu [--keys k,...] [--force] [--manifests-dir DIR]
     python data-pipeline/run.py readiness               # recompute data/derived/readiness.json from the catalog (no bake)
     python data-pipeline/run.py fixtures                # regenerate the provider tree docs/contracts/fixtures
 
@@ -180,6 +182,57 @@ def _cmd_splits(case_id: str) -> int:
     return 0
 
 
+def _train_inputs(case: Case) -> tuple[dict, dict, str]:
+    """The source manifest, the split manifest and the split file's SHA-256 of a case; a missing one raises the stage's message."""
+    return split.load_source(case.dataset_id), split.load(case.id), train_stage.split_sha256(case.id)
+
+
+def _cmd_train(case_arg: str, device: str, keys: list[str] | None, force: bool, manifests_dir: Path | None,
+               training: Path | None) -> int:
+    """Train the learned models of a case (``all``: of every case that has any); exit 0 when every model is trained or skipped."""
+    from .model import learned
+
+    config = train_stage.load_config(training)
+    manifests = manifests_dir or MODELS / "tokenizer"
+    models_root = roots.models_root()
+    tree = Tesela(roots.tesela_root())
+    cases = [c for c in registry.list_cases() if learned.keys_for(c)] if case_arg == "all" else [registry.get_case(case_arg)]
+    entries: list[dict] = []
+    stopped: list[str] = []
+    for case in cases:
+        try:
+            source, spl, sha = _train_inputs(case)
+            entries += train_stage.train_case(case, source, spl, sha, tree, models_root, manifests, config, keys=keys,
+                                              device=device, force=force)
+        except (split.SplitMissing, preprocess.RawMissing) as exc:
+            stopped.append(f"{case.id}: {exc}")
+            _log(f"train {case.id}: stopped: {exc}")
+        except learned.NoLearnedKeys as exc:
+            if case_arg != "all":
+                raise
+            stopped.append(f"{case.id}: {exc}")
+    if stopped or entries and train_stage.exit_code(entries):
+        print("\n".join(stopped + ([train_stage.failure_report(entries)] if train_stage.exit_code(entries) else [])), file=sys.stderr)
+        return 1
+    print(f"train: {len(entries)} models, " + ", ".join(f"{n} {s}" for s in train_stage.OK_STATUSES
+                                                        if (n := sum(e['status'] == s for e in entries))))
+    return 0
+
+
+def _cmd_calibrate(case_id: str, device: str, keys: list[str] | None, cap_minutes: float, manifests_dir: Path | None,
+                   training: Path | None) -> int:
+    """Measure the step budget of each key on a case and write it into training.json (``--training`` names another file)."""
+    case = registry.get_case(case_id)
+    source, spl, sha = _train_inputs(case)
+    entries = train_stage.calibrate_case(case, source, spl, sha, Tesela(roots.tesela_root()), roots.models_root(),
+                                         manifests_dir or MODELS / "tokenizer", training or train_stage.CONFIG_PATH,
+                                         keys=keys, device=device, cap_minutes=cap_minutes)
+    bad = [e for e in entries if e["status"] != "trained"]
+    for e in bad:
+        print(f"{e['case']}/{e['key']}: {e['status']} ({e.get('message')})", file=sys.stderr)
+    return 1 if bad else 0
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="pipeline.pipeline")
     ap.add_argument("command", nargs="?", default="all",
@@ -192,9 +245,22 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--dataset", help="ingest: every file of this source manifest instead of a case's split")
     ap.add_argument("--plan-only", action="store_true", help="ingest: report what is needed, download nothing")
     ap.add_argument("--verify", action="store_true", help="ingest: hash the files already present")
+    ap.add_argument("--device", choices=("cuda", "cpu"), default="cuda", help="train, calibrate: the device (never a fallback)")
+    ap.add_argument("--keys", help="train, calibrate: comma-separated model keys (default: the case's)")
+    ap.add_argument("--force", action="store_true", help="train: retrain models whose checkpoint is finished")
+    ap.add_argument("--manifests-dir", type=Path, help="train, calibrate: where the checkpoint manifests are written (default models/tokenizer)")
+    ap.add_argument("--cap-minutes", type=float, default=20.0, help="calibrate: the training time cap per model")
+    ap.add_argument("--training", type=Path, help="train, calibrate: a training.json whose keys replace the committed ones "
+                    f"(also ${train_stage.CONFIG_ENV}); calibrate writes its result there")
     args = ap.parse_args(argv)
     paths = PipelinePaths.from_output(args.output)
     bounds = args.bounds.split(",") if args.bounds else None
+    key_list = args.keys.split(",") if args.keys else None
+    if args.command == "train":
+        return _cmd_train(args.case or registry.default_case(), args.device, key_list, args.force, args.manifests_dir, args.training)
+    if args.command == "calibrate":
+        return _cmd_calibrate(args.case or registry.default_case(), args.device, key_list, args.cap_minutes, args.manifests_dir,
+                              args.training)
     if args.command == "ingest":
         return _cmd_ingest(args.case, args.dataset, args.plan_only, args.verify)
     if args.command == "splits":
