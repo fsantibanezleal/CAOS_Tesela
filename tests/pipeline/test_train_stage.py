@@ -292,6 +292,35 @@ def test_mesh_case_trains_with_per_field_domains(tmp_path: Path, monkeypatch: py
     assert w.manifest("set-field-l64")["architecture"]["params"]["leaf"] == 64
 
 
+def test_mesh_fit_holds_every_domain_within_the_host_memory_budget() -> None:
+    # A per-field fit holds the structures of every training and validation mesh for the whole fit (teselado 0.1.1).
+    held = (train.MAX_TRAIN_FIELDS_MESH + train.MAX_VAL_FIELDS) * train.MESH_FIT_BYTES
+    assert held <= train.MESH_FIT_BUDGET, f"{held / train.GIB:.1f} GiB held, the budget is {train.MESH_FIT_BUDGET / train.GIB:.0f} GiB"
+
+
+def test_mesh_case_reads_at_most_the_mesh_cap(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    w = World(mesh_case(tmp_path), tmp_path)
+    seen = {}
+    real = learned.codec_for
+
+    def spy(key):
+        codec = real(key)
+        inner = codec.fit
+
+        def fit(samples, domain, **kw):
+            seen.update(n=len(list(samples)), domains=len(domain))
+            return inner(samples, domain, **kw)
+
+        codec.fit = fit
+        return codec
+
+    monkeypatch.setattr(learned, "codec_for", spy)
+    monkeypatch.setattr(train, "MAX_TRAIN_FIELDS_MESH", 4)
+    entries = w.run(["set-field-l64"])
+    assert entries[0]["status"] == "trained", entries
+    assert seen == {"n": 4, "domains": 4} and w.toy.split["counts"]["train"] == 6
+
+
 def test_3d_case_has_no_keys(tmp_path: Path) -> None:
     for cid in ("nyx", "miranda", "isabel"):
         assert learned.keys_for(registry.get_case(cid)) == []

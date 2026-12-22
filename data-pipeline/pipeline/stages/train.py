@@ -47,10 +47,15 @@ PATCH_FIELDS = 500  # fields the baseline fit reads; each yields an equal share 
 CONFIG_PATH = Path(__file__).resolve().parents[2] / "config" / "training.json"
 CONFIG_ENV = "TESELA_TRAINING"
 CONFIG_SCHEMA = "tesela.training/v1"
-MAX_TRAIN_FIELDS = 1000
-MAX_TRAIN_FIELDS_MESH = 300
-MAX_VAL_FIELDS = 64
 GIB = 1024 ** 3
+MAX_TRAIN_FIELDS = 1000
+# A per-field (mesh) fit holds the structures of every training and validation mesh for the whole fit, so the cap is set by
+# host memory: on an AirfRANS mesh (159,987 values) the tessellation's training context holds 21.7 MiB and the mesh arrays
+# about 11 MB (measured 2026-12-22), so 192 meshes hold about 6.4 GiB, inside an 8 GiB budget.
+MESH_FIT_BYTES = 34 * 1024 ** 2
+MESH_FIT_BUDGET = 8 * GIB
+MAX_TRAIN_FIELDS_MESH = 128
+MAX_VAL_FIELDS = 64
 OK_STATUSES = ("trained", "skipped")
 KEY_FIELDS = ("steps", "batch", "lr", "warmup", "eval_every", "precision", "seed", "calibration")
 CALIBRATION_FIELDS = ("case", "device", "torch", "cuda", "s_per_step", "s_cap", "curve", "plateau", "steps")
