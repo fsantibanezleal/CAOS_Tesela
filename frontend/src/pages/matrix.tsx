@@ -1,0 +1,380 @@
+// The tables and the plot the Experiments and Benchmark pages share, all rendered from the method matrix and the case manifests
+// the pipeline committed: no number of an artifact is typed in a page. Every component takes its data as props and works on
+// whatever the matrix carries (one case or ten, four methods or twenty, a method with no cell on a case, a cell that is not
+// applicable or not measured, a method measured at one bound only), so the pages are the same before and after a full bake.
+import { PlotCard, formatNumber, pick, useShellLang } from '@fasl-work/caos-app-shell';
+import { loadIndex, loadManifest, loadMatrix, useArtifact, type Loaded } from '../api/artifacts';
+import { P, useT } from '../content/bi';
+import type { CaseManifest, MatrixCell, MatrixMethod, MethodMatrix, Text } from '../lib/contract.types';
+import { Axis, Marker, METHOD_TOKENS, axisTicks, makeScale, paddedDomain } from '../workbench/svgplot';
+
+export type Lang = 'en' | 'es';
+
+/** The matrix and the manifests of every case it lists, each with its own declared state. */
+export function useMatrixData(): { matrix: Loaded<MethodMatrix>; manifests: Loaded<CaseManifest[]> } {
+  const matrix = useArtifact((s) => loadMatrix(s), []);
+  const manifests = useArtifact(async (s) => {
+    const index = await loadIndex(s);
+    return Promise.all(index.cases.map((c) => loadManifest(c.case_id, s)));
+  }, []);
+  return { matrix, manifests };
+}
+
+export const STATUS_LABEL: Record<MatrixCell['status'], Text> = {
+  measured: { en: 'measured', es: 'medido' },
+  'not-applicable': { en: 'not applicable', es: 'no aplicable' },
+  'not-measured': { en: 'not measured', es: 'no medido' },
+  failed: { en: 'failed', es: 'falló' },
+};
+
+const NO_CELL: Text = { en: 'The matrix holds no cell for this method on this case.', es: 'La matriz no tiene ninguna celda de este método en este caso.' };
+
+export const cellOf = (matrix: MethodMatrix, caseId: string, methodId: string, bound: string): MatrixCell | undefined =>
+  matrix.cells.find((c) => c.case_id === caseId && c.method_id === methodId && c.bound === bound);
+
+/** The pointwise bound held on every value of the cell: the largest error is at most eps and no value is reported violated. */
+export const boundHeld = (c: MatrixCell): boolean => c.status === 'measured' && c.max_err_over_eps !== null && c.max_err_over_eps <= 1 && (c.bound_violations ?? 0) === 0;
+/** Every region integral of the cell is within tau. */
+export const integralsHeld = (c: MatrixCell): boolean => c.status === 'measured' && c.integral_err_over_tau !== null && c.integral_err_over_tau <= 1;
+
+const median = (xs: number[]): number | null => {
+  if (!xs.length) return null;
+  const s = [...xs].sort((a, b) => a - b);
+  const m = s.length >> 1;
+  return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
+};
+
+/** The median over the cases of the median bits per value of a method at a bound, and how many cases it is measured on. */
+export function methodRate(matrix: MethodMatrix, methodId: string, bound: string): { value: number; cases: number } | null {
+  const xs = matrix.cells.filter((c) => c.method_id === methodId && c.bound === bound && c.status === 'measured' && c.bpv).map((c) => c.bpv!.median);
+  const m = median(xs);
+  return m === null ? null : { value: m, cases: xs.length };
+}
+
+export function Pending({ state, wait }: { state: Loaded<unknown>; wait?: string }) {
+  const lang = useShellLang();
+  const t = useT();
+  if (state.state === 'unavailable') return <p className="caos-pending" data-state="unavailable">{state.reason[lang]}</p>;
+  if (state.state === 'error') return <p className="caos-pending" data-state="error">{state.error}</p>;
+  return <p className="caos-pending" data-state="loading">{wait ?? t('Loading the committed artifacts of this build.', 'Cargando los artefactos versionados de esta versión.')}</p>;
+}
+
+const Scroll = ({ children, label }: { children: React.ReactNode; label: string }) => (
+  <div className="caos-table-scroll" role="region" aria-label={label} tabIndex={0} style={{ overflowX: 'auto', maxWidth: '100%' }}>
+    {children}
+  </div>
+);
+
+/** Methods by cases at one bound: the median bits per value, the bound and the integrals of each cell, then the guarantees held per method. */
+export function MethodsByCases({ matrix, bound }: { matrix: MethodMatrix; bound: string }) {
+  const lang = useShellLang();
+  const t = useT();
+  const f = (v: number) => formatNumber(v, lang, { digits: 3 });
+  if (!matrix.methods.length || !matrix.cases.length) {
+    return <p className="caos-pending" data-state="unavailable">{t('The matrix lists no method or no case yet.', 'La matriz aún no lista ningún método o ningún caso.')}</p>;
+  }
+  return (
+    <Scroll label={t('Median bits per value by method and case', 'Mediana de bits por valor por método y caso')}>
+      <table className="caos-table" data-state="ready" data-bound={bound}>
+        <thead>
+          <tr>
+            <th>{t('Method', 'Método')}</th>
+            {matrix.cases.map((c) => (
+              <th key={c.case_id} className="caos-col-text">{pick(c.title, lang)}</th>
+            ))}
+            <th className="caos-col-text">{t('Guarantees held', 'Garantías cumplidas')}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {matrix.methods.map((m) => {
+            const own = matrix.cases.map((c) => cellOf(matrix, c.case_id, m.method_id, bound));
+            const measured = own.filter((c): c is MatrixCell => !!c && c.status === 'measured');
+            return (
+              <tr key={m.method_id} data-method={m.method_id}>
+                <td>{pick(m.name, lang)}</td>
+                {own.map((c, i) => (
+                  <td key={matrix.cases[i].case_id} className="caos-col-text" data-status={c?.status ?? 'absent'}>
+                    {c && c.status === 'measured' && c.bpv ? (
+                      <>
+                        <strong>{f(c.bpv.median)}</strong>
+                        <br />
+                        <small>
+                          {c.max_err_over_eps !== null ? `ε ${f(c.max_err_over_eps)}` : 'ε -'}
+                          {' · '}
+                          {c.integral_err_over_tau !== null ? `τ ${f(c.integral_err_over_tau)}` : 'τ -'}
+                        </small>
+                      </>
+                    ) : (
+                      <>
+                        <em>{c ? STATUS_LABEL[c.status][lang] : t('no cell', 'sin celda')}</em>
+                        <br />
+                        <small>{c?.reason ? pick(c.reason, lang) : pick(NO_CELL, lang)}</small>
+                      </>
+                    )}
+                  </td>
+                ))}
+                <td className="caos-col-text">
+                  {measured.length ? (
+                    <>
+                      {t('bound', 'cota')}: {measured.filter(boundHeld).length}/{measured.length}
+                      <br />
+                      {t('integrals', 'integrales')}: {measured.filter(integralsHeld).length}/{measured.length}
+                      {!m.conservation && <small><br />{t('integrals not guaranteed by this method', 'integrales no garantizadas por este método')}</small>}
+                    </>
+                  ) : (
+                    <small>{t('no measured cell at this bound', 'ninguna celda medida con esta cota')}</small>
+                  )}
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </Scroll>
+  );
+}
+
+/** The criteria of the matrix, each with its statement, the measured sentence and the verdict as the matrix states it: met or not met, never softened. */
+export function CriteriaTable({ matrix }: { matrix: MethodMatrix }) {
+  const lang = useShellLang();
+  const t = useT();
+  if (!matrix.criteria.length) return <p className="caos-pending" data-state="unavailable">{t('The matrix declares no criterion yet.', 'La matriz aún no declara ningún criterio.')}</p>;
+  const names = new Map(matrix.methods.map((m) => [m.method_id, pick(m.name, lang)]));
+  return (
+    <Scroll label={t('Criteria and their measured values', 'Criterios y sus valores medidos')}>
+      <table className="caos-table" data-state="ready" data-criteria="">
+        <thead>
+          <tr>
+            <th className="caos-col-text">{t('Criterion', 'Criterio')}</th>
+            <th className="caos-col-text">{t('Method', 'Método')}</th>
+            <th className="caos-col-text">{t('Measured', 'Medido')}</th>
+            <th className="caos-col-text">{t('Verdict', 'Veredicto')}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {matrix.criteria.map((c) => (
+            <tr key={c.id} data-criterion={c.id} data-met={c.met ? 'true' : 'false'}>
+              <td className="caos-col-text">{pick(c.statement, lang)}</td>
+              <td className="caos-col-text">{names.get(c.method_id) ?? c.method_id}</td>
+              <td className="caos-col-text">{pick(c.measured, lang)}</td>
+              <td className="caos-col-text">
+                <strong style={{ color: c.met ? 'var(--color-good)' : 'var(--color-bad)' }}>{c.met ? t('Met', 'Cumplido') : t('Not met', 'No cumplido')}</strong>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </Scroll>
+  );
+}
+
+/** The paired comparisons at a bound, collapsed over the cases: the median of the median ratios of bits and how many cases the Wilcoxon p is below 0.01. */
+export function ComparisonsTable({ matrix, bound }: { matrix: MethodMatrix; bound: string }) {
+  const lang = useShellLang();
+  const t = useT();
+  const rows = matrix.comparisons.filter((c) => c.bound === bound);
+  if (!rows.length) return <p className="caos-pending" data-state="unavailable">{t('The matrix holds no paired comparison at this bound.', 'La matriz no tiene ninguna comparación pareada con esta cota.')}</p>;
+  const names = new Map(matrix.methods.map((m) => [m.method_id, pick(m.name, lang)]));
+  const pairs = new Map<string, typeof rows>();
+  for (const r of rows) pairs.set(`${r.method_a}|${r.method_b}`, [...(pairs.get(`${r.method_a}|${r.method_b}`) ?? []), r]);
+  const f = (v: number) => formatNumber(v, lang, { digits: 3 });
+  return (
+    <Scroll label={t('Paired comparisons of bits per value', 'Comparaciones pareadas de bits por valor')}>
+      <table className="caos-table" data-state="ready" data-comparisons="">
+        <thead>
+          <tr>
+            <th className="caos-col-text">{t('Method', 'Método')}</th>
+            <th className="caos-col-text">{t('Against', 'Frente a')}</th>
+            <th>{t('Cases', 'Casos')}</th>
+            <th>{t('Median ratio of bits', 'Razón mediana de bits')}</th>
+            <th>{t('Cases with p below 0.01', 'Casos con p menor que 0,01')}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {[...pairs.entries()].map(([key, rs]) => {
+            const ratio = median(rs.map((r) => r.median_ratio));
+            const sig = rs.filter((r) => r.wilcoxon_p !== null && r.wilcoxon_p < 0.01).length;
+            return (
+              <tr key={key}>
+                <td className="caos-col-text">{names.get(rs[0].method_a) ?? rs[0].method_a}</td>
+                <td className="caos-col-text">{names.get(rs[0].method_b) ?? rs[0].method_b}</td>
+                <td>{rs.length}</td>
+                <td>{ratio === null ? '-' : f(ratio)}</td>
+                <td>{sig}</td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </Scroll>
+  );
+}
+
+const W = 640;
+const H = 320;
+const M = { l: 62, r: 16, t: 14, b: 44 };
+
+/** Rate against the bound: one curve per method, the median over the cases of the median bits per value at each bound. A method measured at one bound is one marker. */
+export function RateAgainstBound({ matrix }: { matrix: MethodMatrix }) {
+  const lang = useShellLang();
+  const t = useT();
+  const bounds = [...matrix.bounds].sort((a, b) => b.bound_rel - a.bound_rel);
+  const series = matrix.methods.flatMap((m) => {
+    const points = bounds.flatMap((b) => {
+      const r = methodRate(matrix, m.method_id, b.tag);
+      return r ? [{ tag: b.tag, x: b.bound_rel, y: r.value, cases: r.cases }] : [];
+    });
+    return points.length ? [{ method: m, points }] : [];
+  });
+  if (!series.length) {
+    return <p className="caos-pending" data-state="unavailable">{t('No method has a measured cell yet, so there is no curve to draw.', 'Ningún método tiene aún una celda medida, así que no hay curva que dibujar.')}</p>;
+  }
+  const all = series.flatMap((s) => s.points);
+  const x = makeScale(paddedDomain(all.map((p) => p.x), true), [M.l, W - M.r], true);
+  const y = makeScale(paddedDomain(all.map((p) => p.y), true), [H - M.b, M.t], true);
+  const f = (v: number) => formatNumber(v, lang, { digits: 3 });
+  const xticks = axisTicks(x.domain, W - M.l - M.r, true);
+  return (
+    <div data-state="ready">
+      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={t('Median bits per value against the relative bound, one curve per method', 'Mediana de bits por valor contra la cota relativa, una curva por método')} data-chart="rate-against-bound" style={{ width: '100%', height: 'auto' }}>
+        <Axis scale={x} ticks={xticks} lang={lang} orient="x" at={H - M.b} from={M.l} to={W - M.r} far={M.t} title={t('Relative bound, as a share of the value range', 'Cota relativa, como fracción del rango de valores')} />
+        <Axis scale={y} ticks={axisTicks(y.domain, H - M.t - M.b, true)} lang={lang} orient="y" at={M.l} from={M.t} to={H - M.b} far={W - M.r} title={t('Median bits per value', 'Mediana de bits por valor')} />
+        {series.map((s, i) => {
+          const color = `var(${METHOD_TOKENS[i % METHOD_TOKENS.length]})`;
+          return (
+            <g key={s.method.method_id} data-method={s.method.method_id}>
+              {s.points.length > 1 && <polyline fill="none" stroke={color} strokeWidth={1.6} points={s.points.map((p) => `${x(p.x)},${y(p.y)}`).join(' ')} />}
+              {s.points.map((p) => (
+                <g key={p.tag} role="img" aria-label={`${pick(s.method.name, lang)}, ${p.tag}: ${f(p.y)} ${t('bits per value over', 'bits por valor en')} ${p.cases} ${t('cases', 'casos')}`}>
+                  <Marker x={x(p.x)} y={y(p.y)} shape={i} size={4} color={color} />
+                </g>
+              ))}
+            </g>
+          );
+        })}
+      </svg>
+      <ul className="caos-key" style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem 1.2rem', listStyle: 'none', padding: 0, margin: '0.6rem 0 0' }} aria-label={t('Key of the curves', 'Clave de las curvas')}>
+        {series.map((s, i) => (
+          <li key={s.method.method_id} style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', fontSize: 'var(--text-sm)' }}>
+            <span aria-hidden style={{ width: 12, height: 12, background: `var(${METHOD_TOKENS[i % METHOD_TOKENS.length]})`, display: 'inline-block', borderRadius: 2 }} />
+            {pick(s.method.name, lang)}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/** The plot in its card. */
+export function RateCard({ matrix }: { matrix: MethodMatrix }) {
+  return (
+    <PlotCard title={{ en: 'Rate against the bound', es: 'Tasa contra la cota' }} lane="replay" provenance="real" note={{ en: 'Median over the cases of the median over held-out fields.', es: 'Mediana sobre los casos de la mediana sobre los campos retenidos.' }}>
+      <RateAgainstBound matrix={matrix} />
+    </PlotCard>
+  );
+}
+
+/** The coverage of the matrix: every case by every method at the chosen bound, each cell as its state, with the reason where it is not measured. */
+export function CoverageMatrix({ matrix, bound }: { matrix: MethodMatrix; bound: string }) {
+  const lang = useShellLang();
+  const t = useT();
+  if (!matrix.methods.length || !matrix.cases.length) return <p className="caos-pending" data-state="unavailable">{t('The matrix lists no method or no case yet.', 'La matriz aún no lista ningún método o ningún caso.')}</p>;
+  const counts = new Map<string, number>();
+  for (const c of matrix.cells.filter((x) => x.bound === bound)) counts.set(c.status, (counts.get(c.status) ?? 0) + 1);
+  const total = matrix.methods.length * matrix.cases.length;
+  const absent = total - [...counts.values()].reduce((a, b) => a + b, 0);
+  return (
+    <>
+      <P
+        en={`At the bound ${bound}, the matrix lists ${matrix.methods.length} methods on ${matrix.cases.length} cases, ${total} cells in all: ${counts.get('measured') ?? 0} measured, ${counts.get('not-applicable') ?? 0} not applicable, ${counts.get('not-measured') ?? 0} not measured, ${counts.get('failed') ?? 0} failed and ${absent} with no cell. Each cell below names its state, and a cell that is not measured says why.`}
+        es={`Con la cota ${bound}, la matriz lista ${matrix.methods.length} métodos en ${matrix.cases.length} casos, ${total} celdas en total: ${counts.get('measured') ?? 0} medidas, ${counts.get('not-applicable') ?? 0} no aplicables, ${counts.get('not-measured') ?? 0} no medidas, ${counts.get('failed') ?? 0} fallidas y ${absent} sin celda. Cada celda de abajo nombra su estado, y una celda no medida dice por qué.`}
+      />
+      <Scroll label={t('Coverage of the matrix', 'Cobertura de la matriz')}>
+        <table className="caos-table" data-state="ready" data-coverage={bound}>
+          <thead>
+            <tr>
+              <th>{t('Method', 'Método')}</th>
+              {matrix.cases.map((c) => (
+                <th key={c.case_id} className="caos-col-text">{c.case_id}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {matrix.methods.map((m: MatrixMethod) => (
+              <tr key={m.method_id}>
+                <td>{pick(m.name, lang)}</td>
+                {matrix.cases.map((c) => {
+                  const cell = cellOf(matrix, c.case_id, m.method_id, bound);
+                  return (
+                    <td key={c.case_id} className="caos-col-text" data-status={cell?.status ?? 'absent'}>
+                      {cell ? STATUS_LABEL[cell.status][lang] : t('no cell', 'sin celda')}
+                      {cell && cell.status !== 'measured' && cell.reason && (
+                        <>
+                          <br />
+                          <small>{pick(cell.reason, lang)}</small>
+                        </>
+                      )}
+                    </td>
+                  );
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </Scroll>
+    </>
+  );
+}
+
+/** The cases of the build with the domain, the held-out count, the split policy and the source with its licence, from the manifests (the matrix alone when they are absent). */
+export function CasesTable({ matrix, manifests }: { matrix: MethodMatrix; manifests: CaseManifest[] | null }) {
+  const lang = useShellLang();
+  const t = useT();
+  if (!matrix.cases.length) return <p className="caos-pending" data-state="unavailable">{t('The matrix lists no case yet.', 'La matriz aún no lista ningún caso.')}</p>;
+  const mf = new Map((manifests ?? []).map((m) => [m.case_id, m]));
+  const f = (v: number) => formatNumber(v, lang, { digits: 4 });
+  return (
+    <Scroll label={t('The cases of the build', 'Los casos de la versión')}>
+      <table className="caos-table" data-state="ready" data-cases="">
+        <thead>
+          <tr>
+            <th className="caos-col-text">{t('Case', 'Caso')}</th>
+            <th className="caos-col-text">{t('Domain', 'Dominio')}</th>
+            <th>{t('Held-out fields', 'Campos retenidos')}</th>
+            <th className="caos-col-text">{t('Split', 'Partición')}</th>
+            <th className="caos-col-text">{t('Source and licence', 'Fuente y licencia')}</th>
+            <th className="caos-col-text">{t('Published as', 'Publicado como')}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {matrix.cases.map((c) => {
+            const m = mf.get(c.case_id);
+            return (
+              <tr key={c.case_id} data-case={c.case_id}>
+                <td className="caos-col-text">{pick(c.title, lang)}</td>
+                <td className="caos-col-text">
+                  {c.domain_kind}
+                  {m?.domain.shape ? ` ${m.domain.shape.join(' × ')}` : ''}
+                  {m ? <small><br />{m.variable.name}</small> : null}
+                </td>
+                <td>{f(c.n_evaluate)}</td>
+                <td className="caos-col-text">{m ? `${m.split.policy}: ${f(m.split.train)} / ${f(m.split.val)} / ${f(m.split.test)}` : t('manifest not available', 'manifiesto no disponible')}</td>
+                <td className="caos-col-text">
+                  {m ? (
+                    <>
+                      {pick(m.source.title, lang)}
+                      <small><br />{m.source.licence_id}{m.source.share_alike ? ` (${t('share-alike', 'compartir igual')})` : ''}</small>
+                    </>
+                  ) : (
+                    t('manifest not available', 'manifiesto no disponible')
+                  )}
+                </td>
+                <td className="caos-col-text">{c.publish === 'fields' ? t('fields and metrics', 'campos y métricas') : t('metrics only', 'sólo métricas')}</td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </Scroll>
+  );
+}
