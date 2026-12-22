@@ -170,3 +170,11 @@ describe('no number is a constant of the code', () => {
     expect(a).toContain('123.5');
   });
 });
+
+describe('Spanish text of the matrix shows the decimal comma', () => {
+  it('rewrites digit.digit in Spanish and leaves English alone', async () => {
+    const { localDecimals } = await import('./DecisionView');
+    expect(localDecimals('Mayor error 0.9999 eps en 903 pares', 'es')).toBe('Mayor error 0,9999 eps en 903 pares');
+    expect(localDecimals('Largest error 0.9999 eps', 'en')).toBe('Largest error 0.9999 eps');
+  });
+});

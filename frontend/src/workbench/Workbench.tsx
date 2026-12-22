@@ -151,8 +151,11 @@ export function Workbench() {
   const shape = ready?.doc.domain.shape ?? null;
   const wide = shape !== null && shape.length === 2 && shape[1] / shape[0] >= 2;
   const prefixOk = ready ? availability('prefixes', ready).ok : true;
-  const recoverContent = !prefixOk && ready ? (
-    <FieldView compact followPrefix extra={<PrefixUnavailable missing={availability('prefixes', ready).missing} />} />
+  const prefixNote = ready && !prefixOk ? <PrefixUnavailable missing={availability('prefixes', ready).missing} /> : undefined;
+  const recoverContent = prefixNote && wide ? (
+    <FieldView compact followPrefix extra={prefixNote} />
+  ) : prefixNote ? (
+    <ViewsRow shares={[1, 1]}><FieldView compact followPrefix extra={prefixNote} /><PatchView /></ViewsRow>
   ) : wide ? (
     <Stack weights={[3, 2]}><FieldView compact followPrefix /><PrefixView /></Stack>
   ) : (

@@ -10,6 +10,9 @@ import { LoadFailure, Loading, useCase } from './case-state';
 import { decisionRows, sortRows, type Requirement } from './logic';
 import { Axis, Marker, METHOD_TOKENS, axisTicks, makeScale, paddedDomain } from './svgplot';
 
+/** Spanish text of the matrix writes its numbers with a decimal point; shown with the comma the language uses. */
+export const localDecimals = (text: string, lang: 'en' | 'es'): string => (lang === 'es' ? text.replace(/(\d)\.(\d)/g, '$1,$2') : text);
+
 const W = 300;
 const ROW = 20;
 const M = { l: 14, r: 12, t: 8, b: 40 };
@@ -116,8 +119,8 @@ function Decision({ matrix }: { matrix: MethodMatrix }) {
           {criteria.map((cr) => (
             <tr key={cr.id} data-met={cr.met}>
               <td>{pick(matrix.methods.find((m) => m.method_id === cr.method_id)?.name ?? { en: cr.method_id, es: cr.method_id }, lang)}</td>
-              <td>{pick(cr.statement, lang)}</td>
-              <td>{pick(cr.measured, lang)}</td>
+              <td>{localDecimals(pick(cr.statement, lang), lang)}</td>
+              <td>{localDecimals(pick(cr.measured, lang), lang)}</td>
               <td>{cr.met ? (lang === 'es' ? 'Cumplido' : 'Met') : lang === 'es' ? 'No cumplido' : 'Not met'}</td>
             </tr>
           ))}

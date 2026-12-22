@@ -102,7 +102,7 @@ function Plane({ matrix, below }: { matrix: MethodMatrix; below?: ReactNode }) {
           const color = `var(${METHOD_TOKENS[idx % METHOD_TOKENS.length]})`;
           return k.points.map((p) => (
             <g key={`${k.method_id}-${p.tag}`} data-point={`${k.method_id}-${p.tag}`} tabIndex={0} role="img" aria-label={`${pick(k.name, lang)} ${p.tag}: ${f(p.x)} ${lang === 'es' ? 'bits por valor' : 'bits per value'}, ${f(p.y)}`} onMouseEnter={() => setHover({ method: k.method_id, point: p })} onFocus={() => setHover({ method: k.method_id, point: p })} onMouseLeave={() => setHover(null)} onBlur={() => setHover(null)} style={{ cursor: 'pointer', outline: 'none' }}>
-              <circle cx={x(p.x) + dodge(idx)} cy={y(p.y)} r={5} fill="transparent" />
+              <circle cx={x(p.x) + dodge(idx)} cy={y(p.y)} r={3} fill="transparent" />
               <Marker x={x(p.x) + dodge(idx)} y={y(p.y)} shape={idx} size={4} color={color} filled={p.tag === c.tag} />
             </g>
           ));
