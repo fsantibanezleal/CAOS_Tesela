@@ -411,7 +411,7 @@
 <path d="M 562 312 L 562 360 M 562 360 L 556 404 M 562 360 L 568 404 M 562 324 L 552 346 M 562 324 L 574 344" fill="none" stroke="var(--color-fg-subtle)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
 <path d="M 548 344 L 542 340" fill="none" stroke="var(--color-fg-subtle)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
 <text data-lang="en" x="112" y="40" text-anchor="middle" font-size="18" font-weight="600" fill="var(--color-fg)">Simulation output</text>
-<text data-lang="es" x="112" y="40" text-anchor="middle" font-size="18" font-weight="600" fill="var(--color-fg)">Salida de la simulación</text>
+<text data-lang="es" x="112" y="40" text-anchor="middle" font-size="14" font-weight="600" fill="var(--color-fg)">Salida de la simulación</text>
 <text data-lang="en" x="440" y="40" text-anchor="middle" font-size="18" font-weight="600" fill="var(--color-fg)">Every time step kept</text>
 <text data-lang="es" x="440" y="40" text-anchor="middle" font-size="18" font-weight="600" fill="var(--color-fg)">Cada paso de tiempo guardado</text>
 <text data-lang="en" x="688" y="40" text-anchor="middle" font-size="18" font-weight="600" fill="var(--color-fg)">Bound checked</text>

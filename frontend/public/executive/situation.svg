@@ -157,7 +157,7 @@
 <path d="M 704 140 L 707.8 150.3" fill="none" stroke="var(--color-warn)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
 <circle cx="704" cy="140" r="2" fill="var(--color-warn)" stroke="none" stroke-width="0"/>
 <text data-lang="en" x="96" y="36" text-anchor="middle" font-size="18" font-weight="600" fill="var(--color-fg)">Simulation team</text>
-<text data-lang="es" x="96" y="36" text-anchor="middle" font-size="18" font-weight="600" fill="var(--color-fg)">Equipo de simulación</text>
+<text data-lang="es" x="96" y="36" text-anchor="middle" font-size="14" font-weight="600" fill="var(--color-fg)">Equipo de simulación</text>
 <text data-lang="en" x="248" y="66" text-anchor="middle" font-size="18" font-weight="600" fill="var(--color-fg)">Archive manager</text>
 <text data-lang="es" x="248" y="66" text-anchor="middle" font-size="18" font-weight="600" fill="var(--color-fg)">Responsable del archivo</text>
 <text data-lang="en" x="400" y="36" text-anchor="middle" font-size="18" font-weight="600" fill="var(--color-fg)">Data steward</text>
@@ -165,7 +165,7 @@
 <text data-lang="en" x="552" y="66" text-anchor="middle" font-size="18" font-weight="600" fill="var(--color-fg)">Machine-learning team</text>
 <text data-lang="es" x="552" y="66" text-anchor="middle" font-size="18" font-weight="600" fill="var(--color-fg)">Equipo de aprendizaje automático</text>
 <text data-lang="en" x="704" y="36" text-anchor="middle" font-size="18" font-weight="600" fill="var(--color-fg)">Funder</text>
-<text data-lang="es" x="704" y="36" text-anchor="middle" font-size="18" font-weight="600" fill="var(--color-fg)">Entidad financiadora</text>
+<text data-lang="es" x="704" y="36" text-anchor="middle" font-size="14" font-weight="600" fill="var(--color-fg)">Entidad financiadora</text>
 <text data-lang="en" x="400" y="448" text-anchor="middle" font-size="18" font-weight="600" fill="var(--color-fg)">No shared measure of fidelity</text>
 <text data-lang="es" x="400" y="448" text-anchor="middle" font-size="18" font-weight="600" fill="var(--color-fg)">Sin una medida común de fidelidad</text>
 </svg>
