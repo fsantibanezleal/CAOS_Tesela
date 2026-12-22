@@ -16,7 +16,7 @@
       "bytes": 8192,
       "dtype": "float64",
       "name": "v0",
-      "offset": 14336,
+      "offset": 14848,
       "origin": null,
       "scale": null,
       "shape": [
@@ -28,7 +28,7 @@
       "bytes": 1024,
       "dtype": "uint8",
       "name": "box",
-      "offset": 22528,
+      "offset": 23040,
       "origin": 0.0,
       "scale": 0.00023968623638153077,
       "shape": [
@@ -40,7 +40,7 @@
       "bytes": 1024,
       "dtype": "uint8",
       "name": "weights",
-      "offset": 23552,
+      "offset": 24064,
       "origin": 0.0,
       "scale": 1.0,
       "shape": [
@@ -52,7 +52,7 @@
       "bytes": 32,
       "dtype": "float64",
       "name": "targets",
-      "offset": 24576,
+      "offset": 25088,
       "origin": null,
       "scale": null,
       "shape": [
@@ -64,7 +64,7 @@
       "bytes": 8192,
       "dtype": "float64",
       "name": "expected_v",
-      "offset": 24608,
+      "offset": 25120,
       "origin": null,
       "scale": null,
       "shape": [
@@ -76,7 +76,7 @@
       "bytes": 32,
       "dtype": "float64",
       "name": "expected_lambda",
-      "offset": 32800,
+      "offset": 33312,
       "origin": null,
       "scale": null,
       "shape": [
@@ -86,9 +86,9 @@
     }
   ],
   "binary": {
-    "bytes": 32832,
+    "bytes": 33344,
     "path": "fx-grid/e1e-3/bundle.bin",
-    "sha256": "e582227831ea220c2d0edf1e2f49bb912f7763ed8bd371cc3efb0d2d282d0e2b"
+    "sha256": "2139cbfd1a1be9f0344a9bb29c188c7f9b54392e6ec0e49fda63a5578323a576"
   },
   "bound": {
     "delta": 2.9960779547691346e-06,
