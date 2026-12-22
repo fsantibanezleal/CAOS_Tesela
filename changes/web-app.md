@@ -5,4 +5,4 @@
 - Add the write-up of the case trl2d (problem, variables, formalization, scope, variants, reading); a case without a write-up states which module is missing.
 - Add the bundle and matrix loaders to `api/artifacts.ts`; a metrics-only case never fetches a bundle and shows the reason its manifest gives.
 - Rewrite `lib/contract.types.ts` and its tests on the generated contract types; keep legacy SIR shims (`api/legacy.ts`) so the Benchmark and Experiments pages compile until they are rewritten, and remove `engine/sir.parity.test.ts`, which reads `manifest.artifact` traces that the Tesela bake does not have.
-- Let the prebuild copy a metrics manifest that names no artifact (`scripts/declared.mjs`, one line), as the artifact gate already allows.
+- Let the prebuild copy a metrics manifest that names no artifact (`frontend/scripts/declared.mjs`, one line), as the artifact gate already allows.

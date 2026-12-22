@@ -323,8 +323,8 @@ lane runs in the browser on the published case bundles. The target is written in
 |---|---|---|
 | ADR-0057 | the product repository archetype: stages, lanes, contracts | `data-pipeline/`, `docs/contracts/catalog.md` |
 | ADR-0058 | architecture modal, five themed bilingual tabs | `frontend/src/architecture/` |
-| ADR-0061 | the engine published to PyPI by trusted publishing | CAOS_Teselado `.github/workflows/publish.yml` |
-| ADR-0069 | full scientific repository: complete method x case matrix, offline, replay and live lanes | this SDD, `data-pipeline/pipeline/stages/validate.py`, the matrix |
+| ADR-0061 | the engine published to PyPI by trusted publishing | the engine's [publish workflow](https://github.com/fsantibanezleal/CAOS_Teselado/blob/main/.github/workflows/publish.yml) |
+| ADR-0069 | full scientific repository: complete method x case matrix, offline, replay and live lanes | this SDD, `data-pipeline/pipeline/stages/export.py` (the matrix and its criteria), `data-pipeline/run.py` (`platforms`: the CUDA and browser decoders), `tests/methods/` |
 | ADR-0070 | Focus mode for the App: a workbench opens the open group of a case in the full viewport | the workbench `focus`, `npm run gate` with `--require-focus` |
 | ADR-0071 | the page is the viewport; one tab row; drawing at least 60% of the App viewport, 80% in Focus | the shell's `CaseWorkbench`; the gate (G5, G6, G18) |
 | ADR-0074 | CI runs cheap checks only, never training or downloads | `.github/workflows/ci.yml`, `scripts/check_ci_budget.py` |
