@@ -145,6 +145,10 @@ export function Hypotheses({ matrix }: { matrix: Loaded<MethodMatrix> }) {
         en="Each criterion of the proposed methods was declared before the bake, with the method it judges and the statement it asserts. The table is the matrix's own: the statement, the measured sentence and the verdict as the pipeline computed them. A criterion that is not met is shown as not met; the page never rewrites a verdict, and a criterion that could not be measured shows the cells that were missing."
         es="Cada criterio de los métodos propuestos se declaró antes de la compilación, con el método que juzga y el enunciado que afirma. La tabla es la de la matriz: el enunciado, la frase medida y el veredicto tal como los calculó el pipeline. Un criterio que no se cumple se muestra como no cumplido; la página nunca reescribe un veredicto, y un criterio que no pudo medirse muestra las celdas que faltaron."
       />
+      <P
+        en="Reading the verdicts takes two steps. A criterion judged on the guarantee, the bound or the integrals, is met only when every measured cell of its method holds it, so one violation anywhere makes it not met and the sentence names how far the worst value went. A criterion judged on the rate is met when the median ratio of bits and the paired test on the cases that count both pass the thresholds declared with it, and a case that is not counted is marked as such in the sentence."
+        es="Leer los veredictos toma dos pasos. Un criterio juzgado sobre la garantía, la cota o las integrales, se cumple sólo cuando toda celda medida de su método la cumple, de modo que una violación en cualquier lugar lo deja no cumplido y la frase dice cuánto se alejó el peor valor. Un criterio juzgado sobre la tasa se cumple cuando la razón mediana de bits y la prueba pareada sobre los casos que cuentan superan ambas los umbrales declarados con él, y un caso que no se cuenta se marca así en la frase."
+      />
       {matrix.state === 'ready' ? <CriteriaTable matrix={matrix.data} /> : <Pending state={matrix} />}
     </DocSection>
   );

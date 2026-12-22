@@ -236,7 +236,7 @@ export const CITATIONS: Citation[] = [
   },
   {
     id: 'odbl',
-    label: 'ODbL 1.0',
+    label: 'ODbL v1.0',
     citation: 'Open Data Commons Open Database License (ODbL) 1.0.',
     url: 'https://opendatacommons.org/licenses/odbl/1-0/',
   },

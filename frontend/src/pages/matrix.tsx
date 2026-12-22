@@ -20,6 +20,9 @@ export function useMatrixData(): { matrix: Loaded<MethodMatrix>; manifests: Load
   return { matrix, manifests };
 }
 
+/** An artifact sentence in the page language: the pipeline writes the Spanish text of a measured sentence with decimal points, and a Spanish page writes decimals with a comma (G11). */
+export const spanish = (text: string, lang: Lang): string => (lang === 'es' ? text.replace(/(?<![\w.,/:@#])(\d+)\.(\d+)(?![\w/@]|\.\d)/g, '$1,$2') : text);
+
 export const STATUS_LABEL: Record<MatrixCell['status'], Text> = {
   measured: { en: 'measured', es: 'medido' },
   'not-applicable': { en: 'not applicable', es: 'no aplicable' },
@@ -108,7 +111,7 @@ export function MethodsByCases({ matrix, bound }: { matrix: MethodMatrix; bound:
                       <>
                         <em>{c ? STATUS_LABEL[c.status][lang] : t('no cell', 'sin celda')}</em>
                         <br />
-                        <small>{c?.reason ? pick(c.reason, lang) : pick(NO_CELL, lang)}</small>
+                        <small>{c?.reason ? spanish(pick(c.reason, lang), lang) : pick(NO_CELL, lang)}</small>
                       </>
                     )}
                   </td>
@@ -154,9 +157,9 @@ export function CriteriaTable({ matrix }: { matrix: MethodMatrix }) {
         <tbody>
           {matrix.criteria.map((c) => (
             <tr key={c.id} data-criterion={c.id} data-met={c.met ? 'true' : 'false'}>
-              <td className="caos-col-text">{pick(c.statement, lang)}</td>
+              <td className="caos-col-text">{spanish(pick(c.statement, lang), lang)}</td>
               <td className="caos-col-text">{names.get(c.method_id) ?? c.method_id}</td>
-              <td className="caos-col-text">{pick(c.measured, lang)}</td>
+              <td className="caos-col-text">{spanish(pick(c.measured, lang), lang)}</td>
               <td className="caos-col-text">
                 <strong style={{ color: c.met ? 'var(--color-good)' : 'var(--color-bad)' }}>{c.met ? t('Met', 'Cumplido') : t('Not met', 'No cumplido')}</strong>
               </td>
@@ -311,7 +314,7 @@ export function CoverageMatrix({ matrix, bound }: { matrix: MethodMatrix; bound:
                       {cell && cell.status !== 'measured' && cell.reason && (
                         <>
                           <br />
-                          <small>{pick(cell.reason, lang)}</small>
+                          <small>{spanish(pick(cell.reason, lang), lang)}</small>
                         </>
                       )}
                     </td>
@@ -362,8 +365,8 @@ export function CasesTable({ matrix, manifests }: { matrix: MethodMatrix; manife
                 <td className="caos-col-text">
                   {m ? (
                     <>
-                      {pick(m.source.title, lang)}
-                      <small><br />{m.source.licence_id}{m.source.share_alike ? ` (${t('share-alike', 'compartir igual')})` : ''}</small>
+                      {spanish(pick(m.source.title, lang), lang)}
+                      <small><br /><span translate="no">{m.source.licence_id}</span>{m.source.share_alike ? ` (${t('share-alike', 'compartir igual')})` : ''}</small>
                     </>
                   ) : (
                     t('manifest not available', 'manifiesto no disponible')

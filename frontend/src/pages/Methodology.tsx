@@ -5,7 +5,7 @@
 // research dossiers (cited) or from the engine's own definitions (cited to the product's technical report), an assumptions and
 // limits block, a figure on the shell tokens and its references. No number of an artifact is typed here: the measured values are
 // on the Benchmark page, read from the matrix.
-import { Callout, Cite, DocPage, DocSection, Equation, Figure, SubTabs } from '@fasl-work/caos-app-shell';
+import { Callout, Cite, DocPage, DocSection, Equation, Figure, TabGroups } from '@fasl-work/caos-app-shell';
 import { P, useT } from '../content/bi';
 import { BudgetBar, Diagram } from '../content/figures';
 
@@ -430,6 +430,11 @@ function FullCodec() {
         en={<>Prefixes of the full description are the prefixes of its base with the anchor stream leading, so each prefix needs the anchor and the base streams up to its level and nothing else. A prefix decodes to the base's prediction plus the anchor field, with no residual and no projection, and the bound it carries is the one the tessellation certified for that prefix. The guarantees of the full description apply to its last prefix, the whole description: the pointwise bound and the region integrals hold for the recovered field, and the prefix bounds hold for every truncation. A reader who truncates gets the bound of the prefix and gives up the integrals, which are certified only by the whole description.</>}
         es={<>Los prefijos de la descripción completa son los prefijos de su base con el flujo de ancla al frente, de modo que cada prefijo necesita el ancla y los flujos de la base hasta su nivel y nada más. Un prefijo decodifica a la predicción de la base más el campo ancla, sin residuo y sin proyección, y la cota que lleva es la que la teselación certificó para ese prefijo. Las garantías de la descripción completa se aplican a su último prefijo, la descripción entera: la cota puntual y las integrales de región valen para el campo recuperado, y las cotas de prefijo valen para toda truncación. Un lector que trunca obtiene la cota del prefijo y renuncia a las integrales, que sólo certifica la descripción entera.</>}
       />
+      <Eq
+        tex={tex`\varepsilon_q = \varepsilon - b - \delta, \qquad \tau' = \tau - \delta\, W_{\max}, \qquad b = \beta\,\varepsilon`}
+        en="The budgets the certified recovery passes down to its base: the base bound ε_q is what remains of the bound ε after the box share b = βε of the projection and the decoder tolerance δ, and the integral tolerance τ shrinks by δ times the largest region weight W_max."
+        es="Los presupuestos que la recuperación certificada pasa a su base: la cota base ε_q es lo que queda de la cota ε después de la parte de caja b = βε de la proyección y de la tolerancia del decodificador δ, y la tolerancia de integral τ se reduce en δ por el mayor peso de región W_max."
+      />
       <P
         en={<>What each guarantee costs can be read stream by stream. The pointwise bound costs the box and the decoder tolerance, which move the base to a slightly finer step. The region integrals cost the quantized targets, the anchor that keeps the base from freezing its errors, and the refinement of the regions the box cannot reach. The certified prefixes cost one byte per patch and level in the bounds stream. The Benchmark page measures the total against the base methods alone, so the price of each guarantee is a measured ratio, shown with the verdict of its criterion, and the ablation tables isolate the share of the tessellation, of the levels and of the bounds stream.</>}
         es={<>Lo que cuesta cada garantía puede leerse flujo por flujo. La cota puntual cuesta la caja y la tolerancia del decodificador, que llevan la base a un paso algo más fino. Las integrales de región cuestan los objetivos cuantizados, el ancla que evita que la base congele sus errores, y el refinamiento de las regiones que la caja no alcanza. Los prefijos certificados cuestan un byte por parche y nivel en el flujo de cotas. La página Benchmark mide el total contra los métodos base solos, así que el precio de cada garantía es una razón medida, mostrada con el veredicto de su criterio, y las tablas de ablación aíslan la parte de la teselación, de los niveles y del flujo de cotas.</>}
@@ -476,16 +481,28 @@ export function Methodology() {
         'Los métodos de la versión, familia por familia, con las definiciones que ejecuta el motor: los códecs establecidos con cota de error, las bases por parches, los tokenizadores aprendidos, las dos formas de conservar integrales de región que un equipo probaría primero, y los tres métodos que propone el producto, que conservan una cota puntual, la integral de cada región y una cota certificada para cada prefijo de la descripción.',
       )}
     >
-      <SubTabs
+      <TabGroups
         ariaLabel={t('Method families', 'Familias de métodos')}
-        tabs={[
-          { id: 'prediction', label: t('Prediction and quantization', 'Predicción y cuantización'), content: <Prediction /> },
-          { id: 'patches', label: t('Patch bases', 'Bases por parches'), content: <PatchBases /> },
-          { id: 'tokenizers', label: t('Learned tokenizers', 'Tokenizadores aprendidos'), content: <LearnedTokenizers /> },
-          { id: 'constraints', label: t('Integral constraints', 'Restricciones integrales'), content: <IntegralConstraints /> },
-          { id: 'certified', label: t('Certified recovery', 'Recuperación certificada'), content: <CertifiedRecovery /> },
-          { id: 'tessellation', label: t('Tessellation', 'Teselación'), content: <Tessellation /> },
-          { id: 'full', label: t('The full codec', 'El códec completo'), content: <FullCodec /> },
+        groups={[
+          {
+            id: 'established',
+            label: t('Established building blocks', 'Bloques establecidos'),
+            tabs: [
+              { id: 'prediction', label: t('Prediction and quantization', 'Predicción y cuantización'), content: <Prediction /> },
+              { id: 'patches', label: t('Patch bases', 'Bases por parches'), content: <PatchBases /> },
+              { id: 'tokenizers', label: t('Learned tokenizers', 'Tokenizadores aprendidos'), content: <LearnedTokenizers /> },
+              { id: 'constraints', label: t('Integral constraints', 'Restricciones integrales'), content: <IntegralConstraints /> },
+            ],
+          },
+          {
+            id: 'proposed',
+            label: t('The proposed methods', 'Los métodos propuestos'),
+            tabs: [
+              { id: 'certified', label: t('Certified recovery', 'Recuperación certificada'), content: <CertifiedRecovery /> },
+              { id: 'tessellation', label: t('Tessellation', 'Teselación'), content: <Tessellation /> },
+              { id: 'full', label: t('The full codec', 'El códec completo'), content: <FullCodec /> },
+            ],
+          },
         ]}
       />
     </DocPage>
