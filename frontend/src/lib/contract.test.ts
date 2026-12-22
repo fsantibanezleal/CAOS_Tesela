@@ -70,7 +70,7 @@ describe('CONTRACT 2: the versions the web consumes are the catalog rows', () =>
     ['case-manifest', '5.1.0'],
     ['case-bundle', '1.1.0'],
     ['recovery-fixture', '1.0.0'],
-    ['method-matrix', '1.0.0'],
+    ['method-matrix', '1.1.0'],
     ['readiness', '2.0.0'],
   ])('%s is %s', (id, version) => {
     expect(catalogVersion(id)).toBe(version);
