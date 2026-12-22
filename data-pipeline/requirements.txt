@@ -1,7 +1,7 @@
 # PRECOMPUTE lane, in the .venv-pipeline (local-only, never deployed). Every engine pinned here is the version installed and
 # verified on 2026-12-18 (Python 3.12, Windows and Linux wheels), documented in docs/frameworks/<tool>/ and used by
 # data-pipeline/pipeline/stages/. The method engine itself is the teselado package (PyPI), pinned at the release the
-# matrix was measured with; until its first release a development install of CAOS_Teselado at the same version stands in.
+# matrix was measured with (0.1.1: per-field training holds every mesh's structures, built once before the timed steps).
 numpy==2.5.5
 scipy==1.18.1
 # readers of the source datasets: HDF5 (The Well, PDEBench), Zarr over HTTPS (WeatherBench 2), VTK meshes (AirfRANS)
@@ -20,7 +20,7 @@ constriction==0.5.0
 # the method engine and its learned extra: the learned codecs (vqvae, fsq, rfsq, ae-predictor, set-field, tessellation) train
 # on the GPU. The CUDA torch wheel comes from the PyTorch index for CUDA 13.2 (the installed build is 2.16.0+cu132):
 #   pip install torch==2.16.0 --index-url https://download.pytorch.org/whl/cu132
-teselado[learned]==0.1.0
+teselado[learned]==0.1.1
 torch==2.16.0
 vector-quantize-pytorch==1.34.1
 einops==0.8.2
