@@ -1,9 +1,209 @@
-import { Callout, DocPage, DocSection, Equation, Figure, TabGroups } from '@fasl-work/caos-app-shell';
-import { P, L, useT } from '../content/bi';
-import { FlowFigure } from '../content/figures';
+// How the build is made: the architecture, the stages of the offline pipeline and what each writes, the engine package and the
+// lanes, the contracts of the catalog (the list is checked against the catalog by a test), the recovery that runs in the
+// browser and its parity check, what is reproducible and the deploy. No path or repository name is written in the text.
+import { Callout, Cite, DocPage, DocSection, Equation, Figure, TabGroups } from '@fasl-work/caos-app-shell';
+import { P, useT } from '../content/bi';
+import { Diagram } from '../content/figures';
 import { ReadinessTable } from '../readiness/ReadinessTable';
 
-const THIS_REPO = { en: 'Describes this repository.', es: 'Describe este repositorio.' };
+const tex = String.raw;
+const THIS = { en: 'Describes this build.', es: 'Describe esta versión.' };
+
+/** The contracts of the catalog: id, version and the role, in the order of the catalog. A test holds this list to the catalog. */
+export const CONTRACTS: { id: string; version: string; en: string; es: string }[] = [
+  { id: 'source-manifest', version: '1.0.0', en: 'the files of a dataset with their size and hash', es: 'los archivos de un conjunto de datos con su tamaño y su hash' },
+  { id: 'split-manifest', version: '1.0.0', en: 'the train, validation, test and evaluation selections of a case', es: 'las selecciones de entrenamiento, validación, prueba y evaluación de un caso' },
+  { id: 'field-record', version: '1.0.0', en: 'one held-out field with its checks', es: 'un campo retenido con sus verificaciones' },
+  { id: 'description-container', version: '1.1.0', en: 'the bytes of a description: header, streams and side information', es: 'los bytes de una descripción: encabezado, flujos e información lateral' },
+  { id: 'tokenizer', version: '1.1.0', en: 'a trained tokenizer checkpoint with its hashes', es: 'un punto de control de tokenizador entrenado con sus hashes' },
+  { id: 'result-record', version: '1.2.0', en: 'the measurements of one method on one field at one bound', es: 'las mediciones de un método sobre un campo con una cota' },
+  { id: 'method-matrix', version: '1.2.0', en: 'every method by every case by every bound, with the criteria', es: 'cada método por cada caso por cada cota, con los criterios' },
+  { id: 'case-index', version: '3.0.0', en: 'the list of cases the site offers', es: 'la lista de casos que ofrece el sitio' },
+  { id: 'case-manifest', version: '5.1.0', en: 'one case: domain, source, licence, split and what it publishes', es: 'un caso: dominio, fuente, licencia, división y qué publica' },
+  { id: 'case-bundle', version: '1.1.0', en: 'the values the live lane recovers from', es: 'los valores desde los que recupera el carril en vivo' },
+  { id: 'recovery-fixture', version: '1.0.0', en: 'the reference recovery the browser must reproduce', es: 'la recuperación de referencia que el navegador debe reproducir' },
+  { id: 'readiness', version: '2.0.0', en: 'the state of every contract, computed from the catalog', es: 'el estado de cada contrato, calculado desde el catálogo' },
+  { id: 'api', version: '2.0.0', en: 'the optional service, dormant in this build', es: 'el servicio opcional, inactivo en esta versión' },
+];
+
+/** The stages of the offline pipeline, in order, with what each writes. */
+export const STAGES: { id: string; en: string; es: string }[] = [
+  { id: 'ingest', en: 'downloads the files a split needs and checks their size and hash against the source manifest', es: 'descarga los archivos que necesita una división y verifica su tamaño y su hash contra el manifiesto de origen' },
+  { id: 'preprocess', en: 'streams the training statistics and writes one checked field record per held-out field', es: 'calcula en flujo las estadísticas de entrenamiento y escribe un registro verificado por campo retenido' },
+  { id: 'split', en: 'expands the committed selections to sample ids and refuses a sample shared between training splits', es: 'expande las selecciones versionadas a identificadores de muestra y rechaza una muestra compartida entre divisiones de entrenamiento' },
+  { id: 'train', en: 'fits the baseline tokenizer and the learned ones one at a time and writes each checkpoint with its hashes', es: 'ajusta el tokenizador base y los aprendidos de a uno y escribe cada punto de control con sus hashes' },
+  { id: 'infer', en: 'chooses the tokenizer that answers a case, a released checkpoint or the baseline, and says why', es: 'elige el tokenizador que responde a un caso, un punto de control publicado o el base, y dice por qué' },
+  { id: 'evaluate', en: 'encodes, serializes, parses and decodes every method at every bound and measures the result records', es: 'codifica, serializa, lee y decodifica cada método con cada cota y mide los registros de resultado' },
+  { id: 'export', en: 'turns the measurements into the matrix, the case manifests, the case bundles and the recovery fixtures', es: 'convierte las mediciones en la matriz, los manifiestos de casos, los paquetes de casos y los fixtures de recuperación' },
+  { id: 'validate', en: 'checks every exported document against its schema before the site can read it', es: 'verifica cada documento exportado contra su esquema antes de que el sitio pueda leerlo' },
+];
+
+export function Architecture() {
+  const t = useT();
+  return (
+    <DocSection title={{ en: 'The architecture', es: 'La arquitectura' }} area="architecture" noRefsReason={THIS}>
+      <P
+        en="The build has one direction of flow. An offline pipeline reads the published datasets and writes small committed artifacts; the site copies them and replays them with no server; a recovery in the browser re-runs the certified projection on the published case bundles; the methods themselves live in a separate engine package that the pipeline installs like any other dependency, so the product carries no internal package of its own."
+        es="La versión tiene un solo sentido de flujo. Un pipeline fuera de línea lee los conjuntos de datos publicados y escribe artefactos pequeños y versionados; el sitio los copia y los reproduce sin servidor; una recuperación en el navegador vuelve a correr la proyección certificada sobre los paquetes de casos publicados; los métodos mismos viven en un paquete de motor separado que el pipeline instala como cualquier otra dependencia, de modo que el producto no lleva ningún paquete interno propio."
+      />
+      <Figure caption={t('The parts of the build and the direction of flow between them: the engine is a dependency, the committed artifacts are the only interface between the pipeline and the site.', 'Las partes de la versión y el sentido del flujo entre ellas: el motor es una dependencia, y los artefactos versionados son la única interfaz entre el pipeline y el sitio.')}>
+        <Diagram
+          cols={4}
+          label={{ en: 'The architecture of the build', es: 'La arquitectura de la versión' }}
+          nodes={[
+            { id: 'data', col: 0, row: 0, title: { en: 'Published datasets', es: 'Conjuntos publicados' }, sub: { en: 'read-only sources', es: 'fuentes de sólo lectura' }, tone: 'plain' },
+            { id: 'pipe', col: 1, row: 0, title: { en: 'Offline pipeline', es: 'Pipeline fuera de línea' }, sub: { en: 'stages, checks, bake', es: 'etapas, verificaciones, compilación' } },
+            { id: 'art', col: 2, row: 0, title: { en: 'Committed artifacts', es: 'Artefactos versionados' }, sub: { en: 'matrix, manifests, bundles', es: 'matriz, manifiestos, paquetes' }, tone: 'good' },
+            { id: 'site', col: 3, row: 0, title: { en: 'Static site', es: 'Sitio estático' }, sub: { en: 'replay, no server', es: 'reproducción, sin servidor' } },
+            { id: 'eng', col: 1, row: 1, title: { en: 'Engine package', es: 'Paquete del motor' }, sub: { en: 'the methods, on PyPI', es: 'los métodos, en PyPI' }, tone: 'accent' },
+            { id: 'live', col: 3, row: 1, title: { en: 'Recovery in the browser', es: 'Recuperación en el navegador' }, sub: { en: 'certified projection', es: 'proyección certificada' } },
+          ]}
+          edges={[
+            { from: 'data', to: 'pipe' },
+            { from: 'pipe', to: 'art' },
+            { from: 'art', to: 'site' },
+            { from: 'eng', to: 'pipe', label: { en: 'dependency', es: 'dependencia' } },
+            { from: 'site', to: 'live' },
+          ]}
+        />
+      </Figure>
+    </DocSection>
+  );
+}
+
+export function PipelineStages() {
+  const t = useT();
+  return (
+    <DocSection title={{ en: 'The stages of the pipeline', es: 'Las etapas del pipeline' }} noRefsReason={THIS}>
+      <P
+        en="The pipeline runs a case through named stages in a fixed order, on the workstation. It never runs in continuous integration, which neither trains nor downloads data: the tests there use small fixtures. A stage that finds a missing or stale input stops with the reason and leaves nothing half written."
+        es="El pipeline pasa un caso por etapas con nombre en un orden fijo, en la estación de trabajo. Nunca corre en integración continua, que no entrena ni descarga datos: las pruebas allí usan fixtures pequeños. Una etapa que encuentra una entrada ausente o vencida se detiene con la razón y no deja nada a medio escribir."
+      />
+      <ol>
+        {STAGES.map((s) => (
+          <li key={s.id}>
+            <strong>{s.id}</strong>: {t(s.en, s.es)}.
+          </li>
+        ))}
+      </ol>
+    </DocSection>
+  );
+}
+
+export function Engine() {
+  const t = useT();
+  return (
+    <DocSection title={{ en: 'The engine and what it guarantees', es: 'El motor y lo que garantiza' }} area="engine" refs={['tesela-report']}>
+      <P
+        en={<>The engine is a package of its own, published on PyPI, that holds every method of the build: the error-bounded rows, the patch bases, the learned tokenizers, the certified recovery, the mean-anchored base and the bound-targeted tessellation <Cite id="tesela-report" />. This repository calls it through its public functions and measures it; it does not reimplement it. The version of the engine that produced the matrix is recorded in the matrix itself and shown on the Benchmark page.</>}
+        es={<>El motor es un paquete propio, publicado en PyPI, que contiene todos los métodos de la versión: las filas con cota de error, las bases por parches, los tokenizadores aprendidos, la recuperación certificada, la base anclada en la media y la teselación dirigida por la cota <Cite id="tesela-report" />. Este repositorio lo llama por sus funciones públicas y lo mide; no lo reimplementa. La versión del motor que produjo la matriz queda registrada en la matriz misma y se muestra en la página Benchmark.</>}
+      />
+      <P
+        en="The guarantee is stated once and checked at two places. A value is recovered within a bound that is the sum of three parts, and the engine shrinks the part it controls by a rounding allowance so that the sum stays inside the bound the user chose; the pipeline then decodes the serialized bytes of every held-out field and fails the bake if a method that guarantees the bound leaves it."
+        es="La garantía se enuncia una vez y se verifica en dos lugares. Un valor se recupera dentro de una cota que es la suma de tres partes, y el motor reduce la parte que controla en un margen de redondeo para que la suma quede dentro de la cota que eligió el usuario; luego el pipeline decodifica los bytes serializados de cada campo retenido y hace fallar la compilación si un método que garantiza la cota sale de ella."
+      />
+      <Equation
+        tex={tex`|u_i - \hat u_i| \;\le\; \varepsilon_q + b + \delta \;\le\; \varepsilon`}
+        caption={t('The decomposition of the certified bound: ε_q is the error of the base codec, b the share of the bound given to the projection, δ the decoder tolerance (a rounding allowance), and ε the bound the user chose.', 'La descomposición de la cota certificada: ε_q es el error del códec base, b la parte de la cota que se entrega a la proyección, δ la tolerancia del decodificador (un margen de redondeo) y ε la cota elegida por el usuario.')}
+      />
+      <Callout variant="honest" title={t('What is claimed and what is not', 'Qué se afirma y qué no')}>
+        {t('The bound is claimed for the decoder platforms that were measured, and a platform that has not been measured is listed as not claimed on the Benchmark page, in the verdict of its criterion.', 'La cota se afirma para las plataformas de decodificación que se midieron, y una plataforma que no se midió figura como no afirmada en la página Benchmark, en el veredicto de su criterio.')}
+      </Callout>
+    </DocSection>
+  );
+}
+
+export function Lanes() {
+  return (
+    <DocSection title={{ en: 'Lanes: offline, replay and live', es: 'Carriles: fuera de línea, reproducción y en vivo' }} area="lanes" noRefsReason={THIS}>
+      <P
+        en="Every number the site shows belongs to one of three lanes and says which. The offline lane is what the pipeline computed on the workstation and the site shows as is: the matrix, the criteria and the case manifests. The replay lane is what the site reads from a committed artifact at the version in its address: the case bundles. The live lane is what the browser computes itself, on the published bundles, when the reader chooses a value."
+        es="Cada número que muestra el sitio pertenece a uno de tres carriles y dice a cuál. El carril fuera de línea es lo que el pipeline calculó en la estación de trabajo y el sitio muestra tal cual: la matriz, los criterios y los manifiestos de casos. El carril de reproducción es lo que el sitio lee de un artefacto versionado con la versión en su dirección: los paquetes de casos. El carril en vivo es lo que el navegador calcula por sí mismo, sobre los paquetes publicados, cuando el lector elige un valor."
+      />
+      <P
+        en="The split has a purpose beyond honesty about provenance. The offline lane carries the measurements that need hours and a GPU, the replay lane carries what a static host can serve, and the live lane carries only what is cheap enough to run on a page and can be checked against the offline reference. A view never mixes lanes without saying so."
+        es="La división tiene un propósito más allá de la honestidad sobre la procedencia. El carril fuera de línea lleva las mediciones que requieren horas y una GPU, el de reproducción lleva lo que puede servir un anfitrión estático, y el en vivo lleva sólo lo bastante barato para correr en una página y que puede verificarse contra la referencia fuera de línea. Una vista nunca mezcla carriles sin decirlo."
+      />
+    </DocSection>
+  );
+}
+
+export function Contracts() {
+  const t = useT();
+  return (
+    <DocSection title={{ en: 'The contracts', es: 'Los contratos' }} area="contract" noRefsReason={THIS}>
+      <P
+        en="Every boundary between two stages, and between the pipeline and the site, is a versioned contract with a schema, an example, a producer test and a consumer test. The producer and the consumer validate against the same schema file, and the types of the site are generated from it, so a change of a contract moves both sides in one change and a schema that changed under the same version fails a check. A contract whose data is missing does not render a blank: it reports one of a fixed set of states, computed from the catalog, which the table at the end of the page shows."
+        es="Cada frontera entre dos etapas, y entre el pipeline y el sitio, es un contrato versionado con un esquema, un ejemplo, una prueba del productor y una del consumidor. El productor y el consumidor validan contra el mismo archivo de esquema, y los tipos del sitio se generan desde él, de modo que un cambio de contrato mueve ambos lados en un mismo cambio y un esquema que cambió bajo la misma versión hace fallar una verificación. Un contrato cuyos datos faltan no muestra un espacio en blanco: informa uno de un conjunto fijo de estados, calculado desde el catálogo, que muestra la tabla al final de la página."
+      />
+      <table className="caos-table" data-state="ready">
+        <thead>
+          <tr>
+            <th>{t('Contract', 'Contrato')}</th>
+            <th>{t('Version', 'Versión')}</th>
+            <th className="caos-col-text">{t('What it carries', 'Qué lleva')}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {CONTRACTS.map((c) => (
+            <tr key={c.id}>
+              <td>{c.id}</td>
+              <td>{c.version}</td>
+              <td className="caos-col-text">{t(c.en, c.es)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <ReadinessTable />
+    </DocSection>
+  );
+}
+
+export function LiveRecovery() {
+  const t = useT();
+  return (
+    <DocSection title={{ en: 'The recovery in the browser', es: 'La recuperación en el navegador' }} refs={['tesela-report']}>
+      <P
+        en={<>The live lane runs a port of the certified projection, one functional per region, on the published case bundles <Cite id="tesela-report" />. For a region with residual r between its target and its sum, the multiplier solves a piecewise linear equation found in one pass over the values sorted by box; the recovered value is the decoded one moved by the multiplier clipped to its box, so whatever the multiplier is, the bound holds. The box share is the reader's choice, and the page recomputes the recovery and the checks the browser makes of its own result.</>}
+        es={<>El carril en vivo corre un port de la proyección certificada, un funcional por región, sobre los paquetes de casos publicados <Cite id="tesela-report" />. Para una región con residuo r entre su objetivo y su suma, el multiplicador resuelve una ecuación lineal por tramos que se halla en una pasada sobre los valores ordenados por caja; el valor recuperado es el decodificado desplazado por el multiplicador recortado a su caja, de modo que, sea cual sea el multiplicador, la cota se cumple. La parte de la caja la elige el lector, y la página recalcula la recuperación y las verificaciones que hace el navegador de su propio resultado.</>}
+      />
+      <Equation
+        tex={tex`v_i = v^{0}_i + \operatorname{clip}(\lambda_{r(i)},\,-b_i,\,b_i), \qquad \sum_{i \in r} w_i \min(\mu, b_i) = |r|`}
+        caption={t('The projection that both implementations run: v⁰ the decoded values, b_i the half-width of the box of value i, λ the multiplier of the region of i, and μ the magnitude that solves the sum over the region, with w_i the weights and |r| the absolute residual of the region.', 'La proyección que corren ambas implementaciones: v⁰ los valores decodificados, b_i el semiancho de la caja del valor i, λ el multiplicador de la región de i, y μ la magnitud que resuelve la suma sobre la región, con w_i los pesos y |r| el residuo absoluto de la región.')}
+      />
+      <P
+        en="The two implementations, the reference in Python and the port in TypeScript, are held together by a parity test on committed recovery fixtures: the port must reproduce the reference within the decoder tolerance that the bound reserves for it. If the two drift apart, that test fails before a release, which is why the browser may claim the same bound as the reference."
+        es="Las dos implementaciones, la referencia en Python y el port en TypeScript, se mantienen unidas con una prueba de paridad sobre fixtures de recuperación versionados: el port debe reproducir la referencia dentro de la tolerancia de decodificador que la cota le reserva. Si las dos se separan, esa prueba falla antes de una versión, y por eso el navegador puede afirmar la misma cota que la referencia."
+      />
+    </DocSection>
+  );
+}
+
+export function Reproducibility() {
+  const t = useT();
+  return (
+    <DocSection title={{ en: 'Reproducibility', es: 'Reproducibilidad' }} area="reproducibility" noRefsReason={THIS}>
+      <P
+        en="A measurement can be traced to the bytes it came from. Every downloaded file is checked against the size and hash of its source manifest before it is used; every tokenizer checkpoint carries the hashes of its weights; the bootstrap that gives the intervals of the matrix draws from a seeded generator, a fresh one per call, so the same fields give the same intervals; and the matrix records the version of the engine that produced it. What the pipeline cannot make identical, the speed of a run on a shared workstation, is reported as a measurement with its interval and is never a criterion."
+        es="Una medición puede rastrearse hasta los bytes de que vino. Cada archivo descargado se verifica contra el tamaño y el hash de su manifiesto de origen antes de usarse; cada punto de control de tokenizador lleva los hashes de sus pesos; el bootstrap que da los intervalos de la matriz toma de un generador con semilla, uno nuevo por llamada, de modo que los mismos campos dan los mismos intervalos; y la matriz registra la versión del motor que la produjo. Lo que el pipeline no puede hacer idéntico, la velocidad de una corrida en una estación compartida, se informa como una medición con su intervalo y nunca es un criterio."
+      />
+      <Callout variant="honest" title={t('A rerun is not a certificate', 'Una repetición no es un certificado')}>
+        {t('Reproducing a run shows that the pipeline is deterministic where it claims to be. It does not widen what the matrix claims: the guarantees hold on the held-out fields of the cases and the platforms that were measured.', 'Reproducir una corrida muestra que el pipeline es determinista donde dice serlo. No amplía lo que afirma la matriz: las garantías valen en los campos retenidos de los casos y en las plataformas que se midieron.')}
+      </Callout>
+    </DocSection>
+  );
+}
+
+export function Deployment() {
+  return (
+    <DocSection title={{ en: 'Deployment', es: 'Despliegue' }} area="deployment" noRefsReason={THIS}>
+      <P
+        en="The site is a static build on GitHub Pages: every artifact it reads is committed, there is no server and no secret, and the live lane runs in the browser on the published case bundles. A bundle is published only for a case whose licence allows it; a case that does not publishes its metrics and the site says so. Before a release the measured gate runs the pages in a real browser, at every size, theme and language, and a failure stops the deploy."
+        es="El sitio es una compilación estática en GitHub Pages: todo artefacto que lee está versionado, no hay servidor ni secreto, y el carril en vivo corre en el navegador sobre los paquetes de casos publicados. Un paquete se publica sólo para un caso cuya licencia lo permite; un caso que no lo permite publica sus métricas y el sitio lo dice. Antes de una versión, la compuerta medida corre las páginas en un navegador real, en cada tamaño, tema e idioma, y una falla detiene el despliegue."
+      />
+    </DocSection>
+  );
+}
 
 export function Implementation() {
   const t = useT();
@@ -11,8 +211,8 @@ export function Implementation() {
     <DocPage
       title={{ en: 'Implementation', es: 'Implementación' }}
       lede={t(
-        'How the product is built, in four questions: how the offline pipeline, the contracts and the site fit together, what runs where, whether a result can be trusted and reproduced, and how the web and the deploy are made and checked.',
-        'Cómo está construido el producto, en cuatro preguntas: cómo encajan el pipeline fuera de línea, los contratos y el sitio, qué corre dónde, si un resultado puede confiarse y reproducirse, y cómo se hacen y se verifican la web y el despliegue.',
+        'How the build is made, in four questions: how the pipeline, the engine and the site fit together, what runs where, what the contracts say and how the browser recovers a field, and whether a result can be reproduced and where it is deployed.',
+        'Cómo está hecha la versión, en cuatro preguntas: cómo encajan el pipeline, el motor y el sitio, qué corre dónde, qué dicen los contratos y cómo recupera un campo el navegador, y si un resultado puede reproducirse y dónde se despliega.',
       )}
     >
       <TabGroups
@@ -20,171 +220,28 @@ export function Implementation() {
         groups={[
           {
             id: 'built',
-            label: t('How is it built?', '¿Cómo está construido?'),
+            label: t('How is it built?', '¿Cómo está hecha?'),
             tabs: [
-              { id: 'architecture', label: t('Architecture', 'Arquitectura'), content: <>
-      <DocSection title={{ en: 'The architecture', es: 'La arquitectura' }} area="architecture" noRefsReason={THIS_REPO}>
-        <P
-          en="The product has one direction of flow. An offline pipeline bakes every case into small committed artifacts; the site copies them and replays them with no server; a live engine in the browser re-runs a case with the reader's values; and a measured gate walks the build before it is deployed. Nothing the reader sees is computed on a machine the reader does not hold."
-          es="El producto tiene un solo sentido de flujo. Un pipeline fuera de línea precalcula cada caso en artefactos pequeños y comprometidos; el sitio los copia y los reproduce sin servidor; un motor en vivo en el navegador vuelve a correr un caso con los valores del lector; y una compuerta medida recorre la compilación antes de desplegarla. Nada de lo que ve el lector se calcula en una máquina que el lector no tenga."
-        />
-        <Figure caption={t('The five parts of the build and the direction of flow between them.', 'Las cinco partes de la compilación y el sentido del flujo entre ellas.')}>
-          <FlowFigure stages={[t('Offline pipeline', 'Pipeline fuera de línea'), t('Committed artifacts', 'Artefactos comprometidos'), t('Static site', 'Sitio estático'), t('Live engine', 'Motor en vivo'), t('Measured gate', 'Compuerta medida')]} label={t('The architecture of the build', 'La arquitectura de la compilación')} />
-        </Figure>
-      </DocSection>
-              </> },
-              { id: 'pipeline', label: t('Pipeline', 'Pipeline'), content: <>
-              <DocSection title={{ en: 'The pipeline', es: 'El pipeline' }} noRefsReason={THIS_REPO}>
-                <P
-                  en="The offline pipeline (data-pipeline/) runs every case of the registry through named stages: preprocess, feature extraction, train, infer, evaluate and export. The ingestion contract validates each case's inputs before anything runs: a bad value is rejected with its reason, never coerced, and an unusual one is flagged and carried into the manifest. Every random generator is seeded, so a second bake writes the same bytes."
-                  es="El pipeline fuera de línea (data-pipeline/) pasa cada caso del registro por etapas con nombre: preprocesamiento, extracción de atributos, entrenamiento, inferencia, evaluación y exportación. El contrato de ingesta valida las entradas de cada caso antes de que algo corra: un valor inválido se rechaza con su razón, nunca se fuerza, y uno inusual se marca y se lleva al manifiesto. Cada generador aleatorio tiene semilla, así que un segundo precálculo escribe los mismos bytes."
-                />
-              </DocSection>
-              </> },
-              { id: 'contract', label: t('Artifacts and contract', 'Artefactos y contrato'), content: <>
-              <DocSection title={{ en: 'The artifacts', es: 'Los artefactos' }} area="contract" noRefsReason={THIS_REPO}>
-                <P
-                  en="The pipeline writes the artifact contract into data/derived/, and the repository commits it: an index of the cases (with the case the App opens on), one manifest per case (parameters, seed, engine and version, the artifact, the lane verdict and the evaluation metrics), and one trace per case (200 points of the trajectory and its summary). Every reader-facing string in them is bilingual."
-                  es="El pipeline escribe el contrato de artefactos en data/derived/, y el repositorio lo compromete: un índice de los casos (con el caso en que abre la App), un manifiesto por caso (parámetros, semilla, motor y versión, el artefacto, el veredicto de carril y las métricas de evaluación) y una traza por caso (200 puntos de la trayectoria y su resumen). Cada texto para el lector es bilingüe."
-                />
-                <table className="caos-table" data-state="ready">
-                  <thead>
-                    <tr>
-                      <th>{t('Document', 'Documento')}</th>
-                      <th className="caos-col-text">{t('Where it is', 'Dónde está')}</th>
-                      <th className="caos-col-text">{t('What it holds', 'Qué contiene')}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <tr>
-                      <td>{t('Case index', 'Índice de casos')}</td>
-                      <td className="caos-col-text">data/derived/manifests/index.json</td>
-                      <td className="caos-col-text">{t('The cases with bilingual titles and categories, the default case and the files to copy.', 'Los casos con títulos y categorías bilingües, el caso por defecto y los archivos a copiar.')}</td>
-                    </tr>
-                    <tr>
-                      <td>{t('Case manifest', 'Manifiesto de caso')}</td>
-                      <td className="caos-col-text">data/derived/manifests/&lt;case&gt;.json</td>
-                      <td className="caos-col-text">{t('Parameters, seed, engine and version, the artifact, the lane verdict, the metrics and the expected ranges.', 'Parámetros, semilla, motor y versión, el artefacto, el veredicto de carril, las métricas y los rangos esperados.')}</td>
-                    </tr>
-                    <tr>
-                      <td>{t('Trace', 'Traza')}</td>
-                      <td className="caos-col-text">data/derived/&lt;case&gt;/trace.json</td>
-                      <td className="caos-col-text">{t('At most 200 points of S, I and R, and the summary: peak, day of the peak, attack rate.', 'Hasta 200 puntos de S, I y R, y el resumen: pico, día del pico, tasa de ataque.')}</td>
-                    </tr>
-                    <tr>
-                      <td>{t('Surrogate bundle', 'Paquete del sustituto')}</td>
-                      <td className="caos-col-text">models/surrogate.json</td>
-                      <td className="caos-col-text">{t('The kind, the four basis functions and the four coefficients of the learned model.', 'El tipo, las cuatro funciones base y los cuatro coeficientes del modelo aprendido.')}</td>
-                    </tr>
-                    <tr>
-                      <td>{t('Readiness', 'Disponibilidad')}</td>
-                      <td className="caos-col-text">data/derived/readiness.json</td>
-                      <td className="caos-col-text">{t('The declared state of every row of the contract catalog.', 'El estado declarado de cada fila del catálogo de contratos.')}</td>
-                    </tr>
-                  </tbody>
-                </table>
-                <P
-                  en="The web declares the same contract in TypeScript, and a test reads every committed artifact against that declaration in both directions: a key the pipeline writes and the web does not read fails, a key the web reads and the pipeline does not write fails, and a boolean where a number is expected fails."
-                  es="La web declara el mismo contrato en TypeScript, y una prueba lee cada artefacto comprometido contra esa declaración en ambas direcciones: falla una clave que el pipeline escribe y la web no lee, falla una clave que la web lee y el pipeline no escribe, y falla un booleano donde se espera un número."
-                />
-              </DocSection>
-              </> },
+              { id: 'architecture', label: t('Architecture', 'Arquitectura'), content: <Architecture /> },
+              { id: 'pipeline', label: t('Pipeline', 'Pipeline'), content: <PipelineStages /> },
+              { id: 'engine', label: t('Engine', 'Motor'), content: <Engine /> },
             ],
           },
           {
             id: 'runs',
             label: t('What runs where?', '¿Qué corre dónde?'),
             tabs: [
-              { id: 'lanes', label: t('Lanes', 'Carriles'), content: <>
-              <DocSection title={{ en: 'The lanes', es: 'Los carriles' }} area="lanes" noRefsReason={THIS_REPO}>
-                <P
-                  en="The lane of a case is decided by a gate in the pipeline, not by hand. A case is eligible for the live lane when its engine is pure Python with only a small set of allowed packages, its committed trace is under 256 KiB and one run takes under 1500 ms; the verdict and the reasons are written into the manifest, and a case that fails any of them is labelled precompute and replayed only."
-                  es="El carril de un caso lo decide una compuerta del pipeline, no una persona. Un caso es elegible para el carril en vivo cuando su motor es Python puro con sólo un conjunto pequeño de paquetes permitidos, su traza comprometida pesa menos de 256 KiB y una corrida toma menos de 1500 ms; el veredicto y las razones se escriben en el manifiesto, y un caso que falla alguno se rotula precálculo y sólo se reproduce."
-                />
-                <P
-                  en="The budget is judged on a measured cost: the median of several runs after a warm-up, not the time of the whole bake, which once made the verdict depend on which case was baked first. The Benchmark page repeats the measurement in the reader's browser, so the claim that a case may run live is checked on the device that runs it."
-                  es="El presupuesto se juzga sobre un costo medido: la mediana de varias corridas tras un calentamiento, no el tiempo de todo el precálculo, que una vez hizo depender el veredicto de qué caso se calculaba primero. La página Benchmark repite la medición en el navegador del lector, de modo que la afirmación de que un caso puede correr en vivo se verifica en el dispositivo que lo corre."
-                />
-                <L
-                  items={[
-                    { en: 'Offline: the Python pipeline, run on a workstation; its results are committed.', es: 'Fuera de línea: el pipeline en Python, corrido en una estación de trabajo; sus resultados se comprometen.' },
-                    { en: 'Replay: the web reads the committed artifacts; nothing is recomputed.', es: 'Reproducción: la web lee los artefactos comprometidos; nada se recalcula.' },
-                    { en: 'Live: the TypeScript engine re-runs a case in the browser with the reader\'s values. A parity test holds it to the baked traces, so the two engines cannot drift apart unnoticed.', es: 'En vivo: el motor en TypeScript vuelve a correr un caso en el navegador con los valores del lector. Una prueba de paridad lo sujeta a las trazas precalculadas, así que los dos motores no pueden separarse sin que se note.' },
-                  ]}
-                />
-              </DocSection>
-              </> },
-              { id: 'engine', label: t('Engine', 'Motor'), content: <>
-      <DocSection title={{ en: 'The engine', es: 'El motor' }} area="engine" noRefsReason={THIS_REPO}>
-        <P
-          en="The live engine is a step-for-step port of the Python one. It starts from S equal to N minus the initial infected and I equal to the initial infected, moves a share v of the susceptible to R when an immunisation is asked for, and then repeats a quarter-day step until the horizon: new infections are the contact rate times S times I over N times the step, new recoveries are the recovery rate times I times the step."
-          es="El motor en vivo es un port paso a paso del de Python. Parte de S igual a N menos los contagiados iniciales e I igual a los contagiados iniciales, pasa una fracción v de los susceptibles a R cuando se pide una inmunización, y luego repite un paso de un cuarto de día hasta el horizonte: los nuevos contagios son la tasa de contacto por S por I sobre N por el paso, y las nuevas recuperaciones son la tasa de recuperación por I por el paso."
-        />
-        <Equation
-          tex="\Delta_{\mathrm{inf}} = \frac{\beta}{N} S_k I_k \, \Delta t, \qquad \Delta_{\mathrm{rec}} = \gamma I_k \, \Delta t, \qquad \Delta t = \tfrac{1}{4} \text{ day}"
-          caption={t('The two quantities of one step; S and I are then updated and clamped at zero, R only grows.', 'Las dos cantidades de un paso; luego S e I se actualizan y se limitan en cero, y R sólo crece.')}
-        />
-        <P
-          en="The peak is the first sample with the largest infected count, so a tie resolves to the earlier day. The trace keeps at most 200 points of the trajectory, taken at evenly spaced steps of the run, and rounds each value to two decimals; the parity test holds the live engine to that rounding on every baked case."
-          es="El pico es la primera muestra con el mayor número de contagiados, de modo que un empate se resuelve hacia el día anterior. La traza guarda a lo más 200 puntos de la trayectoria, tomados en pasos igualmente espaciados de la corrida, y redondea cada valor a dos decimales; la prueba de paridad exige al motor en vivo ese redondeo en cada caso precalculado."
-        />
-        <Callout variant="note" title={t('Where it works and where it fails', 'Dónde funciona y dónde falla')}>
-          {t('It works for a closed population and a horizon long enough to see the epidemic end. It fails to reach the final size when the horizon cuts the run, or when R0 is so near one that the epidemic is still burning, and a step far larger than a quarter day would make the clamp act.', 'Funciona para una población cerrada y un horizonte lo bastante largo para ver el fin de la epidemia. No llega al tamaño final cuando el horizonte corta la corrida, o cuando R0 está tan cerca de uno que la epidemia sigue activa, y un paso mucho mayor que un cuarto de día haría actuar el límite en cero.')}
-        </Callout>
-      </DocSection>
-              </> },
+              { id: 'lanes', label: t('Lanes', 'Carriles'), content: <Lanes /> },
+              { id: 'live', label: t('Browser recovery', 'Recuperación en el navegador'), content: <LiveRecovery /> },
             ],
           },
           {
             id: 'trust',
             label: t('Can it be trusted?', '¿Se puede confiar?'),
             tabs: [
-              { id: 'reproducibility', label: t('Reproducibility', 'Reproducibilidad'), content: <>
-      <DocSection title={{ en: 'Reproducibility', es: 'Reproducibilidad' }} area="reproducibility" noRefsReason={THIS_REPO}>
-        <P
-          en="A result is reproduced from three things written next to it: the seed, the engine version and the case parameters, all in the manifest. Every random generator in the pipeline is built from the bake seed, 42 by default, and the held-out evaluation uses that seed plus a fixed offset, so a second bake on the same code writes the same artifacts byte for byte and a test fails if it does not."
-          es="Un resultado se reproduce con tres cosas escritas junto a él: la semilla, la versión del motor y los parámetros del caso, todo en el manifiesto. Todo generador aleatorio del pipeline se construye con la semilla del precálculo, 42 por defecto, y la evaluación con datos reservados usa esa semilla más un desplazamiento fijo, de modo que un segundo precálculo con el mismo código escribe los mismos artefactos byte a byte y una prueba falla si no es así."
-        />
-        <Callout variant="note" title={t('One version, one source', 'Una versión, una fuente')}>
-          {t('The version is written once, in VERSION. A manifest baked by an earlier engine version is shown as stale, never as current.', 'La versión se escribe una sola vez, en VERSION. Un manifiesto generado por una versión anterior del motor se muestra como desactualizado, nunca como vigente.')}
-        </Callout>
-      </DocSection>
-              </> },
-              { id: 'real', label: t('What is real', 'Qué es real'), content: <>
-              <DocSection title={{ en: 'What is real in this build', es: 'Qué es real en esta versión' }} noRefsReason={THIS_REPO}>
-                <P
-                  en="Every row of the contract catalog carries a declared state, computed by the pipeline from the catalog and the repository and committed as readiness.json: available, partial (some manifests or artifacts are absent), stale (baked by an earlier version of the engine), provider (served by a provider while the real producer is not built), training (a baseline or a released model answers while a newer one trains) or missing. A view shows the result with a note for the states that still hold one, and an explicit not available yet with the reason for the state that does not, never an empty chart."
-                  es="Cada fila del catálogo de contratos lleva un estado declarado, calculado por el pipeline a partir del catálogo y del repositorio y versionado como readiness.json: disponible, parcial (faltan manifiestos o artefactos), desactualizado (generado por una versión anterior del motor), proveedor (lo sirve un proveedor mientras el productor real no está construido), entrenando (responde una línea base o un modelo publicado mientras uno nuevo se entrena) o ausente. Una vista muestra el resultado con una nota para los estados que aún lo permiten, y un aún no disponible explícito con la razón para el estado que no, nunca un gráfico vacío."
-                />
-                <ReadinessTable />
-              </DocSection>
-              </> },
-            ],
-          },
-          {
-            id: 'ships',
-            label: t('How does it ship?', '¿Cómo se entrega?'),
-            tabs: [
-              { id: 'web', label: t('The web', 'La web'), content: <>
-              <DocSection title={{ en: 'The web', es: 'La web' }} noRefsReason={THIS_REPO}>
-                <P
-                  en="The frontend is built on the shared CAOS app shell: the header, the theme and language toggles, the workbench with its rail and instrument, the documentation page, the chart, and the measured gate. A build copies exactly the artifacts the index declares into the site (and fails on a missing one), fetches them with the version in the address so a release never reads an old cached file, writes every route as its own page so a deep link answers directly, and writes build.json with the version and the commit."
-                  es="El frontend está construido sobre el shell compartido de las apps CAOS: el encabezado, los selectores de tema e idioma, el banco de trabajo con su panel e instrumento, la página de documentación, el gráfico y la compuerta medida. Una compilación copia al sitio exactamente los artefactos que declara el índice (y falla si falta uno), los pide con la versión en la dirección para que una versión nueva nunca lea un archivo antiguo en caché, escribe cada ruta como su propia página para que un enlace directo responda, y escribe build.json con la versión y el commit."
-                />
-                <P
-                  en="Before a deploy, the gate serves the build as GitHub Pages would and walks every route, tab and case at five screen sizes, in both themes and both languages, and fails on what a reader would meet: an error, a broken link, something that cannot be scrolled to or clicked, a blank or undersized drawing, a view that never settles, a loop at rest, or a control that changes nothing."
-                  es="Antes de un despliegue, la compuerta sirve la compilación como lo haría GitHub Pages y recorre cada ruta, pestaña y caso en cinco tamaños de pantalla, con ambos temas y ambos idiomas, y falla ante lo que encontraría un lector: un error, un enlace roto, algo a lo que no se puede llegar ni hacer clic, un dibujo en blanco o demasiado pequeño, una vista que nunca se estabiliza, un ciclo en reposo o un control que no cambia nada."
-                />
-              </DocSection>
-              </> },
-              { id: 'deploy', label: t('Versions and deploy', 'Versiones y despliegue'), content: <>
-              <DocSection title={{ en: 'Versions and deploy', es: 'Versiones y despliegue' }} area="deployment" noRefsReason={THIS_REPO}>
-                <P
-                  en="VERSION is the only place the version is written; the pipeline, the web and the changelog read it, and a guard fails when any of them disagrees or falls behind the latest tag. Each product has one deploy place, decided at instantiation and written in deploy/TARGET; this template deploys to GitHub Pages, and the deploy job checks the live site afterwards: every route answers, a missing file answers 404, and build.json names the commit that was pushed."
-                  es="VERSION es el único lugar donde se escribe la versión; el pipeline, la web y el registro de cambios la leen, y una guarda falla cuando alguno discrepa o queda detrás de la última etiqueta. Cada producto tiene un único lugar de despliegue, decidido al instanciar y escrito en deploy/TARGET; esta plantilla despliega en GitHub Pages, y el trabajo de despliegue verifica después el sitio en vivo: cada ruta responde, un archivo faltante responde 404, y build.json nombra el commit que se empujó."
-                />
-              </DocSection>
-              </> },
+              { id: 'contracts', label: t('Contracts', 'Contratos'), content: <Contracts /> },
+              { id: 'reproducibility', label: t('Reproducibility', 'Reproducibilidad'), content: <Reproducibility /> },
+              { id: 'deployment', label: t('Deployment', 'Despliegue'), content: <Deployment /> },
             ],
           },
         ]}

@@ -2,7 +2,7 @@ import { Callout, Cite, DocPage, DocSection, Equation, ExecutiveView, Figure, Gl
 import executive from '../../../content/executive.json';
 import product from '../../../product.json';
 import { L, P, useT } from '../content/bi';
-import { FlowFigure } from '../content/figures';
+import { Diagram } from '../content/figures';
 
 /** The Introduction has two views (problem-context-first): the executive view, first and the default, rendered by the shell
  *  from content/executive.json, and the technical view. The product writes the data file; it never designs the executive view. */
@@ -16,8 +16,8 @@ export function IntroductionPage({ data }: { data: unknown }) {
     <DocPage
       title={{ en: 'Introduction', es: 'Introducción' }}
       lede={t(
-        `${product.tagline.en} The executive view frames the problem space for a decision maker; the technical view gives the model, the pipeline and the limits of what the example proves.`,
-        `${product.tagline.es} La vista ejecutiva enmarca el espacio del problema para quien decide; la vista técnica da el modelo, el pipeline y los límites de lo que el ejemplo demuestra.`,
+        `${product.tagline.en} The executive view frames the problem space for a decision maker; the technical view gives the problem, the principles, the definitions and the limits of what the build proves.`,
+        `${product.tagline.es} La vista ejecutiva enmarca el espacio del problema para quien decide; la vista técnica da el problema, los principios, las definiciones y los límites de lo que la versión demuestra.`,
       )}
     >
       <Tabs
@@ -31,134 +31,116 @@ export function IntroductionPage({ data }: { data: unknown }) {
   );
 }
 
-/** The four stages of the build as a drawing: boxes and arrows are right here, it is a technical figure of the pipeline. */
-function PipelineFigure() {
-  const t = useT();
-  const stages = [
-    t('Bake offline', 'Precalcular'),
-    t('Check and store', 'Verificar y guardar'),
-    t('Replay in the site', 'Reproducir en el sitio'),
-    t('Re-run live', 'Recalcular en vivo'),
-  ];
-  return <FlowFigure stages={stages} label={t('The four stages of the build', 'Las cuatro etapas de la compilación')}/>;
+const tex = String.raw;
+
+/** The description and the recovery as a drawing: the field goes in, a description comes out, and the recovery is certified. */
+function OverviewFigure() {
+  return (
+    <Diagram
+      cols={4}
+      label={{ en: 'From a field to its description and back', es: 'De un campo a su descripción y de vuelta' }}
+      nodes={[
+        { id: 'u', col: 0, row: 0, title: { en: 'Field u', es: 'Campo u' }, sub: { en: 'values and weights on a domain', es: 'valores y pesos en un dominio' }, tone: 'plain' },
+        { id: 'tess', col: 1, row: 0, title: { en: 'Tessellation', es: 'Teselación' }, sub: { en: 'patches sized by the bound', es: 'parches dimensionados por la cota' } },
+        { id: 'sym', col: 2, row: 0, title: { en: 'Symbols and side information', es: 'Símbolos e información lateral' }, sub: { en: 'the description, in bytes', es: 'la descripción, en bytes' }, tone: 'accent' },
+        { id: 'rec', col: 3, row: 0, title: { en: 'Recovery', es: 'Recuperación' }, sub: { en: 'projection onto the integrals', es: 'proyección sobre las integrales' } },
+        { id: 'out', col: 3, row: 1, title: { en: 'Recovered field', es: 'Campo recuperado' }, sub: { en: 'bound and integrals certified', es: 'cota e integrales certificadas' }, tone: 'good' },
+        { id: 'user', col: 0, row: 1, span: 2, title: { en: 'What the user chooses', es: 'Lo que elige el usuario' }, sub: { en: 'the bound ε and the regions', es: 'la cota ε y las regiones' }, tone: 'plain' },
+      ]}
+      edges={[
+        { from: 'u', to: 'tess' },
+        { from: 'tess', to: 'sym' },
+        { from: 'sym', to: 'rec' },
+        { from: 'rec', to: 'out' },
+        { from: 'user', to: 'tess', dashed: true },
+      ]}
+    />
+  );
 }
 
 function TechnicalView() {
   const t = useT();
   return (
     <>
-      <DocSection title={{ en: 'The problem', es: 'El problema' }} area="problem" refs={['hethcote2000']}>
+      <DocSection title={{ en: 'The problem', es: 'El problema' }} area="problem" refs={['baker2016', 'cappello2025', 'tesela-report']}>
         <P
-          en={<>A health service has to decide, week by week during a rising outbreak, how many beds and how much staff to commit, while the number of infected people changes faster than a monthly report can follow. The example reduces that to a closed population of 100000 people, a small group infected at the start, and a model that says how the infection spreads and how it ends <Cite id="hethcote2000" />.</>}
-          es={<>Un servicio de salud debe decidir, semana a semana durante un brote en aumento, cuántas camas y cuánto personal comprometer, mientras el número de personas contagiadas cambia más rápido de lo que un informe mensual puede seguir. El ejemplo lo reduce a una población cerrada de 100000 personas, un grupo pequeño contagiado al inicio y un modelo que dice cómo se propaga la infección y cómo termina <Cite id="hethcote2000" />.</>}
+          en={<>Simulations and observations produce fields, a physical quantity sampled at many points of a domain with a weight for each point (an area, a volume), faster than they can be stored or moved. A description shorter than the field is useful only if four things hold together: its rate, counted in bits per value for the whole description with every stream and all side information; its fidelity; a guarantee, that every recovered value stays within a pointwise bound the user chose; and physical consistency, that the integral of the field over every patch of the domain is kept within a stated tolerance, so that mass and budgets survive locally and globally <Cite id="baker2016" /> <Cite id="cappello2025" />.</>}
+          es={<>Las simulaciones y las observaciones producen campos, una magnitud física muestreada en muchos puntos de un dominio con un peso para cada punto (un área, un volumen), más rápido de lo que se pueden almacenar o mover. Una descripción más corta que el campo es útil sólo si se cumplen juntas cuatro cosas: su tasa, contada en bits por valor para la descripción completa con todos los flujos y toda la información lateral; su fidelidad; una garantía, que cada valor recuperado queda dentro de una cota puntual que eligió el usuario; y la consistencia física, que la integral del campo sobre cada parche del dominio se conserva dentro de una tolerancia declarada, de modo que la masa y los balances sobreviven local y globalmente <Cite id="baker2016" /> <Cite id="cappello2025" />.</>}
         />
         <P
-          en="The decision is about timing as much as size. In the epidemic case the number of infected people peaks on day 24 and in the fast-burn case on day 9, so a plan agreed after three weeks arrives after the peak in one case and long after it in the other. The product shows the whole course before the meeting and recomputes it while the room waits."
-          es="La decisión trata tanto de la oportunidad como del tamaño. En el caso de epidemia el número de personas contagiadas llega a su máximo el día 24 y en el de combustión rápida el día 9, de modo que un plan acordado tras tres semanas llega después del pico en un caso y mucho después en el otro. El producto muestra el curso completo antes de la reunión y lo recalcula mientras la sala espera."
+          en={<>The established tools cover part of this. Error-bounded codecs meet the pointwise bound on regular grids but produce no discrete symbols that can be shared across patches and do not keep integrals; learned tokenizers produce compact discrete symbols but take no error-bound target; and the published ways to keep integrals either loosen the pointwise bound or tighten it at a large cost in rate <Cite id="tesela-report" />. The problem of this build is the gap between them: a short discrete description with both guarantees, on grids, on the sphere and on unstructured meshes. Forecasting with the descriptions, learned tokenizers for volumes, and divergence-free recovery of vector fields are outside its scope.</>}
+          es={<>Las herramientas establecidas cubren una parte. Los códecs con cota de error cumplen la cota puntual en grillas regulares pero no producen símbolos discretos que puedan compartirse entre parches y no conservan integrales; los tokenizadores aprendidos producen símbolos discretos compactos pero no aceptan una cota de error como objetivo; y las formas publicadas de conservar integrales o aflojan la cota puntual o la estrechan a un gran costo de tasa <Cite id="tesela-report" />. El problema de esta versión es la brecha entre ellas: una descripción discreta corta con ambas garantías, en grillas, en la esfera y en mallas no estructuradas. Predecir con las descripciones, los tokenizadores aprendidos para volúmenes y la recuperación sin divergencia de campos vectoriales quedan fuera de su alcance.</>}
         />
       </DocSection>
-      <DocSection title={{ en: 'The principles it rests on', es: 'Los principios en que se apoya' }} area="principles" refs={['km1927', 'diekmann1990']}>
+      <DocSection title={{ en: 'The principles it rests on', es: 'Los principios en que se apoya' }} area="principles" refs={['tao2017', 'vandenoord2017', 'zhang2010']}>
         <P
-          en={<>The population is split into the susceptible, the infected and the recovered, and people move only in that order <Cite id="km1927" />. Contacts are homogeneous, so the rate of new infections is proportional to the product of susceptible and infected people, and an infected person recovers at a constant rate. Nothing else enters: no births, no deaths, no structure by age or place.</>}
-          es={<>La población se divide en susceptibles, contagiados y recuperados, y las personas se mueven sólo en ese orden <Cite id="km1927" />. Los contactos son homogéneos, de modo que la tasa de nuevas infecciones es proporcional al producto de susceptibles y contagiados, y una persona contagiada se recupera a una tasa constante. Nada más interviene: ni nacimientos, ni muertes, ni estructura por edad o lugar.</>}
+          en={<>Error-bounded compression predicts each value from values the decoder already has and quantizes the prediction error into bins whose width is twice the bound, so the error of every value is at most the bound by construction <Cite id="tao2017" />. Everything the build runs as an established row stands on that mechanism, and so does the description of the proposed methods: the guarantee is a property of the quantizer, not of a model that might be wrong on a field it has not seen.</>}
+          es={<>La compresión con cota de error predice cada valor a partir de valores que el decodificador ya tiene y cuantiza el error de predicción en intervalos cuyo ancho es el doble de la cota, de modo que el error de cada valor es a lo más la cota por construcción <Cite id="tao2017" />. Todo lo que la versión corre como fila establecida se apoya en ese mecanismo, y también la descripción de los métodos propuestos: la garantía es una propiedad del cuantizador y no de un modelo que podría equivocarse en un campo que no ha visto.</>}
         />
         <P
-          en={<>Two consequences carry the whole product. The basic reproduction number, the average number of people one infected person infects in a fully susceptible population, decides whether an outbreak grows at all <Cite id="diekmann1990" />. And the share of the population that is ever infected follows from that number alone, whatever the course in time, which gives an exact check on every run.</>}
-          es={<>Dos consecuencias sostienen todo el producto. El número reproductivo básico, el promedio de personas que una persona contagiada contagia en una población totalmente susceptible, decide si un brote crece siquiera <Cite id="diekmann1990" />. Y la fracción de la población que llega a contagiarse se deduce sólo de ese número, sea cual sea el curso en el tiempo, lo que da una verificación exacta de cada corrida.</>}
+          en={<>Learned tokenizers add the second principle: a vector-quantized code turns patches into a short sequence of discrete symbols that a model can share across patches <Cite id="vandenoord2017" />. Conserving an integral is a linear constraint on the recovered values, and the constrained recovery that satisfies it exactly while staying inside a box around the decoded values is a convex projection, solvable region by region <Cite id="zhang2010" />. The build combines the three: symbols for rate, the quantizer for the pointwise bound, and the projection for the integrals.</>}
+          es={<>Los tokenizadores aprendidos añaden el segundo principio: un código cuantizado vectorialmente convierte parches en una secuencia corta de símbolos discretos que un modelo puede compartir entre parches <Cite id="vandenoord2017" />. Conservar una integral es una restricción lineal sobre los valores recuperados, y la recuperación restringida que la satisface exactamente sin salir de una caja alrededor de los valores decodificados es una proyección convexa, que se resuelve región por región <Cite id="zhang2010" />. La versión combina los tres: símbolos para la tasa, el cuantizador para la cota puntual y la proyección para las integrales.</>}
         />
       </DocSection>
-      <DocSection title={{ en: 'The mathematics', es: 'La matemática' }} area="math" refs={['km1927', 'diekmann1990', 'miller2012']}>
+      <DocSection title={{ en: 'The definitions', es: 'Las definiciones' }} area="math" refs={['tesela-report', 'tao2017']}>
         <Equation
-          tex="\frac{dS}{dt} = -\beta \frac{S I}{N}, \qquad \frac{dI}{dt} = \beta \frac{S I}{N} - \gamma I, \qquad \frac{dR}{dt} = \gamma I"
-          caption={t('The closed system of the susceptible S, the infected I and the recovered R, with S + I + R = N at every time.', 'El sistema cerrado de susceptibles S, contagiados I y recuperados R, con S + I + R = N en todo instante.')}
+          tex={tex`\hat u = R(D), \qquad |u_i - \hat u_i| \le \varepsilon \;\; \forall i, \qquad \Bigl|\sum_{i \in P_k} w_i\,(\hat u_i - u_i)\Bigr| \le \tau \;\; \forall k`}
+          caption={t('The two guarantees of a recovery: the description D is turned back into a field û by the recovery R; every value is within the bound ε of the source, and every region P_k keeps its integral within τ, with w_i the weight of value i.', 'Las dos garantías de una recuperación: la descripción D se convierte de nuevo en un campo û con la recuperación R; cada valor queda dentro de la cota ε respecto del origen, y cada región P_k conserva su integral dentro de τ, con w_i el peso del valor i.')}
         />
         <Equation
-          tex="R_0 = \frac{\beta}{\gamma}, \qquad p_c = 1 - \frac{1}{R_0}"
-          caption={t('The basic reproduction number R0 and the share p_c of the population that must be immune to prevent an outbreak.', 'El número reproductivo básico R0 y la fracción p_c de la población que debe ser inmune para impedir un brote.')}
+          tex={tex`q_i = \operatorname{rint}\!\left(\frac{u_i - p_i}{2\varepsilon}\right), \qquad \hat u_i = p_i + 2\varepsilon\, q_i`}
+          caption={t('The quantizer behind the pointwise bound: p_i is the prediction of value i from decoded values and q_i the integer code that is entropy coded; the rounding leaves an error of at most ε.', 'El cuantizador detrás de la cota puntual: p_i es la predicción del valor i a partir de valores decodificados y q_i el código entero que se codifica por entropía; el redondeo deja un error de a lo más ε.')}
         />
         <Equation
-          tex="z = 1 - e^{-R_0 z}"
-          caption={t('The final size z, the share of the population ever infected, which depends on R0 alone.', 'El tamaño final z, la fracción de la población que llega a contagiarse, que depende sólo de R0.')}
+          tex={tex`\varepsilon = \varepsilon_q + b + \delta, \qquad \tau' = \tau - \delta\, W_{\max}`}
+          caption={t('The split of the bound in the certified recovery: ε_q is the error of the base codec, b the share of the bound given to the projection, δ the decoder tolerance, and the integral tolerance τ shrinks by δ times the largest region weight W_max.', 'El reparto de la cota en la recuperación certificada: ε_q es el error del códec base, b la parte de la cota que se entrega a la proyección, δ la tolerancia del decodificador, y la tolerancia de integral τ se reduce en δ por el mayor peso de región W_max.')}
         />
         <Glossary
           entries={[
-            { term: 'S(t)', definition: { en: 'people who can still be infected at time t', es: 'personas que aún pueden contagiarse en el tiempo t' } },
-            { term: 'I(t)', definition: { en: 'people who are infected and infectious at time t', es: 'personas contagiadas y contagiosas en el tiempo t' } },
-            { term: 'R(t)', definition: { en: 'people who have recovered and cannot be infected again', es: 'personas recuperadas que no pueden volver a contagiarse' } },
-            { term: 'N', definition: { en: 'the size of the closed population, constant', es: 'el tamaño de la población cerrada, constante' } },
-            { term: 'β', definition: { en: 'the contact rate: new infections per infected person per day', es: 'la tasa de contacto: nuevos contagios por persona contagiada por día' } },
-            { term: 'γ', definition: { en: 'the recovery rate: the share of the infected who recover per day', es: 'la tasa de recuperación: la fracción de contagiados que se recupera por día' } },
-            { term: 'R0', definition: { en: 'the basic reproduction number, β divided by γ', es: 'el número reproductivo básico, β dividido por γ' } },
-            { term: 'p_c', definition: { en: 'the immune share that prevents an outbreak', es: 'la fracción inmune que impide un brote' } },
-            { term: 'z', definition: { en: 'the final size: the share of the population ever infected', es: 'el tamaño final: la fracción de la población que llega a contagiarse' } },
-            { term: 'v', definition: { en: 'the share made immune at the start in the immunisation variants', es: 'la fracción hecha inmune al inicio en las variantes de inmunización' } },
+            { term: 'u, û', definition: { en: 'the source field and the field recovered from its description', es: 'el campo de origen y el campo recuperado desde su descripción' } },
+            { term: 'w_i', definition: { en: 'the weight of value i: a cell area, a cell volume or a latitude weight', es: 'el peso del valor i: un área de celda, un volumen de celda o un peso de latitud' } },
+            { term: 'ε', definition: { en: 'the pointwise bound the user chooses, as a share of the value range', es: 'la cota puntual que elige el usuario, como fracción del rango de valores' } },
+            { term: 'τ', definition: { en: 'the tolerance on the integral of a region', es: 'la tolerancia sobre la integral de una región' } },
+            { term: 'P_k', definition: { en: 'the k-th region (patch) of the domain', es: 'la k-ésima región (parche) del dominio' } },
+            { term: 'D', definition: { en: 'the description: patches, discrete symbols and side information, in bytes', es: 'la descripción: parches, símbolos discretos e información lateral, en bytes' } },
+            { term: 'bpv', definition: { en: 'bits per value of the whole description', es: 'bits por valor de la descripción completa' } },
+            { term: 'ε_q', definition: { en: 'the error of the base codec before the projection', es: 'el error del códec base antes de la proyección' } },
+            { term: 'b', definition: { en: 'the share of the bound given to the projection', es: 'la parte de la cota que se entrega a la proyección' } },
+            { term: 'δ', definition: { en: 'the decoder tolerance, a rounding allowance reserved from the bound', es: 'la tolerancia del decodificador, un margen de redondeo reservado de la cota' } },
           ]}
         />
       </DocSection>
-      <DocSection title={{ en: 'From the data to the screen', es: 'De los datos a la pantalla' }} area="pipeline" noRefsReason={{ en: 'Describes this build.', es: 'Describe esta compilación.' }}>
+      <DocSection title={{ en: 'What the build measures', es: 'Qué mide la versión' }} area="pipeline" noRefsReason={{ en: 'Describes this build.', es: 'Describe esta versión.' }}>
         <ol>
-          <li>{t('The pipeline validates the parameters of each case and bakes its course offline.', 'El pipeline valida los parámetros de cada caso y precalcula su curso fuera de línea.')}</li>
-          <li>{t('The gates check each baked case against its expected ranges and write its artifact and its manifest.', 'Las compuertas verifican cada caso precalculado contra sus rangos esperados y escriben su artefacto y su manifiesto.')}</li>
-          <li>{t('The build copies the declared artifacts into the site, which replays them with no server.', 'La compilación copia los artefactos declarados al sitio, que los reproduce sin servidor.')}</li>
-          <li>{t('The live engine re-runs a case in the browser, and the workbench shows both courses side by side.', 'El motor en vivo vuelve a correr un caso en el navegador, y el banco de trabajo muestra ambos cursos lado a lado.')}</li>
+          <li>{t('Each case, a scalar field of a published dataset on a grid, the sphere or a mesh, is split into training, validation and test fields, and the test fields are held out.', 'Cada caso, un campo escalar de un conjunto de datos publicado en una grilla, la esfera o una malla, se divide en campos de entrenamiento, validación y prueba, y los de prueba se retienen.')}</li>
+          <li>{t('Every method is run on the held-out fields at three bounds, and its description is serialized, parsed back and decoded, as a reader would do.', 'Cada método se corre sobre los campos retenidos con tres cotas, y su descripción se serializa, se lee de nuevo y se decodifica, como lo haría un lector.')}</li>
+          <li>{t('The rate, the largest error over the bound and the largest region-integral error over its tolerance are measured, with medians, bootstrap intervals and paired tests.', 'Se miden la tasa, el mayor error sobre la cota y el mayor error de integral de región sobre su tolerancia, con medianas, intervalos bootstrap y pruebas pareadas.')}</li>
+          <li>{t('The criteria declared for the proposed methods are judged on those measurements, and a criterion that is not met is published as not met.', 'Los criterios declarados para los métodos propuestos se juzgan con esas mediciones, y un criterio que no se cumple se publica como no cumplido.')}</li>
+          <li>{t('The measurements are exported as documents that the site reads, and the Benchmark and Experiments pages render them without retyping a number.', 'Las mediciones se exportan como documentos que lee el sitio, y las páginas Benchmark y Experimentos los muestran sin volver a escribir un número.')}</li>
         </ol>
-        <Figure caption={t('The four stages, from the offline bake to the workbench in the browser.', 'Las cuatro etapas, desde el precálculo fuera de línea hasta el banco de trabajo en el navegador.')}>
-          <PipelineFigure />
+        <Figure caption={t('A field becomes a description by tessellation and symbols, and is recovered by a projection onto the integrals; the user chooses only the bound and the regions.', 'Un campo se convierte en descripción por teselación y símbolos, y se recupera con una proyección sobre las integrales; el usuario elige sólo la cota y las regiones.')}>
+          <OverviewFigure />
         </Figure>
       </DocSection>
-      <DocSection title={{ en: 'What is exact and what is not', es: 'Qué es exacto y qué no' }} area="honesty" noRefsReason={{ en: 'States the limits of this example.', es: 'Declara los límites de este ejemplo.' }}>
+      <DocSection title={{ en: 'What is exact and what is not', es: 'Qué es exacto y qué no' }} area="honesty" noRefsReason={{ en: 'States the limits of this build.', es: 'Declara los límites de esta versión.' }}>
         <P
-          en="The live engine reproduces every baked course to the rounding of the stored trace, and the final size of each run that ends inside its horizon matches the closed relation. That is the exact part. The population, the starting group and the rates are illustrative: no real outbreak, region or hospital was used, so no number here is a forecast."
-          es="El motor en vivo reproduce cada curso precalculado hasta el redondeo de la traza guardada, y el tamaño final de cada corrida que termina dentro de su horizonte coincide con la relación cerrada. Esa es la parte exacta. La población, el grupo inicial y las tasas son ilustrativos: no se usó ningún brote, región ni hospital reales, de modo que ninguna cifra aquí es un pronóstico."
+          en="The pointwise bound is exact by construction for every value, on the decoder platforms that were measured; a platform that has not been measured is not claimed. The integral guarantee is exact up to the decoder tolerance that the bound reserves, and holds only where the region tolerance is above that allowance, a condition that fails on a mesh graded toward its far field unless the tolerance is scaled by the heaviest region. The rate, the criteria and the comparisons are measurements on the held-out fields of the cases of this build, and they are not a prediction for another field."
+          es="La cota puntual es exacta por construcción para cada valor, en las plataformas de decodificación que se midieron; una plataforma que no se midió no se afirma. La garantía de integral es exacta salvo la tolerancia de decodificador que la cota reserva, y vale sólo donde la tolerancia de región supera ese margen, condición que falla en una malla graduada hacia su campo lejano si la tolerancia no se escala por la región más pesada. La tasa, los criterios y las comparaciones son mediciones sobre los campos retenidos de los casos de esta versión, y no son una predicción para otro campo."
         />
-        <Callout variant="honest" title={t('Not a forecast', 'No es un pronóstico')}>
-          {t('The model is closed, homogeneous and deterministic. A product replaces it with a model fitted to its own data and states its own limits.', 'El modelo es cerrado, homogéneo y determinista. Un producto lo reemplaza por un modelo ajustado a sus propios datos y declara sus propios límites.')}
+        <Callout variant="honest" title={t('A measurement, not a promise', 'Una medición, no una promesa')}>
+          {t('A criterion that the matrix states as not met stays on the Benchmark page as not met, and a cell that was not measured shows its reason. Nothing here is filled from another method or another model.', 'Un criterio que la matriz declara no cumplido permanece en la página Benchmark como no cumplido, y una celda que no se midió muestra su razón. Nada aquí se completa con otro método u otro modelo.')}
         </Callout>
       </DocSection>
-      <DocSection title={{ en: 'What this product is', es: 'Qué es este producto' }} refs={['km1927', 'hethcote2000']}>
-        <P
-          en={<>This is the CAOS product archetype, built so that every part of a product is present and working on the first day: an offline pipeline that bakes cases, committed artifacts that the web replays, a live engine that re-runs a case in the browser, a workbench on the shared shell, five documentation pages, and a build that is measured before it is deployed. The domain is a placeholder: the SIR epidemic model <Cite id="km1927" />, small enough to read in one sitting and rich enough to exercise every lane.</>}
-          es={<>Este es el arquetipo de producto CAOS, construido para que cada parte de un producto esté presente y funcionando desde el primer día: un pipeline fuera de línea que precalcula casos, artefactos comprometidos que la web reproduce, un motor en vivo que vuelve a correr un caso en el navegador, un banco de trabajo sobre el shell compartido, cinco páginas de documentación y una compilación que se mide antes de desplegarse. El dominio es un marcador: el modelo epidémico SIR <Cite id="km1927" />, lo bastante pequeño para leerse de una vez y lo bastante rico para ejercitar cada carril.</>}
-        />
-        <P
-          en={<>A product instantiated from this repository replaces the model, the cases and the content with its own, and keeps the structure: the contracts, the lanes, the workbench, the pages and the gates. The model itself is standard; Hethcote&apos;s review <Cite id="hethcote2000" /> covers it and its extensions.</>}
-          es={<>Un producto instanciado desde este repositorio reemplaza el modelo, los casos y el contenido por los suyos, y conserva la estructura: los contratos, los carriles, el banco de trabajo, las páginas y las compuertas. El modelo en sí es estándar; la revisión de Hethcote <Cite id="hethcote2000" /> lo cubre junto con sus extensiones.</>}
-        />
-      </DocSection>
-      <DocSection title={{ en: 'How to read the App', es: 'Cómo leer la App' }} noRefsReason={{ en: 'Describes this interface.', es: 'Describe esta interfaz.' }}>
-        <P
-          en="The App is one workbench. The rail on the left holds what you choose and what you read: the case, its variant, the parameters of the live engine, and the live values. The instrument on the right holds the views of the case, grouped by the question they answer."
-          es="La App es un banco de trabajo. El panel de la izquierda contiene lo que se elige y lo que se lee: el caso, su variante, los parámetros del motor en vivo y los valores en vivo. El instrumento de la derecha contiene las vistas del caso, agrupadas por la pregunta que responden."
-        />
+      <DocSection title={{ en: 'The pages of the site', es: 'Las páginas del sitio' }} noRefsReason={{ en: 'Describes this site.', es: 'Describe este sitio.' }}>
         <L
           items={[
-            { en: 'Dynamics: the three compartments over time, the live run solid and the committed replay dashed.', es: 'Dinámica: los tres compartimentos en el tiempo, la corrida en vivo continua y la reproducción comprometida segmentada.' },
-            { en: 'Validation: the two engines compared on the baked case, and the run compared with the final-size relation.', es: 'Validación: los dos motores comparados en el caso precalculado, y la corrida comparada con la relación de tamaño final.' },
-            { en: 'Compare immunisation: the case re-run with a share of the population immune from the start.', es: 'Comparar inmunización: el caso vuelto a correr con una fracción de la población inmune desde el inicio.' },
-            { en: 'Context: the case, its parameters, the model and how to read each view.', es: 'Contexto: el caso, sus parámetros, el modelo y cómo leer cada vista.' },
+            { en: 'App: the workbench on the published cases, where the reader chooses a case, a bound and a method and sees the recovery.', es: 'App: el banco de trabajo sobre los casos publicados, donde el lector elige un caso, una cota y un método y ve la recuperación.' },
+            { en: 'Introduction: the problem and how to read the build (this page).', es: 'Introducción: el problema y cómo leer la versión (esta página).' },
+            { en: 'Methodology: the families of methods with the definitions the engine runs.', es: 'Metodología: las familias de métodos con las definiciones que ejecuta el motor.' },
+            { en: 'Implementation: the pipeline, the engine, the lanes, the contracts and the deploy.', es: 'Implementación: el pipeline, el motor, los carriles, los contratos y el despliegue.' },
+            { en: 'Experiments: the questions, the cases, the metrics, the protocol and the verdicts.', es: 'Experimentos: las preguntas, los casos, las métricas, el protocolo y los veredictos.' },
+            { en: 'Benchmark: what every method measured on every case, read from the committed matrix.', es: 'Benchmark: lo que midió cada método en cada caso, leído de la matriz versionada.' },
           ]}
-        />
-        <P
-          en="Every view carries two badges: its lane (live, computed in your browser; replay, read from a committed artifact; offline, computed by the pipeline and shown as is) and its data (synthetic, real or published). A view still showing an earlier selection says so while it recomputes. A case can be linked directly with ?case= followed by its identifier."
-          es="Cada vista lleva dos insignias: su carril (en vivo, calculado en el navegador; reproducción, leído de un artefacto comprometido; fuera de línea, calculado por el pipeline y mostrado tal cual) y sus datos (sintéticos, reales o publicados). Una vista que todavía muestra una selección anterior lo indica mientras recalcula. Un caso se puede enlazar directamente con ?case= seguido de su identificador."
-        />
-      </DocSection>
-      <DocSection title={{ en: 'The six pages', es: 'Las seis páginas' }} noRefsReason={{ en: 'Describes this site.', es: 'Describe este sitio.' }}>
-        <L
-          items={[
-            { en: 'App: the workbench, the leftmost tab; the product opens on the Introduction.', es: 'App: el banco de trabajo, la primera pestaña; el producto abre en la Introducción.' },
-            { en: 'Introduction: what the product is and how to read it (this page).', es: 'Introducción: qué es el producto y cómo leerlo (esta página).' },
-            { en: 'Methodology: the model, its threshold, its final size and the numerical scheme, with their sources.', es: 'Metodología: el modelo, su umbral, su tamaño final y el esquema numérico, con sus fuentes.' },
-            { en: 'Implementation: the pipeline, the contracts, the lanes, the web and the deploy.', es: 'Implementación: el pipeline, los contratos, los carriles, la web y el despliegue.' },
-            { en: 'Experiments: every case, read from its artifacts, against the theory.', es: 'Experimentos: cada caso, leído desde sus artefactos, contra la teoría.' },
-            { en: 'Benchmark: what each case costs, baked and live, against its budgets.', es: 'Benchmark: lo que cuesta cada caso, precalculado y en vivo, contra sus presupuestos.' },
-          ]}
-        />
-      </DocSection>
-      <DocSection title={{ en: 'Making a product from it', es: 'Hacer un producto a partir de él' }} noRefsReason={{ en: 'Describes this repository.', es: 'Describe este repositorio.' }}>
-        <P
-          en="A new product starts from this repository as a GitHub template. scripts/instantiate.py names it, picks its single deploy place (GitHub Pages or the VPS), sets its licence and visibility, removes the template sentinel and runs the pipeline, the tests and the build once. From then on the residue guard fails the build while any part of the example remains."
-          es="Un producto nuevo parte de este repositorio como plantilla de GitHub. scripts/instantiate.py le da nombre, elige su único lugar de despliegue (GitHub Pages o el VPS), fija su licencia y su visibilidad, elimina el centinela de la plantilla y corre una vez el pipeline, las pruebas y la compilación. Desde entonces, la guarda de residuos hace fallar la compilación mientras quede alguna parte del ejemplo."
         />
       </DocSection>
     </>
