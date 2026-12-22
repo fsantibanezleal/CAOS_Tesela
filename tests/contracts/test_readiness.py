@@ -226,16 +226,16 @@ def test_state_training_without_a_checkpoint(repo):
 
 def test_adversarial_state_training_with_an_invalid_checkpoint(repo):
     set_status(repo, "tokenizer", "real")
-    (repo / "models" / "tokenizer").mkdir()
-    (repo / "models" / "tokenizer" / "trl2d.json").write_text("not json", encoding="utf-8")
+    (repo / "models" / "tokenizer" / "trl2d").mkdir(parents=True)
+    (repo / "models" / "tokenizer" / "trl2d" / "fsq.json").write_text("not json", encoding="utf-8")
     assert entry(run(repo), "tokenizer")["provenance"] == "baseline"
-    (repo / "models" / "tokenizer" / "trl2d.json").write_text('{"schema":"tesela.checkpoint/v1"}', encoding="utf-8")
+    (repo / "models" / "tokenizer" / "trl2d" / "fsq.json").write_text('{"schema":"tesela.checkpoint/v1"}', encoding="utf-8")
     assert entry(run(repo), "tokenizer")["provenance"] == "baseline"
 
 
 def released_checkpoint(r: Path) -> None:
-    (r / "models" / "tokenizer").mkdir(exist_ok=True)
-    shutil.copy(ROOT / "docs" / "contracts" / "examples" / "checkpoint-manifest.json", r / "models" / "tokenizer" / "trl2d.json")
+    (r / "models" / "tokenizer" / "trl2d").mkdir(parents=True, exist_ok=True)
+    shutil.copy(ROOT / "docs" / "contracts" / "examples" / "checkpoint-manifest.json", r / "models" / "tokenizer" / "trl2d" / "fsq.json")
 
 
 def test_a_real_bake_with_a_checkpoint_is_available(repo):
