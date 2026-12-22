@@ -64,3 +64,37 @@ def test_swap_fixture_and_evaluated_records(world):
     example = load_json(EXAMPLE)
     written = world.results[("lorenzo", "e1e-3")][0]
     assert set(example) == set(written) and set(example["decoders"]) == set(written["decoders"])
+
+
+def test_version_1_1_0_fields_are_required_and_typed():
+    base = load_json(EXAMPLE)
+    for field in ("model", "units", "decoders_integral", "stream_bits"):
+        bad = copy.deepcopy(base)
+        del bad[field]
+        assert any(field in e for e in errors("result-record", bad)), field
+    bad = copy.deepcopy(base)
+    bad["units"]["out_of_range"] = "yes"
+    assert errors("result-record", bad)
+    bad = copy.deepcopy(base)
+    bad["stream_bits"]["codes"] = -1
+    assert errors("result-record", bad)
+
+
+def test_a_record_of_a_released_model_names_the_weights_behind_it():
+    ok = load_json(EXAMPLE)
+    ok["model"] = {"key": "set-field-p16", "weights_sha256": "a" * 64, "bytes": 1234}
+    assert errors("result-record", ok) == []
+    bad = copy.deepcopy(ok)
+    bad["model"]["weights_sha256"] = "xyz"
+    assert errors("result-record", bad)
+    bad = copy.deepcopy(ok)
+    del bad["model"]["bytes"]
+    assert errors("result-record", bad)
+
+
+def test_the_swap_a_cell_from_records_carries_units_and_the_model_bytes():
+    base = load_json(EXAMPLE)
+    base["model"] = {"key": "tessellation", "weights_sha256": "b" * 64, "bytes": 4096}
+    base["units"] = {"non_finite": False, "out_of_range": True, "constant": False}
+    cell = export.build_cell(base["case_id"], base["method_id"], base["bound"], [base] * 3, n_expected=3, failure=None)
+    assert cell["status"] == "measured" and cell["units_violations"] == {"out_of_range": 3, "constant": 0}

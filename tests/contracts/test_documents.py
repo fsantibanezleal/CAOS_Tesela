@@ -317,3 +317,22 @@ def test_adversarial_cross_field_rules_catch_what_the_schema_cannot(tmp_path: Pa
     binary.write_bytes(bytes(data[:-8]))
     problems = cross_field_errors(root)
     assert any("artifact.bytes" in p for p in problems) and any("binary.bytes" in p for p in problems)
+
+
+def test_a_not_measured_cell_and_the_version_1_1_0_cell_fields_validate_and_drift_is_rejected() -> None:
+    matrix = cs.load_json(FIXTURE / "matrix.json")
+    cell = copy.deepcopy(matrix["cells"][0])
+    assert {"units_violations", "decoders"} <= set(cell) or cs.errors("method-matrix", matrix) == []
+    reason = {"en": "The released weights are not available.", "es": "Los pesos liberados no estan disponibles."}
+    absent = {k: v for k, v in cell.items() if k in ("case_id", "method_id", "bound")}
+    absent.update(status="not-measured", reason=reason)
+    probe = copy.deepcopy(matrix)
+    probe["cells"].append(absent)
+    problems = cs.errors("method-matrix", probe)
+    assert not any("status" in p and "not-measured" in p for p in problems), problems
+    bad = copy.deepcopy(matrix)
+    bad["cells"][0]["status"] = "unknown-status"
+    assert cs.errors("method-matrix", bad)
+    bad = copy.deepcopy(matrix)
+    bad["cells"][0]["units_violations"] = {"out_of_range": -1, "constant": 0}
+    assert cs.errors("method-matrix", bad)

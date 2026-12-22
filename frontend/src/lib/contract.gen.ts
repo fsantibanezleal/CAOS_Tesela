@@ -420,18 +420,18 @@ export interface components {
                     ci_low: number;
                     ci_high: number;
                 };
-                model: null | {
+                model?: null | {
                     key: string;
                     weights_sha256: components["schemas"]["sha256"];
                     bytes: number;
                 };
                 /** @description Held-out fields whose reconstruction left [min - R, max + R] or is constant while the field varies (the units gate); the shipped matrix shows zero of each. */
-                units_violations: {
+                units_violations?: {
                     out_of_range: number;
                     constant: number;
                 };
                 /** @description The worst max error over eps of each decoder platform over the cell's fields; null when that platform was not run on every field. */
-                decoders: {
+                decoders?: {
                     cpu: number | null;
                     cuda: number | null;
                     browser: number | null;

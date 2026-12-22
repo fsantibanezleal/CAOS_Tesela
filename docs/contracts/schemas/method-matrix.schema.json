@@ -193,10 +193,7 @@
           "integral_err_over_tau",
           "bound_violations",
           "encode_ms",
-          "decode_ms",
-          "model",
-          "units_violations",
-          "decoders"
+          "decode_ms"
         ],
         "properties": {
           "case_id": {

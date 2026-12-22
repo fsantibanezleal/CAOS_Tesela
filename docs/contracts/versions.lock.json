@@ -32,7 +32,7 @@
   "method-matrix": {
     "version": "1.1.0",
     "schema": "docs/contracts/schemas/method-matrix.schema.json",
-    "sha256": "f60d1dc7d810fdf3ec69ab088595133dce69b99a605b7c502d54095b77faa117"
+    "sha256": "7db9e75a1f1e8c87094e8e6ffff0be295ad45e51c25805e6b9093ac7e4f798bc"
   },
   "case-index": {
     "version": "3.0.0",
