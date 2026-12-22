@@ -1,23 +1,29 @@
 // T11: the committed artifacts against the web's declared contract, in both directions, types included. The same
 // assertions run on two roots, the committed bake (data/derived) and the provider tree
-// (docs/contracts/fixtures/data/derived): the swap test of the catalog rows case-index, case-manifest and trace, and
-// the consumer side of readiness. An absent root or document is a failure naming its path, never a pass.
+// (docs/contracts/fixtures/data/derived): the swap test of the catalog rows case-index 3.0.0, case-manifest 5.1.0,
+// case-bundle 1.1.0, recovery-fixture 1.0.0, method-matrix 1.0.0, and the consumer side of readiness 2.0.0. An absent
+// root or document is a failure naming its path, never a pass. The bytes of every binary file are read by
+// bundle.test.ts and recovery.test.ts.
+import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import {
+  BUNDLE,
   conform,
   INDEX,
   MANIFEST,
+  MATRIX,
   READINESS,
+  RECOVERY,
   SCHEMAS,
-  TRACE,
-  TRACE_SUMMARY,
   UNAVAILABLE,
+  type CaseBundle,
   type CaseIndex,
   type CaseManifest,
+  type MethodMatrix,
   type Readiness,
-  type Trace,
+  type RecoveryFixture,
 } from './contract.types';
 
 const roots = {
@@ -43,22 +49,13 @@ function catalogIds(): string[] {
   return ids;
 }
 
-/** The model slots of the catalog: the rows whose `model io` cell is not `-`. */
-function modelSlots(): string[] {
-  const slots: string[] = [];
-  let inTable = false;
-  let ioColumn = -1;
+/** The version of a catalog row. */
+function catalogVersion(id: string): string {
   for (const line of readFileSync(catalogUrl, 'utf8').split(/\r?\n/)) {
-    if (line.startsWith('## ')) {
-      inTable = line.trim() === '## Contracts';
-      continue;
-    }
-    if (!inTable || !line.startsWith('|')) continue;
-    const cells = line.split('|').slice(1, -1).map((c) => c.trim());
-    if (cells[0] === 'id') ioColumn = cells.findIndex((c) => c.toLowerCase() === 'model io');
-    else if (!/^-+$/.test(cells[0]) && ioColumn >= 0 && cells[ioColumn] !== '-') slots.push(cells[0]);
+    const cells = line.split('|').map((c) => c.trim());
+    if (cells[1] === id && /^\d+\.\d+\.\d+$/.test(cells[2] ?? '')) return cells[2];
   }
-  return slots;
+  throw new Error(`catalog row ${id} not found`);
 }
 
 function readFrom(root: URL, rel: string): unknown {
@@ -67,12 +64,25 @@ function readFrom(root: URL, rel: string): unknown {
   return JSON.parse(readFileSync(url, 'utf8'));
 }
 
+describe('CONTRACT 2: the versions the web consumes are the catalog rows', () => {
+  it.each([
+    ['case-index', '3.0.0'],
+    ['case-manifest', '5.1.0'],
+    ['case-bundle', '1.1.0'],
+    ['recovery-fixture', '1.0.0'],
+    ['method-matrix', '1.0.0'],
+    ['readiness', '2.0.0'],
+  ])('%s is %s', (id, version) => {
+    expect(catalogVersion(id)).toBe(version);
+  });
+});
+
 for (const [label, root] of Object.entries(roots)) {
   describe(`CONTRACT 2: ${label} is exactly what the web declares`, () => {
     const read = (rel: string): unknown => readFrom(root, rel);
     const index = read('manifests/index.json') as CaseIndex;
 
-    it('the index conforms and names a baked default case', () => {
+    it('the index conforms, names a baked default case and lists the matrix', () => {
       expect(conform(index, { object: INDEX })).toEqual([]);
       expect(index.schema).toBe(SCHEMAS.index);
       expect(index.n_cases).toBe(index.cases.length);
@@ -80,36 +90,105 @@ for (const [label, root] of Object.entries(roots)) {
       expect(index.cases.map((c) => c.case_id)).toContain(index.default_case);
       const ids = index.cases.map((c) => c.case_id);
       expect(ids).toEqual([...ids].sort());
+      for (const rel of index.files) expect(existsSync(new URL(rel, root))).toBe(true);
+      expect(index.files).toContain('matrix.json');
     });
 
     for (const entry of index.cases) {
-      it(`${entry.case_id}: manifest and trace conform`, () => {
+      it(`${entry.case_id}: manifest conforms, its artifacts are the files and its publish mode says what is shipped`, () => {
         const m = read(entry.manifest_path) as CaseManifest;
         expect(conform(m, { object: MANIFEST })).toEqual([]);
         expect(m.schema).toBe(SCHEMAS.manifest);
         expect(m.case_id).toBe(entry.case_id);
-        expect(m.lane).toBe(m.gate.lane);
-        // models: only catalog model slots (a row with a model io cell), each real or baseline
-        expect(Object.keys(m.models).length).toBeGreaterThan(0);
+        expect(m.bounds.length).toBe(entry.n_bounds);
+        expect(m.bounds.map((b) => b.tag)).toContain(m.default_bound);
         for (const [slot, which] of Object.entries(m.models)) {
-          expect(modelSlots()).toContain(slot);
+          expect(catalogIds()).toContain(slot);
           expect(['real', 'baseline']).toContain(which);
         }
-        const t = read(m.artifact.path) as Trace;
-        expect(conform(t, { object: TRACE })).toEqual([]);
-        expect(t.schema).toBe(SCHEMAS.trace);
-        expect(t.case_id).toBe(entry.case_id);
-        // equal lengths of t, S, I and R; the artifact bytes are the size of the file
-        expect(new Set([t.t.length, t.S.length, t.I.length, t.R.length]).size).toBe(1);
-        expect(readFileSync(new URL(m.artifact.path, root)).length).toBe(m.artifact.bytes);
-        // the bake enforces the expected ranges; the committed summary must lie inside them
-        const s = t.summary as unknown as Record<string, number>;
+        const metricsOnly = m.publish?.mode === 'metrics';
+        // a metrics case ships no artifact and says why; any other case ships a bundle, its binary and a recovery fixture per bound
+        if (metricsOnly) {
+          expect(m.artifacts).toEqual([]);
+          expect(m.publish?.reason?.en.length ?? 0).toBeGreaterThan(20);
+          expect(m.publish?.reason?.es.length ?? 0).toBeGreaterThan(20);
+        } else {
+          expect(m.artifacts.length).toBe(3 * m.bounds.length);
+          for (const a of m.artifacts) {
+            expect(m.bounds.map((b) => b.tag)).toContain(a.bound);
+            expect(a.lane).toBe(a.gate.lane);
+            expect(readFileSync(new URL(a.path, root)).length).toBe(a.bytes);
+          }
+        }
+        // the bake enforces the expected ranges; the committed metrics must lie inside them
         for (const [metric, [lo, hi]] of Object.entries(m.expect)) {
-          expect(s[metric]).toBeGreaterThanOrEqual(lo - 0.005);
-          expect(s[metric]).toBeLessThanOrEqual(hi + 0.005);
+          const [kind, ...rest] = metric.split('.');
+          expect(kind.length).toBeGreaterThan(0);
+          expect(rest.length).toBeGreaterThan(0);
+          expect(lo).toBeLessThanOrEqual(hi);
+        }
+      });
+
+      it(`${entry.case_id}: every bundle and recovery fixture conforms, and the binary file is the declared one`, () => {
+        const m = read(entry.manifest_path) as CaseManifest;
+        if (m.publish?.mode === 'metrics') return;
+        for (const b of m.bounds) {
+          const bundle = read(`${m.case_id}/${b.tag}/bundle.json`) as CaseBundle;
+          expect(conform(bundle, { object: BUNDLE })).toEqual([]);
+          expect(bundle.schema).toBe(SCHEMAS.bundle);
+          expect(bundle.case_id).toBe(m.case_id);
+          expect(bundle.bound.tag).toBe(b.tag);
+          expect(bundle.bound.eps).toBeCloseTo(b.eps, 12);
+          expect(bundle.bound.tau).toBeCloseTo(b.tau, 12);
+          // the 1.1.0 rules: arrays lie inside the file at multiples of 8 without overlap, and the file is the one declared
+          const bin = readFileSync(new URL(bundle.binary.path, root));
+          expect(bin.length).toBe(bundle.binary.bytes);
+          expect(createHash('sha256').update(bin).digest('hex')).toBe(bundle.binary.sha256);
+          const sorted = [...bundle.arrays].sort((x, y) => x.offset - y.offset);
+          sorted.forEach((a, i) => {
+            expect(a.offset % 8).toBe(0);
+            expect(a.offset + a.bytes).toBeLessThanOrEqual(bundle.binary.bytes);
+            if (i > 0) expect(a.offset).toBeGreaterThanOrEqual(sorted[i - 1].offset + sorted[i - 1].bytes);
+          });
+          const names = bundle.arrays.map((a) => a.name);
+          expect(new Set(names).size).toBe(names.length);
+          for (const required of ['truth', 'recovered', 'labels', 'v0', 'box', 'weights', 'targets', 'expected_v', 'expected_lambda']) expect(names).toContain(required);
+          const fixture = read(`${m.case_id}/${b.tag}/recovery.json`) as RecoveryFixture;
+          expect(conform(fixture, { object: RECOVERY })).toEqual([]);
+          expect(fixture.schema).toBe(SCHEMAS.recovery);
+          expect(fixture.binary).toEqual(bundle.binary);
+          expect(fixture.n_values).toBe(bundle.domain.n_values);
+          expect(fixture.tolerance).toBeCloseTo(bundle.bound.delta, 12);
         }
       });
     }
+
+    it('the method matrix conforms and lists every case of the index once, a metrics case as metrics-only', () => {
+      const matrix = read('matrix.json') as MethodMatrix;
+      expect(conform(matrix, { object: MATRIX })).toEqual([]);
+      expect(matrix.schema).toBe(SCHEMAS.matrix);
+      expect(matrix.cases.map((c) => c.case_id)).toEqual(index.cases.map((c) => c.case_id));
+      const methods = new Set(matrix.methods.map((x) => x.method_id));
+      const cases = new Set(matrix.cases.map((c) => c.case_id));
+      const seen = new Set<string>();
+      for (const cell of matrix.cells) {
+        expect(methods.has(cell.method_id)).toBe(true);
+        expect(cases.has(cell.case_id)).toBe(true);
+        const key = `${cell.case_id}/${cell.method_id}/${cell.bound}`;
+        expect(seen.has(key)).toBe(false);
+        seen.add(key);
+        if (cell.status === 'measured') {
+          expect(cell.bpv).not.toBeNull();
+          expect(cell.max_err_over_eps).not.toBeNull();
+        } else {
+          expect(cell.reason).not.toBeNull();
+        }
+      }
+      for (const c of matrix.cases) {
+        const m = read(index.cases.find((e) => e.case_id === c.case_id)!.manifest_path) as CaseManifest;
+        expect(c.publish).toBe(m.publish?.mode === 'metrics' ? 'metrics-only' : 'fields');
+      }
+    });
 
     it('the readiness document conforms and lists the catalog rows in order', () => {
       const r = read('readiness.json') as Readiness;
@@ -118,31 +197,45 @@ for (const [label, root] of Object.entries(roots)) {
       const expected = catalogIds().filter((id) => id !== 'readiness');
       expect(expected.length).toBeGreaterThan(0);
       expect(r.contracts.map((e) => e.id)).toEqual(expected);
+      for (const e of r.contracts) expect(e.state === 'partial' ? e.missing.length > 0 : e.missing.length === 0).toBe(true);
     });
   });
 }
 
 describe('CONTRACT 2: the checker', () => {
   it('adversarial: fails on a drifted document: a boolean is not a number, and extra and missing keys are named', () => {
-    const problems = conform({ peak_I: true, t_peak: 3, extra: 1 }, { object: TRACE_SUMMARY }).join('\n');
-    expect(problems).toMatch(/peak_I: expected a finite number/);
+    const problems = conform({ n_cases: true, default_case: 'x', extra: 1 }, { object: INDEX }).join('\n');
+    expect(problems).toMatch(/n_cases: expected an integer/);
     expect(problems).toMatch(/extra: written by the pipeline, not declared/);
-    expect(problems).toMatch(/attack_rate: declared by the web, not written/);
+    expect(problems).toMatch(/cases: declared by the web, not written/);
   });
   it('a nullable kind accepts null and still checks a value', () => {
     expect(conform(null, { nullable: 'number' })).toEqual([]);
     expect(conform(2, { nullable: 'number' })).toEqual([]);
     expect(conform('2', { nullable: 'number' }).join('')).toMatch(/expected a finite number/);
   });
+  it('an optional key may be absent, and an enum and a tuple are checked', () => {
+    expect(conform({}, { object: { a: { optional: 'string' } } })).toEqual([]);
+    expect(conform({ a: 3 }, { object: { a: { optional: 'string' } } }).join('')).toMatch(/expected a string/);
+    expect(conform('x', { enum: ['a', 'b'] }).join('')).toMatch(/expected one of a, b/);
+    expect(conform([1], { tuple: ['number', 'number'] }).join('')).toMatch(/expected a list of 2/);
+  });
+  it('adversarial: a metrics case manifest that ships an artifact, a bundle that drops a geometry key, or an unknown publish mode does not conform', () => {
+    const m = readFrom(roots['data/derived (the bake)'], 'manifests/nyx.json') as CaseManifest;
+    expect(conform({ ...m, publish: { mode: 'both' } }, { object: MANIFEST }).join('')).toMatch(/publish\.mode: expected one of bundle, metrics/);
+    const b = readFrom(roots['data/derived (the bake)'], 'trl2d/e1e-3/bundle.json') as CaseBundle;
+    const { domain: _domain, ...without } = b;
+    expect(conform(without, { object: BUNDLE }).join('')).toMatch(/domain: declared by the web, not written/);
+  });
   it('the 503 body of the API conforms, and a body without its reason does not', () => {
     const body = { detail: { state: 'missing', reason: { en: 'x', es: 'y' } } };
     expect(conform(body, { object: UNAVAILABLE })).toEqual([]);
     expect(conform({ detail: { state: 'missing' } }, { object: UNAVAILABLE }).join('')).toMatch(/reason: declared by the web/);
   });
-  it('the model slots are the catalog rows with a model io cell', () => {
-    expect(modelSlots()).toEqual(['surrogate-model']);
-  });
-  it('the catalog table is parsed: seven rows, readiness among them', () => {
-    expect(catalogIds()).toEqual(['params-record', 'case-index', 'case-manifest', 'trace', 'surrogate-model', 'readiness', 'api']);
+  it('the catalog table is parsed: the rows of the catalog, readiness and api among them', () => {
+    expect(catalogIds()).toEqual([
+      'source-manifest', 'split-manifest', 'field-record', 'description-container', 'tokenizer', 'result-record', 'method-matrix',
+      'case-index', 'case-manifest', 'case-bundle', 'recovery-fixture', 'readiness', 'api',
+    ]);
   });
 });

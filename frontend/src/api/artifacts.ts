@@ -2,7 +2,8 @@
 // ?v=VERSION so a new release never reads an old cached file, and must answer JSON: a static host answering a
 // missing file with its HTML page would otherwise parse as an error far from the cause (failure classes 2, 9).
 import { useEffect, useState } from 'react';
-import type { CaseIndex, CaseManifest, Text, Trace } from '../lib/contract.types';
+import { BundleError, parseBinary, type LoadedBundle } from '../lib/bundle';
+import type { CaseBundle, CaseIndex, CaseManifest, MethodMatrix, RecoveryFixture, Text } from '../lib/contract.types';
 import { loadReadiness, unavailableRow } from '../readiness/readiness';
 
 export class ArtifactError extends Error {}
@@ -40,6 +41,7 @@ export async function getJSON<T>(rel: string, signal?: AbortSignal): Promise<T> 
 }
 
 const INDEX_PATH = 'manifests/index.json';
+const MATRIX_PATH = 'matrix.json';
 
 export async function loadIndex(signal?: AbortSignal): Promise<CaseIndex> {
   await requireAvailable(INDEX_PATH);
@@ -52,45 +54,79 @@ export async function loadManifest(caseId: string, signal?: AbortSignal): Promis
   return getJSON<CaseManifest>(path, signal);
 }
 
-export interface CaseData {
+/** The method matrix of every case at every bound (catalog row method-matrix). */
+export async function loadMatrix(signal?: AbortSignal): Promise<MethodMatrix> {
+  await requireAvailable(MATRIX_PATH);
+  return getJSON<MethodMatrix>(MATRIX_PATH, signal);
+}
+
+/** Why a case publishes metrics only, in both languages: the manifest's own reason, or the plain statement when it gives none. */
+export function metricsReason(manifest: CaseManifest): Text {
+  return manifest.publish?.reason ?? { en: 'This build publishes the measured metrics of this case only, never a field.', es: 'Esta versión publica solo las métricas medidas de este caso, nunca un campo.' };
+}
+
+export const isMetricsOnly = (manifest: CaseManifest): boolean => manifest.publish?.mode === 'metrics';
+
+/** One case at one bound: the bundle document, its arrays, and the recovery fixture (null when the readiness document lists it absent). */
+export interface BundleData {
   manifest: CaseManifest;
-  trace: Trace;
+  tag: string;
+  doc: CaseBundle;
+  bundle: LoadedBundle;
+  fixture: RecoveryFixture | null;
+  /** Why the fixture is absent, when it is: the live lane then shows the precomputed recovered field, labelled as replayed. */
+  fixtureReason: Text | null;
 }
 
-export async function loadCase(caseId: string, signal?: AbortSignal): Promise<CaseData> {
-  const manifest = await loadManifest(caseId, signal);
-  await requireAvailable(manifest.artifact.path);
-  const trace = await getJSON<Trace>(manifest.artifact.path, signal);
-  return { manifest, trace };
+const bundles = new Map<string, BundleData>();
+const KEEP = 3;
+
+/** Empties the bundle cache (a test starts clean). */
+export function resetBundles(): void {
+  bundles.clear();
 }
 
-export interface AbsentCase {
-  caseId: string;
-  title: Text;
-  reason: Text;
+async function fetchBinary(file: string, signal?: AbortSignal): Promise<ArrayBuffer> {
+  const res = await fetch(`${DATA}${file}?v=${encodeURIComponent(__APP_VERSION__)}`, { signal });
+  if (!res.ok) throw new BundleError(file, 'fetch', `HTTP ${res.status}`);
+  const type = res.headers.get('content-type') ?? '';
+  if (type.includes('html')) throw new BundleError(file, 'fetch', `answered ${type}, not the binary file`);
+  return res.arrayBuffer();
 }
 
 /**
- * Every case's manifest and trace, for the cross-case pages (Experiments, Benchmark). A case the readiness document
- * lists as absent is not in `cases`: it is in `absent`, with its reason, and the others still load.
+ * The bundle of a case at a bound: bundle.json, then its binary file from the same folder, checked for size and SHA-256.
+ * A metrics-only case never fetches anything; a file the readiness document lists as absent raises ArtifactUnavailable with
+ * the reason before any fetch; an unreadable binary raises a BundleError naming the file.
  */
-export async function loadAllCases(signal?: AbortSignal): Promise<{ index: CaseIndex; cases: CaseData[]; absent: AbsentCase[] }> {
-  const index = await loadIndex(signal);
-  const settled = await Promise.all(
-    index.cases.map((c) =>
-      loadCase(c.case_id, signal).then(
-        (data) => ({ data }),
-        (e: unknown) => {
-          if (e instanceof ArtifactUnavailable) return { absent: { caseId: c.case_id, title: c.title, reason: e.reason } };
-          throw e;
-        },
-      ),
-    ),
-  );
-  const cases = settled.flatMap((r) => ('data' in r ? [r.data] : []));
-  const absent = settled.flatMap((r) => ('absent' in r ? [r.absent] : []));
-  return { index, cases, absent };
+export async function loadBundle(manifest: CaseManifest, tag: string, signal?: AbortSignal): Promise<BundleData> {
+  if (isMetricsOnly(manifest)) throw new ArtifactUnavailable(`${manifest.case_id}/${tag}/bundle.json`, metricsReason(manifest));
+  const key = `${manifest.case_id}/${tag}`;
+  const hit = bundles.get(key);
+  if (hit) return hit;
+  const docPath = `${key}/bundle.json`;
+  const fixturePath = `${key}/recovery.json`;
+  await requireAvailable(docPath);
+  const doc = await getJSON<CaseBundle>(docPath, signal);
+  await requireAvailable(doc.binary.path);
+  let fixture: RecoveryFixture | null = null;
+  let fixtureReason: Text | null = null;
+  try {
+    await requireAvailable(fixturePath);
+    fixture = await getJSON<RecoveryFixture>(fixturePath, signal);
+  } catch (e) {
+    if (!(e instanceof ArtifactUnavailable)) throw e;
+    fixtureReason = e.reason;
+  }
+  const buffer = await fetchBinary(doc.binary.path, signal);
+  const bundle = await parseBinary(doc.binary.path, doc.binary, doc.arrays, buffer);
+  const data: BundleData = { manifest, tag, doc, bundle, fixture, fixtureReason };
+  bundles.set(key, data);
+  while (bundles.size > KEEP) bundles.delete(bundles.keys().next().value as string);
+  return data;
 }
+
+export { loadLegacyCases as loadAllCases, type CaseData } from './legacy';
 
 /** A loaded value with its declared state; views write `data-state` from it, and the gate waits on it. */
 export type Loaded<T> =

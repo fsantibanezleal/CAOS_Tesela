@@ -1,11 +1,12 @@
-// CONTRACT 2 mirror (the web side of data-pipeline/pipeline/core/{trace.py, manifest.py}) and the readiness document. The
-// types are GENERATED: contract.gen.ts comes from docs/contracts/api.openapi.json, whose components are the schema
-// files of docs/contracts/schemas/ (ADR-0080 decision 2; `npm run contracts:types`, checked by `npm run build`). The
-// names below are aliases of the generated types, never hand-written interfaces. The descriptors below describe the
-// same keys at run time, and `satisfies` ties each descriptor to its generated type (a key added to or removed from a
-// schema and not here fails `tsc`). contract.test.ts reads the committed artifacts and the provider tree against the
-// descriptors in both directions, types included, so the pipeline cannot ship a shape the web does not read, and the
-// web cannot read a key the pipeline does not write (T11).
+// CONTRACT 2 mirror (the web side of the committed documents) and the readiness document. The types are GENERATED:
+// contract.gen.ts comes from docs/contracts/api.openapi.json, whose components are the schema files of
+// docs/contracts/schemas/ (ADR-0080 decision 2; `npm run contracts:types`, checked by `npm run build`). The names below
+// are aliases of the generated types, never hand-written interfaces. The descriptors below describe the same keys at run
+// time, and `satisfies` ties each descriptor to its generated type (a key added to or removed from a schema and not here
+// fails `tsc`). contract.test.ts reads the committed artifacts and the provider tree against the descriptors in both
+// directions, types included, so the pipeline cannot ship a shape the web does not read, and the web cannot read a key
+// the pipeline does not write (T11). Consumed: case-index 3.0.0, case-manifest 5.1.0, case-bundle 1.1.0,
+// recovery-fixture 1.0.0, method-matrix 1.0.0, readiness 2.0.0.
 import type { components } from './contract.gen';
 
 type Schemas = components['schemas'];
@@ -13,16 +14,20 @@ type Schemas = components['schemas'];
 /** Every reader-facing string is bilingual at the source. */
 export type Text = Schemas['text'];
 
-export type Trace = Schemas['Trace'];
-export type TraceSummary = Trace['summary'];
 export type CaseManifest = Schemas['CaseManifest'];
-export type ArtifactRef = CaseManifest['artifact'];
-export type GateVerdict = CaseManifest['gate'];
-export type CaseParams = CaseManifest['params'];
 export type CaseIndex = Schemas['CaseIndex'];
 export type CaseIndexEntry = CaseIndex['cases'][number];
+export type CaseBundle = Schemas['CaseBundle'];
+export type RecoveryFixture = Schemas['RecoveryFixture'];
+export type MethodMatrix = Schemas['MethodMatrix'];
+export type MatrixCell = MethodMatrix['cells'][number];
+export type MatrixMethod = MethodMatrix['methods'][number];
 export type Readiness = Schemas['Readiness'];
 export type ReadinessEntry = Readiness['contracts'][number];
+export type ArrayDecl = CaseBundle['arrays'][number];
+export type GateVerdict = CaseManifest['artifacts'][number]['gate'];
+export type BoundDecl = CaseManifest['bounds'][number];
+export type DomainKind = Schemas['kind'];
 
 /** The declared state of a catalog row (docs/contracts/catalog.md, Missing-data states). */
 export type ContractState = ReadinessEntry['state'];
@@ -35,14 +40,23 @@ export type UnavailableBody = Schemas['UnavailableBody'];
 export type NotFoundBody = Schemas['NotFoundBody'];
 
 export const SCHEMAS = {
-  trace: 'example.trace/v1',
-  manifest: 'example.manifest/v4',
-  index: 'example.index/v2',
-  readiness: 'example.readiness/v1',
-} as const satisfies { trace: Trace['schema']; manifest: CaseManifest['schema']; index: CaseIndex['schema']; readiness: Readiness['schema'] };
+  index: 'tesela.index/v1',
+  manifest: 'tesela.manifest/v1',
+  bundle: 'tesela.bundle/v1',
+  recovery: 'tesela.recovery/v1',
+  matrix: 'tesela.matrix/v1',
+  readiness: 'tesela.readiness/v1',
+} as const satisfies {
+  index: CaseIndex['schema'];
+  manifest: CaseManifest['schema'];
+  bundle: CaseBundle['schema'];
+  recovery: RecoveryFixture['schema'];
+  matrix: MethodMatrix['schema'];
+  readiness: Readiness['schema'];
+};
 
-/** A run-time description of a value: a primitive, a bilingual text, an array of a kind, an object, a map, or a
- * kind that may also be null (an optional bound, an absent reference). */
+/** A run-time description of a value: a primitive, a bilingual text, an array of a kind, an object, a map, a kind that may
+ * also be null, a key that may be absent, one of a list of strings, or a fixed-length list. */
 export type Kind =
   | 'string'
   | 'number'
@@ -52,56 +66,222 @@ export type Kind =
   | { array: Kind }
   | { object: Record<string, Kind> }
   | { map: Kind }
-  | { nullable: Kind };
+  | { nullable: Kind }
+  | { optional: Kind }
+  | { enum: readonly string[] }
+  | { tuple: Kind[] };
 
-export const TRACE_SUMMARY = { peak_I: 'number', t_peak: 'number', attack_rate: 'number' } satisfies Record<keyof TraceSummary, Kind>;
+const KINDS = ['grid', 'latlon', 'mesh2d', 'pointcloud'] as const;
+const interval = { nullable: { object: { median: 'number', ci_low: 'number', ci_high: 'number' } } } as const;
 
-export const TRACE = {
+export const INDEX = {
   schema: 'string',
-  case_id: 'string',
-  t: { array: 'number' },
-  S: { array: 'number' },
-  I: { array: 'number' },
-  R: { array: 'number' },
-  summary: { object: TRACE_SUMMARY },
-} satisfies Record<keyof Trace, Kind>;
+  engine_version: 'string',
+  teselado_version: 'string',
+  n_cases: 'integer',
+  default_case: 'string',
+  cases: {
+    array: {
+      object: {
+        case_id: 'string',
+        title: 'text',
+        category: 'text',
+        manifest_path: 'string',
+        domain_kind: { enum: KINDS },
+        n_bounds: 'integer',
+      } satisfies Record<keyof CaseIndexEntry, Kind>,
+    },
+  },
+  files: { array: 'string' },
+} satisfies Record<keyof CaseIndex, Kind>;
+
+const GATE = {
+  object: {
+    lane: { enum: ['live', 'precompute'] },
+    pure_python: 'boolean',
+    wheels: { array: 'string' },
+    trace_bytes: 'integer',
+    run_ms_budget: 'number',
+    trace_bytes_budget: 'integer',
+    reasons: { array: 'string' },
+  },
+} as const;
 
 export const MANIFEST = {
   schema: 'string',
   case_id: 'string',
   title: 'text',
   category: 'text',
-  real_or_synthetic: 'string',
-  expected_band: 'text',
-  engine: { object: { package: 'string', version: 'string', model: 'string' } },
-  params: { object: { beta: 'number', gamma: 'number', N: 'number', I0: 'number', days: 'integer' } satisfies Record<keyof CaseParams, Kind> },
-  seed: 'integer',
-  artifact: { object: { path: 'string', format: 'string', trace_schema: 'string', bytes: 'integer' } satisfies Record<keyof ArtifactRef, Kind> },
-  lane: 'string',
-  gate: {
+  real_or_synthetic: { enum: ['real', 'synthetic'] },
+  source: {
     object: {
-      lane: 'string',
-      pure_python: 'boolean',
-      wheels: { array: 'string' },
-      trace_bytes: 'integer',
-      run_ms_budget: 'number',
-      trace_bytes_budget: 'integer',
-      reasons: { array: 'string' },
-    } satisfies Record<keyof GateVerdict, Kind>,
+      dataset_id: 'string',
+      title: 'text',
+      licence_id: 'string',
+      licence_url: { nullable: 'string' },
+      attribution: 'string',
+      share_alike: 'boolean',
+      citation: 'string',
+      doi: { nullable: 'string' },
+      url: 'string',
+    } satisfies Record<keyof CaseManifest['source'], Kind>,
   },
-  flags: { array: { map: 'string' } },
+  domain: {
+    object: {
+      kind: { enum: KINDS },
+      shape: { nullable: { array: 'integer' } },
+      n_values: 'integer',
+      sha256: 'string',
+      weights: { enum: ['cell-volume', 'cos-latitude', 'lumped-area', 'given'] },
+      per_sample: 'boolean',
+    } satisfies Record<keyof CaseManifest['domain'], Kind>,
+  },
+  variable: { object: { name: 'string', unit: 'string', range: { tuple: ['number', 'number'] } } satisfies Record<keyof CaseManifest['variable'], Kind> },
+  split: {
+    object: {
+      policy: { enum: ['official', 'contiguous', 'spatial', 'seeded-random', 'temporal'] },
+      train: 'integer',
+      val: 'integer',
+      test: 'integer',
+      evaluate: 'integer',
+    } satisfies Record<keyof CaseManifest['split'], Kind>,
+  },
+  bounds: { array: { object: { tag: 'string', bound_rel: 'number', eps: 'number', tau: 'number' } satisfies Record<keyof BoundDecl, Kind> } },
+  default_bound: 'string',
+  engine: { object: { package: { enum: ['teselado'] }, version: 'string', pipeline: 'string' } satisfies Record<keyof CaseManifest['engine'], Kind> },
+  seed: 'integer',
+  artifacts: {
+    array: {
+      object: {
+        path: 'string',
+        bytes: 'integer',
+        format: { enum: ['json', 'binary'] },
+        schema: { enum: ['tesela.bundle/v1', 'tesela.recovery/v1', 'binary'] },
+        bound: 'string',
+        lane: { enum: ['live', 'precompute'] },
+        gate: GATE,
+      } satisfies Record<keyof CaseManifest['artifacts'][number], Kind>,
+    },
+  },
   metrics: { map: 'number' },
-  models: { map: 'string' },
-  expect: { map: { array: 'number' } },
+  models: { map: { enum: ['real', 'baseline'] } },
+  expect: { map: { tuple: ['number', 'number'] } },
+  publish: { optional: { object: { mode: { enum: ['bundle', 'metrics'] }, reason: { optional: 'text' } } } },
 } satisfies Record<keyof CaseManifest, Kind>;
 
-export const INDEX = {
+const ARRAY_DECL = {
+  object: {
+    name: 'string',
+    dtype: { enum: ['float64', 'float32', 'int32', 'uint32', 'uint16', 'uint8'] },
+    shape: { array: 'integer' },
+    offset: 'integer',
+    bytes: 'integer',
+    scale: { nullable: 'number' },
+    origin: { nullable: 'number' },
+  } satisfies Record<keyof ArrayDecl, Kind>,
+} as const;
+const BINARY = { object: { path: 'string', bytes: 'integer', sha256: 'string' } } as const;
+
+export const BUNDLE = {
+  schema: 'string',
+  case_id: 'string',
+  sample_id: 'string',
+  bound: { object: { tag: 'string', bound_rel: 'number', eps: 'number', eps_q: 'number', tau: 'number', delta: 'number' } satisfies Record<keyof CaseBundle['bound'], Kind> },
+  domain: { object: { kind: { enum: KINDS }, shape: { nullable: { array: 'integer' } }, n_values: 'integer', sha256: 'string' } },
+  variable: { object: { name: 'string', unit: 'string', min: 'number', max: 'number' } satisfies Record<keyof CaseBundle['variable'], Kind> },
+  binary: BINARY,
+  arrays: { array: ARRAY_DECL },
+  tessellation: { object: { kind: { enum: ['uniform', 'quadtree', 'octree', 'kdtree'] }, n_leaves: 'integer', leaves: 'string' } satisfies Record<keyof CaseBundle['tessellation'], Kind> },
+  prefixes: { array: { object: { level: 'integer', bits: 'number', bound: 'number', array: 'string' } satisfies Record<keyof CaseBundle['prefixes'][number], Kind> } },
+  methods: {
+    array: {
+      object: {
+        method_id: 'string',
+        payload_bits: 'number',
+        bpv: 'number',
+        max_err_over_eps: 'number',
+        error_array: { nullable: 'string' },
+      } satisfies Record<keyof CaseBundle['methods'][number], Kind>,
+    },
+  },
+  description: {
+    object: {
+      codec_id: 'string',
+      payload_bits: 'number',
+      streams: { array: { object: { name: 'string', role: 'string', bits: 'number' } } },
+    } satisfies Record<keyof CaseBundle['description'], Kind>,
+  },
+} satisfies Record<keyof CaseBundle, Kind>;
+
+export const RECOVERY = {
+  schema: 'string',
+  case_id: 'string',
+  sample_id: 'string',
+  bound: { object: { tag: 'string', eps: 'number', eps_q: 'number', delta: 'number', tau: 'number' } satisfies Record<keyof RecoveryFixture['bound'], Kind> },
+  n_values: 'integer',
+  n_regions: 'integer',
+  functionals: 'integer',
+  solver: { object: { method: { enum: ['closed-form', 'bisection', 'semismooth-newton'] }, tol: 'number', max_iter: 'integer' } satisfies Record<keyof RecoveryFixture['solver'], Kind> },
+  binary: BINARY,
+  arrays: { array: ARRAY_DECL },
+  expected: { object: { max_err_over_eps: 'number', integral_err_over_tau: 'number', iterations: 'integer' } satisfies Record<keyof RecoveryFixture['expected'], Kind> },
+  tolerance: 'number',
+} satisfies Record<keyof RecoveryFixture, Kind>;
+
+export const MATRIX = {
   schema: 'string',
   engine_version: 'string',
-  n_cases: 'integer',
-  default_case: 'string',
-  cases: { array: { object: { case_id: 'string', title: 'text', category: 'text', manifest_path: 'string' } satisfies Record<keyof CaseIndexEntry, Kind> } },
-} satisfies Record<keyof CaseIndex, Kind>;
+  teselado_version: 'string',
+  bounds: { array: { object: { tag: 'string', bound_rel: 'number' } } },
+  methods: {
+    array: {
+      object: {
+        method_id: 'string',
+        name: 'text',
+        family: { enum: ['lossless', 'predictive', 'transform', 'patch', 'learned', 'constraint', 'certified', 'tessellation'] },
+        domains: { array: { enum: KINDS } },
+        conservation: 'boolean',
+        model_bytes: { nullable: 'number' },
+        reference: { object: { text: 'string', doi: { nullable: 'string' }, url: { nullable: 'string' } } },
+      } satisfies Record<keyof MatrixMethod, Kind>,
+    },
+  },
+  cases: {
+    array: {
+      object: { case_id: 'string', title: 'text', domain_kind: { enum: KINDS }, n_evaluate: 'integer', publish: { enum: ['fields', 'metrics-only'] } } satisfies Record<keyof MethodMatrix['cases'][number], Kind>,
+    },
+  },
+  cells: {
+    array: {
+      object: {
+        case_id: 'string',
+        method_id: 'string',
+        bound: 'string',
+        status: { enum: ['measured', 'not-applicable', 'failed'] },
+        reason: { nullable: 'text' },
+        n: 'integer',
+        bpv: interval,
+        max_err_over_eps: { nullable: 'number' },
+        rel_l2: interval,
+        psnr: interval,
+        integral_err_over_tau: { nullable: 'number' },
+        bound_violations: { nullable: 'integer' },
+        encode_ms: interval,
+        decode_ms: interval,
+      } satisfies Record<keyof MatrixCell, Kind>,
+    },
+  },
+  comparisons: {
+    array: {
+      object: { case_id: 'string', bound: 'string', method_a: 'string', method_b: 'string', n: 'integer', median_ratio: 'number', wilcoxon_p: 'number' } satisfies Record<keyof MethodMatrix['comparisons'][number], Kind>,
+    },
+  },
+  criteria: {
+    array: {
+      object: { id: 'string', method_id: 'string', statement: 'text', measured: 'text', met: 'boolean' } satisfies Record<keyof MethodMatrix['criteria'][number], Kind>,
+    },
+  },
+} satisfies Record<keyof MethodMatrix, Kind>;
 
 /** The 503 body of the API: the state and the bilingual reason. */
 export const UNAVAILABLE = { detail: { object: { state: 'string', reason: 'text' } } } satisfies Record<keyof UnavailableBody, Kind>;
@@ -115,15 +295,17 @@ export const READINESS = {
       object: {
         id: 'string',
         version: 'string',
-        status: 'string',
-        provenance: { nullable: 'string' },
-        state: 'string',
+        status: { enum: ['real', 'active'] },
+        provenance: { nullable: { enum: ['real', 'stub', 'simulator', 'fixture', 'baseline'] } },
+        state: { enum: ['available', 'partial', 'stale', 'provider', 'training', 'missing'] },
         reason: { nullable: 'text' },
         missing: { array: 'string' },
       } satisfies Record<keyof ReadinessEntry, Kind>,
     },
   },
 } satisfies Record<keyof Readiness, Kind>;
+
+const isOptional = (k: Kind): boolean => typeof k === 'object' && 'optional' in k;
 
 /** Every way `value` departs from `kind`, with its path; empty when it conforms. Booleans are not numbers. */
 export function conform(value: unknown, kind: Kind, path = '$'): string[] {
@@ -133,6 +315,12 @@ export function conform(value: unknown, kind: Kind, path = '$'): string[] {
   if (kind === 'boolean') return typeof value === 'boolean' ? [] : [`${path}: expected a boolean`];
   if (kind === 'text') return conform(value, { object: { en: 'string', es: 'string' } }, path);
   if ('nullable' in kind) return value === null ? [] : conform(value, kind.nullable, path);
+  if ('optional' in kind) return value === undefined ? [] : conform(value, kind.optional, path);
+  if ('enum' in kind) return typeof value === 'string' && kind.enum.includes(value) ? [] : [`${path}: expected one of ${kind.enum.join(', ')}`];
+  if ('tuple' in kind) {
+    if (!Array.isArray(value) || value.length !== kind.tuple.length) return [`${path}: expected a list of ${kind.tuple.length}`];
+    return value.flatMap((v, i) => conform(v, kind.tuple[i], `${path}[${i}]`));
+  }
   if ('array' in kind) {
     if (!Array.isArray(value)) return [`${path}: expected an array`];
     return value.flatMap((v, i) => conform(v, kind.array, `${path}[${i}]`));
@@ -142,9 +330,20 @@ export function conform(value: unknown, kind: Kind, path = '$'): string[] {
   if ('map' in kind) return Object.entries(obj).flatMap(([k, v]) => conform(v, kind.map, `${path}.${k}`));
   const want = Object.keys(kind.object);
   const out = [
-    ...want.filter((k) => !(k in obj)).map((k) => `${path}.${k}: declared by the web, not written by the pipeline`),
+    ...want.filter((k) => !(k in obj) && !isOptional(kind.object[k])).map((k) => `${path}.${k}: declared by the web, not written by the pipeline`),
     ...Object.keys(obj).filter((k) => !want.includes(k)).map((k) => `${path}.${k}: written by the pipeline, not declared by the web`),
   ];
   for (const k of want) if (k in obj) out.push(...conform(obj[k], kind.object[k], `${path}.${k}`));
   return out;
 }
+
+/**
+ * The SIR example's shapes of the template, kept ONLY so engine/sir.ts and the two pages that still import it
+ * (Benchmark, Experiments) compile until the documentation unit (U8b) removes them together. Nothing of the App reads these.
+ * @deprecated removed with engine/sir.ts by U8b.
+ */
+export interface CaseParams { beta: number; gamma: number; N: number; I0: number; days: number }
+/** @deprecated see CaseParams. */
+export interface TraceSummary { peak_I: number; t_peak: number; attack_rate: number }
+/** @deprecated see CaseParams. */
+export interface Trace { schema: string; case_id: string; t: number[]; S: number[]; I: number[]; R: number[]; summary: TraceSummary }

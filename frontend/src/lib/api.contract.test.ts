@@ -4,7 +4,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it, expectTypeOf } from 'vitest';
 import type { paths } from './contract.gen';
-import { conform, UNAVAILABLE, type CaseIndex, type CaseManifest, type NotFoundBody, type Readiness, type Trace, type UnavailableBody } from './contract.types';
+import { conform, UNAVAILABLE, type CaseIndex, type CaseManifest, type NotFoundBody, type CaseBundle, type MethodMatrix, type Readiness, type RecoveryFixture, type UnavailableBody } from './contract.types';
 
 type Body<R, S extends number> = R extends { responses: Record<S, { content: { 'application/json': infer B } }> } ? B : never;
 type Get<P extends keyof paths> = paths[P]['get'];
@@ -15,7 +15,8 @@ describe('api: the generated response bodies are the document types', () => {
   it('200 bodies', () => {
     expectTypeOf<Json<Responses<'/api/cases'>, 200>>().toEqualTypeOf<CaseIndex>();
     expectTypeOf<Json<Responses<'/api/cases/{case_id}/manifest'>, 200>>().toEqualTypeOf<CaseManifest>();
-    expectTypeOf<Json<Responses<'/api/artifacts/{rel_path}'>, 200>>().toEqualTypeOf<Trace>();
+    expectTypeOf<Json<Responses<'/api/artifacts/{rel_path}'>, 200>>().toEqualTypeOf<CaseBundle | RecoveryFixture>();
+    expectTypeOf<Json<Responses<'/api/matrix'>, 200>>().toEqualTypeOf<MethodMatrix>();
     expectTypeOf<Json<Responses<'/api/readiness'>, 200>>().toEqualTypeOf<Readiness>();
     expectTypeOf<Body<Get<'/api/cases'>, 200>>().toEqualTypeOf<CaseIndex>();
   });
