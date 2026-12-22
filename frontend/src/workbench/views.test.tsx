@@ -142,9 +142,9 @@ describe('the Context slot', () => {
 
   it('a case without a write-up declares itself unavailable and names the module', async () => {
     const { data, matrix } = await syntheticBundle();
-    const out = html(<ContextView />, stateOf(data, matrix, { caseId: 'darcy' }));
+    const out = html(<ContextView />, stateOf(data, matrix, { caseId: 'unregistered' }));
     expect(out).toContain('data-state="unavailable"');
-    expect(out).toContain('src/content/cases/darcy.tsx');
+    expect(out).toContain('src/content/cases/unregistered.tsx');
   });
 });
 
