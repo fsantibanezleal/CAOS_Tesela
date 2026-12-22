@@ -1,20 +1,26 @@
-.template-flow-figure { container-type: inline-size; width: 100%; --flow-tone: var(--color-accent); }
-.template-flow-figure[data-tone="good"] { --flow-tone: var(--color-good); }
-.template-flow-figure[data-tone="warn"] { --flow-tone: var(--color-warn); }
-.template-flow-sequence { display: flex; align-items: stretch; gap: 8px; padding: 12px 0; }
-.template-flow-node {
-  flex: 1 1 0; min-width: 0; min-height: 64px; box-sizing: border-box; padding: 16px;
-  display: flex; align-items: center; justify-content: center;
-  border: 1.5px solid var(--color-border); border-left: 6px solid var(--flow-tone); border-radius: 8px;
-  background: var(--color-surface-2); color: var(--color-fg); text-align: center;
-  font-size: 14px; line-height: 1.5; font-weight: 600; overflow-wrap: anywhere;
-}
-.template-flow-edge { flex: 0 0 32px; display: flex; flex-direction: column; align-items: center; justify-content: center; color: var(--color-fg-subtle); font-size: 14px; line-height: 1.5; }
-.template-flow-edge svg { flex-shrink: 0; }
-/* Five readable nodes, each with its own padding, plus four directed gaps. */
-@container (max-width: 1050px) {
-  .template-flow-sequence { flex-direction: column; align-items: stretch; }
-  .template-flow-node { flex-basis: auto; }
-  .template-flow-edge { flex-basis: auto; min-height: 32px; flex-direction: row; gap: 8px; }
-  .template-flow-edge svg { transform: rotate(90deg); }
-}
+/* The documentation figures: boxes and arrows drawn as inline SVG on the shell tokens, so they follow the theme and never use a colour of their own. */
+.tfig { width: 100%; }
+.tfig svg { display: block; width: 100%; height: auto; }
+.tfig text { font-family: var(--font-sans); fill: var(--color-fg); }
+.tfig .tfig-node { fill: var(--color-surface-2); stroke: var(--color-border); stroke-width: 1.5; }
+.tfig .tfig-bar { stroke: none; }
+.tfig .tfig-bar[data-tone="accent"] { fill: var(--color-accent); }
+.tfig .tfig-bar[data-tone="good"] { fill: var(--color-good); }
+.tfig .tfig-bar[data-tone="warn"] { fill: var(--color-warn); }
+.tfig .tfig-bar[data-tone="bad"] { fill: var(--color-bad); }
+.tfig .tfig-bar[data-tone="plain"] { fill: var(--color-fg-faint); }
+.tfig .tfig-title { font-size: 15px; font-weight: 700; }
+.tfig .tfig-sub { font-size: 13px; fill: var(--color-fg-subtle); }
+.tfig .tfig-edge { fill: none; stroke: var(--color-fg-subtle); stroke-width: 1.6; }
+.tfig .tfig-edge[data-dashed="true"] { stroke-dasharray: 6 4; }
+.tfig .tfig-arrow { fill: var(--color-fg-subtle); }
+.tfig .tfig-elabel { font-size: 12px; fill: var(--color-fg-subtle); }
+.tfig .tfig-elabel-bg { fill: var(--color-surface); stroke: none; }
+.tfig .tfig-seg[data-tone="accent"] { fill: var(--color-accent); }
+.tfig .tfig-seg[data-tone="good"] { fill: var(--color-good); }
+.tfig .tfig-seg[data-tone="warn"] { fill: var(--color-warn); }
+.tfig .tfig-seg[data-tone="bad"] { fill: var(--color-bad); }
+.tfig .tfig-seg[data-tone="plain"] { fill: var(--color-fg-faint); }
+.tfig .tfig-seg-text { font-size: 13px; font-weight: 700; fill: var(--color-accent-fg); }
+.tfig .tfig-axis { stroke: var(--color-fg-subtle); stroke-width: 1.4; fill: none; }
+.tfig .tfig-mark { stroke: var(--color-fg); stroke-width: 2; fill: none; }
