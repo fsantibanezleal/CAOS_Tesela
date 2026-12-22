@@ -90,7 +90,7 @@
   "engine": {
     "package": "teselado",
     "pipeline": "0.01.000",
-    "version": "0.1.0"
+    "version": "0.1.1"
   },
   "expect": {
     "bpv.certified": [

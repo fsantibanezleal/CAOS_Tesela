@@ -325,5 +325,5 @@
     }
   ],
   "schema": "tesela.matrix/v1",
-  "teselado_version": "0.1.0"
+  "teselado_version": "0.1.1"
 }
