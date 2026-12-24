@@ -1,0 +1,44 @@
+{
+  "architecture": {
+    "n_parameters": 818565,
+    "name": "fsq",
+    "params": {
+      "downsample": 8,
+      "latent_dim": 4,
+      "levels": [
+        8,
+        5,
+        5,
+        5
+      ],
+      "width": 64
+    }
+  },
+  "case_id": "diffreact",
+  "engine": {
+    "package": "teselado",
+    "version": "0.1.1"
+  },
+  "key": "fsq",
+  "method_id": "fsq",
+  "metrics": {
+    "val_rel_l2": 0.3712301284071865
+  },
+  "schema": "tesela.checkpoint/v1",
+  "slot": "tokenizer",
+  "training": {
+    "batch": 32,
+    "device": "cuda",
+    "epochs": 128,
+    "lr": 0.0002,
+    "precision": "fp32",
+    "seed": 0,
+    "split_sha256": "67c9e48d12a776981bfb2af51b93deeb9e275da919d94b12521a2f67371394ca",
+    "steps": 4000
+  },
+  "weights": {
+    "bytes": 3300123,
+    "file": "diffreact-fsq.pt",
+    "sha256": "ca09def4f7a532f2ac9c3f5fe129df3be9bd4b2831da96ad386bf881c5710e37"
+  }
+}

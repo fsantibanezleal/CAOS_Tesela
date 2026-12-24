@@ -1,0 +1,47 @@
+{
+  "architecture": {
+    "n_parameters": 52045,
+    "name": "tessellation",
+    "params": {
+      "architecture": "residual-set-field",
+      "fsq_levels": [
+        8,
+        8,
+        8,
+        5,
+        5,
+        5
+      ],
+      "n_quantizers": 4,
+      "siren_width": 64,
+      "width": 128
+    }
+  },
+  "case_id": "swe",
+  "engine": {
+    "package": "teselado",
+    "version": "0.1.1"
+  },
+  "key": "tessellation",
+  "method_id": "tessellation",
+  "metrics": {
+    "val_rel_l2": 0.3149028791242096
+  },
+  "schema": "tesela.checkpoint/v1",
+  "slot": "tokenizer",
+  "training": {
+    "batch": 32,
+    "device": "cuda",
+    "epochs": 656,
+    "lr": 0.0002,
+    "precision": "fp32",
+    "seed": 0,
+    "split_sha256": "6c5891663bd9bf762cc477f725d4c527188402b4ab622badeb10c1b829afa301",
+    "steps": 20500
+  },
+  "weights": {
+    "bytes": 216405,
+    "file": "swe-tessellation.pt",
+    "sha256": "e00b13ac9db7149f2aeab955c310c48a72c3b81cdfd42f658133e923acf0fda4"
+  }
+}

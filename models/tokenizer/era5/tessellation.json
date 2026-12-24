@@ -1,0 +1,47 @@
+{
+  "architecture": {
+    "n_parameters": 52045,
+    "name": "tessellation",
+    "params": {
+      "architecture": "residual-set-field",
+      "fsq_levels": [
+        8,
+        8,
+        8,
+        5,
+        5,
+        5
+      ],
+      "n_quantizers": 4,
+      "siren_width": 64,
+      "width": 128
+    }
+  },
+  "case_id": "era5",
+  "engine": {
+    "package": "teselado",
+    "version": "0.1.1"
+  },
+  "key": "tessellation",
+  "method_id": "tessellation",
+  "metrics": {
+    "val_rel_l2": 0.18689391716903328
+  },
+  "schema": "tesela.checkpoint/v1",
+  "slot": "tokenizer",
+  "training": {
+    "batch": 32,
+    "device": "cuda",
+    "epochs": 656,
+    "lr": 0.0002,
+    "precision": "fp32",
+    "seed": 0,
+    "split_sha256": "550d6d4b586b33be9bef3ba9495a0765ffc22137178e03912bb3b2ed83c642ae",
+    "steps": 20500
+  },
+  "weights": {
+    "bytes": 216405,
+    "file": "era5-tessellation.pt",
+    "sha256": "11f7b6bf5c8c7d6ee7561c6274588fa4e87bd68c2fcfec115849f3053653d9c0"
+  }
+}

@@ -1,0 +1,47 @@
+{
+  "architecture": {
+    "n_parameters": 52045,
+    "name": "tessellation",
+    "params": {
+      "architecture": "residual-set-field",
+      "fsq_levels": [
+        8,
+        8,
+        8,
+        5,
+        5,
+        5
+      ],
+      "n_quantizers": 4,
+      "siren_width": 64,
+      "width": 128
+    }
+  },
+  "case_id": "airfrans",
+  "engine": {
+    "package": "teselado",
+    "version": "0.1.1"
+  },
+  "key": "tessellation",
+  "method_id": "tessellation",
+  "metrics": {
+    "val_rel_l2": 0.014403469250696068
+  },
+  "schema": "tesela.checkpoint/v1",
+  "slot": "tokenizer",
+  "training": {
+    "batch": 32,
+    "device": "cuda",
+    "epochs": 5125,
+    "lr": 0.0002,
+    "precision": "fp32",
+    "seed": 0,
+    "split_sha256": "713750f725d354b05dc3693d4b1f60a287bf8da71610626612de92597a9a3ebc",
+    "steps": 20500
+  },
+  "weights": {
+    "bytes": 216405,
+    "file": "airfrans-tessellation.pt",
+    "sha256": "698481e3de2479a844be0530b9e093a6bd8921012fdc8df8d3c5a05a79e988ef"
+  }
+}

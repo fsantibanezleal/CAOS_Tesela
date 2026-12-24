@@ -1,0 +1,47 @@
+{
+  "architecture": {
+    "n_parameters": 52045,
+    "name": "tessellation",
+    "params": {
+      "architecture": "residual-set-field",
+      "fsq_levels": [
+        8,
+        8,
+        8,
+        5,
+        5,
+        5
+      ],
+      "n_quantizers": 4,
+      "siren_width": 64,
+      "width": 128
+    }
+  },
+  "case_id": "darcy",
+  "engine": {
+    "package": "teselado",
+    "version": "0.1.1"
+  },
+  "key": "tessellation",
+  "method_id": "tessellation",
+  "metrics": {
+    "val_rel_l2": 0.11269708515361225
+  },
+  "schema": "tesela.checkpoint/v1",
+  "slot": "tokenizer",
+  "training": {
+    "batch": 32,
+    "device": "cuda",
+    "epochs": 656,
+    "lr": 0.0002,
+    "precision": "fp32",
+    "seed": 0,
+    "split_sha256": "c08f5dd1f1516e46b729fbd8064048d16ee955e99c7d4326c11d600046666dd1",
+    "steps": 20500
+  },
+  "weights": {
+    "bytes": 216405,
+    "file": "darcy-tessellation.pt",
+    "sha256": "7f3d2311dfe05e18028c1d21ed2bee519257f5455c246a687e4eb659287abf51"
+  }
+}

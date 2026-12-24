@@ -54,8 +54,8 @@ def test_calibration_writes_its_block(tmp_path: Path) -> None:
     assert block["plateau"] in [p[0] for p in block["curve"]]
     assert entry["steps"] == block["steps"] == train.chosen_steps(block["plateau"], block["s_cap"], rules)
     assert block["steps"] <= block["s_cap"]
-    # the other keys stay uncalibrated
-    assert saved["keys"]["vqvae"]["steps"] is None and saved["keys"]["vqvae"]["calibration"] is None
+    # every other key keeps the settings it had
+    assert {k: v for k, v in saved["keys"].items() if k != "fsq"} == {k: v for k, v in cfg["keys"].items() if k != "fsq"}
     # the calibration model is the case's released model, with its own manifest whose steps are s_cap
     man = json.loads(train.manifest_path(manifests, "toy-darcy", "fsq").read_text(encoding="utf-8"))
     assert contract.validate(man, "checkpoint-manifest") == [] and man["training"]["steps"] == block["s_cap"]

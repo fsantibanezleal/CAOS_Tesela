@@ -1,0 +1,45 @@
+{
+  "architecture": {
+    "n_parameters": 818565,
+    "name": "rfsq",
+    "params": {
+      "downsample": 8,
+      "latent_dim": 4,
+      "levels": [
+        8,
+        5,
+        5,
+        5
+      ],
+      "num_quantizers": 4,
+      "width": 64
+    }
+  },
+  "case_id": "swe",
+  "engine": {
+    "package": "teselado",
+    "version": "0.1.1"
+  },
+  "key": "rfsq",
+  "method_id": "rfsq",
+  "metrics": {
+    "val_rel_l2": 0.09764115992411238
+  },
+  "schema": "tesela.checkpoint/v1",
+  "slot": "tokenizer",
+  "training": {
+    "batch": 32,
+    "device": "cuda",
+    "epochs": 304,
+    "lr": 0.0002,
+    "precision": "fp32",
+    "seed": 0,
+    "split_sha256": "6c5891663bd9bf762cc477f725d4c527188402b4ab622badeb10c1b829afa301",
+    "steps": 9500
+  },
+  "weights": {
+    "bytes": 3300187,
+    "file": "swe-rfsq.pt",
+    "sha256": "d7afd974592119440c9b75cfcd4e2c41027e4f86afe659a6b813d047c6ef3756"
+  }
+}

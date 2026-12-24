@@ -1,0 +1,41 @@
+{
+  "architecture": {
+    "n_parameters": 852897,
+    "name": "vqvae",
+    "params": {
+      "codebook_size": 512,
+      "downsample": 8,
+      "latent_dim": 32,
+      "width": 64
+    }
+  },
+  "case_id": "darcy",
+  "engine": {
+    "package": "teselado",
+    "version": "0.1.1"
+  },
+  "key": "vqvae",
+  "method_id": "vqvae",
+  "metrics": {
+    "codebook_usage": 0.423828125,
+    "perplexity": 100.33180757552816,
+    "val_rel_l2": 0.18279326526906142
+  },
+  "schema": "tesela.checkpoint/v1",
+  "slot": "tokenizer",
+  "training": {
+    "batch": 32,
+    "device": "cuda",
+    "epochs": 288,
+    "lr": 0.0002,
+    "precision": "fp32",
+    "seed": 0,
+    "split_sha256": "c08f5dd1f1516e46b729fbd8064048d16ee955e99c7d4326c11d600046666dd1",
+    "steps": 9000
+  },
+  "weights": {
+    "bytes": 3506383,
+    "file": "darcy-vqvae.pt",
+    "sha256": "d61ff0844755c7d64f55c8daf962ecf51dfdd8fa0f4329ab13b3321e28bfc348"
+  }
+}

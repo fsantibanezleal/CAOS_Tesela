@@ -1,0 +1,44 @@
+{
+  "architecture": {
+    "n_parameters": 818565,
+    "name": "fsq",
+    "params": {
+      "downsample": 8,
+      "latent_dim": 4,
+      "levels": [
+        8,
+        5,
+        5,
+        5
+      ],
+      "width": 64
+    }
+  },
+  "case_id": "era5",
+  "engine": {
+    "package": "teselado",
+    "version": "0.1.1"
+  },
+  "key": "fsq",
+  "method_id": "fsq",
+  "metrics": {
+    "val_rel_l2": 0.10198340551840909
+  },
+  "schema": "tesela.checkpoint/v1",
+  "slot": "tokenizer",
+  "training": {
+    "batch": 32,
+    "device": "cuda",
+    "epochs": 128,
+    "lr": 0.0002,
+    "precision": "fp32",
+    "seed": 0,
+    "split_sha256": "550d6d4b586b33be9bef3ba9495a0765ffc22137178e03912bb3b2ed83c642ae",
+    "steps": 4000
+  },
+  "weights": {
+    "bytes": 3300123,
+    "file": "era5-fsq.pt",
+    "sha256": "3222e4d4e90a1d9bc8b2fc819e14dc557116a53039c8d96704ec0062e3d9ba60"
+  }
+}

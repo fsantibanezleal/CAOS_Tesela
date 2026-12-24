@@ -1,0 +1,39 @@
+{
+  "architecture": {
+    "n_parameters": 73393,
+    "name": "ae-predictor",
+    "params": {
+      "block": 32,
+      "latent_dim": 16,
+      "latent_step": 0.05,
+      "width": 32
+    }
+  },
+  "case_id": "swe",
+  "engine": {
+    "package": "teselado",
+    "version": "0.1.1"
+  },
+  "key": "ae-predictor",
+  "method_id": "ae-predictor",
+  "metrics": {
+    "val_rel_l2": 0.3219089880614941
+  },
+  "schema": "tesela.checkpoint/v1",
+  "slot": "tokenizer",
+  "training": {
+    "batch": 64,
+    "device": "cuda",
+    "epochs": 192,
+    "lr": 0.0002,
+    "precision": "fp32",
+    "seed": 0,
+    "split_sha256": "6c5891663bd9bf762cc477f725d4c527188402b4ab622badeb10c1b829afa301",
+    "steps": 3000
+  },
+  "weights": {
+    "bytes": 303299,
+    "file": "swe-ae-predictor.pt",
+    "sha256": "915a6f08cd1e1d944febbc559bda2cf1ea536bd18ee2c2375ea428fae2f8f2cf"
+  }
+}

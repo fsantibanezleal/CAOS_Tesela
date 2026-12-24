@@ -1,0 +1,45 @@
+{
+  "architecture": {
+    "n_parameters": 818565,
+    "name": "rfsq",
+    "params": {
+      "downsample": 8,
+      "latent_dim": 4,
+      "levels": [
+        8,
+        5,
+        5,
+        5
+      ],
+      "num_quantizers": 4,
+      "width": 64
+    }
+  },
+  "case_id": "diffreact",
+  "engine": {
+    "package": "teselado",
+    "version": "0.1.1"
+  },
+  "key": "rfsq",
+  "method_id": "rfsq",
+  "metrics": {
+    "val_rel_l2": 0.2803669748588723
+  },
+  "schema": "tesela.checkpoint/v1",
+  "slot": "tokenizer",
+  "training": {
+    "batch": 32,
+    "device": "cuda",
+    "epochs": 304,
+    "lr": 0.0002,
+    "precision": "fp32",
+    "seed": 0,
+    "split_sha256": "67c9e48d12a776981bfb2af51b93deeb9e275da919d94b12521a2f67371394ca",
+    "steps": 9500
+  },
+  "weights": {
+    "bytes": 3300187,
+    "file": "diffreact-rfsq.pt",
+    "sha256": "ef6069dd450d7e9dd25215046714afce74636c58790684958c0954a6b7eec6bc"
+  }
+}

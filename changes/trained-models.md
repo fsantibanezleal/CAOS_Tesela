@@ -1,0 +1,1 @@
+- Commit the manifests of the trained models (method, settings, validation curve, split hash, weights size and SHA-256) and the calibrated step budget of every learned key. A manifest is committed when its training ends on the current split and engine; a model without one is answered by the baseline tokenizer, as before.

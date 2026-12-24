@@ -1,0 +1,39 @@
+{
+  "architecture": {
+    "n_parameters": 73393,
+    "name": "ae-predictor",
+    "params": {
+      "block": 32,
+      "latent_dim": 16,
+      "latent_step": 0.05,
+      "width": 32
+    }
+  },
+  "case_id": "darcy",
+  "engine": {
+    "package": "teselado",
+    "version": "0.1.1"
+  },
+  "key": "ae-predictor",
+  "method_id": "ae-predictor",
+  "metrics": {
+    "val_rel_l2": 0.16967711327897647
+  },
+  "schema": "tesela.checkpoint/v1",
+  "slot": "tokenizer",
+  "training": {
+    "batch": 64,
+    "device": "cuda",
+    "epochs": 192,
+    "lr": 0.0002,
+    "precision": "fp32",
+    "seed": 0,
+    "split_sha256": "c08f5dd1f1516e46b729fbd8064048d16ee955e99c7d4326c11d600046666dd1",
+    "steps": 3000
+  },
+  "weights": {
+    "bytes": 303299,
+    "file": "darcy-ae-predictor.pt",
+    "sha256": "f1784bfd1d090da80aecb7906b491f40ead680277c6b7cb87d164459283abfcc"
+  }
+}

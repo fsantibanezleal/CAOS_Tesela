@@ -1,0 +1,45 @@
+{
+  "architecture": {
+    "n_parameters": 818565,
+    "name": "rfsq",
+    "params": {
+      "downsample": 8,
+      "latent_dim": 4,
+      "levels": [
+        8,
+        5,
+        5,
+        5
+      ],
+      "num_quantizers": 4,
+      "width": 64
+    }
+  },
+  "case_id": "era5",
+  "engine": {
+    "package": "teselado",
+    "version": "0.1.1"
+  },
+  "key": "rfsq",
+  "method_id": "rfsq",
+  "metrics": {
+    "val_rel_l2": 0.07592710842398417
+  },
+  "schema": "tesela.checkpoint/v1",
+  "slot": "tokenizer",
+  "training": {
+    "batch": 32,
+    "device": "cuda",
+    "epochs": 304,
+    "lr": 0.0002,
+    "precision": "fp32",
+    "seed": 0,
+    "split_sha256": "550d6d4b586b33be9bef3ba9495a0765ffc22137178e03912bb3b2ed83c642ae",
+    "steps": 9500
+  },
+  "weights": {
+    "bytes": 3300187,
+    "file": "era5-rfsq.pt",
+    "sha256": "5203a73ff13756f371a40f887dbe1e4378e1cc169b1485d26b6c699316b63fcd"
+  }
+}

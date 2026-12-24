@@ -1,0 +1,41 @@
+{
+  "architecture": {
+    "n_parameters": 852897,
+    "name": "vqvae",
+    "params": {
+      "codebook_size": 512,
+      "downsample": 8,
+      "latent_dim": 32,
+      "width": 64
+    }
+  },
+  "case_id": "era5",
+  "engine": {
+    "package": "teselado",
+    "version": "0.1.1"
+  },
+  "key": "vqvae",
+  "method_id": "vqvae",
+  "metrics": {
+    "codebook_usage": 0.939453125,
+    "perplexity": 402.0967573296682,
+    "val_rel_l2": 0.09594748590774671
+  },
+  "schema": "tesela.checkpoint/v1",
+  "slot": "tokenizer",
+  "training": {
+    "batch": 32,
+    "device": "cuda",
+    "epochs": 288,
+    "lr": 0.0002,
+    "precision": "fp32",
+    "seed": 0,
+    "split_sha256": "550d6d4b586b33be9bef3ba9495a0765ffc22137178e03912bb3b2ed83c642ae",
+    "steps": 9000
+  },
+  "weights": {
+    "bytes": 3506383,
+    "file": "era5-vqvae.pt",
+    "sha256": "2ec66ac17923120e818ba020db2783178cf8d928bafec649fb814be0c18dbf23"
+  }
+}

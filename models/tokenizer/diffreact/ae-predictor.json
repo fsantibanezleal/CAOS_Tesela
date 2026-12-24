@@ -1,0 +1,39 @@
+{
+  "architecture": {
+    "n_parameters": 73393,
+    "name": "ae-predictor",
+    "params": {
+      "block": 32,
+      "latent_dim": 16,
+      "latent_step": 0.05,
+      "width": 32
+    }
+  },
+  "case_id": "diffreact",
+  "engine": {
+    "package": "teselado",
+    "version": "0.1.1"
+  },
+  "key": "ae-predictor",
+  "method_id": "ae-predictor",
+  "metrics": {
+    "val_rel_l2": 0.7837898243405647
+  },
+  "schema": "tesela.checkpoint/v1",
+  "slot": "tokenizer",
+  "training": {
+    "batch": 64,
+    "device": "cuda",
+    "epochs": 192,
+    "lr": 0.0002,
+    "precision": "fp32",
+    "seed": 0,
+    "split_sha256": "67c9e48d12a776981bfb2af51b93deeb9e275da919d94b12521a2f67371394ca",
+    "steps": 3000
+  },
+  "weights": {
+    "bytes": 303299,
+    "file": "diffreact-ae-predictor.pt",
+    "sha256": "fcbacb2653e432bef3d104e310cf016c30ba825d6003750056e256ca42b3228d"
+  }
+}

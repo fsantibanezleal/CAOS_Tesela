@@ -1,0 +1,47 @@
+{
+  "architecture": {
+    "n_parameters": 52045,
+    "name": "tessellation",
+    "params": {
+      "architecture": "residual-set-field",
+      "fsq_levels": [
+        8,
+        8,
+        8,
+        5,
+        5,
+        5
+      ],
+      "n_quantizers": 4,
+      "siren_width": 64,
+      "width": 128
+    }
+  },
+  "case_id": "diffreact",
+  "engine": {
+    "package": "teselado",
+    "version": "0.1.1"
+  },
+  "key": "tessellation",
+  "method_id": "tessellation",
+  "metrics": {
+    "val_rel_l2": 0.6012231818198895
+  },
+  "schema": "tesela.checkpoint/v1",
+  "slot": "tokenizer",
+  "training": {
+    "batch": 32,
+    "device": "cuda",
+    "epochs": 656,
+    "lr": 0.0002,
+    "precision": "fp32",
+    "seed": 0,
+    "split_sha256": "67c9e48d12a776981bfb2af51b93deeb9e275da919d94b12521a2f67371394ca",
+    "steps": 20500
+  },
+  "weights": {
+    "bytes": 216405,
+    "file": "diffreact-tessellation.pt",
+    "sha256": "106903fbce7d14b8b6c7b32be52a209f73a156a4cef3cf6ceecf70b0c59a034e"
+  }
+}

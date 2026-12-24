@@ -1,0 +1,44 @@
+{
+  "architecture": {
+    "n_parameters": 818565,
+    "name": "fsq",
+    "params": {
+      "downsample": 8,
+      "latent_dim": 4,
+      "levels": [
+        8,
+        5,
+        5,
+        5
+      ],
+      "width": 64
+    }
+  },
+  "case_id": "darcy",
+  "engine": {
+    "package": "teselado",
+    "version": "0.1.1"
+  },
+  "key": "fsq",
+  "method_id": "fsq",
+  "metrics": {
+    "val_rel_l2": 0.18468235855816692
+  },
+  "schema": "tesela.checkpoint/v1",
+  "slot": "tokenizer",
+  "training": {
+    "batch": 32,
+    "device": "cuda",
+    "epochs": 128,
+    "lr": 0.0002,
+    "precision": "fp32",
+    "seed": 0,
+    "split_sha256": "c08f5dd1f1516e46b729fbd8064048d16ee955e99c7d4326c11d600046666dd1",
+    "steps": 4000
+  },
+  "weights": {
+    "bytes": 3300123,
+    "file": "darcy-fsq.pt",
+    "sha256": "2c21ba1e1c937326e146590c7981dc965023a1cc23dc168aca252e573802e87c"
+  }
+}

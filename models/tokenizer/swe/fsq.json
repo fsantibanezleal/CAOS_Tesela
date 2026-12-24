@@ -1,0 +1,44 @@
+{
+  "architecture": {
+    "n_parameters": 818565,
+    "name": "fsq",
+    "params": {
+      "downsample": 8,
+      "latent_dim": 4,
+      "levels": [
+        8,
+        5,
+        5,
+        5
+      ],
+      "width": 64
+    }
+  },
+  "case_id": "swe",
+  "engine": {
+    "package": "teselado",
+    "version": "0.1.1"
+  },
+  "key": "fsq",
+  "method_id": "fsq",
+  "metrics": {
+    "val_rel_l2": 0.1253289292495015
+  },
+  "schema": "tesela.checkpoint/v1",
+  "slot": "tokenizer",
+  "training": {
+    "batch": 32,
+    "device": "cuda",
+    "epochs": 128,
+    "lr": 0.0002,
+    "precision": "fp32",
+    "seed": 0,
+    "split_sha256": "6c5891663bd9bf762cc477f725d4c527188402b4ab622badeb10c1b829afa301",
+    "steps": 4000
+  },
+  "weights": {
+    "bytes": 3300123,
+    "file": "swe-fsq.pt",
+    "sha256": "71d8c0b3384027ccf61cc6f3e2f3a1def095a6ac7c3f546c2eeacce27a3e29e3"
+  }
+}

@@ -1,0 +1,41 @@
+{
+  "architecture": {
+    "n_parameters": 852897,
+    "name": "vqvae",
+    "params": {
+      "codebook_size": 512,
+      "downsample": 8,
+      "latent_dim": 32,
+      "width": 64
+    }
+  },
+  "case_id": "diffreact",
+  "engine": {
+    "package": "teselado",
+    "version": "0.1.1"
+  },
+  "key": "vqvae",
+  "method_id": "vqvae",
+  "metrics": {
+    "codebook_usage": 0.671875,
+    "perplexity": 73.51241446485786,
+    "val_rel_l2": 0.703176503996768
+  },
+  "schema": "tesela.checkpoint/v1",
+  "slot": "tokenizer",
+  "training": {
+    "batch": 32,
+    "device": "cuda",
+    "epochs": 288,
+    "lr": 0.0002,
+    "precision": "fp32",
+    "seed": 0,
+    "split_sha256": "67c9e48d12a776981bfb2af51b93deeb9e275da919d94b12521a2f67371394ca",
+    "steps": 9000
+  },
+  "weights": {
+    "bytes": 3506383,
+    "file": "diffreact-vqvae.pt",
+    "sha256": "a86fc487de7e722327fdc20b48c6ed0e4e7ce178d98ce7b3d25b4add1e8a1e11"
+  }
+}

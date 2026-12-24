@@ -1,0 +1,39 @@
+{
+  "architecture": {
+    "n_parameters": 51655,
+    "name": "set-field",
+    "params": {
+      "leaf": 256,
+      "patch": 8,
+      "siren_width": 64,
+      "width": 128
+    }
+  },
+  "case_id": "trl2d",
+  "engine": {
+    "package": "teselado",
+    "version": "0.1.3"
+  },
+  "key": "set-field-p8",
+  "method_id": "set-field",
+  "metrics": {
+    "val_rel_l2": 0.04809998307567847
+  },
+  "schema": "tesela.checkpoint/v1",
+  "slot": "tokenizer",
+  "training": {
+    "batch": 128,
+    "device": "cuda",
+    "epochs": 5120,
+    "lr": 0.0002,
+    "precision": "fp32",
+    "seed": 0,
+    "split_sha256": "9466559710da7bb5f7352072b8017c183201ca64a52c2103e00ca27362bb0e47",
+    "steps": 40000
+  },
+  "weights": {
+    "bytes": 214613,
+    "file": "trl2d-set-field-p8.pt",
+    "sha256": "32fd4ca9392c7d65cff13cd299bd3a59a6e6a78536f90ec6e3d9c1adfb8ffd70"
+  }
+}
