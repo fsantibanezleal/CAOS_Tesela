@@ -3,7 +3,7 @@
 // counts, range, bounds and licence come from the manifest. The data are ODbL 1.0 and the write-up says what that asks.
 import { Cite, Equation } from '@fasl-work/caos-app-shell';
 import type { CaseSection, CaseWriteup } from './types';
-import { LicenceParagraph, SECTION_TITLES, SplitSentence, bounds, n, readingSection, variantsSection } from './shared';
+import { LicenceParagraph, SECTION_TITLES, SplitSentence, bounds, count, n, readingSection, variantsSection } from './shared';
 
 const problem: CaseSection = {
   id: 'problem',
@@ -37,19 +37,19 @@ const variables: CaseSection = {
     lang === 'es' ? (
       <>
         <p>
-          La variable codificada es la {m.variable.name} cinemática, es decir la presión dividida por la densidad ({m.variable.unit}), con valores entre {n(m.variable.range[0], lang)} y {n(m.variable.range[1], lang)} en el conjunto del caso. El dominio no es una malla regular: cada simulación tiene su propia malla triangular no estructurada, en forma de C alrededor del perfil, con celdas muy finas junto a la pared y una frontera exterior a 200 cuerdas del perfil; el artículo declara de 250 000 a 300 000 celdas por malla. Cada nodo pesa un área, la de su celda agrupada, calculada sobre su malla.
+          La variable codificada es la {m.variable.name} cinemática, es decir la presión dividida por la densidad ({m.variable.unit}), con valores entre {n(m.variable.range[0], lang)} y {n(m.variable.range[1], lang)} en el conjunto del caso. Cada simulación tiene su propia malla de cuadriláteros, en forma de C alrededor del perfil, con celdas muy finas junto a la pared. El artículo simula hasta 200 cuerdas, con 250 000 a 300 000 celdas <Cite id="bonnet2022" />, y los archivos publicados conservan la parte que rodea al perfil, unos 6,4 m a lo largo del flujo por 3,2 m a lo ancho, con {count(155727, lang)} a {count(210412, lang)} nodos según el conteo hecho en los archivos. Cada nodo pesa un área, la de su celda agrupada, calculada sobre su propia malla después de dividir cada cuadrilátero en dos triángulos.
         </p>
         <p>
-          El eje de muestras son las simulaciones, y por eso el dominio es una malla por muestra. La integral de una región es la suma de la presión reducida de sus nodos por el área de cada uno, en m4/s2. No es una cantidad que se conserve: la presión reducida de un flujo estacionario no se integra a una fuerza sobre el perfil, así que es un balance simple de la presión por región. Como las mallas se gradúan hacia el campo lejano, el peso de una región varía mucho de una zona a otra, y la tolerancia se calcula con el peso de la región más pesada.
+          El eje de muestras son las simulaciones, y por eso el dominio es una malla por muestra. La integral de una región es la suma de la presión reducida de sus nodos por el área de cada uno, en m4/s2. No es una cantidad que se conserve: la presión reducida de un flujo estacionario no se integra a una fuerza sobre el perfil, así que es un balance simple de la presión por región. Como las celdas crecen al alejarse del perfil, el peso de una región varía mucho de una zona a otra, y la tolerancia se calcula con el peso de la región más pesada.
         </p>
       </>
     ) : (
       <>
         <p>
-          The coded variable is the kinematic {m.variable.name}, that is the pressure divided by the density ({m.variable.unit}), with values from {n(m.variable.range[0], lang)} to {n(m.variable.range[1], lang)} over the case. The domain is not a regular grid: each simulation has its own unstructured triangular mesh, C-shaped around the airfoil, with very fine cells next to the wall and an outer boundary 200 chords from the airfoil; the paper states 250,000 to 300,000 cells per mesh. Each node weighs an area, that of its lumped cell, computed on its own mesh.
+          The coded variable is the kinematic {m.variable.name}, that is the pressure divided by the density ({m.variable.unit}), with values from {n(m.variable.range[0], lang)} to {n(m.variable.range[1], lang)} over the case. Each simulation has its own mesh of quadrilaterals, C-shaped around the airfoil, with very fine cells next to the wall. The paper simulates out to 200 chords with 250,000 to 300,000 cells <Cite id="bonnet2022" />, and the published files keep the part around the airfoil, about 6.4 m along the flow by 3.2 m across, with {count(155727, lang)} to {count(210412, lang)} nodes as counted in the files. Each node weighs an area, that of its lumped cell, computed on its own mesh after splitting every quadrilateral into two triangles.
         </p>
         <p>
-          The sample axis is the simulations, which is why the domain is one mesh per sample. The integral of a region is the sum of the reduced pressure of its nodes times the area of each, in m4/s2. It is not a conserved quantity: the reduced pressure of a steady flow does not integrate to a force on the airfoil, so this is a plain budget of the pressure per region. Because the meshes are graded toward the far field, the weight of a region varies strongly from one zone to another, and the tolerance is computed with the weight of the heaviest region.
+          The sample axis is the simulations, which is why the domain is one mesh per sample. The integral of a region is the sum of the reduced pressure of its nodes times the area of each, in m4/s2. It is not a conserved quantity: the reduced pressure of a steady flow does not integrate to a force on the airfoil, so this is a plain budget of the pressure per region. Because the cells grow away from the airfoil, the weight of a region varies strongly from one zone to another, and the tolerance is computed with the weight of the heaviest region.
         </p>
       </>
     ),
@@ -118,20 +118,20 @@ const scope: CaseSection = {
 const variants = variantsSection({
   en: (
     <p>
-      The pressure is nearly uniform far from the airfoil and varies strongly near the leading edge and on the suction side, and the meshes put most of their nodes where it varies. The bound is a fraction of a range set by the suction peak, so the loosest variant tolerates an error that is small against the peak and large against the far-field pressure. The tolerance of a region follows the heaviest region, which on these graded meshes is far from the airfoil.
+      The pressure is nearly uniform away from the airfoil and varies strongly near the leading edge and on the suction side, and the meshes put most of their nodes where it varies. The bound is a fraction of a range set by the suction peak, so the loosest variant tolerates an error that is small against the peak and large against the pressure toward the border of the region the files cover. The tolerance of a region follows the heaviest region, which lies where the cells are largest, toward the border of the region the files cover.
     </p>
   ),
   es: (
     <p>
-      La presión es casi uniforme lejos del perfil y varía con fuerza cerca del borde de ataque y en el lado de succión, y las mallas ponen la mayoría de sus nodos donde varía. La cota es una fracción de un rango que fija el pico de succión, de modo que la variante más holgada tolera un error pequeño frente al pico y grande frente a la presión del campo lejano. La tolerancia de una región sigue a la región más pesada, que en estas mallas graduadas está lejos del perfil.
+      La presión es casi uniforme al alejarse del perfil y varía con fuerza cerca del borde de ataque y en el lado de succión, y las mallas ponen la mayoría de sus nodos donde varía. La cota es una fracción de un rango que fija el pico de succión, de modo que la variante más holgada tolera un error pequeño frente al pico y grande frente a la presión hacia el borde de la región que cubren los archivos. La tolerancia de una región sigue a la región más pesada, que está donde las celdas son más grandes, hacia el borde de la región que cubren los archivos.
     </p>
   ),
 });
 
 const reading = readingSection(
   {
-    en: 'Look first at the field view near the leading edge and the suction side of the airfoil, where the pressure drops, and then at the error colour map to see that the errors are small against the bound even there. The mesh has far fewer nodes far from the airfoil, so a large share of the field is in the near region.',
-    es: 'Mire primero la vista del campo cerca del borde de ataque y del lado de succión del perfil, donde la presión baja, y luego el mapa de color del error para ver que los errores son pequeños frente a la cota incluso ahí. La malla tiene muchos menos nodos lejos del perfil, de modo que gran parte del campo está en la zona cercana.',
+    en: 'Look first at the field view near the leading edge and the suction side of the airfoil, where the pressure drops, and then at the error colour map to see that the errors are small against the bound even there. The cells grow away from the airfoil, so the nodes are concentrated near it.',
+    es: 'Mire primero la vista del campo cerca del borde de ataque y del lado de succión del perfil, donde la presión baja, y luego el mapa de color del error para ver que los errores son pequeños frente a la cota incluso ahí. Las celdas crecen al alejarse del perfil, de modo que los nodos se concentran cerca de él.',
   },
 );
 
