@@ -38,7 +38,7 @@
 .wb-link:disabled { color: var(--color-fg); cursor: default; }
 .wb-tag { color: var(--color-fg-faint); font-size: .72rem; }
 .wb-methods { margin-top: .3rem; }
-.wb-criteria, .wb-comparisons { width: 100%; font-size: .78rem; }
+.wb-criteria, .wb-comparisons, .wb-variants { width: 100%; font-size: .78rem; }
 .wb-context section { margin: 0 0 .8rem; }
 .wb-context h3 { margin: 0 0 .25rem; font-size: .95rem; }
 .wb-context p { margin: .25rem 0; overflow-wrap: anywhere; }

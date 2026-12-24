@@ -202,7 +202,7 @@ export function syntheticMatrix(): MethodMatrix {
   ] as const;
   return {
     schema: 'tesela.matrix/v1',
-    engine_version: '0.01.000',
+    engine_version: __APP_VERSION__,
     teselado_version: '0.1.0',
     bounds: [{ tag: 'e1e-2', bound_rel: 0.01 }],
     methods: methods.map(([method_id, name, family, conservation]) => ({ method_id, name: t(name), family, domains: ['grid'], conservation, model_bytes: 0, reference: { text: 'ref', doi: null, url: null } })),
