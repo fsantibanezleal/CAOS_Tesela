@@ -13,6 +13,8 @@ case through ``pipeline.fixtures``) so they cannot mutate committed scientific e
     python data-pipeline/run.py train trl2d|all --device cuda|cpu [--keys k,...] [--force] [--manifests-dir DIR]
     python data-pipeline/run.py select trl2d|all [--workers N] [--manifests-dir DIR] [--selection FILE]   # choose the tunable rows' values on validation
     python data-pipeline/run.py trl2d --workers 8 --manifests-dir DIR [--selection FILE]   # the bake reads the models in DIR and the values in FILE
+    python data-pipeline/run.py pack-models --output PATH.zip [--manifests-dir DIR]   # one archive of the trained weights
+    python data-pipeline/run.py fetch-models [--from URL|PATH] [--manifests-dir DIR] [--force]   # install them, hashes checked
     python data-pipeline/run.py readiness               # recompute data/derived/readiness.json from the catalog (no bake)
     python data-pipeline/run.py fixtures                # regenerate the provider tree docs/contracts/fixtures
 
@@ -34,7 +36,7 @@ import numpy as np
 from teselado import certify
 from teselado.description import Description
 
-from . import registry, roots
+from . import models_archive, registry, roots
 from . import selection as selection_mod
 from .cases.base import Case
 from .core import readiness
@@ -434,13 +436,58 @@ def _cmd_platforms(case_arg: str, output: Path | None, selection_path: Path | No
     return 1 if failed else 0
 
 
+def _cmd_pack_models(output: Path | None, manifests_dir: Path | None) -> int:
+    """Write the archive of the trained weights the manifests name (the models root holds them)."""
+    if output is None:
+        print("pack-models: name the archive with --output <path.zip>", file=sys.stderr)
+        return 2
+    try:
+        info = models_archive.pack(manifests_dir or MODELS / "tokenizer", roots.models_root(), output)
+    except models_archive.ArchiveError as exc:
+        print(f"pack-models: {exc}", file=sys.stderr)
+        return 1
+    print(f"pack-models: {info['path']}, {info['bytes']} bytes, sha256 {info['sha256']}, {info['models']} models")
+    return 0
+
+
+def _cmd_fetch_models(source: str | None, manifests_dir: Path | None, temp_root: Path | None, force: bool) -> int:
+    """Install the trained weights from an archive, each checked against its manifest; 0 when every manifest is installed or kept."""
+    source = source or models_archive.RELEASE_ARCHIVE_URL
+    if source is None:
+        print("fetch-models: the weights archive is published with the release, so no download URL is set yet: name an archive "
+              "with --from <URL or path>, or train the models with `python data-pipeline/run.py train all`", file=sys.stderr)
+        return 2
+    temp = temp_root or (Path(os.environ[TEMP_ENV]) if os.environ.get(TEMP_ENV) else None)
+    if temp is None and models_archive.is_url(source):
+        print(f"fetch-models: name the temp root with --temp-root or ${TEMP_ENV}; the download is written there, never in the repository",
+              file=sys.stderr)
+        return 2
+    try:
+        report = models_archive.fetch(source, manifests_dir or MODELS / "tokenizer", roots.models_root(), temp, force=force, log=_log)
+    except models_archive.ArchiveError as exc:
+        print(f"fetch-models: {exc}", file=sys.stderr)
+        return 1
+    for label, names in (("installed", report["installed"]), ("kept", report["kept"]),
+                         ("absent from the archive", report["absent"])):
+        for name in names:
+            print(f"fetch-models: {label} {name}")
+    for entry in report["refused"]:
+        print(f"fetch-models: refused {entry['model']}: {entry['reason']}")
+    for name in report["unsafe"]:
+        print(f"fetch-models: refused the member {name!r}: its path leaves the models root")
+    print(f"fetch-models: {len(report['installed'])} installed, {len(report['kept'])} kept, {len(report['absent'])} absent, "
+          f"{len(report['refused'])} refused, {report['ignored']} members named by no manifest ignored")
+    return 1 if report["absent"] or report["refused"] else 0
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="pipeline.pipeline")
     ap.add_argument("command", nargs="?", default="all",
-                    help="ingest, splits, preprocess, export (from the results of an earlier bake), fixtures, readiness, a case id, or 'all'")
+                    help="ingest, splits, preprocess, export (from the results of an earlier bake), pack-models, fetch-models, fixtures, "
+                    "readiness, a case id, or 'all'")
     ap.add_argument("case", nargs="?", help="the case of ingest and preprocess")
     ap.add_argument("--seed", type=int, default=42)
-    ap.add_argument("--output", type=Path, help="sandbox output root; omit only for an intentional canonical release bake")
+    ap.add_argument("--output", type=Path, help="sandbox output root; omit only for an intentional canonical release bake (pack-models: the archive to write)")
     ap.add_argument("--no-train", action="store_true", help="do not fit the baseline tokenizer")
     ap.add_argument("--bounds", help="comma-separated bound tags to measure (default: the case's)")
     ap.add_argument("--dataset", help="ingest: every file of this source manifest instead of a case's split")
@@ -448,14 +495,15 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--verify", action="store_true", help="ingest: hash the files already present")
     ap.add_argument("--device", choices=("cuda", "cpu"), default="cuda", help="train, calibrate: the device (never a fallback)")
     ap.add_argument("--keys", help="train, calibrate: comma-separated model keys (default: the case's)")
-    ap.add_argument("--force", action="store_true", help="train: retrain models whose checkpoint is finished")
+    ap.add_argument("--force", action="store_true", help="train: retrain models whose checkpoint is finished; fetch-models: rewrite files already installed")
     ap.add_argument("--manifests-dir", type=Path, help="train, calibrate: where the checkpoint manifests are written; select and the bake: "
-                    "where they are read (default models/tokenizer)")
+                    "where they are read; pack-models, fetch-models: the manifests of the weights (default models/tokenizer)")
     ap.add_argument("--workers", type=int, default=1, help="select and the bake: processes the fields of a row are spread over (the records do not depend on it)")
     ap.add_argument("--no-cuda", action="store_true", help="the bake: skip the CUDA decode of the certified rows (the values stay null)")
     ap.add_argument("--selection", type=Path, help="select: the selection document to write; the bake: the one to read "
                     "(default <output>/selection.json when --output is given and holds one, else data-pipeline/config/selection.json)")
-    ap.add_argument("--temp-root", type=Path, help=f"platforms: where the recovery inputs are written (default ${TEMP_ENV})")
+    ap.add_argument("--temp-root", type=Path, help=f"platforms: where the recovery inputs are written; fetch-models: where a download is kept (default ${TEMP_ENV})")
+    ap.add_argument("--from", dest="source", help="fetch-models: the URL or path of the weights archive (default: the release's)")
     ap.add_argument("--cap-minutes", type=float, default=20.0, help="calibrate: the training time cap per model")
     ap.add_argument("--training", type=Path, help="train, calibrate: a training.json whose keys replace the committed ones "
                     f"(also ${train_stage.CONFIG_ENV}); calibrate writes its result there")
@@ -468,6 +516,10 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "calibrate":
         return _cmd_calibrate(args.case or registry.default_case(), args.device, key_list, args.cap_minutes, args.manifests_dir,
                               args.training)
+    if args.command == "pack-models":
+        return _cmd_pack_models(args.output, args.manifests_dir)
+    if args.command == "fetch-models":
+        return _cmd_fetch_models(args.source, args.manifests_dir, args.temp_root, args.force)
     if args.command == "select":
         return _cmd_select(args.case or registry.default_case(), args.output, args.selection, args.manifests_dir, args.workers, args.seed)
     if args.command == "ingest":

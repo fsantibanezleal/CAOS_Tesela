@@ -14,9 +14,18 @@ from the `teselado` package; this folder decides what is measured, with what, an
 | `run.py <case>` or `run.py all` | the bake: check the split, preprocess if needed, fit the baseline tokenizer, evaluate every method at every bound, export the matrix, bundles, recovery fixtures, manifest and index, write the readiness document |
 | `run.py readiness` | recompute `data/derived/readiness.json` from the catalog and the repository |
 | `run.py fixtures` | regenerate the provider tree `docs/contracts/fixtures/` from the synthetic case `fx-grid` |
+| `run.py pack-models --output <path.zip> [--manifests-dir <dir>]` | write one zip of every weights file the checkpoint manifests name, read from the models root, with their listing and the dataset licences; a missing or different file stops it and no archive is written; the same weights give the same bytes |
+| `run.py fetch-models [--from <URL or path>] [--manifests-dir <dir>] [--force]` | install the weights of such an archive into the models root, each only after its size and SHA-256 match its manifest; a file already right is kept unless `--force`; exit 1 when a model is absent from the archive or refused; without `--from` it reads the archive published with the release |
 
 Options: `--output <dir>` writes the derived documents to a sandbox (the canonical `data/derived` is written only without it),
 `--seed N`, `--no-train` (skip the baseline tokenizer), `--bounds e1e-3,e1e-4`.
+
+```
+python data-pipeline/run.py pack-models --output build/tesela-models.zip   # the archive of the trained weights
+python data-pipeline/run.py fetch-models --from build/tesela-models.zip    # install them into the models root
+```
+
+A URL is downloaded into the temp root (`--temp-root` or `CAOS_TEMP_ROOT`) and deleted after the install.
 
 ## Layout
 

@@ -32,6 +32,13 @@ and the pipeline stops with a message naming the variable when it is not set:
 The baseline tokenizer (a principal-components model of 16 x 16 patches) is kept in the models root,
 `<CAOS_MODELS_ROOT>/tesela/baseline/<case_id>.npz`, with its SHA-256.
 
+The weights of the learned models are not committed either: each has a checkpoint manifest in `models/tokenizer/` with its
+size and SHA-256, and its file lives under `<CAOS_MODELS_ROOT>/tesela/<case_id>/<key>/`. To get the trained weights, run
+`python data-pipeline/run.py fetch-models`, available with the release, which installs each file only when it matches its
+manifest (`--from <URL or path>` names an archive); or retrain them with `python data-pipeline/run.py train all`. A model
+whose weights are absent is answered by the baseline tokenizer. Weights trained on a dataset carry that dataset's licence,
+which the archive states per model in `tesela/LICENSES.txt`.
+
 ## The first case, trl2d
 
 The gas density of the turbulent radiative layer in two dimensions (The Well, Polymathic AI, licence CC-BY-4.0; 27 files,
