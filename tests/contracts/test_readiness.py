@@ -118,7 +118,14 @@ def test_state_available(repo):
     assert (api["state"], api["provenance"], api["reason"]) == ("missing", None, fill(template("always, in the static document")))
 
 
+def test_the_tokenizer_row_is_in_training_while_no_checkpoint_is_released(repo):
+    e = entry(run(repo), "tokenizer")
+    assert (e["state"], e["status"], e["provenance"]) == ("training", "real", "baseline")
+    assert e["reason"] == fill(template("holds no valid checkpoint manifest"))
+
+
 def test_the_tokenizer_row_is_served_by_its_baseline_while_it_is_active(repo):
+    set_status(repo, "tokenizer", "active")
     e = entry(run(repo), "tokenizer")
     provider = next(r["provider"] for r in readiness.parse_catalog(CATALOG.read_text(encoding="utf-8")) if r["id"] == "tokenizer")
     assert (e["state"], e["status"], e["provenance"]) == ("provider", "active", "baseline")

@@ -287,7 +287,7 @@ def test_adversarial_drifted_documents_are_rejected() -> None:
         extra["unexpected_key"] = 1
         assert cs.errors(name, extra), f"{name}: an extra key is accepted"
         missing = copy.deepcopy(doc)
-        del missing[next(iter(missing))]
+        del missing["schema"]  # required by every one of these documents; the first key may be an optional one
         assert cs.errors(name, missing), f"{name}: a missing key is accepted"
     wrong = copy.deepcopy(bundle)
     wrong["bound"]["eps"] = True  # a boolean is not a number
@@ -373,4 +373,4 @@ def test_the_catalog_and_the_schemas_name_the_1_2_0_contracts() -> None:
                                        ("result-record", "result-record", "1.3.0", "2026-12-24"),
                                        ("tokenizer", "checkpoint-manifest", "1.2.0", "2026-12-24")):
         assert f"| {cid} | {version} |" in catalog and f"| {cid} | {version} | {date} |" in catalog
-        assert f"Contract {cid} {version}" in cs.load_json(cs.SCHEMAS / f"{schema}.schema.json")["description"]
+        assert f"Contract {schema} {version}" in cs.load_json(cs.SCHEMAS / f"{schema}.schema.json")["description"]
