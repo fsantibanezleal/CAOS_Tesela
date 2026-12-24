@@ -41,10 +41,10 @@ export function LicenceParagraph({ m, lang, extra }: { m: CaseManifest; lang: La
   return (
     <p>
       {lang === 'es' ? 'Licencia del conjunto según su manifiesto de fuente: ' : 'Licence of the dataset as its source manifest states it: '}
-      <strong>{lang === 'es' ? id.replace('.', ',') : id}</strong>
-      {m.source.licence_url ? <> (<a href={m.source.licence_url} target="_blank" rel="noreferrer">{m.source.licence_url}</a>)</> : null}.{' '}
+      <strong translate="no">{id}</strong>
+      {m.source.licence_url ? <> (<a href={m.source.licence_url} target="_blank" rel="noreferrer" translate="no">{m.source.licence_url}</a>)</> : null}.{' '}
       {lang === 'es' ? 'Atribución: ' : 'Attribution: '}
-      {m.source.attribution}{' '}
+      <span translate="no">{m.source.attribution}</span>{' '}
       {published
         ? lang === 'es'
           ? 'Esta versión publica el paquete del caso (campos y recuperaciones) con esa atribución.'

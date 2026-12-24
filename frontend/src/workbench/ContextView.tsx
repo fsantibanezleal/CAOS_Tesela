@@ -21,9 +21,9 @@ export function ContextView() {
           </section>
         ))}
         <p className="wb-source" data-section="source">
-          {m.source.citation}{' '}
-          <a href={m.source.url} target="_blank" rel="noreferrer">{m.source.url}</a>{' '}
-          {lang === 'es' ? m.source.licence_id.replace('.', ',') : m.source.licence_id}
+          <span translate="no">{m.source.citation}</span>{' '}
+          <a href={m.source.url} target="_blank" rel="noreferrer" translate="no">{m.source.url}</a>{' '}
+          <span translate="no">{m.source.licence_id}</span>
         </p>
       </article>
     ) : (
