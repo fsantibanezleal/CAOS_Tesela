@@ -17,7 +17,7 @@
     "gate": "node scripts/check_story_mode.mjs && node scripts/gate.mjs"
   },
   "dependencies": {
-    "@fasl-work/caos-app-shell": "0.26.7",
+    "@fasl-work/caos-app-shell": "0.26.8",
     "katex": "0.19.1",
     "lucide-react": "^1.52.0",
     "react": "^19.3.0",

@@ -17,7 +17,7 @@ runtime of a CUDA calibration, else null), ``s_per_step``, ``s_cap``, ``curve`` 
 ``s_cap``). ``TESELA_TRAINING`` or ``--training`` names a file whose keys replace the committed ones for one run.
 
 The seed of a key stands for the whole model: it chooses the training and validation fields when the split has more than the
-caps (1,000 train fields on grids, 300 on meshes, 64 validation fields) and it seeds ``fit``.
+caps (1,000 train fields on grids, 128 on meshes, 64 validation fields) and it seeds ``fit``.
 
 A fit is stuck when its best validation error over the curve stays above ``1 - stuck_drop`` times its first evaluation, or times
 the error of the patch means alone where the record holds it: the network never left its initial output. A stuck model is fitted

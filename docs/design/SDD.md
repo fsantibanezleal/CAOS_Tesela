@@ -172,7 +172,7 @@ verified on 2026-12-18 on its package index; `scripts/check_tech_matrix.py` fail
 | contracts | openapi-spec-validator | 0.9.0 | validates the dormant API document | none |
 | API | fastapi | 0.143.0 | the dormant `app/`, run by the API contract tests | flask, rejected: no response models |
 | API | httpx | 0.28.1 | the test client of the dormant `app/` | requests, rejected: FastAPI's test client needs httpx |
-| shell | @fasl-work/caos-app-shell | 0.26.7 | the shared app shell (pinned exactly, ADR-0078) | a hand-rolled shell, forbidden by ADR-0078 |
+| shell | @fasl-work/caos-app-shell | 0.26.8 | the shared app shell (pinned exactly, ADR-0078) | a hand-rolled shell, forbidden by ADR-0078 |
 | web | react | 19.3.0 | the UI | none: the shell requires it |
 | web | react-dom | 19.3.0 | the UI renderer | none: the shell requires it |
 | web | react-router | 8.5.3 | declarative browser routes | none |
@@ -338,6 +338,6 @@ lane runs in the browser on the published case bundles. The target is written in
 | ADR-0071 | the page is the viewport; one tab row; drawing at least 60% of the App viewport, 80% in Focus | the shell's `CaseWorkbench`; the gate (G5, G6, G18) |
 | ADR-0074 | CI runs cheap checks only, never training or downloads | `.github/workflows/ci.yml`, `scripts/check_ci_budget.py` |
 | ADR-0075 | every requirement names its gate | `docs/design/features/`, `scripts/check_sdd.py` |
-| ADR-0078 | rules live in the base | shell 0.26.7 pinned exactly, the template |
+| ADR-0078 | rules live in the base | shell 0.26.8 pinned exactly, the template |
 | ADR-0080 | contract-first delivery: catalog, schemas, providers, declared states, readiness | `docs/contracts/`, `tests/contracts/`, `scripts/check_contracts.py` |
 | ADR-0082 | V1 to V6 and a five-step story | the catalog above, `product.json` `showcase.story_routes`, the story check |

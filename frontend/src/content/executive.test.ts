@@ -130,8 +130,8 @@ function citations(): Array<{ source: string; tab: number }> {
 }
 
 describe('the example executive view', () => {
-  it('the shell is pinned exactly at 0.26.7, with full-width scientific Focus and URL-restored views', () => {
-    expect(pkg.dependencies['@fasl-work/caos-app-shell']).toBe('0.26.7');
+  it('the shell is pinned exactly at 0.26.8, with full-width scientific Focus and URL-restored views', () => {
+    expect(pkg.dependencies['@fasl-work/caos-app-shell']).toBe('0.26.8');
     expect(EXECUTIVE_SCHEMA_VERSION).toBe('2.1.0');
   });
 
