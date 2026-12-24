@@ -8,13 +8,13 @@ const t = (en: string, es: string) => ({ en, es });
 
 function cell(case_id: string, method_id: string, bound: string, over: Partial<MatrixCell> = {}): MatrixCell {
   return {
-    case_id, method_id, bound, status: 'measured', reason: null, n: 4, bound_violations: 0,
+    case_id, method_id, bound, status: 'measured', reason: null, n: 4, n_runs: 4, bound_violations: 0,
     bpv: iv(1.5), max_err_over_eps: 0.97, integral_err_over_tau: 0.8, rel_l2: iv(0.01), psnr: iv(60), encode_ms: iv(10), decode_ms: iv(5),
     ...over,
   } as MatrixCell;
 }
 
-const missing = { bpv: null, max_err_over_eps: null, integral_err_over_tau: null, rel_l2: null, psnr: null, encode_ms: null, decode_ms: null, bound_violations: null, n: 0 };
+const missing = { bpv: null, max_err_over_eps: null, integral_err_over_tau: null, rel_l2: null, psnr: null, encode_ms: null, decode_ms: null, bound_violations: null, n: 0, n_runs: 0 };
 
 export const FIXTURE_MATRIX = {
   schema: 'tesela.matrix/v1',
@@ -34,13 +34,13 @@ export const FIXTURE_MATRIX = {
     cell('alpha', 'base', 'e1'), cell('alpha', 'base', 'e2', { bpv: iv(2.5) }),
     cell('alpha', 'proj', 'e1', { bpv: iv(1.2) }), cell('alpha', 'proj', 'e2', { bpv: iv(2.1), max_err_over_eps: 1.2, bound_violations: 2 }),
     cell('alpha', 'tile', 'e1', { bpv: iv(1.0) }),
-    cell('beta', 'base', 'e1', { n: 1, bpv: { median: 3, ci_low: 3, ci_high: 3 } }), cell('beta', 'base', 'e2', { n: 1 }),
+    cell('beta', 'base', 'e1', { n: 1, n_runs: 1, bpv: { median: 3, ci_low: 3, ci_high: 3 } }), cell('beta', 'base', 'e2', { n: 1, n_runs: 1 }),
     cell('beta', 'proj', 'e1', { ...missing, status: 'not-applicable', reason: t('The method does not apply to volumes.', 'El método no aplica a volúmenes.') }),
     cell('beta', 'proj', 'e2', { ...missing, status: 'not-measured', reason: t('The bake did not reach this cell.', 'La compilación no llegó a esta celda.') }),
   ],
   comparisons: [
-    { case_id: 'alpha', bound: 'e1', method_a: 'proj', method_b: 'base', n: 4, median_ratio: 0.8, wilcoxon_p: 0.005 },
-    { case_id: 'beta', bound: 'e1', method_a: 'proj', method_b: 'base', n: 1, median_ratio: 0.9, wilcoxon_p: null, reason: 'one field' },
+    { case_id: 'alpha', bound: 'e1', method_a: 'proj', method_b: 'base', n: 4, n_runs: 4, median_ratio: 0.8, wilcoxon_p: 0.005 },
+    { case_id: 'beta', bound: 'e1', method_a: 'proj', method_b: 'base', n: 1, n_runs: 1, median_ratio: 0.9, wilcoxon_p: null, reason: 'one field' },
   ],
   criteria: [
     { id: 'c-met', method_id: 'proj', statement: t('The projection keeps the integrals.', 'La proyección conserva las integrales.'), measured: t('All kept.', 'Todas conservadas.'), met: true },

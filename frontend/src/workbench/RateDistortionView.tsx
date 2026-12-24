@@ -38,7 +38,7 @@ function PlanePanel({ below }: { below?: ReactNode }) {
   const prov: Provenance = manifest?.real_or_synthetic === 'synthetic' ? 'synthetic' : 'real';
   const body = c.matrix.state === 'ready' ? <Plane matrix={c.matrix.data} below={below} /> : c.matrix.state === 'loading' ? <Loading /> : <LoadFailure state={c.matrix} />;
   return (
-    <PlotCard fill title={{ en: 'Rate and distortion by method', es: 'Tasa y distorsión por método' }} lane="replay" provenance={prov} dataKey={stateKey} note={{ en: 'Medians over the held-out fields of the case; the whisker is the exact bootstrap interval of the bits; markers of different methods are spread up to 12 px apart so each can be reached.', es: 'Medianas sobre los campos reservados del caso; el bigote es el intervalo bootstrap exacto de los bits; los marcadores de métodos distintos se separan hasta 12 px para poder alcanzar cada uno.' }}>
+    <PlotCard fill title={{ en: 'Rate and distortion by method', es: 'Tasa y distorsión por método' }} lane="replay" provenance={prov} dataKey={stateKey} note={{ en: 'Medians over the held-out fields of the case; the whisker is the exact bootstrap interval of the bits, resampling independent runs (the blocks, in a case cut from one volume); markers of different methods are spread up to 12 px apart so each can be reached.', es: 'Medianas sobre los campos reservados del caso; el bigote es el intervalo bootstrap exacto de los bits, que remuestrea corridas independientes (los bloques, en un caso cortado de un solo volumen); los marcadores de métodos distintos se separan hasta 12 px para poder alcanzar cada uno.' }}>
       {body}
     </PlotCard>
   );

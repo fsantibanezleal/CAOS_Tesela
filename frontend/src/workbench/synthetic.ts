@@ -185,6 +185,7 @@ export function syntheticMatrix(): MethodMatrix {
     status,
     reason: status === 'measured' ? null : t('not applicable'),
     n: 36,
+    n_runs: 36,
     bpv: status === 'measured' ? iv(bpv) : null,
     max_err_over_eps: status === 'measured' ? maxErr : null,
     rel_l2: status === 'measured' ? iv(0.01 * bpv, 0.001) : null,

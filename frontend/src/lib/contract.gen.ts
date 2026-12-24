@@ -349,7 +349,7 @@ export interface components {
         };
         /**
          * MethodMatrix
-         * @description Contract method-matrix 1.2.0 (boundary B7, evaluate and export stages to the web's replay lane): every method on every case at every bound, with medians and bootstrap intervals over the held-out fields, the paired comparisons and the declared criteria of the proposed methods, written by data-pipeline/pipeline/stages/export.py to data/derived/matrix.json. Rules the schema cannot state, checked by the producer and consumer tests: one cell per (case, method, bound); every method_id and case_id a cell names is listed; a measured cell has bpv and max_err_over_eps; a not-applicable, not-measured or failed cell has a reason; a not-measured cell is a learned row whose released checkpoint is absent or stale (its reason is the loader's sentence), or a tunable row without validated parameters, and is never filled by another model; a decoder platform that was not run is null, never met. Version 1.2.0 (additive): per cell decoders_integral (the worst integral error over tau of each decoder platform), prefixes (per prefix level the worst error, the largest certified bound, the violations and the median tightness over the held-out fields), learned_stats (codebook usage and perplexity of a vector-quantized row) and interval_reason (why a cell has no interval: one held-out field); per comparison a nullable wilcoxon_p with its reason (null with fewer than two paired fields; 1 with the reason when every pair is equal); the top-level ablation sections; criteria for every ladder row, the tessellation and the full codec, with decoder platforms not measured never met.
+         * @description Contract method-matrix 2.0.0 (boundary B7, evaluate and export stages to the web's replay lane): every method on every case at every bound, with medians over the held-out fields and bootstrap intervals that resample independent runs (all the fields of a drawn run; with one field per run, the field bootstrap), the paired comparisons (one pair per run in the test) and the declared criteria of the proposed methods, written by data-pipeline/pipeline/stages/export.py to data/derived/matrix.json. Rules the schema cannot state, checked by the producer and consumer tests: one cell per (case, method, bound); every method_id and case_id a cell names is listed; a measured cell has bpv and max_err_over_eps; a not-applicable, not-measured or failed cell has a reason; a not-measured cell is a learned row whose released checkpoint is absent or stale (its reason is the loader's sentence), or a tunable row without validated parameters, and is never filled by another model; a decoder platform that was not run is null, never met. Version 1.2.0 (additive): per cell decoders_integral (the worst integral error over tau of each decoder platform), prefixes (per prefix level the worst error, the largest certified bound, the violations and the median tightness over the held-out fields), learned_stats (codebook usage and perplexity of a vector-quantized row) and interval_reason (why a cell has no interval over independent runs: one held-out field, or one run behind all of them); per comparison a nullable wilcoxon_p with its reason (null with fewer than two paired runs; 1 with the reason when every run pair is equal); the top-level ablation sections; criteria for every ladder row, the tessellation and the full codec, with decoder platforms not measured never met. Version 2.0.0: n_runs, the distinct runs behind the fields, is required in every cell (0 where n is 0), every comparison and every ablation row, and every interval and Wilcoxon p is on the run rule.
          */
         MethodMatrix: {
             /** @constant */
@@ -391,6 +391,8 @@ export interface components {
                 status: "measured" | "not-applicable" | "failed" | "not-measured";
                 reason: null | components["schemas"]["text"];
                 n: number;
+                /** @description The distinct independent runs behind the n fields (0 where n is 0). */
+                n_runs: number;
                 bpv: null | {
                     median: number;
                     ci_low: number;
@@ -464,7 +466,7 @@ export interface components {
                         ci_high: number;
                     };
                 };
-                /** @description Why the interval of this cell is the point itself: one held-out field. Null when the intervals are bootstrap intervals. */
+                /** @description Why the interval of this cell says nothing beyond its own run: one held-out field (the interval is the point itself), or every held-out field from one run (the interval resamples those fields and describes that run). Null when the intervals resample two or more independent runs. */
                 interval_reason?: null | components["schemas"]["text"];
             }[];
             comparisons: {
@@ -473,10 +475,13 @@ export interface components {
                 method_a: components["schemas"]["id"];
                 method_b: components["schemas"]["id"];
                 n: number;
+                /** @description The distinct independent runs behind the n paired fields; the test takes one pair per run. */
+                n_runs: number;
                 /** @description Median over fields of bits(a) / bits(b). */
                 median_ratio: number;
-                /** @description Two-sided Wilcoxon signed-rank p of the paired bits; null when fewer than two fields are paired (see reason); 1 when every pair is equal (see reason). */
+                /** @description Two-sided Wilcoxon signed-rank p on one pair per run (the mean bits of the run's paired fields); null when fewer than two runs are paired (see reason); 1 when every run pair is equal (see reason). */
                 wilcoxon_p: number | null;
+                /** @description Why the p value is null or 1: one paired field, all paired fields from one run, or every run pair equal. */
                 reason?: null | components["schemas"]["text"];
             }[];
             criteria: {
@@ -486,7 +491,7 @@ export interface components {
                 measured: components["schemas"]["text"];
                 met: boolean;
             }[];
-            /** @description The ablation tables, one entry per (case, group) at the ablation bound: the median total bits per field of each row of the group with its 95% interval. group tessellation: the tessellation and its three ablations; set-field: the selected set-field and its variants; certified: the certified recovery on the Lorenzo base and its three ablations, with the median share of the refine streams. */
+            /** @description The ablation tables, one entry per (case, group) at the ablation bound: the median total bits per field of each row of the group with its 95% interval over independent runs. group tessellation: the tessellation and its three ablations; set-field: the selected set-field and its variants; certified: the certified recovery on the Lorenzo base and its three ablations, with the median share of the refine streams. */
             ablation?: {
                 case_id: components["schemas"]["id"];
                 bound: components["schemas"]["tag"];
@@ -495,6 +500,8 @@ export interface components {
                 rows: {
                     method_id: components["schemas"]["id"];
                     n: number;
+                    /** @description The distinct independent runs behind the n records. */
+                    n_runs: number;
                     bits: null | {
                         median: number;
                         ci_low: number;

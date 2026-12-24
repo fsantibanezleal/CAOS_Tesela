@@ -24,7 +24,7 @@ export function DecisionView() {
   const prov: Provenance = manifest?.real_or_synthetic === 'synthetic' ? 'synthetic' : 'real';
   const body = c.matrix.state === 'ready' ? <Decision matrix={c.matrix.data} /> : c.matrix.state === 'loading' ? <Loading /> : <LoadFailure state={c.matrix} />;
   return (
-    <PlotCard fill title={{ en: 'Which method to use', es: 'Qué método usar' }} lane="replay" provenance={prov} dataKey={stateKey} note={{ en: 'Median bits per value over the held-out fields; whiskers are bootstrap intervals.', es: 'Mediana de bits por valor sobre los campos reservados; los bigotes son intervalos bootstrap.' }}>
+    <PlotCard fill title={{ en: 'Which method to use', es: 'Qué método usar' }} lane="replay" provenance={prov} dataKey={stateKey} note={{ en: 'Median bits per value over the held-out fields; whiskers are bootstrap intervals that resample independent runs (the blocks, in a case cut from one volume).', es: 'Mediana de bits por valor sobre los campos reservados; los bigotes son intervalos bootstrap que remuestrean corridas independientes (los bloques, en un caso cortado de un solo volumen).' }}>
       {body}
     </PlotCard>
   );
@@ -129,7 +129,7 @@ function Decision({ matrix }: { matrix: MethodMatrix }) {
       <table className="caos-table wb-comparisons" data-table="comparisons">
         <caption>{lang === 'es' ? `Comparaciones pareadas en ${pick(current?.k.title ?? { en: c.caseId, es: c.caseId }, lang)}, cota ${bound}` : `Paired comparisons on ${pick(current?.k.title ?? { en: c.caseId, es: c.caseId }, lang)}, bound ${bound}`}</caption>
         <thead>
-          <tr><th scope="col">A</th><th scope="col">B</th><th scope="col">{lang === 'es' ? 'Razón mediana de bits A/B' : 'Median bits ratio A/B'}</th><th scope="col">n</th><th scope="col">Wilcoxon p</th></tr>
+          <tr><th scope="col">A</th><th scope="col">B</th><th scope="col">{lang === 'es' ? 'Razón mediana de bits A/B' : 'Median bits ratio A/B'}</th><th scope="col">{lang === 'es' ? 'n (corridas)' : 'n (runs)'}</th><th scope="col">Wilcoxon p</th></tr>
         </thead>
         <tbody>
           {comps.length === 0 ? (
@@ -140,7 +140,7 @@ function Decision({ matrix }: { matrix: MethodMatrix }) {
                 <td>{pick(matrix.methods.find((m) => m.method_id === x.method_a)?.name ?? { en: x.method_a, es: x.method_a }, lang)}</td>
                 <td>{pick(matrix.methods.find((m) => m.method_id === x.method_b)?.name ?? { en: x.method_b, es: x.method_b }, lang)}</td>
                 <td>{f(x.median_ratio)}</td>
-                <td>{x.n}</td>
+                <td>{x.n_runs === x.n ? x.n : `${x.n} (${x.n_runs} ${lang === 'es' ? (x.n_runs === 1 ? 'corrida' : 'corridas') : x.n_runs === 1 ? 'run' : 'runs'})`}</td>
                 <td>{formatNumber(x.wilcoxon_p, lang, { digits: 3 })}</td>
               </tr>
             ))

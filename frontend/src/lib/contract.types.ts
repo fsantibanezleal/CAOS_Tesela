@@ -6,7 +6,7 @@
 // fails `tsc`). contract.test.ts reads the committed artifacts and the provider tree against the descriptors in both
 // directions, types included, so the pipeline cannot ship a shape the web does not read, and the web cannot read a key
 // the pipeline does not write (T11). Consumed: case-index 3.0.0, case-manifest 5.2.0, case-bundle 1.1.0,
-// recovery-fixture 1.0.0, method-matrix 1.2.0, readiness 2.0.0.
+// recovery-fixture 1.0.0, method-matrix 2.0.0, readiness 2.0.0.
 import type { components } from './contract.gen';
 
 type Schemas = components['schemas'];
@@ -260,6 +260,7 @@ export const MATRIX = {
         status: { enum: ['measured', 'not-applicable', 'failed', 'not-measured'] },
         reason: { nullable: 'text' },
         n: 'integer',
+        n_runs: 'integer',
         bpv: interval,
         max_err_over_eps: { nullable: 'number' },
         rel_l2: interval,
@@ -286,7 +287,7 @@ export const MATRIX = {
   },
   comparisons: {
     array: {
-      object: { case_id: 'string', bound: 'string', method_a: 'string', method_b: 'string', n: 'integer', median_ratio: 'number', wilcoxon_p: { nullable: 'number' }, reason: { optional: { nullable: 'text' } } } satisfies Record<keyof MethodMatrix['comparisons'][number], Kind>,
+      object: { case_id: 'string', bound: 'string', method_a: 'string', method_b: 'string', n: 'integer', n_runs: 'integer', median_ratio: 'number', wilcoxon_p: { nullable: 'number' }, reason: { optional: { nullable: 'text' } } } satisfies Record<keyof MethodMatrix['comparisons'][number], Kind>,
     },
   },
   ablation: {
@@ -298,7 +299,7 @@ export const MATRIX = {
           group: { enum: ['tessellation', 'set-field', 'certified'] },
           rows: {
             array: {
-              object: { method_id: 'string', n: 'integer', bits: interval, refine_share: { nullable: 'number' } },
+              object: { method_id: 'string', n: 'integer', n_runs: 'integer', bits: interval, refine_share: { nullable: 'number' } },
             },
           },
         },

@@ -29,6 +29,11 @@ describe.each(['en', 'es'] as const)('Benchmark and Experiments on a fixture mat
     expect(text).toContain(lang === 'es' ? 'La teselación supera a la base.' : 'The tessellation beats the base.');
   });
 
+  it('says that the intervals resample independent runs', () => {
+    const text = strip(renderToString(<BenchmarkPage matrix={ready(FIXTURE_MATRIX)} manifests={ready([])} />));
+    expect(text).toContain(lang === 'es' ? 'remuestrea corridas independientes' : 'resamples independent runs');
+  });
+
   it('renders a single-case matrix without a gap', () => {
     const html = renderToString(<BenchmarkPage matrix={ready(SINGLE_CASE_MATRIX)} manifests={ready([])} />);
     expect(strip(html)).toContain(lang === 'es' ? 'Campo alfa' : 'Alpha field');

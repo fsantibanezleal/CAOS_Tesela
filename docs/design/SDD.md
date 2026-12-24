@@ -76,7 +76,7 @@ against the arXiv API on 2026-12-18; DOIs against Crossref the same day.
 | The sphere case is ERA5 2 m temperature at 64 x 32 from WeatherBench 2 under the Copernicus licence, with cos-latitude weights | Per-variable Zarr stores, 6-hourly 1959 to 2023 | https://weatherbench2.readthedocs.io/en/latest/data-guide.html |
 | 3D fields come from SDRBench and publish metrics only | SDRBench states no dataset licence and asks users to check publication conditions | Zhao et al. 2020, https://arxiv.org/abs/2101.03201 |
 | The domain requirements framing the guarantees | Climate, combustion, cosmology and fusion users state fidelity requirements a codec must meet | Cappello et al. 2025, https://arxiv.org/abs/2503.20031 ; Baker et al. 2016, https://doi.org/10.5194/gmd-9-4381-2016 |
-| Paired comparisons across held-out fields use the Wilcoxon signed-rank test | Ranks of paired differences without a normality assumption | Wilcoxon 1945, https://doi.org/10.2307/3001968 |
+| Paired comparisons across held-out fields use the Wilcoxon signed-rank test, one pair per independent run (2026-12-24) | Ranks of paired differences without a normality assumption; the pairs must be independent, and the fields of one simulation are not | Wilcoxon 1945, https://doi.org/10.2307/3001968 |
 | Requirements are written in EARS form, each with its gate | The five EARS patterns | Mavin et al. 2009, https://doi.org/10.1109/RE.2009.9 |
 
 Two probes run on the development workstation on 2026-12-18 decided the declared decoder tolerance and the refinement
@@ -108,7 +108,15 @@ catalog row with one schema file, an example, a test on each side, its missing-d
 - Result record (`tesela.result/v1`): method x case x eps x field: bits per value by stream, max error over eps, relative
   L2, PSNR, spectral error, worst patch integral error over tau, encode and decode time, platform.
 - Method matrix (`tesela.matrix/v1`): the complete method x case x eps summary with medians, bootstrap intervals and the
-  paired tests of the declared criteria.
+  paired tests of the declared criteria. Statistics (decided 2026-12-24, before the full bake, because several evaluated
+  fields of the cavity and trl2d cases come from one simulation and resemble each other): the unit of evidence is the
+  independent run (one simulation or trajectory, one draw, one time step of a reanalysis subsampled in time, one volume).
+  Every field record and result record carries its run id; each interval draws the runs with replacement, takes all the
+  fields of each drawn run and computes their median (2000 resamples, seed 0; one field per run is the plain field
+  bootstrap), the Wilcoxon test takes one pair per run (the mean bits of the run's paired fields), fewer than two runs
+  give no p with the reason, a set cut from one volume resamples its blocks and says that its interval describes that run
+  only, and every cell, comparison and ablation row states its runs (`n_runs`). The point estimates stay the medians over
+  fields.
 - Case bundle (`tesela.case-bundle/v1`): what the web needs for one published case: the field, the tessellation, the
   decoded prefixes, the residual symbols, the patch integrals and the certified bounds.
 - Recovery fixture (`tesela.recovery-fixture/v1`): inputs and the Python reference outputs of the recovery, for the
@@ -124,7 +132,7 @@ catalog row with one schema file, an example, a test on each side, its missing-d
 | V3 | What does each method pay in bits for a given error? | `tesela.matrix/v1` and per-case rate-distortion curves: bits per value against max error over eps and relative L2; the radial power spectrum of the selected recovery | Domain diagram: the rate-distortion plane with one curve per method and the spectrum ratio panel | Hover a point for its method, eps and stream breakdown; toggle methods; switch the distortion axis | V6 comparison, V1 field | App Benchmark view and story step Decide |
 | V4 | How fast does the error fall as more symbols arrive, and what bound is certified at each prefix? | `tesela.case-bundle/v1`: per prefix the bits so far, the measured max error and the certified bound per patch | Dynamics: error against bits with the current prefix as the now line and the certified bound as a band | Drag the prefix slider; play the arrival of levels; pause on any input | V1 field, V2 patch | App stage panel and story step Recover |
 | V5 | How does the recovery reach the patch integral without leaving the bound? | The live lane: the TypeScript recovery run on the case bundle, its lambda per patch at each bisection step and the values moving inside their boxes; the pruning record of the tessellation | Method at work: the projection animated patch by patch beside the bottom-up pruning of the tree | Scrub the iteration; select a patch; change the box share of the bound and rerun live | V1 field, V2 patch, V4 bound | App Certify view and story step Certify |
-| V6 | Which method meets the requirement at the lowest rate? | `tesela.matrix/v1`: medians with bootstrap intervals per method, case and eps, the declared criteria and their paired tests | Comparison and decision: small multiples per case on shared axes, the deltas labelled with their intervals and the method recommended per requirement | Pick the requirement (bound only, bound and integrals, prefix bounds); sort; hover for the interval | V3 rate-distortion, V1 field | App Benchmark view and story step Decide |
+| V6 | Which method meets the requirement at the lowest rate? | `tesela.matrix/v1`: medians with bootstrap intervals over independent runs per method, case and eps, the declared criteria and their paired tests (one pair per run), with the run count of each | Comparison and decision: small multiples per case on shared axes, the deltas labelled with their intervals and the method recommended per requirement | Pick the requirement (bound only, bound and integrals, prefix bounds); sort; hover for the interval | V3 rate-distortion, V1 field | App Benchmark view and story step Decide |
 
 The story has five steps, declared in `product.json` (`showcase.story_routes`): Measure (the field and its integrals),
 Describe (tessellation and symbols), Recover (prefix by prefix), Certify (bound and integrals checked on the recovered
@@ -230,7 +238,7 @@ by its measurement when the stage first runs on real data, with the command and 
 | S-6 | sota | Integral preservation by equality-constrained least-squares projection of the decoded field | Patch integrals within tau; its pointwise errors measured and reported | `tests/methods/test_conservation.py::test_least_squares_projection_keeps_integrals` |
 | S-7 | sota | Integral preservation by a pointwise bound tightened until the patch integrals are within tau | Patch integrals within tau and max error within the tightened bound | `tests/methods/test_conservation.py::test_tightened_bound_keeps_integrals` |
 | BS-1 | beyond | Certified conservative recovery: box-constrained projection onto the patch integrals with feasibility refinement, on any error-bounded base codec | On every held-out case and eps: max error over eps at most 1 for 100% of values on the CPU, CUDA and browser decoders; every patch integral within tau; median rate overhead over the base codec at most 5%; median rate at least 30% below S-7 | `tests/methods/test_certified.py::test_bound_and_integrals_hold_under_decoder_perturbation` |
-| BS-2 | beyond | Bound-targeted tessellation with certified prefixes: tree and symbol levels chosen by bottom-up pruning of the total coded bits under the pointwise bound, with a certified bound per patch and prefix | At the same eps, median total bits at least 10% below S-5 at its best fixed patch size with paired Wilcoxon p below 0.01 on at least 4 of the 6 grid and mesh cases; zero violated prefix bounds; median certified over measured bound at most 1.25 | `tests/methods/test_tessellation.py::test_pruning_minimizes_coded_bits_and_prefix_bounds_hold` |
+| BS-2 | beyond | Bound-targeted tessellation with certified prefixes: tree and symbol levels chosen by bottom-up pruning of the total coded bits under the pointwise bound, with a certified bound per patch and prefix | At the same eps, median total bits at least 10% below S-5 at its best fixed patch size with paired Wilcoxon p below 0.01 (one pair per run, decided 2026-12-24 before the full bake) on at least 4 of the 6 grid and mesh cases; zero violated prefix bounds; median certified over measured bound at most 1.25 | `tests/methods/test_tessellation.py::test_pruning_minimizes_coded_bits_and_prefix_bounds_hold` |
 
 ## Cases
 

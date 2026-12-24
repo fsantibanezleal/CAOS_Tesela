@@ -50,6 +50,19 @@ describe.each(['en', 'es'] as const)('the documentation sections (%s)', (lang) =
   });
 });
 
+describe.each(['en', 'es'] as const)('the statistics section states the run rule (%s)', (lang) => {
+  beforeEach(() => setTestLang(lang));
+
+  it('says what a run is, why it is the unit, the run bootstrap, one pair per run and the single volume', () => {
+    const text = strip(renderToString(<Statistics />));
+    const phrases = lang === 'es'
+      ? ['Una corrida es', 'se parecen entre sí', 'remuestrea corridas', 'un par por corrida', 'un solo volumen']
+      : ['A run is', 'resemble each other', 'resamples runs', 'one pair per run', 'one volume'];
+    for (const p of phrases) expect(text).toContain(p);
+    expect(text).not.toMatch(/resample[s]? (the )?fields|remuestre[a-z]* (los )?campos/i);
+  });
+});
+
 describe('the sources carry no em-dash, arrow or emoji in their prose', () => {
   it.each(['Introduction', 'Methodology', 'Implementation', 'Experiments', 'Benchmark', 'matrix'])('%s', (name) => {
     expect(read(`frontend/src/pages/${name}.tsx`)).not.toMatch(/[\u2014\u2192\u2190\u21d2\u{1F300}-\u{1FAFF}]/u);

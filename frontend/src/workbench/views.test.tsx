@@ -1,7 +1,9 @@
 // The views as a reader meets them, rendered on the synthetic bundle (every array of 1.1.0) and on the committed trl2d bundle
 // (which lacks the arrays U7 writes later): each declares loading, unavailable with its reason and the arrays it lacks, or ready;
 // a metrics-only case never fetches; the Context slot of a case without a write-up says so. No jsdom: static markup.
-import { describe, expect, it, vi } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { LinkedViewProvider } from '@fasl-work/caos-app-shell';
 import type { ReactNode } from 'react';
@@ -20,6 +22,9 @@ import { BAKE, readBundle as readDisk, readJson } from '../lib/bundle.disk';
 import { syntheticBundle } from './synthetic';
 import type { Loaded } from '../api/artifacts';
 import type { CaseManifest, MethodMatrix } from '../lib/contract.types';
+import { setTestLang } from '../test-lang';
+
+vi.mock('@fasl-work/caos-app-shell', async (orig) => (await import('../test-lang')).shellWithLang(orig as never));
 
 /** The committed bundle of a case as the views get it from the loader. */
 async function readBundle(caseId: string, tag: string): Promise<BundleData> {
@@ -125,6 +130,32 @@ describe('V3 and V6 work from the matrix alone', () => {
     expect(out).toContain('data-recommended="true"');
     expect(out).toContain('data-table="criteria"');
     expect(out).toContain('data-table="comparisons"');
+  });
+});
+
+describe.each(['en', 'es'] as const)('the run rule in the workbench (%s)', (lang) => {
+  afterEach(() => setTestLang('en'));
+
+  it('V6 shows the runs behind the fields of each comparison, and just the number when every field is its own run', async () => {
+    setTestLang(lang);
+    const { data, matrix } = await syntheticBundle();
+    const pair = { case_id: 'a', bound: 'e1e-2', median_ratio: 0.8, wilcoxon_p: 0.005 };
+    const m: MethodMatrix = { ...matrix, comparisons: [
+      { ...pair, method_a: 'certified', method_b: 'lorenzo', n: 36, n_runs: 9 },
+      { ...pair, method_a: 'tess', method_b: 'lorenzo', n: 36, n_runs: 36 },
+    ] };
+    const out = html(<DecisionView />, stateOf(data, m, { caseId: 'a', tag: 'e1e-2' }));
+    expect(out).toContain(lang === 'es' ? '<td>36 (9 corridas)</td>' : '<td>36 (9 runs)</td>');
+    expect(out).toContain('<td>36</td>');
+    expect(out).toContain(lang === 'es' ? '<th scope="col">n (corridas)</th>' : '<th scope="col">n (runs)</th>');
+  });
+
+  it('the notes of V3 and V6 say that the intervals resample independent runs', () => {
+    // the card picks the note's language from the shell's own store, which the mock does not reach: read the note of the source
+    for (const name of ['DecisionView', 'RateDistortionView']) {
+      const note = /note=\{\{ en: '([^']*)', es: '([^']*)' \}\}/.exec(readFileSync(resolve(__dirname, `${name}.tsx`), 'utf8'))!;
+      expect(note[lang === 'es' ? 2 : 1]).toContain(lang === 'es' ? 'corridas independientes' : 'independent runs');
+    }
   });
 });
 

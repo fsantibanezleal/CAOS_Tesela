@@ -1,7 +1,7 @@
 // T11: the committed artifacts against the web's declared contract, in both directions, types included. The same
 // assertions run on two roots, the committed bake (data/derived) and the provider tree
 // (docs/contracts/fixtures/data/derived): the swap test of the catalog rows case-index 3.0.0, case-manifest 5.2.0,
-// case-bundle 1.1.0, recovery-fixture 1.0.0, method-matrix 1.2.0, and the consumer side of readiness 2.0.0. An absent
+// case-bundle 1.1.0, recovery-fixture 1.0.0, method-matrix 2.0.0, and the consumer side of readiness 2.0.0. An absent
 // root or document is a failure naming its path, never a pass. The bytes of every binary file are read by
 // bundle.test.ts and recovery.test.ts.
 import { createHash } from 'node:crypto';
@@ -70,10 +70,23 @@ describe('CONTRACT 2: the versions the web consumes are the catalog rows', () =>
     ['case-manifest', '5.2.0'],
     ['case-bundle', '1.1.0'],
     ['recovery-fixture', '1.0.0'],
-    ['method-matrix', '1.2.0'],
+    ['method-matrix', '2.0.0'],
     ['readiness', '2.0.0'],
   ])('%s is %s', (id, version) => {
     expect(catalogVersion(id)).toBe(version);
+  });
+});
+
+describe('CONTRACT 2: the runs behind the fields are declared by the web', () => {
+  const matrix = JSON.parse(readFileSync(new URL('../../../docs/contracts/fixtures/data/derived/matrix.json', import.meta.url), 'utf8')) as MethodMatrix;
+  const without = <T extends object>(o: T) => Object.fromEntries(Object.entries(o).filter(([k]) => k !== 'n_runs'));
+
+  it('refuses a cell and a comparison without n_runs', () => {
+    expect(conform(matrix, { object: MATRIX })).toEqual([]);
+    for (const bad of [
+      { ...matrix, cells: [without(matrix.cells[0]), ...matrix.cells.slice(1)] },
+      { ...matrix, comparisons: [without(matrix.comparisons[0]), ...matrix.comparisons.slice(1)] },
+    ]) expect(conform(bad, { object: MATRIX }).join(' ')).toMatch(/n_runs/);
   });
 });
 
