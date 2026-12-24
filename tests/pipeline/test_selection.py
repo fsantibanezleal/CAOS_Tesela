@@ -89,6 +89,9 @@ def test_the_loader_sentences_come_back_in_spanish() -> None:
     assert out["en"] == en and out["es"].startswith("El manifiesto de punto de control vqvae.json") and "vqvae" in out["es"]
     stale = selection.bilingual("The checkpoint manifest tessellation.json was written by teselado 0.1.0 and the installed engine is 0.1.1.")
     assert "0.1.0" in stale["es"] and "motor instalado es 0.1.1" in stale["es"]
+    abi = selection.bilingual("The checkpoint manifest fsq.json was written by teselado 0.1.3 (training_abi 2) and the installed "
+                              "engine is 0.1.3 (ABI 1, 0.1.1+).")
+    assert abi["es"].startswith("El manifiesto de punto de control fsq.json") and "motor instalado es 0.1.3 (ABI 1, 0.1.1+)" in abi["es"]
     odd = selection.bilingual("something the loader never says")
     assert odd["en"] == odd["es"]
 

@@ -18,6 +18,13 @@ runtime of a CUDA calibration, else null), ``s_per_step``, ``s_cap``, ``curve`` 
 
 The seed of a key stands for the whole model: it chooses the training and validation fields when the split has more than the
 caps (1,000 train fields on grids, 300 on meshes, 64 validation fields) and it seeds ``fit``.
+
+A fit is stuck when its best validation error over the curve stays above ``1 - stuck_drop`` times its first evaluation, or times
+the error of the patch means alone where the record holds it: the network never left its initial output. A stuck model is fitted
+again from a fresh codec with the fit seed ``seed + r`` (r up to ``max_restarts``) on the same fields; the first fit that is not
+stuck is released with ``training.restarts``, and when none is left the model is logged ``stuck`` and nothing is written.
+
+A released model is current while the engine trains as it did (``learned.engine_mismatch``), not while its version is unchanged.
 """
 from __future__ import annotations
 
@@ -57,6 +64,31 @@ MESH_FIT_BUDGET = 8 * GIB
 MAX_TRAIN_FIELDS_MESH = 128
 MAX_VAL_FIELDS = 64
 OK_STATUSES = ("trained", "skipped")
+
+
+@dataclass(frozen=True)
+class Rules:
+    """The constants of the training and of the calibration (the brief's): a 100-step timing fit, a cap in multiples of 500
+    steps between 1,000 and 40,000, the plateau at 2% of the best, at least 2,000 steps; a fit that improves less than
+    ``stuck_drop`` is fitted again at most ``max_restarts`` times. A test passes smaller ones."""
+
+    timing_steps: int = 100
+    unit: int = 500
+    s_cap_min: int = 1000
+    s_cap_max: int = 40000
+    plateau_tol: float = 1.02
+    min_steps: int = 2000
+    stuck_drop: float = 0.05
+    max_restarts: int = 2
+
+
+def is_stuck(record: dict, rules: Rules = Rules()) -> bool:
+    """Whether a training record (or its line in the train log) shows a network that never left its initial output."""
+    best = min(v for _, v in record["curve"])
+    references = [record["curve"][0][1]]
+    if "val_rel_l2_mean" in record:
+        references.append(record["val_rel_l2_mean"])
+    return any(best > (1.0 - rules.stuck_drop) * ref for ref in references)
 KEY_FIELDS = ("steps", "batch", "lr", "warmup", "eval_every", "precision", "seed", "calibration")
 CALIBRATION_FIELDS = ("case", "device", "torch", "cuda", "s_per_step", "s_cap", "curve", "plateau", "steps")
 
@@ -299,13 +331,14 @@ def write_manifest(path: Path, doc: dict) -> None:
     _atomic_write(path, json.dumps(doc, indent=2, sort_keys=True) + "\n")
 
 
-def _fit(codec, data: _Data, settings: dict, device: str, *, steps: int, eval_every: int | None = None) -> dict:
+def _fit(codec, data: _Data, settings: dict, device: str, *, steps: int, eval_every: int | None = None,
+         seed: int | None = None) -> dict:
     return codec.fit(data.train, data.domain, steps=steps, batch=settings["batch"], lr=settings["lr"], warmup=settings["warmup"],
-                     seed=settings["seed"], device=device, eval_every=eval_every or settings["eval_every"],
+                     seed=settings["seed"] if seed is None else seed, device=device, eval_every=eval_every or settings["eval_every"],
                      precision=settings["precision"], **data.fit_args())
 
 
-def _commit(codec, case: Case, key: str, split_hash: str, models_root: Path, manifests_dir: Path) -> dict:
+def _commit(codec, case: Case, key: str, split_hash: str, models_root: Path, manifests_dir: Path, restarts: int = 0) -> dict:
     """Write the weights, then the manifest: the weights go to a temporary name and are renamed when complete, the old manifest
     is removed before the weights it describes are replaced, and the new one is written last. Returns the manifest."""
     from teselado.learned import checkpoint
@@ -318,10 +351,13 @@ def _commit(codec, case: Case, key: str, split_hash: str, models_root: Path, man
     except BaseException:
         part.unlink(missing_ok=True)
         raise
+    engine = {"package": "teselado", "version": learned.installed_engine_version()}
+    abi = learned.installed_training_abi(codec.id)
+    if abi is not None:
+        engine["training_abi"] = abi[0]
     doc = {"schema": "tesela.checkpoint/v1", "slot": "tokenizer", "method_id": codec.id, "case_id": case.id, "key": key,
-           "architecture": ck.architecture, "training": {**ck.training, "split_sha256": split_hash}, "metrics": ck.metrics,
-           "weights": {"file": final.name, "bytes": ck.bytes, "sha256": ck.sha256},
-           "engine": {"package": "teselado", "version": learned.installed_engine_version()}}
+           "architecture": ck.architecture, "training": {**ck.training, "split_sha256": split_hash, "restarts": restarts},
+           "metrics": ck.metrics, "weights": {"file": final.name, "bytes": ck.bytes, "sha256": ck.sha256}, "engine": engine}
     try:
         contract.require(doc, "checkpoint-manifest", f"{case.id}/{key}")
     except BaseException:
@@ -335,14 +371,15 @@ def _commit(codec, case: Case, key: str, split_hash: str, models_root: Path, man
 
 
 def _finished(case: Case, key: str, settings: dict, steps: int, split_hash: str, models_root: Path, manifests_dir: Path) -> bool:
-    """A model is finished when its committed manifest validates and matches the current split, engine and settings, and its
-    weights file is the one the manifest describes."""
+    """A model is finished when its committed manifest validates and matches the current split, training fingerprint and
+    settings (its fit seed is the settings seed plus its restarts), and its weights file is the one the manifest describes."""
     doc = load_manifest(manifest_path(manifests_dir, case.id, key))
     if doc is None or doc["case_id"] != case.id or doc.get("key") != key or doc["method_id"] != learned.KEYS[key]["codec"]:
         return False
     tr = doc["training"]
-    if (tr["split_sha256"] != split_hash or doc["engine"]["version"] != learned.installed_engine_version() or tr["steps"] != steps
-            or tr["lr"] != settings["lr"] or tr["seed"] != settings["seed"] or tr["precision"] != settings["precision"]
+    if (tr["split_sha256"] != split_hash or learned.engine_mismatch(doc["engine"], doc["method_id"]) or tr["steps"] != steps
+            or tr["lr"] != settings["lr"] or tr["seed"] != settings["seed"] + tr.get("restarts", 0)
+            or tr["precision"] != settings["precision"]
             or (settings["batch"] is not None and tr["batch"] != settings["batch"])):
         return False
     weights = weights_path(models_root, case.id, key)
@@ -388,8 +425,9 @@ def _acquire(case: Case, key: str, steps: int | None, device: str, gate: GpuGate
 
 def _train_model(case: Case, key: str, settings: dict, steps: int, data: _Data, split_hash: str, models_root: Path,
                  manifests_dir: Path, device: str, free_at_start: int | None, *,
-                 eval_every: int | None = None) -> tuple[dict, dict | None]:
-    """Train and release one model; returns its log entry and its training record (None unless trained)."""
+                 eval_every: int | None = None, rules: Rules = Rules()) -> tuple[dict, dict | None]:
+    """Train and release one model, fitting a stuck one again; returns its log entry and its training record (None unless
+    trained)."""
     import torch
 
     cuda = device == "cuda" and torch.cuda.is_available()
@@ -397,16 +435,31 @@ def _train_model(case: Case, key: str, settings: dict, steps: int, data: _Data, 
         torch.cuda.reset_peak_memory_stats()
     t0 = time.perf_counter()
     codec = None
+    discarded: list[dict] = []
     try:
-        codec = learned.codec_for(key)
-        record = _fit(codec, data, settings, device, steps=steps, eval_every=eval_every)
-        doc = _commit(codec, case, key, split_hash, models_root, manifests_dir)
+        for restarts in range(rules.max_restarts + 1):
+            codec = None
+            _release_gpu(device)
+            codec = learned.codec_for(key)
+            record = _fit(codec, data, settings, device, steps=steps, eval_every=eval_every, seed=settings["seed"] + restarts)
+            if not is_stuck(record, rules):
+                break
+            discarded.append(record)
+        else:
+            ends = "; ".join(f"first {r['curve'][0][1]:.5g}, best {min(v for _, v in r['curve']):.5g}" for r in discarded)
+            entry = _entry(case, key, "stuck", steps, seconds=time.perf_counter() - t0, free_gpu_bytes_at_start=free_at_start,
+                           restarts=restarts, discarded_curves=[r["curve"] for r in discarded],
+                           message=f"the network never left its initial output in {len(discarded)} fits (validation relative L2: "
+                                   f"{ends}); no model was released")
+            return entry, None
+        doc = _commit(codec, case, key, split_hash, models_root, manifests_dir, restarts)
         entry = _entry(case, key, "trained", steps, seconds=time.perf_counter() - t0, val_rel_l2=record["val_rel_l2"],
                        peak_cuda_memory_bytes=int(torch.cuda.max_memory_allocated()) if cuda else None,
                        free_gpu_bytes_at_start=free_at_start, device=device, n_train=record["n_train"], n_val=record["n_val"],
                        val_source=record["val_source"], selected_step=record["selected_step"], curve=record["curve"],
                        train_seconds=record["train_seconds"], eval_seconds=record["eval_seconds"],
-                       weights_sha256=doc["weights"]["sha256"])
+                       weights_sha256=doc["weights"]["sha256"], restarts=restarts,
+                       discarded_curves=[r["curve"] for r in discarded])
         if "val_rel_l2_mean" in record:
             entry["val_rel_l2_mean"] = record["val_rel_l2_mean"]
         return entry, record
@@ -425,10 +478,11 @@ def _train_model(case: Case, key: str, settings: dict, steps: int, data: _Data, 
 
 def train_case(case: Case, source: dict, split: dict, split_hash: str, tree: Tesela, models_root: str | Path,
                manifests_dir: str | Path, config: dict, *, keys: list[str] | None = None, device: str = "cpu",
-               force: bool = False, gate: GpuGate | None = None, log: Callable[[str], None] = _log) -> list[dict]:
+               force: bool = False, gate: GpuGate | None = None, log: Callable[[str], None] = _log,
+               rules: Rules = Rules()) -> list[dict]:
     """Train the models of one case (all its keys, or ``keys``); returns the log entries, one per model asked for, which are also
     appended to the train log. A finished model is skipped unless ``force``; a model that cannot train (steps not calibrated,
-    GPU busy, out of memory, a failure) is recorded and the job goes on. A case with no learned model, or a key it does not
+    GPU busy, out of memory, stuck after every restart, a failure) is recorded and the job goes on. A case with no learned model, or a key it does not
     train, is an error before anything runs; a missing raw file stops with the ingest message."""
     keys = learned.check_keys(case, keys)
     models_root, manifests_dir = Path(models_root), Path(manifests_dir)
@@ -447,7 +501,8 @@ def train_case(case: Case, source: dict, split: dict, split_hash: str, tree: Tes
                 data = _Data(case, source, split, tree, settings["seed"])
             free, entry = _acquire(case, key, steps, device, gate)
             if entry is None:
-                entry, _ = _train_model(case, key, settings, steps, data, split_hash, models_root, manifests_dir, device, free)
+                entry, _ = _train_model(case, key, settings, steps, data, split_hash, models_root, manifests_dir, device, free,
+                                        rules=rules)
         _append_log(models_root, entry)
         log(f"train {case.id}/{key}: {entry['status']}" + (f" ({entry['message']})" if entry.get("message") and entry["status"] != "skipped" else "")
             + (f", {entry['steps']} steps, val rel L2 {entry['val_rel_l2']:.4g}, {entry['seconds']:.0f} s" if entry["status"] == "trained" else ""))
@@ -467,19 +522,6 @@ def failure_report(entries: list[dict]) -> str:
 
 
 # --- the calibration --------------------------------------------------------------------------------------------------------
-@dataclass(frozen=True)
-class Rules:
-    """The calibration's constants (the brief's): a 100-step timing fit, a cap in multiples of 500 steps between 1,000 and
-    40,000, the plateau at 2% of the best, at least 2,000 steps. A test passes smaller ones."""
-
-    timing_steps: int = 100
-    unit: int = 500
-    s_cap_min: int = 1000
-    s_cap_max: int = 40000
-    plateau_tol: float = 1.02
-    min_steps: int = 2000
-
-
 def s_cap(s_per_step: float, cap_minutes: float, rules: Rules = Rules()) -> int:
     """The steps a ``cap_minutes`` budget buys at ``s_per_step`` seconds a step, in whole ``unit`` steps, clamped."""
     steps = math.floor(cap_minutes * 60.0 / s_per_step / rules.unit) * rules.unit
@@ -529,7 +571,7 @@ def calibrate_case(case: Case, source: dict, split: dict, split_hash: str, tree:
         cap = s_cap(per_step, cap_minutes, rules)
         log(f"calibrate {case.id}/{key}: {per_step * 1000:.1f} ms a step, cap {cap} steps")
         entry, record = _train_model(case, key, settings, cap, data, split_hash, models_root, manifests_dir, device, free,
-                                     eval_every=rules.unit)
+                                     eval_every=rules.unit, rules=rules)
         _append_log(models_root, entry)
         out.append(entry)
         if record is None:

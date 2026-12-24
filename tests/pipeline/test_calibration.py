@@ -37,7 +37,8 @@ def test_calibration_writes_its_block(tmp_path: Path) -> None:
     path = tmp_path / "training.json"
     train.save_config(path, cfg)
     sha = hashlib.sha256(json.dumps(toy.split, sort_keys=True).encode()).hexdigest()
-    rules = train.Rules(timing_steps=4, unit=4, s_cap_min=8, s_cap_max=12, min_steps=4)
+    rules = train.Rules(timing_steps=4, unit=4, s_cap_min=8, s_cap_max=12, min_steps=4,
+                        stuck_drop=-10.0)  # a fit of 8 to 12 steps does not leave its initial output
     models, manifests = tmp_path / "models-root", tmp_path / "manifests"
     out = train.calibrate_case(toy.case, toy.source, toy.split, sha, toy.tree, models, manifests, path, keys=["fsq"],
                                device="cpu", cap_minutes=0.01, rules=rules, log=lambda m: None)

@@ -10,7 +10,7 @@ Grid and latitude-longitude 2D cases train eight models, the AirfRANS meshes fou
 are 2D: a non-goal of the SDD)."""
 from __future__ import annotations
 
-from importlib import metadata
+from importlib import import_module, metadata
 from typing import Any
 
 KEYS: dict[str, dict[str, Any]] = {
@@ -71,5 +71,45 @@ def codec_for(key: str):
 
 
 def installed_engine_version() -> str:
-    """The installed teselado version, the one a checkpoint manifest records and a loader compares."""
+    """The installed teselado version, the one a checkpoint manifest records."""
     return metadata.version("teselado")
+
+
+def installed_training_abi(codec_id: str) -> tuple[int, str] | None:
+    """The installed engine's training fingerprint of a codec, ``(number, release since)``: the pair of
+    ``teselado.training_abi.of`` (the module's one pair before it states one per codec), or None for an engine without it."""
+    try:
+        module = import_module("teselado.training_abi")
+    except ImportError:
+        return None
+    of = getattr(module, "of", None)
+    return of(codec_id) if of else (module.TRAINING_ABI, module.TRAINING_ABI_SINCE)
+
+
+def _version(text: str) -> tuple[int, ...]:
+    return tuple(int(part) for part in text.split("."))
+
+
+def engine_mismatch(engine: dict, codec_id: str) -> str | None:
+    """None when a manifest's ``engine`` block of a ``codec_id`` model is current, else one sentence naming both sides.
+
+    A model is current while the training that made it is the installed one: its ``training_abi`` is the installed one; or,
+    written before the field existed, its version lies between the release that set the fingerprint and the installed one.
+    An engine without fingerprints keeps the rule of equal versions."""
+    written, installed = engine["version"], installed_engine_version()
+    abi = installed_training_abi(codec_id)
+    if abi is None:
+        if written == installed:
+            return None
+        return f"The manifest was written by teselado {written} and the installed engine is {installed}."
+    number, since = abi
+    if "training_abi" in engine:
+        if engine["training_abi"] == number:
+            return None
+        mine = f"training_abi {engine['training_abi']}"
+    else:
+        if _version(since) <= _version(written) <= _version(installed):
+            return None
+        mine = "training_abi: -"
+    # the ``written by ... and the installed engine is ...`` form is the one selection.bilingual translates
+    return f"The manifest was written by teselado {written} ({mine}) and the installed engine is {installed} (ABI {number}, {since}+)."

@@ -43,8 +43,8 @@ def load_released(case_id: str, key: str, manifests_dir: str | Path, models_root
     """The released codec of one model of a case, or the reason it cannot be used: ``(codec, None)`` or ``(None, reason)``.
 
     Never raises for these causes: the manifest is absent or invalid, it is for another case or key, it was trained on another
-    split than the committed one, it was written by another engine version than the installed one, the weights file is
-    absent, or its size or hash differs from the manifest's (the engine's own refusal). The reason is one sentence naming the
+    split than the committed one, the installed engine trains its codec differently (``learned.engine_mismatch``), the
+    weights file is absent, or its size or hash differs from the manifest's (the engine's own refusal). The reason is one sentence naming the
     cause and the file; the caller answers with the baseline and keeps it for the Benchmark label."""
     mpath = Path(manifests_dir) / case_id / f"{key}.json"
     name = mpath.name
@@ -67,10 +67,10 @@ def load_released(case_id: str, key: str, manifests_dir: str | Path, models_root
     if doc["training"]["split_sha256"] != committed:
         return None, _sentence(f"The checkpoint manifest {name} was trained on another split: its split_sha256 differs from the "
                                "committed split manifest")
-    installed = learned.installed_engine_version()
-    if doc["engine"]["version"] != installed:
-        return None, _sentence(f"The checkpoint manifest {name} was written by teselado {doc['engine']['version']} and the installed "
-                               f"engine is {installed}")
+    codec_id = learned.KEYS[key]["codec"] if key in learned.KEYS else doc["method_id"]
+    mismatch = learned.engine_mismatch(doc["engine"], codec_id)
+    if mismatch:
+        return None, _sentence(mismatch.replace("The manifest", f"The checkpoint manifest {name}", 1))
     weights = Path(models_root) / "tesela" / case_id / key / doc["weights"]["file"]
     if not weights.is_file():
         return None, _sentence(f"The weights file {weights.name} named by {name} is absent from the models root")

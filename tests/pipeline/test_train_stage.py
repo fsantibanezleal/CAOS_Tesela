@@ -18,6 +18,8 @@ from pipeline.model import learned
 from pipeline.stages import infer, train
 
 TINY = {"steps": 4, "batch": 2, "warmup": 1, "eval_every": 2}
+# a four-step fit does not leave its initial output, so the tiny trainings turn the stuck-run test off
+NEVER_STUCK = train.Rules(stuck_drop=-10.0)
 
 
 def tiny_config(keys: tuple[str, ...] | None = None, **over) -> dict:
@@ -37,7 +39,8 @@ class World:
 
     def run(self, keys, config=None, **kw):
         return train.train_case(self.toy.case, self.toy.source, self.toy.split, self.split_sha, self.toy.tree,
-                                self.models, self.manifests, config or tiny_config(), keys=keys, log=lambda m: None, **kw)
+                                self.models, self.manifests, config or tiny_config(), keys=keys, log=lambda m: None,
+                                **{"rules": NEVER_STUCK, **kw})
 
     def manifest(self, key: str) -> dict:
         return json.loads(train.manifest_path(self.manifests, self.toy.case.id, key).read_text(encoding="utf-8"))
@@ -86,7 +89,9 @@ def test_train_writes_weights_and_a_valid_manifest(grid: World) -> None:
         assert doc["weights"]["bytes"] == weights.stat().st_size
         assert doc["training"]["split_sha256"] == grid.split_sha and doc["training"]["steps"] == 4
         assert doc["training"]["device"] == "cpu" and doc["training"]["precision"] == "fp32"
-        assert doc["engine"] == {"package": "teselado", "version": learned.installed_engine_version()}
+        assert doc["engine"] == {"package": "teselado", "version": learned.installed_engine_version(),
+                                 "training_abi": learned.installed_training_abi(codec_id)[0]}
+        assert doc["training"]["restarts"] == 0
         assert "val_rel_l2" in doc["metrics"]
     lines = grid.log()
     assert [(ln["case"], ln["key"], ln["status"]) for ln in lines] == [("toy-darcy", "fsq", "trained"),
@@ -147,8 +152,10 @@ def test_stale_split_or_engine_retrains(grid: World, monkeypatch: pytest.MonkeyP
     assert [e["status"] for e in grid.run(["fsq"])] == ["trained"]  # another split
     assert grid.manifest("fsq")["training"]["split_sha256"] == "0" * 64
     monkeypatch.setattr(learned, "installed_engine_version", lambda: "9.9.9")
-    assert [e["status"] for e in grid.run(["fsq"])] == ["trained"]  # another engine
-    assert grid.manifest("fsq")["engine"]["version"] == "9.9.9"
+    assert [e["status"] for e in grid.run(["fsq"])] == ["skipped"]  # another release with the same training
+    monkeypatch.setattr(learned, "installed_training_abi", lambda codec_id: (5, "9.9.9"))
+    assert [e["status"] for e in grid.run(["fsq"])] == ["trained"]  # an engine that trains differently
+    assert grid.manifest("fsq")["engine"] == {"package": "teselado", "version": "9.9.9", "training_abi": 5}
     assert [e["status"] for e in grid.run(["fsq"], config=tiny_config(steps=6))] == ["trained"]  # other steps
     assert grid.manifest("fsq")["training"]["steps"] == 6
     grid.weights("fsq").unlink()  # a manifest without its weights is not a finished model

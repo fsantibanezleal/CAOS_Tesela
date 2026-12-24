@@ -1,4 +1,4 @@
-"""Catalog row tokenizer 1.1.0 (boundary B5, train to infer; the model slot): the committed checkpoint manifests
+"""Catalog row tokenizer 1.2.0 (boundary B5, train to infer; the model slot): the committed checkpoint manifests
 (models/tokenizer/<case_id>/<key>.json) validate, the inference side takes a valid released checkpoint or answers with the
 baseline and says why, and the two honor one input and output."""
 from __future__ import annotations
@@ -71,6 +71,20 @@ class Released:
 @pytest.fixture(scope="module")
 def released(tmp_path_factory) -> Released:
     return Released(tmp_path_factory.mktemp("released"))
+
+
+def test_the_fingerprint_and_the_restarts_are_optional_and_typed():
+    """Tokenizer 1.2.0: a manifest validates with and without ``engine.training_abi`` and ``training.restarts``."""
+    base = load_json(EXAMPLE)
+    base["engine"].pop("training_abi", None)
+    base["training"].pop("restarts", None)
+    assert errors("checkpoint-manifest", base) == []
+    for block, name, good, bad in (("engine", "training_abi", (1, 7), (0, "1", None)), ("training", "restarts", (0, 2), (-1, "1"))):
+        for value, ok in [(v, True) for v in good] + [(v, False) for v in bad]:
+            doc = load_json(EXAMPLE)
+            doc[block][name] = value
+            found = errors("checkpoint-manifest", doc)
+            assert (found == []) is ok, (block, name, value, found)
 
 
 def test_infer_loads_any_valid_checkpoint_or_the_baseline(tmp_path, released):
@@ -150,6 +164,7 @@ REASONS = {
     "another-case": (lambda r: _mutate_doc(r, lambda d: d.update(case_id="darcy")), "case", "darcy"),
     "another-split": (lambda r: _mutate_doc(r, lambda d: d["training"].update(split_sha256="0" * 64)), "split", "differ"),
     "another-engine": (lambda r: _mutate_doc(r, lambda d: d["engine"].update(version="9.9.9")), "engine", "9.9.9"),
+    "another-fingerprint": (lambda r: _mutate_doc(r, lambda d: d["engine"].update(training_abi=99)), "engine", "training_abi 99"),
     "absent-weights": (lambda r: r.weights.unlink(), "weights", "absent"),
     "wrong-size": (_break_size, "bytes", "manifest says"),
     "wrong-hash": (_break_hash, "sha256", "manifest says"),

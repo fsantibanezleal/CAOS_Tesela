@@ -556,6 +556,12 @@
   {
    "file": "data-pipeline/pipeline/stages/train.py",
    "scope": "Rules",
+   "value": "0.05",
+   "justification": "stuck_drop: the share of the initial validation relative L2 error (or of the patch means' error) that a training run must lose to count as trained (dimensionless ratio)"
+  },
+  {
+   "file": "data-pipeline/pipeline/stages/train.py",
+   "scope": "Rules",
    "value": "1.02",
    "justification": "plateau tolerance: the first curve step whose relative L2 error is within 2 percent of the curve's minimum (dimensionless ratio of two relative L2 errors)"
   },
@@ -570,6 +576,12 @@
    "scope": "calibrate_case",
    "value": "20.0",
    "justification": "minutes: default time cap of one calibration (time in minutes)"
+  },
+  {
+   "file": "data-pipeline/pipeline/stages/train.py",
+   "scope": "is_stuck",
+   "value": "1.0",
+   "justification": "the whole of a ratio: 1 minus stuck_drop is the share of the reference error a stuck run stays above (dimensionless)"
   },
   {
    "file": "data-pipeline/pipeline/stages/train.py",
