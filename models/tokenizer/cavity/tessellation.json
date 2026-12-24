@@ -1,0 +1,47 @@
+{
+  "architecture": {
+    "n_parameters": 52045,
+    "name": "tessellation",
+    "params": {
+      "architecture": "residual-set-field",
+      "fsq_levels": [
+        8,
+        8,
+        8,
+        5,
+        5,
+        5
+      ],
+      "n_quantizers": 4,
+      "siren_width": 64,
+      "width": 128
+    }
+  },
+  "case_id": "cavity",
+  "engine": {
+    "package": "teselado",
+    "version": "0.1.3"
+  },
+  "key": "tessellation",
+  "method_id": "tessellation",
+  "metrics": {
+    "val_rel_l2": 0.19719938640666268
+  },
+  "schema": "tesela.checkpoint/v1",
+  "slot": "tokenizer",
+  "training": {
+    "batch": 32,
+    "device": "cuda",
+    "epochs": 656,
+    "lr": 0.0002,
+    "precision": "fp32",
+    "seed": 0,
+    "split_sha256": "d62e11f255b1e460edb2275992cf31bd361e051fc86d53957a3600d054acc582",
+    "steps": 20500
+  },
+  "weights": {
+    "bytes": 216405,
+    "file": "cavity-tessellation.pt",
+    "sha256": "1525eab4276eb9ee46051a2a1f1f5543675060286d9af6fbefe41b856c83ee52"
+  }
+}

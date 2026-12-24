@@ -1,0 +1,39 @@
+{
+  "architecture": {
+    "n_parameters": 51655,
+    "name": "set-field",
+    "params": {
+      "leaf": 256,
+      "patch": 32,
+      "siren_width": 64,
+      "width": 128
+    }
+  },
+  "case_id": "swe",
+  "engine": {
+    "package": "teselado",
+    "version": "0.1.3"
+  },
+  "key": "set-field-p32",
+  "method_id": "set-field",
+  "metrics": {
+    "val_rel_l2": 0.5220155182702347
+  },
+  "schema": "tesela.checkpoint/v1",
+  "slot": "tokenizer",
+  "training": {
+    "batch": 128,
+    "device": "cuda",
+    "epochs": 2304,
+    "lr": 0.0002,
+    "precision": "fp32",
+    "seed": 0,
+    "split_sha256": "6c5891663bd9bf762cc477f725d4c527188402b4ab622badeb10c1b829afa301",
+    "steps": 18000
+  },
+  "weights": {
+    "bytes": 214613,
+    "file": "swe-set-field-p32.pt",
+    "sha256": "1e9688bd6bfa715f41df44933205e0418fa569276d4ebbe615b35998fd6a06af"
+  }
+}

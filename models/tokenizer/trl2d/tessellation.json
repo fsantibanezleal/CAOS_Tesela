@@ -1,0 +1,47 @@
+{
+  "architecture": {
+    "n_parameters": 52045,
+    "name": "tessellation",
+    "params": {
+      "architecture": "residual-set-field",
+      "fsq_levels": [
+        8,
+        8,
+        8,
+        5,
+        5,
+        5
+      ],
+      "n_quantizers": 4,
+      "siren_width": 64,
+      "width": 128
+    }
+  },
+  "case_id": "trl2d",
+  "engine": {
+    "package": "teselado",
+    "version": "0.1.3"
+  },
+  "key": "tessellation",
+  "method_id": "tessellation",
+  "metrics": {
+    "val_rel_l2": 0.14041776168811565
+  },
+  "schema": "tesela.checkpoint/v1",
+  "slot": "tokenizer",
+  "training": {
+    "batch": 32,
+    "device": "cuda",
+    "epochs": 960,
+    "lr": 0.0002,
+    "precision": "fp32",
+    "seed": 0,
+    "split_sha256": "9466559710da7bb5f7352072b8017c183201ca64a52c2103e00ca27362bb0e47",
+    "steps": 30000
+  },
+  "weights": {
+    "bytes": 216405,
+    "file": "trl2d-tessellation.pt",
+    "sha256": "a84772f6f0f948a3e7cbc21d3f140ffc3dd084c6f9efd0d05d62dcad77a95ba9"
+  }
+}

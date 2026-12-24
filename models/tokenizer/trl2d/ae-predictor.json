@@ -1,0 +1,39 @@
+{
+  "architecture": {
+    "n_parameters": 73393,
+    "name": "ae-predictor",
+    "params": {
+      "block": 32,
+      "latent_dim": 16,
+      "latent_step": 0.05,
+      "width": 32
+    }
+  },
+  "case_id": "trl2d",
+  "engine": {
+    "package": "teselado",
+    "version": "0.1.3"
+  },
+  "key": "ae-predictor",
+  "method_id": "ae-predictor",
+  "metrics": {
+    "val_rel_l2": 0.10332598982801441
+  },
+  "schema": "tesela.checkpoint/v1",
+  "slot": "tokenizer",
+  "training": {
+    "batch": 64,
+    "device": "cuda",
+    "epochs": 288,
+    "lr": 0.0002,
+    "precision": "fp32",
+    "seed": 0,
+    "split_sha256": "9466559710da7bb5f7352072b8017c183201ca64a52c2103e00ca27362bb0e47",
+    "steps": 4500
+  },
+  "weights": {
+    "bytes": 303299,
+    "file": "trl2d-ae-predictor.pt",
+    "sha256": "70f05b8a7a179858096c13a6462dad8802376ae75286526d6b737587e9d895bb"
+  }
+}

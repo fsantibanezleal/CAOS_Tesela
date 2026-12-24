@@ -1,0 +1,39 @@
+{
+  "architecture": {
+    "n_parameters": 51655,
+    "name": "set-field",
+    "params": {
+      "leaf": 256,
+      "patch": 8,
+      "siren_width": 64,
+      "width": 128
+    }
+  },
+  "case_id": "darcy",
+  "engine": {
+    "package": "teselado",
+    "version": "0.1.3"
+  },
+  "key": "set-field-p8",
+  "method_id": "set-field",
+  "metrics": {
+    "val_rel_l2": 0.023849590051313416
+  },
+  "schema": "tesela.checkpoint/v1",
+  "slot": "tokenizer",
+  "training": {
+    "batch": 128,
+    "device": "cuda",
+    "epochs": 3840,
+    "lr": 0.0002,
+    "precision": "fp32",
+    "seed": 0,
+    "split_sha256": "c08f5dd1f1516e46b729fbd8064048d16ee955e99c7d4326c11d600046666dd1",
+    "steps": 30000
+  },
+  "weights": {
+    "bytes": 214613,
+    "file": "darcy-set-field-p8.pt",
+    "sha256": "e49941eb9e04975584b34d467dece67a9ba7e535fe6ece5096527f0c0c50e5a4"
+  }
+}

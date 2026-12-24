@@ -1,0 +1,41 @@
+{
+  "architecture": {
+    "n_parameters": 852897,
+    "name": "vqvae",
+    "params": {
+      "codebook_size": 512,
+      "downsample": 8,
+      "latent_dim": 32,
+      "width": 64
+    }
+  },
+  "case_id": "trl2d",
+  "engine": {
+    "package": "teselado",
+    "version": "0.1.3"
+  },
+  "key": "vqvae",
+  "method_id": "vqvae",
+  "metrics": {
+    "codebook_usage": 0.994140625,
+    "perplexity": 30.863203441695514,
+    "val_rel_l2": 0.0479441997052258
+  },
+  "schema": "tesela.checkpoint/v1",
+  "slot": "tokenizer",
+  "training": {
+    "batch": 32,
+    "device": "cuda",
+    "epochs": 400,
+    "lr": 0.0002,
+    "precision": "fp32",
+    "seed": 0,
+    "split_sha256": "9466559710da7bb5f7352072b8017c183201ca64a52c2103e00ca27362bb0e47",
+    "steps": 12500
+  },
+  "weights": {
+    "bytes": 3506383,
+    "file": "trl2d-vqvae.pt",
+    "sha256": "5babe2ccd6090150599431cf41fa7603329f24e7ad545f6ea09eaa7a49137b26"
+  }
+}
