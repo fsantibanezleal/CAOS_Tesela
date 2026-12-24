@@ -59,10 +59,21 @@
       ]
     },
     {
+      "bytes": 136,
+      "dtype": "float64",
+      "name": "spectrum.k",
+      "offset": 10752,
+      "origin": null,
+      "scale": null,
+      "shape": [
+        17
+      ]
+    },
+    {
       "bytes": 1024,
       "dtype": "uint8",
       "name": "error.lorenzo",
-      "offset": 10752,
+      "offset": 10888,
       "origin": 0.0,
       "scale": 0.00392156862745098,
       "shape": [
@@ -74,7 +85,7 @@
       "bytes": 1024,
       "dtype": "uint8",
       "name": "error.certified",
-      "offset": 11776,
+      "offset": 11912,
       "origin": 0.0,
       "scale": 0.00392156862745098,
       "shape": [
@@ -86,7 +97,7 @@
       "bytes": 1024,
       "dtype": "uint8",
       "name": "error.lsq-projection",
-      "offset": 12800,
+      "offset": 12936,
       "origin": 0.0,
       "scale": 0.00392156862745098,
       "shape": [
@@ -98,7 +109,7 @@
       "bytes": 1024,
       "dtype": "uint8",
       "name": "error.tightened-bound",
-      "offset": 13824,
+      "offset": 13960,
       "origin": 0.0,
       "scale": 0.00392156862745098,
       "shape": [
@@ -107,10 +118,65 @@
       ]
     },
     {
+      "bytes": 136,
+      "dtype": "float64",
+      "name": "spectrum.truth",
+      "offset": 14984,
+      "origin": null,
+      "scale": null,
+      "shape": [
+        17
+      ]
+    },
+    {
+      "bytes": 136,
+      "dtype": "float64",
+      "name": "spectrum.lorenzo",
+      "offset": 15120,
+      "origin": null,
+      "scale": null,
+      "shape": [
+        17
+      ]
+    },
+    {
+      "bytes": 136,
+      "dtype": "float64",
+      "name": "spectrum.certified",
+      "offset": 15256,
+      "origin": null,
+      "scale": null,
+      "shape": [
+        17
+      ]
+    },
+    {
+      "bytes": 136,
+      "dtype": "float64",
+      "name": "spectrum.lsq-projection",
+      "offset": 15392,
+      "origin": null,
+      "scale": null,
+      "shape": [
+        17
+      ]
+    },
+    {
+      "bytes": 136,
+      "dtype": "float64",
+      "name": "spectrum.tightened-bound",
+      "offset": 15528,
+      "origin": null,
+      "scale": null,
+      "shape": [
+        17
+      ]
+    },
+    {
       "bytes": 8192,
       "dtype": "float64",
       "name": "v0",
-      "offset": 14848,
+      "offset": 15664,
       "origin": null,
       "scale": null,
       "shape": [
@@ -122,9 +188,9 @@
       "bytes": 1024,
       "dtype": "uint8",
       "name": "box",
-      "offset": 23040,
+      "offset": 23856,
       "origin": 0.0,
-      "scale": 0.00023968623638153077,
+      "scale": 0.00010486272841691972,
       "shape": [
         32,
         32
@@ -134,7 +200,7 @@
       "bytes": 1024,
       "dtype": "uint8",
       "name": "weights",
-      "offset": 24064,
+      "offset": 24880,
       "origin": 0.0,
       "scale": 1.0,
       "shape": [
@@ -146,7 +212,7 @@
       "bytes": 32,
       "dtype": "float64",
       "name": "targets",
-      "offset": 25088,
+      "offset": 25904,
       "origin": null,
       "scale": null,
       "shape": [
@@ -158,7 +224,7 @@
       "bytes": 8192,
       "dtype": "float64",
       "name": "expected_v",
-      "offset": 25120,
+      "offset": 25936,
       "origin": null,
       "scale": null,
       "shape": [
@@ -170,7 +236,7 @@
       "bytes": 32,
       "dtype": "float64",
       "name": "expected_lambda",
-      "offset": 33312,
+      "offset": 34128,
       "origin": null,
       "scale": null,
       "shape": [
@@ -180,25 +246,30 @@
     }
   ],
   "binary": {
-    "bytes": 33344,
+    "bytes": 34160,
     "path": "fx-grid/e1e-3/bundle.bin",
-    "sha256": "2139cbfd1a1be9f0344a9bb29c188c7f9b54392e6ec0e49fda63a5578323a576"
+    "sha256": "b71c7e0ed3934fd311998284247bb408ba6f50755f19adb3a1f8aa89fd42cf1f"
   },
   "bound": {
     "bound_rel": 0.001,
     "delta": 2.9960779547691346e-06,
     "eps": 0.0029960779547691346,
-    "eps_q": 0.0027531869695226036,
+    "eps_q": 0.0028880104774872146,
     "tag": "e1e-3",
     "tau": 0.007669959564208985
   },
   "case_id": "fx-grid",
   "description": {
     "codec_id": "certified",
-    "payload_bits": 3184,
+    "payload_bits": 3016,
     "streams": [
       {
-        "bits": 3048,
+        "bits": 88,
+        "name": "offsets",
+        "role": "side"
+      },
+      {
+        "bits": 2856,
         "name": "base.residual",
         "role": "residual"
       },
@@ -208,7 +279,7 @@
         "role": "escapes"
       },
       {
-        "bits": 88,
+        "bits": 24,
         "name": "targets",
         "role": "side"
       },
@@ -247,11 +318,11 @@
       "payload_bits": 2936
     },
     {
-      "bpv": 3.109375,
+      "bpv": 2.9453125,
       "error_array": "error.certified",
-      "max_err_over_eps": 0.9452143520032598,
+      "max_err_over_eps": 0.9689282665424895,
       "method_id": "certified",
-      "payload_bits": 3184
+      "payload_bits": 3016
     },
     {
       "bpv": 2.96875,

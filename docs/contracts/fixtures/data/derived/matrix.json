@@ -1,4 +1,5 @@
 {
+  "ablation": [],
   "bounds": [
     {
       "bound_rel": 0.001,
@@ -33,12 +34,23 @@
         "cpu": 0.999764313132931,
         "cuda": null
       },
+      "decoders_integral": {
+        "browser": null,
+        "cpu": 7.683817478495886,
+        "cuda": null
+      },
       "encode_ms": null,
       "integral_err_over_tau": 7.683817478495886,
+      "interval_reason": {
+        "en": "One held-out field: the interval is the value itself.",
+        "es": "Un solo campo reservado: el intervalo es el propio valor."
+      },
+      "learned_stats": null,
       "max_err_over_eps": 0.999764313132931,
       "method_id": "lorenzo",
       "model": null,
       "n": 1,
+      "prefixes": [],
       "psnr": {
         "ci_high": 64.7714994157563,
         "ci_low": 64.7714994157563,
@@ -60,33 +72,44 @@
       "bound": "e1e-3",
       "bound_violations": 0,
       "bpv": {
-        "ci_high": 3.109375,
-        "ci_low": 3.109375,
-        "median": 3.109375
+        "ci_high": 2.9453125,
+        "ci_low": 2.9453125,
+        "median": 2.9453125
       },
       "case_id": "fx-grid",
       "decode_ms": null,
       "decoders": {
         "browser": null,
-        "cpu": 0.9452143520032598,
+        "cpu": 0.9689282665424895,
+        "cuda": null
+      },
+      "decoders_integral": {
+        "browser": null,
+        "cpu": 0.8879351520725394,
         "cuda": null
       },
       "encode_ms": null,
-      "integral_err_over_tau": 0.8880828045133706,
-      "max_err_over_eps": 0.9452143520032598,
+      "integral_err_over_tau": 0.8879351520725394,
+      "interval_reason": {
+        "en": "One held-out field: the interval is the value itself.",
+        "es": "Un solo campo reservado: el intervalo es el propio valor."
+      },
+      "learned_stats": null,
+      "max_err_over_eps": 0.9689282665424895,
       "method_id": "certified",
       "model": null,
       "n": 1,
+      "prefixes": [],
       "psnr": {
-        "ci_high": 65.71868695084932,
-        "ci_low": 65.71868695084932,
-        "median": 65.71868695084932
+        "ci_high": 64.97457057908628,
+        "ci_low": 64.97457057908628,
+        "median": 64.97457057908628
       },
       "reason": null,
       "rel_l2": {
-        "ci_high": 0.0007212301472030878,
-        "ci_low": 0.0007212301472030878,
-        "median": 0.0007212301472030878
+        "ci_high": 0.0007857414978207365,
+        "ci_low": 0.0007857414978207365,
+        "median": 0.0007857414978207365
       },
       "status": "measured",
       "units_violations": {
@@ -109,12 +132,23 @@
         "cpu": 1.0739697671860577,
         "cuda": null
       },
+      "decoders_integral": {
+        "browser": null,
+        "cpu": 0.8874222541201782,
+        "cuda": null
+      },
       "encode_ms": null,
       "integral_err_over_tau": 0.8874222541201782,
+      "interval_reason": {
+        "en": "One held-out field: the interval is the value itself.",
+        "es": "Un solo campo reservado: el intervalo es el propio valor."
+      },
+      "learned_stats": null,
       "max_err_over_eps": 1.0739697671860577,
       "method_id": "lsq-projection",
       "model": null,
       "n": 1,
+      "prefixes": [],
       "psnr": {
         "ci_high": 64.79849090560056,
         "ci_low": 64.79849090560056,
@@ -147,12 +181,23 @@
         "cpu": 0.008912612175817906,
         "cuda": null
       },
+      "decoders_integral": {
+        "browser": null,
+        "cpu": 0.026080083759456,
+        "cuda": null
+      },
       "encode_ms": null,
       "integral_err_over_tau": 0.026080083759456,
+      "interval_reason": {
+        "en": "One held-out field: the interval is the value itself.",
+        "es": "Un solo campo reservado: el intervalo es el propio valor."
+      },
+      "learned_stats": null,
       "max_err_over_eps": 0.008912612175817906,
       "method_id": "tightened-bound",
       "model": null,
       "n": 1,
+      "prefixes": [],
       "psnr": {
         "ci_high": 105.63117251210515,
         "ci_low": 105.63117251210515,
@@ -175,37 +220,49 @@
     {
       "bound": "e1e-3",
       "case_id": "fx-grid",
-      "median_ratio": 1.0844686648501363,
+      "median_ratio": 1.0272479564032697,
       "method_a": "certified",
       "method_b": "lorenzo",
       "n": 1,
-      "wilcoxon_p": 1.0
+      "reason": {
+        "en": "Fewer than two fields are paired: no Wilcoxon test.",
+        "es": "Hay menos de dos campos pareados: no hay prueba de Wilcoxon."
+      },
+      "wilcoxon_p": null
     },
     {
       "bound": "e1e-3",
       "case_id": "fx-grid",
-      "median_ratio": 1.0473684210526315,
+      "median_ratio": 0.9921052631578947,
       "method_a": "certified",
       "method_b": "lsq-projection",
       "n": 1,
-      "wilcoxon_p": 1.0
+      "reason": {
+        "en": "Fewer than two fields are paired: no Wilcoxon test.",
+        "es": "Hay menos de dos campos pareados: no hay prueba de Wilcoxon."
+      },
+      "wilcoxon_p": null
     },
     {
       "bound": "e1e-3",
       "case_id": "fx-grid",
-      "median_ratio": 0.2742935906271537,
+      "median_ratio": 0.25982081323225364,
       "method_a": "certified",
       "method_b": "tightened-bound",
       "n": 1,
-      "wilcoxon_p": 1.0
+      "reason": {
+        "en": "Fewer than two fields are paired: no Wilcoxon test.",
+        "es": "Hay menos de dos campos pareados: no hay prueba de Wilcoxon."
+      },
+      "wilcoxon_p": null
     }
   ],
   "criteria": [
     {
       "id": "certified-bound-cpu",
       "measured": {
-        "en": "Largest error 0.9452 eps over 1 field-bound pairs; 0 violations.",
-        "es": "Mayor error 0.9452 eps en 1 pares campo-cota; 0 violaciones."
+        "en": "CPU 0.9689 eps",
+        "es": "CPU 0,9689 eps"
       },
       "met": true,
       "method_id": "certified",
@@ -217,8 +274,8 @@
     {
       "id": "certified-bound-cuda",
       "measured": {
-        "en": "The CUDA decoder is not yet measured.",
-        "es": "El decodificador de CUDA aún no se mide."
+        "en": "CUDA not measured on 1 of 1 cells",
+        "es": "CUDA sin medir en 1 de 1 celdas"
       },
       "met": false,
       "method_id": "certified",
@@ -230,8 +287,8 @@
     {
       "id": "certified-bound-browser",
       "measured": {
-        "en": "The browser decoder is not yet measured.",
-        "es": "El decodificador del navegador aún no se mide."
+        "en": "browser not measured on 1 of 1 cells",
+        "es": "browser sin medir en 1 de 1 celdas"
       },
       "met": false,
       "method_id": "certified",
@@ -243,23 +300,23 @@
     {
       "id": "certified-integrals",
       "measured": {
-        "en": "Largest region-integral error 0.8881 tau over 1 field-bound pairs.",
-        "es": "Mayor error de integral por región 0.8881 tau en 1 pares campo-cota."
+        "en": "CPU 0.8879 tau; CUDA not measured on 1 of 1 cells; browser not measured on 1 of 1 cells",
+        "es": "CPU 0,8879 tau; CUDA sin medir en 1 de 1 celdas; browser sin medir en 1 de 1 celdas"
       },
-      "met": true,
+      "met": false,
       "method_id": "certified",
       "statement": {
-        "en": "Every region integral of the certified recovery is within its tolerance.",
-        "es": "Cada integral por región de la recuperación certificada está dentro de su tolerancia."
+        "en": "Every region integral of the certified recovery is within its tolerance on every decoder platform.",
+        "es": "Cada integral por región de la recuperación certificada está dentro de su tolerancia en cada plataforma de decodificación."
       }
     },
     {
       "id": "certified-overhead",
       "measured": {
-        "en": "Median rate ratio 1.084 against the Lorenzo predictor over 1 comparisons.",
-        "es": "Razón mediana de tasa 1.084 frente al predictor de Lorenzo en 1 comparaciones."
+        "en": "Median rate ratio 1.027 against the Lorenzo predictor over 1 comparisons (limit 1.05).",
+        "es": "Razón mediana de tasa 1,027 frente al predictor de Lorenzo en 1 comparaciones (límite 1,05)."
       },
-      "met": false,
+      "met": true,
       "method_id": "certified",
       "statement": {
         "en": "The median rate of the certified recovery exceeds the Lorenzo predictor's by at most 5%.",
@@ -269,14 +326,339 @@
     {
       "id": "certified-rate-vs-tightened",
       "measured": {
-        "en": "Median rate ratio 0.2743 against the tightened pointwise bound over 1 comparisons.",
-        "es": "Razón mediana de tasa 0.2743 frente a la cota puntual ajustada en 1 comparaciones."
+        "en": "Median rate ratio 0.2598 against the tightened pointwise bound over 1 comparisons (limit 0.7).",
+        "es": "Razón mediana de tasa 0,2598 frente a la cota puntual ajustada en 1 comparaciones (límite 0,7)."
       },
       "met": true,
       "method_id": "certified",
       "statement": {
         "en": "The median rate of the certified recovery is at least 30% below the tightened pointwise bound's.",
         "es": "La tasa mediana de la recuperación certificada es al menos 30% menor que la de la cota puntual ajustada."
+      }
+    },
+    {
+      "id": "certified-sz3-recovery",
+      "measured": {
+        "en": "No measured cell of certified-sz3: the row is absent from the matrix, so the recovery is not checked.",
+        "es": "Ninguna celda medida de certified-sz3: la fila falta en la matriz, así que the recovery no se comprueba."
+      },
+      "met": false,
+      "method_id": "certified-sz3",
+      "statement": {
+        "en": "The certified recovery over SZ3 keeps the pointwise bound and every region integral on every platform measured.",
+        "es": "La recuperación certificada sobre SZ3 mantiene la cota puntual y cada integral por región en cada plataforma medida."
+      }
+    },
+    {
+      "id": "certified-set-field-recovery",
+      "measured": {
+        "en": "No measured cell of certified-set-field: the row is absent from the matrix, so the recovery is not checked.",
+        "es": "Ninguna celda medida de certified-set-field: la fila falta en la matriz, así que the recovery no se comprueba."
+      },
+      "met": false,
+      "method_id": "certified-set-field",
+      "statement": {
+        "en": "The certified recovery over the set-field tokenizer keeps the pointwise bound and every region integral on every platform measured.",
+        "es": "La recuperación certificada sobre el tokenizador de campos por conjuntos mantiene la cota puntual y cada integral por región en cada plataforma medida."
+      }
+    },
+    {
+      "id": "tessellation-rate",
+      "measured": {
+        "en": "No comparison of the tessellation with the set-field tokenizer: one of the rows is absent, so the rate is not checked.",
+        "es": "Sin comparación de la teselación con el tokenizador de campos por conjuntos: falta una de las filas, así que la tasa no se comprueba."
+      },
+      "met": false,
+      "method_id": "tessellation",
+      "statement": {
+        "en": "The tessellation codes at most 0.9 of the set-field tokenizer's bits and the paired Wilcoxon p is below 0.01, on at least 4 of the six counted cases at every bound.",
+        "es": "La teselación codifica a lo más 0,9 de los bits del tokenizador de campos por conjuntos y el p de Wilcoxon pareado es menor que 0,01, en al menos 4 de los seis casos contados en cada cota."
+      }
+    },
+    {
+      "id": "tessellation-prefix-bounds",
+      "measured": {
+        "en": "No measured cell of the tessellation or the full codec: the prefix bounds are not checked.",
+        "es": "Ninguna celda medida de la teselación ni del códec completo: las cotas de prefijo no se comprueban."
+      },
+      "met": false,
+      "method_id": "tessellation",
+      "statement": {
+        "en": "No value of a prefix decode of the tessellation or of the full codec has an error above its certified bound.",
+        "es": "Ningún valor de una decodificación por prefijo de la teselación ni del códec completo tiene un error mayor que su cota certificada."
+      }
+    },
+    {
+      "id": "tessellation-bound-tightness",
+      "measured": {
+        "en": "No measured tightness: no prefix of the tessellation or the full codec has a certified bound over a measured error.",
+        "es": "Sin estrechez medida: ningún prefijo de la teselación ni del códec completo tiene una cota certificada sobre un error medido."
+      },
+      "met": false,
+      "method_id": "tessellation",
+      "statement": {
+        "en": "The median of the certified bound over the measured error of the leaves is at most 1.25.",
+        "es": "La mediana de la cota certificada sobre el error medido de las hojas es a lo más 1,25."
+      }
+    },
+    {
+      "id": "tesela-recovery",
+      "measured": {
+        "en": "No measured cell of tesela: the row is absent from the matrix, so the recovery is not checked.",
+        "es": "Ninguna celda medida de tesela: la fila falta en la matriz, así que the recovery no se comprueba."
+      },
+      "met": false,
+      "method_id": "tesela",
+      "statement": {
+        "en": "The full codec keeps the pointwise bound and every region integral on every decoder platform.",
+        "es": "El códec completo mantiene la cota puntual y cada integral por región en cada plataforma de decodificación."
+      }
+    },
+    {
+      "id": "zstd-exact",
+      "measured": {
+        "en": "No measured cell of zstd: the row is absent from the matrix, so the acceptance criterion is not checked.",
+        "es": "Ninguna celda medida de zstd: la fila falta en la matriz, así que the acceptance criterion no se comprueba."
+      },
+      "met": false,
+      "method_id": "zstd",
+      "statement": {
+        "en": "The lossless reference decodes every value exactly.",
+        "es": "La referencia sin pérdida decodifica cada valor exactamente."
+      }
+    },
+    {
+      "id": "lorenzo-bound-holds",
+      "measured": {
+        "en": "Largest error 0.9998 eps over 1 cells; 0 cells above the bound.",
+        "es": "Mayor error 0,9998 eps en 1 celdas; 0 celdas sobre la cota."
+      },
+      "met": true,
+      "method_id": "lorenzo",
+      "statement": {
+        "en": "Lorenzo predictor decodes every value within the pointwise bound.",
+        "es": "Predictor de Lorenzo decodifica cada valor dentro de la cota puntual."
+      }
+    },
+    {
+      "id": "sz3-bound-holds",
+      "measured": {
+        "en": "No measured cell of sz3: the row is absent from the matrix, so the acceptance criterion is not checked.",
+        "es": "Ninguna celda medida de sz3: la fila falta en la matriz, así que the acceptance criterion no se comprueba."
+      },
+      "met": false,
+      "method_id": "sz3",
+      "statement": {
+        "en": "Interpolation and Lorenzo prediction (SZ3) decodes every value within the pointwise bound.",
+        "es": "Predicción por interpolación y Lorenzo (SZ3) decodifica cada valor dentro de la cota puntual."
+      }
+    },
+    {
+      "id": "zfp-bound-holds",
+      "measured": {
+        "en": "No measured cell of zfp: the row is absent from the matrix, so the acceptance criterion is not checked.",
+        "es": "Ninguna celda medida de zfp: la fila falta en la matriz, así que the acceptance criterion no se comprueba."
+      },
+      "met": false,
+      "method_id": "zfp",
+      "statement": {
+        "en": "Block transform coding with fixed accuracy (ZFP) decodes every value within the pointwise bound.",
+        "es": "Transformada por bloques con exactitud fija (ZFP) decodifica cada valor dentro de la cota puntual."
+      }
+    },
+    {
+      "id": "sperr-bound-holds",
+      "measured": {
+        "en": "No measured cell of sperr: the row is absent from the matrix, so the acceptance criterion is not checked.",
+        "es": "Ninguna celda medida de sperr: la fila falta en la matriz, así que the acceptance criterion no se comprueba."
+      },
+      "met": false,
+      "method_id": "sperr",
+      "statement": {
+        "en": "Wavelet coding with outlier correction (SPERR) decodes every value within the pointwise bound.",
+        "es": "Codificación wavelet con corrección de atípicos (SPERR) decodifica cada valor dentro de la cota puntual."
+      }
+    },
+    {
+      "id": "patch-pca-bound-holds",
+      "measured": {
+        "en": "No measured cell of patch-pca: the row is absent from the matrix, so the acceptance criterion is not checked.",
+        "es": "Ninguna celda medida de patch-pca: la fila falta en la matriz, así que the acceptance criterion no se comprueba."
+      },
+      "met": false,
+      "method_id": "patch-pca",
+      "statement": {
+        "en": "Patch principal components decodes every value within the pointwise bound.",
+        "es": "Componentes principales de parches decodifica cada valor dentro de la cota puntual."
+      }
+    },
+    {
+      "id": "shape-gain-vq-bound-holds",
+      "measured": {
+        "en": "No measured cell of shape-gain-vq: the row is absent from the matrix, so the acceptance criterion is not checked.",
+        "es": "Ninguna celda medida de shape-gain-vq: la fila falta en la matriz, así que the acceptance criterion no se comprueba."
+      },
+      "met": false,
+      "method_id": "shape-gain-vq",
+      "statement": {
+        "en": "Shape-gain vector quantization of patches decodes every value within the pointwise bound.",
+        "es": "Cuantización vectorial forma-ganancia de parches decodifica cada valor dentro de la cota puntual."
+      }
+    },
+    {
+      "id": "legendre-bound-holds",
+      "measured": {
+        "en": "No measured cell of legendre: the row is absent from the matrix, so the acceptance criterion is not checked.",
+        "es": "Ninguna celda medida de legendre: la fila falta en la matriz, así que the acceptance criterion no se comprueba."
+      },
+      "met": false,
+      "method_id": "legendre",
+      "statement": {
+        "en": "Legendre polynomial patch fits decodes every value within the pointwise bound.",
+        "es": "Ajustes polinomiales de Legendre por parche decodifica cada valor dentro de la cota puntual."
+      }
+    },
+    {
+      "id": "vqvae-bound-holds",
+      "measured": {
+        "en": "No measured cell of vqvae: the row is absent from the matrix, so the acceptance criterion is not checked.",
+        "es": "Ninguna celda medida de vqvae: la fila falta en la matriz, así que the acceptance criterion no se comprueba."
+      },
+      "met": false,
+      "method_id": "vqvae",
+      "statement": {
+        "en": "Convolutional VQ-VAE tokenizer decodes every value within the pointwise bound.",
+        "es": "Tokenizador VQ-VAE convolucional decodifica cada valor dentro de la cota puntual."
+      }
+    },
+    {
+      "id": "vqvae-usage-perplexity",
+      "measured": {
+        "en": "No measured cell of vqvae: the row is absent from the matrix, so the acceptance criterion is not checked.",
+        "es": "Ninguna celda medida de vqvae: la fila falta en la matriz, así que the acceptance criterion no se comprueba."
+      },
+      "met": false,
+      "method_id": "vqvae",
+      "statement": {
+        "en": "The codebook usage and the perplexity of the vector-quantized tokenizer are reported.",
+        "es": "El uso del libro de códigos y la perplejidad del tokenizador cuantizado vectorialmente se informan."
+      }
+    },
+    {
+      "id": "fsq-bound-holds",
+      "measured": {
+        "en": "No measured cell of fsq: the row is absent from the matrix, so the acceptance criterion is not checked.",
+        "es": "Ninguna celda medida de fsq: la fila falta en la matriz, así que the acceptance criterion no se comprueba."
+      },
+      "met": false,
+      "method_id": "fsq",
+      "statement": {
+        "en": "Convolutional finite scalar quantization tokenizer decodes every value within the pointwise bound.",
+        "es": "Tokenizador convolucional por cuantización escalar finita decodifica cada valor dentro de la cota puntual."
+      }
+    },
+    {
+      "id": "rfsq-bound-holds",
+      "measured": {
+        "en": "No measured cell of rfsq: the row is absent from the matrix, so the acceptance criterion is not checked.",
+        "es": "Ninguna celda medida de rfsq: la fila falta en la matriz, así que the acceptance criterion no se comprueba."
+      },
+      "met": false,
+      "method_id": "rfsq",
+      "statement": {
+        "en": "Residual finite scalar quantization tokenizer decodes every value within the pointwise bound.",
+        "es": "Tokenizador por cuantización escalar finita residual decodifica cada valor dentro de la cota puntual."
+      }
+    },
+    {
+      "id": "rfsq-prefixes-decode",
+      "measured": {
+        "en": "No measured cell of rfsq: the row is absent from the matrix, so the acceptance criterion is not checked.",
+        "es": "Ninguna celda medida de rfsq: la fila falta en la matriz, así que the acceptance criterion no se comprueba."
+      },
+      "met": false,
+      "method_id": "rfsq",
+      "statement": {
+        "en": "Every prefix of the residual finite scalar quantization description decodes.",
+        "es": "Cada prefijo de la descripción de cuantización escalar finita residual se decodifica."
+      }
+    },
+    {
+      "id": "ae-predictor-bound-holds",
+      "measured": {
+        "en": "No measured cell of ae-predictor: the row is absent from the matrix, so the acceptance criterion is not checked.",
+        "es": "Ninguna celda medida de ae-predictor: la fila falta en la matriz, así que the acceptance criterion no se comprueba."
+      },
+      "met": false,
+      "method_id": "ae-predictor",
+      "statement": {
+        "en": "Autoencoder prediction with an error-bounded quantizer decodes every value within the pointwise bound.",
+        "es": "Predicción por autocodificador con cuantizador acotado decodifica cada valor dentro de la cota puntual."
+      }
+    },
+    {
+      "id": "set-field-bound-holds",
+      "measured": {
+        "en": "No measured cell of set-field: the row is absent from the matrix, so the acceptance criterion is not checked.",
+        "es": "Ninguna celda medida de set-field: la fila falta en la matriz, así que the acceptance criterion no se comprueba."
+      },
+      "met": false,
+      "method_id": "set-field",
+      "statement": {
+        "en": "Set-field tokenizer decodes every value within the pointwise bound.",
+        "es": "Tokenizador de campos por conjuntos decodifica cada valor dentro de la cota puntual."
+      }
+    },
+    {
+      "id": "lsq-projection-integrals",
+      "measured": {
+        "en": "Largest region-integral error 0.8874 tau over 1 cells; 0 cells above the tolerance.",
+        "es": "Mayor error de integral por región 0,8874 tau en 1 celdas; 0 celdas sobre la tolerancia."
+      },
+      "met": true,
+      "method_id": "lsq-projection",
+      "statement": {
+        "en": "Least-squares integral projection keeps every region integral within its tolerance.",
+        "es": "Proyección de integrales por mínimos cuadrados mantiene cada integral por región dentro de su tolerancia."
+      }
+    },
+    {
+      "id": "tightened-bound-bound-holds",
+      "measured": {
+        "en": "Largest error 0.008913 eps over 1 cells; 0 cells above the bound.",
+        "es": "Mayor error 0,008913 eps en 1 celdas; 0 celdas sobre la cota."
+      },
+      "met": true,
+      "method_id": "tightened-bound",
+      "statement": {
+        "en": "Tightened pointwise bound decodes every value within the pointwise bound.",
+        "es": "Cota puntual ajustada decodifica cada valor dentro de la cota puntual."
+      }
+    },
+    {
+      "id": "tightened-bound-integrals",
+      "measured": {
+        "en": "Largest region-integral error 0.02608 tau over 1 cells; 0 cells above the tolerance.",
+        "es": "Mayor error de integral por región 0,02608 tau en 1 celdas; 0 celdas sobre la tolerancia."
+      },
+      "met": true,
+      "method_id": "tightened-bound",
+      "statement": {
+        "en": "Tightened pointwise bound keeps every region integral within its tolerance.",
+        "es": "Cota puntual ajustada mantiene cada integral por región dentro de su tolerancia."
+      }
+    },
+    {
+      "id": "tessellation-bound-holds",
+      "measured": {
+        "en": "No measured cell of tessellation: the row is absent from the matrix, so the acceptance criterion is not checked.",
+        "es": "Ninguna celda medida de tessellation: la fila falta en la matriz, así que the acceptance criterion no se comprueba."
+      },
+      "met": false,
+      "method_id": "tessellation",
+      "statement": {
+        "en": "Bound-targeted tessellation decodes every value within the pointwise bound.",
+        "es": "Teselación dirigida por la cota decodifica cada valor dentro de la cota puntual."
       }
     }
   ],
@@ -365,5 +747,5 @@
     }
   ],
   "schema": "tesela.matrix/v1",
-  "teselado_version": "0.1.1"
+  "teselado_version": "0.1.3"
 }

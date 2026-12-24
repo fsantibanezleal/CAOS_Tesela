@@ -16,7 +16,7 @@
       "bytes": 8192,
       "dtype": "float64",
       "name": "v0",
-      "offset": 14848,
+      "offset": 15664,
       "origin": null,
       "scale": null,
       "shape": [
@@ -28,9 +28,9 @@
       "bytes": 1024,
       "dtype": "uint8",
       "name": "box",
-      "offset": 23040,
+      "offset": 23856,
       "origin": 0.0,
-      "scale": 0.00023968623638153077,
+      "scale": 0.00010486272841691972,
       "shape": [
         32,
         32
@@ -40,7 +40,7 @@
       "bytes": 1024,
       "dtype": "uint8",
       "name": "weights",
-      "offset": 24064,
+      "offset": 24880,
       "origin": 0.0,
       "scale": 1.0,
       "shape": [
@@ -52,7 +52,7 @@
       "bytes": 32,
       "dtype": "float64",
       "name": "targets",
-      "offset": 25088,
+      "offset": 25904,
       "origin": null,
       "scale": null,
       "shape": [
@@ -64,7 +64,7 @@
       "bytes": 8192,
       "dtype": "float64",
       "name": "expected_v",
-      "offset": 25120,
+      "offset": 25936,
       "origin": null,
       "scale": null,
       "shape": [
@@ -76,7 +76,7 @@
       "bytes": 32,
       "dtype": "float64",
       "name": "expected_lambda",
-      "offset": 33312,
+      "offset": 34128,
       "origin": null,
       "scale": null,
       "shape": [
@@ -86,22 +86,22 @@
     }
   ],
   "binary": {
-    "bytes": 33344,
+    "bytes": 34160,
     "path": "fx-grid/e1e-3/bundle.bin",
-    "sha256": "2139cbfd1a1be9f0344a9bb29c188c7f9b54392e6ec0e49fda63a5578323a576"
+    "sha256": "b71c7e0ed3934fd311998284247bb408ba6f50755f19adb3a1f8aa89fd42cf1f"
   },
   "bound": {
     "delta": 2.9960779547691346e-06,
     "eps": 0.0029960779547691346,
-    "eps_q": 0.0027531869695226036,
+    "eps_q": 0.0028880104774872146,
     "tag": "e1e-3",
     "tau": 0.007669959564208985
   },
   "case_id": "fx-grid",
   "expected": {
-    "integral_err_over_tau": 0.8880828045133706,
+    "integral_err_over_tau": 0.8879351520725394,
     "iterations": 1,
-    "max_err_over_eps": 0.9452143520032598
+    "max_err_over_eps": 0.9689282665424895
   },
   "functionals": 1,
   "n_regions": 4,
