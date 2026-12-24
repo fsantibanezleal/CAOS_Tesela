@@ -50,6 +50,7 @@
       "method_id": "lorenzo",
       "model": null,
       "n": 1,
+      "n_runs": 1,
       "prefixes": [],
       "psnr": {
         "ci_high": 64.7714994157563,
@@ -99,6 +100,7 @@
       "method_id": "certified",
       "model": null,
       "n": 1,
+      "n_runs": 1,
       "prefixes": [],
       "psnr": {
         "ci_high": 64.97457057908628,
@@ -148,6 +150,7 @@
       "method_id": "lsq-projection",
       "model": null,
       "n": 1,
+      "n_runs": 1,
       "prefixes": [],
       "psnr": {
         "ci_high": 64.79849090560056,
@@ -197,6 +200,7 @@
       "method_id": "tightened-bound",
       "model": null,
       "n": 1,
+      "n_runs": 1,
       "prefixes": [],
       "psnr": {
         "ci_high": 105.63117251210515,
@@ -224,6 +228,7 @@
       "method_a": "certified",
       "method_b": "lorenzo",
       "n": 1,
+      "n_runs": 1,
       "reason": {
         "en": "Fewer than two fields are paired: no Wilcoxon test.",
         "es": "Hay menos de dos campos pareados: no hay prueba de Wilcoxon."
@@ -237,6 +242,7 @@
       "method_a": "certified",
       "method_b": "lsq-projection",
       "n": 1,
+      "n_runs": 1,
       "reason": {
         "en": "Fewer than two fields are paired: no Wilcoxon test.",
         "es": "Hay menos de dos campos pareados: no hay prueba de Wilcoxon."
@@ -250,6 +256,7 @@
       "method_a": "certified",
       "method_b": "tightened-bound",
       "n": 1,
+      "n_runs": 1,
       "reason": {
         "en": "Fewer than two fields are paired: no Wilcoxon test.",
         "es": "Hay menos de dos campos pareados: no hay prueba de Wilcoxon."

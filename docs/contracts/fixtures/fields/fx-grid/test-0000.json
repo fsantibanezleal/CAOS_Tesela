@@ -16,6 +16,7 @@
     ]
   },
   "dtype": "float32",
+  "run": "00-0000",
   "sample_id": "test-0000",
   "schema": "tesela.field/v1",
   "source": {
