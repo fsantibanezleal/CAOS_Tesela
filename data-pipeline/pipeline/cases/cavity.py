@@ -1,7 +1,8 @@
 """cavity: the x-component of the velocity in CFDBench's lid-driven cavity problems (Apache-2.0 tag, 64 x 64 grid, float64, one
-case per boundary condition, geometry or fluid property, a variable number of time steps). The split is 80/10/10 by case in the
-archive's listed order (boundary-condition cases first, fluid-property cases last); 36 held-out fields are chosen by a step over
-the test samples."""
+run per boundary condition, geometry or fluid property, a variable number of time steps). The archive lists the runs by kind and,
+within a kind, by parameter, so its last tenth is one corner of the fluid properties in one container under one lid speed. The
+split therefore takes whole runs at fixed positions within each kind: of every ten, one for validation and one for test. The 36
+held-out fields are shared by the test runs."""
 from __future__ import annotations
 
 from ..datasets.cfdbench import CFDBenchReader
@@ -24,7 +25,7 @@ CASE = Case(
     publish="fields",
     max_bpv=64.0,
     reader=CFDBenchReader("u"),
-    split_spec={"policy": "contiguous", "file": "cavity.zip", "note": {
-        "en": "CFDBench cavity: the cases in the archive's listed order (boundary conditions, geometries, fluid properties), then the time steps of each case; 80/10/10 by case, so a case is in one split. 36 held-out fields: a constant step over the test samples.",
-        "es": "Cavidad de CFDBench: los casos en el orden en que el archivo los lista (condiciones de borde, geometrías, propiedades del fluido) y luego los pasos de tiempo de cada caso; 80/10/10 por caso, de modo que un caso está en una partición. 36 campos reservados: un paso constante sobre las muestras de prueba."}},
+    split_spec={"policy": "interleaved", "file": "cavity.zip", "every": 10, "val": 2, "test": 7, "note": {
+        "en": "CFDBench cavity: whole runs, taken within each kind (boundary conditions, geometries, fluid properties) in the archive's listed order. Of every ten runs of a kind, the third goes to validation and the eighth to test, so each selection holds the three kinds and a run is in one selection. 36 held-out fields: two or three per test run, at a constant step that ends at its last time step, never its initial condition.",
+        "es": "Cavidad de CFDBench: corridas completas, tomadas dentro de cada tipo (condiciones de borde, geometrías, propiedades del fluido) en el orden en que el archivo las lista. De cada diez corridas de un tipo, la tercera va a validación y la octava a prueba, de modo que cada selección tiene los tres tipos y una corrida está en una sola. 36 campos reservados: dos o tres por corrida de prueba, a un paso constante que termina en su último paso de tiempo, nunca su condición inicial."}},
 )

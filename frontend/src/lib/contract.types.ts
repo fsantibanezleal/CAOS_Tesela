@@ -5,7 +5,7 @@
 // time, and `satisfies` ties each descriptor to its generated type (a key added to or removed from a schema and not here
 // fails `tsc`). contract.test.ts reads the committed artifacts and the provider tree against the descriptors in both
 // directions, types included, so the pipeline cannot ship a shape the web does not read, and the web cannot read a key
-// the pipeline does not write (T11). Consumed: case-index 3.0.0, case-manifest 5.1.0, case-bundle 1.1.0,
+// the pipeline does not write (T11). Consumed: case-index 3.0.0, case-manifest 5.2.0, case-bundle 1.1.0,
 // recovery-fixture 1.0.0, method-matrix 1.2.0, readiness 2.0.0.
 import type { components } from './contract.gen';
 
@@ -139,7 +139,7 @@ export const MANIFEST = {
   variable: { object: { name: 'string', unit: 'string', range: { tuple: ['number', 'number'] } } satisfies Record<keyof CaseManifest['variable'], Kind> },
   split: {
     object: {
-      policy: { enum: ['official', 'contiguous', 'spatial', 'seeded-random', 'temporal'] },
+      policy: { enum: ['official', 'contiguous', 'interleaved', 'spatial', 'seeded-random', 'temporal'] },
       train: 'integer',
       val: 'integer',
       test: 'integer',

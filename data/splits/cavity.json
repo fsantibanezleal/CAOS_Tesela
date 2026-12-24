@@ -2,32 +2,200 @@
   "case_id": "cavity",
   "counts": {
     "evaluate": 36,
-    "test": 92,
-    "train": 10895,
-    "val": 1694
+    "test": 445,
+    "train": 10754,
+    "val": 1482
   },
   "dataset_id": "cfdbench-cavity",
   "evaluate": [
     {
       "file": "cavity.zip",
-      "start": 12589,
+      "start": 105,
+      "step": 8,
+      "stop": 114
+    },
+    {
+      "file": "cavity.zip",
+      "start": 337,
+      "step": 13,
+      "stop": 351
+    },
+    {
+      "file": "cavity.zip",
+      "start": 663,
+      "step": 14,
+      "stop": 692
+    },
+    {
+      "file": "cavity.zip",
+      "start": 1310,
+      "step": 20,
+      "stop": 1351
+    },
+    {
+      "file": "cavity.zip",
+      "start": 2995,
+      "step": 34,
+      "stop": 3064
+    },
+    {
+      "file": "cavity.zip",
+      "start": 5286,
+      "step": 13,
+      "stop": 5313
+    },
+    {
+      "file": "cavity.zip",
+      "start": 6200,
+      "step": 12,
+      "stop": 6225
+    },
+    {
+      "file": "cavity.zip",
+      "start": 6818,
+      "step": 10,
+      "stop": 6839
+    },
+    {
+      "file": "cavity.zip",
+      "start": 6954,
       "step": 2,
-      "stop": 12660
+      "stop": 6957
+    },
+    {
+      "file": "cavity.zip",
+      "start": 7097,
+      "step": 2,
+      "stop": 7100
+    },
+    {
+      "file": "cavity.zip",
+      "start": 8760,
+      "step": 6,
+      "stop": 8767
+    },
+    {
+      "file": "cavity.zip",
+      "start": 9840,
+      "step": 2,
+      "stop": 9843
+    },
+    {
+      "file": "cavity.zip",
+      "start": 11931,
+      "step": 14,
+      "stop": 11946
+    },
+    {
+      "file": "cavity.zip",
+      "start": 12587,
+      "step": 1,
+      "stop": 12589
+    },
+    {
+      "file": "cavity.zip",
+      "start": 12643,
+      "step": 6,
+      "stop": 12650
     }
   ],
   "note": {
-    "en": "CFDBench cavity: the cases in the archive's listed order (boundary conditions, geometries, fluid properties), then the time steps of each case; 80/10/10 by case, so a case is in one split. 36 held-out fields: a constant step over the test samples.",
-    "es": "Cavidad de CFDBench: los casos en el orden en que el archivo los lista (condiciones de borde, geometrías, propiedades del fluido) y luego los pasos de tiempo de cada caso; 80/10/10 por caso, de modo que un caso está en una partición. 36 campos reservados: un paso constante sobre las muestras de prueba."
+    "en": "CFDBench cavity: whole runs, taken within each kind (boundary conditions, geometries, fluid properties) in the archive's listed order. Of every ten runs of a kind, the third goes to validation and the eighth to test, so each selection holds the three kinds and a run is in one selection. 36 held-out fields: two or three per test run, at a constant step that ends at its last time step, never its initial condition.",
+    "es": "Cavidad de CFDBench: corridas completas, tomadas dentro de cada tipo (condiciones de borde, geometrías, propiedades del fluido) en el orden en que el archivo las lista. De cada diez corridas de un tipo, la tercera va a validación y la octava a prueba, de modo que cada selección tiene los tres tipos y una corrida está en una sola. 36 campos reservados: dos o tres por corrida de prueba, a un paso constante que termina en su último paso de tiempo, nunca su condición inicial."
   },
-  "policy": "contiguous",
+  "policy": "interleaved",
   "schema": "tesela.split/v1",
   "seed": null,
   "test": [
     {
       "file": "cavity.zip",
-      "start": 12589,
+      "start": 96,
       "step": 1,
-      "stop": 12681
+      "stop": 114
+    },
+    {
+      "file": "cavity.zip",
+      "start": 323,
+      "step": 1,
+      "stop": 351
+    },
+    {
+      "file": "cavity.zip",
+      "start": 648,
+      "step": 1,
+      "stop": 692
+    },
+    {
+      "file": "cavity.zip",
+      "start": 1289,
+      "step": 1,
+      "stop": 1351
+    },
+    {
+      "file": "cavity.zip",
+      "start": 2960,
+      "step": 1,
+      "stop": 3064
+    },
+    {
+      "file": "cavity.zip",
+      "start": 5271,
+      "step": 1,
+      "stop": 5313
+    },
+    {
+      "file": "cavity.zip",
+      "start": 6188,
+      "step": 1,
+      "stop": 6225
+    },
+    {
+      "file": "cavity.zip",
+      "start": 6807,
+      "step": 1,
+      "stop": 6839
+    },
+    {
+      "file": "cavity.zip",
+      "start": 6952,
+      "step": 1,
+      "stop": 6957
+    },
+    {
+      "file": "cavity.zip",
+      "start": 7094,
+      "step": 1,
+      "stop": 7100
+    },
+    {
+      "file": "cavity.zip",
+      "start": 8753,
+      "step": 1,
+      "stop": 8767
+    },
+    {
+      "file": "cavity.zip",
+      "start": 9837,
+      "step": 1,
+      "stop": 9843
+    },
+    {
+      "file": "cavity.zip",
+      "start": 11916,
+      "step": 1,
+      "stop": 11946
+    },
+    {
+      "file": "cavity.zip",
+      "start": 12585,
+      "step": 1,
+      "stop": 12589
+    },
+    {
+      "file": "cavity.zip",
+      "start": 12637,
+      "step": 1,
+      "stop": 12650
     }
   ],
   "train": [
@@ -35,15 +203,303 @@
       "file": "cavity.zip",
       "start": 0,
       "step": 1,
+      "stop": 21
+    },
+    {
+      "file": "cavity.zip",
+      "start": 34,
+      "step": 1,
+      "stop": 96
+    },
+    {
+      "file": "cavity.zip",
+      "start": 114,
+      "step": 1,
+      "stop": 198
+    },
+    {
+      "file": "cavity.zip",
+      "start": 221,
+      "step": 1,
+      "stop": 323
+    },
+    {
+      "file": "cavity.zip",
+      "start": 351,
+      "step": 1,
+      "stop": 469
+    },
+    {
+      "file": "cavity.zip",
+      "start": 501,
+      "step": 1,
+      "stop": 648
+    },
+    {
+      "file": "cavity.zip",
+      "start": 692,
+      "step": 1,
+      "stop": 883
+    },
+    {
+      "file": "cavity.zip",
+      "start": 935,
+      "step": 1,
+      "stop": 1289
+    },
+    {
+      "file": "cavity.zip",
+      "start": 1351,
+      "step": 1,
+      "stop": 1635
+    },
+    {
+      "file": "cavity.zip",
+      "start": 1713,
+      "step": 1,
+      "stop": 2960
+    },
+    {
+      "file": "cavity.zip",
+      "start": 3064,
+      "step": 1,
+      "stop": 5107
+    },
+    {
+      "file": "cavity.zip",
+      "start": 5127,
+      "step": 1,
+      "stop": 5271
+    },
+    {
+      "file": "cavity.zip",
+      "start": 5313,
+      "step": 1,
+      "stop": 5728
+    },
+    {
+      "file": "cavity.zip",
+      "start": 5865,
+      "step": 1,
+      "stop": 6188
+    },
+    {
+      "file": "cavity.zip",
+      "start": 6225,
+      "step": 1,
+      "stop": 6488
+    },
+    {
+      "file": "cavity.zip",
+      "start": 6560,
+      "step": 1,
+      "stop": 6781
+    },
+    {
+      "file": "cavity.zip",
+      "start": 6785,
+      "step": 1,
+      "stop": 6807
+    },
+    {
+      "file": "cavity.zip",
+      "start": 6839,
+      "step": 1,
+      "stop": 6867
+    },
+    {
+      "file": "cavity.zip",
+      "start": 6873,
+      "step": 1,
+      "stop": 6952
+    },
+    {
+      "file": "cavity.zip",
+      "start": 6957,
+      "step": 1,
+      "stop": 7050
+    },
+    {
+      "file": "cavity.zip",
+      "start": 7068,
+      "step": 1,
+      "stop": 7094
+    },
+    {
+      "file": "cavity.zip",
+      "start": 7100,
+      "step": 1,
+      "stop": 8138
+    },
+    {
+      "file": "cavity.zip",
+      "start": 8143,
+      "step": 1,
+      "stop": 8753
+    },
+    {
+      "file": "cavity.zip",
+      "start": 8767,
+      "step": 1,
+      "stop": 8788
+    },
+    {
+      "file": "cavity.zip",
+      "start": 9788,
+      "step": 1,
+      "stop": 9837
+    },
+    {
+      "file": "cavity.zip",
+      "start": 9843,
+      "step": 1,
       "stop": 10895
+    },
+    {
+      "file": "cavity.zip",
+      "start": 10900,
+      "step": 1,
+      "stop": 11916
+    },
+    {
+      "file": "cavity.zip",
+      "start": 11946,
+      "step": 1,
+      "stop": 11981
+    },
+    {
+      "file": "cavity.zip",
+      "start": 11987,
+      "step": 1,
+      "stop": 12585
+    },
+    {
+      "file": "cavity.zip",
+      "start": 12589,
+      "step": 1,
+      "stop": 12611
+    },
+    {
+      "file": "cavity.zip",
+      "start": 12617,
+      "step": 1,
+      "stop": 12637
+    },
+    {
+      "file": "cavity.zip",
+      "start": 12650,
+      "step": 1,
+      "stop": 12671
+    },
+    {
+      "file": "cavity.zip",
+      "start": 12676,
+      "step": 1,
+      "stop": 12681
     }
   ],
   "val": [
     {
       "file": "cavity.zip",
+      "start": 21,
+      "step": 1,
+      "stop": 34
+    },
+    {
+      "file": "cavity.zip",
+      "start": 198,
+      "step": 1,
+      "stop": 221
+    },
+    {
+      "file": "cavity.zip",
+      "start": 469,
+      "step": 1,
+      "stop": 501
+    },
+    {
+      "file": "cavity.zip",
+      "start": 883,
+      "step": 1,
+      "stop": 935
+    },
+    {
+      "file": "cavity.zip",
+      "start": 1635,
+      "step": 1,
+      "stop": 1713
+    },
+    {
+      "file": "cavity.zip",
+      "start": 5107,
+      "step": 1,
+      "stop": 5127
+    },
+    {
+      "file": "cavity.zip",
+      "start": 5728,
+      "step": 1,
+      "stop": 5865
+    },
+    {
+      "file": "cavity.zip",
+      "start": 6488,
+      "step": 1,
+      "stop": 6560
+    },
+    {
+      "file": "cavity.zip",
+      "start": 6781,
+      "step": 1,
+      "stop": 6785
+    },
+    {
+      "file": "cavity.zip",
+      "start": 6867,
+      "step": 1,
+      "stop": 6873
+    },
+    {
+      "file": "cavity.zip",
+      "start": 7050,
+      "step": 1,
+      "stop": 7068
+    },
+    {
+      "file": "cavity.zip",
+      "start": 8138,
+      "step": 1,
+      "stop": 8143
+    },
+    {
+      "file": "cavity.zip",
+      "start": 8788,
+      "step": 1,
+      "stop": 9788
+    },
+    {
+      "file": "cavity.zip",
       "start": 10895,
       "step": 1,
-      "stop": 12589
+      "stop": 10900
+    },
+    {
+      "file": "cavity.zip",
+      "start": 11981,
+      "step": 1,
+      "stop": 11987
+    },
+    {
+      "file": "cavity.zip",
+      "start": 12611,
+      "step": 1,
+      "stop": 12617
+    },
+    {
+      "file": "cavity.zip",
+      "start": 12671,
+      "step": 1,
+      "stop": 12676
     }
   ]
 }

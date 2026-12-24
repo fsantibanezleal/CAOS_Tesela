@@ -249,7 +249,7 @@ mesh graded toward its far field breaks that when tau is scaled by the mean weig
 | darcy | PDEBench 2D Darcy, beta 1.0, CC BY 4.0 | pressure on a 128 x 128 grid | samples 80/10/10 in file order (independent draws) |
 | swe | PDEBench 2D shallow water, CC BY 4.0 | water depth on a 128 x 128 grid | trajectories 80/10/10 |
 | diffreact | PDEBench 2D diffusion-reaction, CC BY 4.0 | activator on a 128 x 128 grid | trajectories 80/10/10 |
-| cavity | CFDBench cavity, Apache-2.0 tag | x-velocity u on a 64 x 64 grid | cases 80/10/10 |
+| cavity | CFDBench cavity, Apache-2.0 tag | x-velocity u on a 64 x 64 grid | whole runs, two of every ten of each kind held out (one validation, one test) |
 | era5 | WeatherBench 2 ERA5, Copernicus licence | 2 m temperature on the 64 x 32 sphere grid, cos-latitude weights | years 1979-2015, 2016-2017, 2018-2022 |
 | airfrans | AirfRANS, ODbL 1.0 | pressure on unstructured meshes, cell-area weights | the official full task |
 | nyx | SDRBench Nyx, no licence stated | baryon density on a 512^3 grid | spatial halves; metrics only |

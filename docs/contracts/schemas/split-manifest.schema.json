@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "split-manifest.schema.json",
   "title": "SplitManifest",
-  "description": "Contract split-manifest 1.0.0 (boundary B3, split stage to train, infer and evaluate): which samples of a case's source files are training, validation, test and the held-out evaluation set, committed at data/splits/<case_id>.json. A selector takes samples start, start+step, ... below stop along the sample axis of a file: its leading axes before the spatial ones, flattened in C order (for The Well, trajectory then time step; for a Zarr store, time), or, for a single volume, the blocks its reader cuts it into, in C order of the block grid, or, for a collection of simulations, the simulations in the host's listed order. Rules the schema cannot state, checked by data-pipeline/pipeline/stages/split.py and its tests: train, val and test are disjoint; evaluate is a subset of test; the counts equal the selected sample numbers; every file is a file of the case's source manifest.",
+  "description": "Contract split-manifest 1.1.0 (boundary B3, split stage to train, infer and evaluate): which samples of a case's source files are training, validation, test and the held-out evaluation set, committed at data/splits/<case_id>.json. A selector takes samples start, start+step, ... below stop along the sample axis of a file: its leading axes before the spatial ones, flattened in C order (for The Well, trajectory then time step; for a Zarr store, time), or, for a single volume, the blocks its reader cuts it into, in C order of the block grid, or, for a collection of simulations, the simulations in the host's listed order. Rules the schema cannot state, checked by data-pipeline/pipeline/stages/split.py and its tests: train, val and test are disjoint; evaluate is a subset of test; the counts equal the selected sample numbers; every file is a file of the case's source manifest.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -32,11 +32,12 @@
       "enum": [
         "official",
         "contiguous",
+        "interleaved",
         "temporal",
         "spatial",
         "seeded-random"
       ],
-      "description": "official: the host's own split; contiguous: blocks of the sample axis in file order, for collections of independent draws; temporal: ranges of the time axis; spatial: blocks of one volume on either side of a plane; seeded-random: reserved, unused while no permutation is reproducible across library versions."
+      "description": "official: the host's own split; contiguous: blocks of the sample axis in file order, for collections of independent draws; interleaved: whole runs taken at fixed positions within each kind of run, for collections listed in parameter order; temporal: ranges of the time axis; spatial: blocks of one volume on either side of a plane; seeded-random: reserved, unused while no permutation is reproducible across library versions."
     },
     "seed": {
       "type": [

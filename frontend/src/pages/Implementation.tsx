@@ -12,14 +12,14 @@ const THIS = { en: 'Describes this build.', es: 'Describe esta versión.' };
 /** The contracts of the catalog: id, version and the role, in the order of the catalog. A test holds this list to the catalog. */
 export const CONTRACTS: { id: string; version: string; en: string; es: string }[] = [
   { id: 'source-manifest', version: '1.0.0', en: 'the files of a dataset with their size and hash', es: 'los archivos de un conjunto de datos con su tamaño y su hash' },
-  { id: 'split-manifest', version: '1.0.0', en: 'the train, validation, test and evaluation selections of a case', es: 'las selecciones de entrenamiento, validación, prueba y evaluación de un caso' },
+  { id: 'split-manifest', version: '1.1.0', en: 'the train, validation, test and evaluation selections of a case', es: 'las selecciones de entrenamiento, validación, prueba y evaluación de un caso' },
   { id: 'field-record', version: '1.0.0', en: 'one held-out field with its checks', es: 'un campo retenido con sus verificaciones' },
   { id: 'description-container', version: '1.1.0', en: 'the bytes of a description: header, streams and side information', es: 'los bytes de una descripción: encabezado, flujos e información lateral' },
   { id: 'tokenizer', version: '1.1.0', en: 'a trained tokenizer checkpoint with its hashes', es: 'un punto de control de tokenizador entrenado con sus hashes' },
   { id: 'result-record', version: '1.2.0', en: 'the measurements of one method on one field at one bound', es: 'las mediciones de un método sobre un campo con una cota' },
   { id: 'method-matrix', version: '1.2.0', en: 'every method by every case by every bound, with the criteria', es: 'cada método por cada caso por cada cota, con los criterios' },
   { id: 'case-index', version: '3.0.0', en: 'the list of cases the site offers', es: 'la lista de casos que ofrece el sitio' },
-  { id: 'case-manifest', version: '5.1.0', en: 'one case: domain, source, licence, split and what it publishes', es: 'un caso: dominio, fuente, licencia, división y qué publica' },
+  { id: 'case-manifest', version: '5.2.0', en: 'one case: domain, source, licence, split and what it publishes', es: 'un caso: dominio, fuente, licencia, división y qué publica' },
   { id: 'case-bundle', version: '1.1.0', en: 'the values the live lane recovers from', es: 'los valores desde los que recupera el carril en vivo' },
   { id: 'recovery-fixture', version: '1.0.0', en: 'the reference recovery the browser must reproduce', es: 'la recuperación de referencia que el navegador debe reproducir' },
   { id: 'readiness', version: '2.0.0', en: 'the state of every contract, computed from the catalog', es: 'el estado de cada contrato, calculado desde el catálogo' },

@@ -45,6 +45,10 @@ class CFDBenchReader:
     def group_sizes(self, path: str | Path) -> list[int]:
         return [n for _, n, _ in self._index(path)]
 
+    def group_kinds(self, path: str | Path) -> list[str]:
+        """The folder that holds each case: ``bc``, ``geo`` or ``prop``, what the run varies."""
+        return [name.split("/")[-3] if name.count("/") >= 2 else "" for name, _, _ in self._index(path)]
+
     def n_samples(self, path: str | Path) -> int:
         return sum(self.group_sizes(path))
 

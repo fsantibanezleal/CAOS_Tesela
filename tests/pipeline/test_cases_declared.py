@@ -44,7 +44,7 @@ def test_the_titles_and_the_category_are_bilingual_and_the_bounds_are_the_three_
 def test_the_split_names_a_file_of_the_source_and_a_policy_of_the_schema(case) -> None:
     spec = case.split_spec
     assert spec["file"] in {f["name"] for f in source_of(case)["files"]}
-    assert spec["policy"] in ("contiguous", "temporal", "official", "spatial")
+    assert spec["policy"] in ("contiguous", "interleaved", "temporal", "official", "spatial")
     assert spec["note"]["en"] and spec["note"]["es"]
 
 

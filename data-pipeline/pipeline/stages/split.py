@@ -160,6 +160,46 @@ def _share(n: int, fractions: tuple[float, float]) -> tuple[int, int, int]:
     return n_train, n_val, n - n_train - n_val
 
 
+def _interleaved(reader, path: Path, spec: dict, bad: list[int], n_evaluate: int) -> tuple[dict[str, list[tuple[int, int]]], list[tuple[int, int, int]]]:
+    """Whole runs taken at fixed positions: within each kind, in the file's order, the run at position ``test`` of every
+    ``every`` goes to test and the one at position ``val`` to validation. For a collection listed in parameter order, where
+    the last tenth of the file is one corner of the parameters. Returns the ``[start, stop)`` ranges of each selection and the
+    ``(start, stop, step)`` ranges to evaluate: the test runs share ``n_evaluate`` as evenly as they can, the longer runs
+    first, each with a constant step that ends at its last time step and never takes its first, the initial condition."""
+    seen: dict[str, int] = {}
+    ranges: dict[str, list[tuple[int, int]]] = {"train": [], "val": [], "test": []}
+    held: list[list[int]] = []
+    badset, start = set(bad), 0
+    for size, kind in zip(reader.group_sizes(path), reader.group_kinds(path)):
+        position = seen.get(kind, 0) % spec["every"]
+        seen[kind] = seen.get(kind, 0) + 1
+        name = {spec["test"]: "test", spec["val"]: "val"}.get(position, "train")
+        if ranges[name] and ranges[name][-1][1] == start:
+            ranges[name][-1] = (ranges[name][-1][0], start + size)
+        else:
+            ranges[name].append((start, start + size))
+        if name == "test":
+            held.append([i for i in range(start + 1, start + size) if i not in badset])
+        start += size
+    take = [0] * len(held)
+    longest_first = sorted(range(len(held)), key=lambda k: -len(held[k]))
+    while sum(take) < n_evaluate and any(take[k] < len(held[k]) for k in longest_first):
+        for k in longest_first:
+            if sum(take) < n_evaluate and take[k] < len(held[k]):
+                take[k] += 1
+    evaluate: list[tuple[int, int, int]] = []
+    for steps, n in zip(held, take):
+        if n:
+            stride = len(steps) // n
+            picked = sorted(steps[len(steps) - 1 - j * stride] for j in range(n))
+            gaps = {b - a for a, b in zip(picked, picked[1:])}
+            if len(gaps) <= 1:
+                evaluate.append((picked[0], picked[-1] + 1, gaps.pop() if gaps else 1))
+            else:  # an excluded sample lies between the picks
+                evaluate += [(i, i + 1, 1) for i in picked]
+    return ranges, evaluate
+
+
 def _ranges(policy: str, reader, path: Path, spec: dict) -> dict[str, tuple[int, int]]:
     """The ``[start, stop)`` sample range of train, val and test before the excluded samples are removed."""
     if policy == "contiguous":
@@ -184,22 +224,27 @@ def _ranges(policy: str, reader, path: Path, spec: dict) -> dict[str, tuple[int,
         lower = half * per
         n_val = max(1, math.floor(VAL_SHARE * lower))
         return {"train": (0, lower - n_val), "val": (lower - n_val, lower), "test": (lower, int(np.prod(grid)))}
-    raise ValueError(f"unknown split policy {policy!r}; known: contiguous, temporal, official, spatial")
+    raise ValueError(f"unknown split policy {policy!r}; known: contiguous, interleaved, temporal, official, spatial")
 
 
 def build_split(case_id: str, source: dict, reader, path: str | Path, spec: dict, *, bad: list[int], n_evaluate: int = 36) -> dict:
     """The split manifest of a one-file case: ``spec`` names the policy and its parameters and the file; ``bad`` lists the
     samples with a non-finite value, which no selection contains. ``spec['evaluate'] == 'all'`` evaluates every test sample."""
     policy, file = spec["policy"], spec["file"]
-    ranges = _ranges(policy, reader, Path(path), spec)
-    sel = {k: [{"file": file, "start": a, "stop": b, "step": 1} for a, b in runs(lo, hi, bad)] for k, (lo, hi) in ranges.items()}
-    test_runs = runs(*ranges["test"], bad)
+    if policy == "interleaved":
+        parts, held = _interleaved(reader, Path(path), spec, bad, n_evaluate)
+    else:
+        parts, held = {k: [r] for k, r in _ranges(policy, reader, Path(path), spec).items()}, []
+    sel = {k: [{"file": file, "start": a, "stop": b, "step": 1} for lo, hi in part for a, b in runs(lo, hi, bad)] for k, part in parts.items()}
+    test_runs = [(s["start"], s["stop"]) for s in sel["test"]]
     if not test_runs:
         raise ValueError(f"{case_id}: no test sample is left after the exclusions")
-    if spec.get("evaluate") == "all" or sum(b - a for a, b in test_runs) <= n_evaluate:
+    if policy == "interleaved":
+        evaluate = [{"file": file, "start": a, "stop": b, "step": step} for a, b, step in held]
+    elif spec.get("evaluate") == "all" or sum(b - a for a, b in test_runs) <= n_evaluate:
         evaluate = [{"file": file, "start": a, "stop": b, "step": 1} for a, b in test_runs]
     else:
-        evaluate = [evaluate_selector(file, ranges["test"][0], ranges["test"][1], n_evaluate, bad)]
+        evaluate = [evaluate_selector(file, *parts["test"][0], n_evaluate, bad)]
     doc = {
         "schema": "tesela.split/v1", "case_id": case_id, "dataset_id": source["dataset_id"], "policy": policy, "seed": None,
         "train": sel["train"], "val": sel["val"], "test": sel["test"], "evaluate": evaluate,

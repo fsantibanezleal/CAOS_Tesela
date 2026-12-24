@@ -1,8 +1,9 @@
 """The split builder (data-pipeline/pipeline/stages/split.py): the committed split manifests of the nine remaining cases are
-derived from the files by the policy each case declares; they expand to the declared counts, are disjoint, hold the evaluate
-choice as one range of the test selection and leave out every sample with a non-finite value."""
+derived from the files by the policy each case declares; they expand to the declared counts, are disjoint, take the evaluate
+choice from the test selection and leave out every sample with a non-finite value."""
 from __future__ import annotations
 
+import numpy as np
 import pytest
 from hostfiles import (write_airfrans, write_cfdbench, write_era5, write_pdebench_flat, write_pdebench_trajectories,
                        write_sdrbench)
@@ -71,6 +72,68 @@ def test_cases_are_the_groups_of_cfdbench_in_listed_order(tmp_path) -> None:
     doc, s = build(CFDBenchReader("u"), path, "cavity.zip", {"policy": "contiguous"})
     sizes = CFDBenchReader("u").group_sizes(path)
     assert doc["counts"]["train"] == sum(sizes[:8]) and doc["counts"]["val"] == sizes[8] and doc["counts"]["test"] == sizes[9]
+
+
+INTERLEAVED = {"policy": "interleaved", "every": 10, "val": 2, "test": 7}
+
+
+def write_kinds(path, bc=20, geo=10, steps=lambda k: 5 + k % 4):
+    """An archive whose members are ``<kind>/<case>/u.npy``, listed kind by kind as CFDBench lists them."""
+    import io
+    import zipfile
+
+    names = [f"bc/case{k:04d}" for k in range(bc)] + [f"geo/case{k:04d}" for k in range(geo)]
+    with zipfile.ZipFile(path, "w") as zf:
+        for k, name in enumerate(names):
+            buf = io.BytesIO()
+            np.save(buf, np.full((steps(k), 4, 4), float(k)))
+            zf.writestr(f"{name}/u.npy", buf.getvalue())
+    return names
+
+
+def test_interleaved_runs_put_every_kind_in_every_selection(tmp_path) -> None:
+    path = tmp_path / "cavity.zip"
+    names = write_kinds(path)
+    reader = CFDBenchReader("u")
+    assert reader.group_kinds(path) == ["bc"] * 20 + ["geo"] * 10
+    doc, s = build(reader, path, "cavity.zip", dict(INTERLEAVED), n_eval=8)
+    group_of = [g for g, n in enumerate(reader.group_sizes(path)) for _ in range(n)]
+    runs_in = {k: sorted({group_of[i] for i in indices(s, k)}) for k in ("train", "val", "test")}
+    assert runs_in["test"] == [7, 17, 27] and runs_in["val"] == [2, 12, 22]  # the position counts within the kind
+    assert not set(runs_in["train"]) & {2, 7, 12, 17, 22, 27} and len(runs_in["train"]) == 24
+    assert sum(doc["counts"][k] for k in ("train", "val", "test")) == len(group_of)  # every step of every run, once
+    assert {names[g].split("/")[0] for g in runs_in["test"]} == {"bc", "geo"}
+
+
+def test_interleaved_held_out_fields_are_shared_by_the_test_runs_without_their_first_step(tmp_path) -> None:
+    path = tmp_path / "cavity.zip"
+    write_kinds(path, steps=lambda k: {7: 5, 17: 40, 27: 12}.get(k, 6))
+    reader = CFDBenchReader("u")
+    doc, s = build(reader, path, "cavity.zip", dict(INTERLEAVED), n_eval=8)
+    sizes = reader.group_sizes(path)
+    starts = np.concatenate([[0], np.cumsum(sizes)])
+    steps = {g: [i - starts[g] for i in indices(s, "evaluate") if starts[g] <= i < starts[g + 1]] for g in (7, 17, 27)}
+    assert {g: len(v) for g, v in steps.items()} == {7: 2, 17: 3, 27: 3}  # eight fields over three runs, the longer runs first
+    assert steps == {7: [2, 4], 17: [13, 26, 39], 27: [5, 8, 11]}  # a constant step that ends at the last step of the run
+    assert doc["counts"]["evaluate"] == 8 and set(indices(s, "evaluate")) <= set(indices(s, "test"))
+
+
+def test_interleaved_short_runs_give_what_they_hold(tmp_path) -> None:
+    path = tmp_path / "cavity.zip"
+    write_kinds(path, steps=lambda k: 2)
+    doc, s = build(CFDBenchReader("u"), path, "cavity.zip", dict(INTERLEAVED), n_eval=8)
+    assert doc["counts"]["evaluate"] == 3  # one step after the first in each of the three test runs
+
+
+def test_interleaved_leaves_out_a_non_finite_sample_and_refuses_a_selection_without_test_runs(tmp_path) -> None:
+    path = tmp_path / "cavity.zip"
+    write_kinds(path, steps=lambda k: 10)
+    doc, s = build(CFDBenchReader("u"), path, "cavity.zip", dict(INTERLEAVED), bad=[79, 5], n_eval=8)
+    assert 79 not in indices(s, "test") + indices(s, "evaluate") and 5 not in indices(s, "train")
+    assert "79" in doc["note"]["en"] and doc["counts"]["test"] == 29
+    write_kinds(path, bc=5, geo=0)
+    with pytest.raises(ValueError, match="no test"):
+        build(CFDBenchReader("u"), path, "cavity.zip", dict(INTERLEAVED))
 
 
 def test_temporal_ranges_come_from_the_time_coordinate(tmp_path) -> None:

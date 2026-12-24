@@ -17,6 +17,7 @@ export const shapeText = (m: CaseManifest, lang: Lang) => (m.domain.shape ? m.do
 
 const POLICY: Record<string, { en: string; es: string }> = {
   contiguous: { en: 'contiguous blocks in file order', es: 'bloques contiguos en el orden del archivo' },
+  interleaved: { en: 'whole runs taken at fixed positions within each kind of run', es: 'corridas completas tomadas en posiciones fijas dentro de cada tipo de corrida' },
   temporal: { en: 'by time', es: 'por tiempo' },
   official: { en: 'the dataset\u2019s official split', es: 'la partición oficial del conjunto' },
   spatial: { en: 'by region of space', es: 'por región del espacio' },

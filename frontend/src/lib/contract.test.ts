@@ -1,6 +1,6 @@
 // T11: the committed artifacts against the web's declared contract, in both directions, types included. The same
 // assertions run on two roots, the committed bake (data/derived) and the provider tree
-// (docs/contracts/fixtures/data/derived): the swap test of the catalog rows case-index 3.0.0, case-manifest 5.1.0,
+// (docs/contracts/fixtures/data/derived): the swap test of the catalog rows case-index 3.0.0, case-manifest 5.2.0,
 // case-bundle 1.1.0, recovery-fixture 1.0.0, method-matrix 1.2.0, and the consumer side of readiness 2.0.0. An absent
 // root or document is a failure naming its path, never a pass. The bytes of every binary file are read by
 // bundle.test.ts and recovery.test.ts.
@@ -67,7 +67,7 @@ function readFrom(root: URL, rel: string): unknown {
 describe('CONTRACT 2: the versions the web consumes are the catalog rows', () => {
   it.each([
     ['case-index', '3.0.0'],
-    ['case-manifest', '5.1.0'],
+    ['case-manifest', '5.2.0'],
     ['case-bundle', '1.1.0'],
     ['recovery-fixture', '1.0.0'],
     ['method-matrix', '1.2.0'],
