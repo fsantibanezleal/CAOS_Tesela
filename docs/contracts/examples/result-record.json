@@ -17,6 +17,7 @@
   "encode_ms": 3.5,
   "engine_version": "0.1.0",
   "eps": 0.0029960779547691346,
+  "guard": null,
   "integral_err_over_tau": 7.683817478495886,
   "learned_stats": null,
   "max_err_over_eps": 0.999764313132931,

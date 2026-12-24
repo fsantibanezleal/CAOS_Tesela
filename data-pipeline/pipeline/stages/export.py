@@ -68,8 +68,10 @@ def pairs_of_comparison() -> list[tuple[str, str]]:
     out += [(m, SET_FIELD) for m in methods_mod.ABLATIONS if m.startswith("set-field-")]
     out += [("tesela", "tessellation"), ("tesela", CERTIFIED), ("tesela", "sz3"), ("certified-sz3", "sz3"),
             ("certified-set-field", SET_FIELD)]
-    out += [(m, "tessellation") for m in ("tessellation-fixed-tree", "tessellation-fixed-levels", "tessellation-no-bounds")]
-    out += [(m, CERTIFIED) for m in ("certified-beta-fixed", "certified-anchor-none", "certified-anchor-means")]
+    out += [(m, "tessellation") for m in ("tessellation-fixed-tree", "tessellation-fixed-levels", "tessellation-no-bounds",
+                                           "tessellation-no-guard")]
+    out += [(m, CERTIFIED) for m in ("certified-beta-fixed", "certified-anchor-none", "certified-anchor-means",
+                                     "certified-offsets-none")]
     return out
 
 
@@ -509,9 +511,11 @@ def criteria(cells: list[dict], comparisons: list[dict], bounds: list[str] | Non
 # ---- the ablation tables ------------------------------------------------------------------------------------------------------
 
 ABLATION_GROUPS = (
-    ("tessellation", ("tessellation", "tessellation-fixed-tree", "tessellation-fixed-levels", "tessellation-no-bounds")),
+    ("tessellation", ("tessellation", "tessellation-fixed-tree", "tessellation-fixed-levels", "tessellation-no-bounds",
+                      "tessellation-no-guard")),
     ("set-field", (SET_FIELD,) + tuple(m for m in methods_mod.ABLATIONS if m.startswith("set-field-"))),
-    ("certified", (CERTIFIED, "certified-beta-fixed", "certified-anchor-none", "certified-anchor-means")),
+    ("certified", (CERTIFIED, "certified-beta-fixed", "certified-anchor-none", "certified-anchor-means",
+                   "certified-offsets-none")),
 )
 
 

@@ -60,14 +60,25 @@ def test_the_engine_check_of_the_gate_passes_on_its_own(live) -> None:
     live()
 
 
-def test_on_a_single_scale_field_the_pruned_tree_is_within_one_percent_of_the_best_fixed_tree() -> None:
-    """Recorded behavior: the pruning minimizes the Lagrangian estimate of the coded bits, so on a field
-    with one scale a fixed tree of the matching patch size can code a few bits fewer than the pruned tree (and, on a localized bump, many fewer). The gate uses the
-    field with two scales, where the claim holds; this test bounds the gap on a one-scale field."""
-    domain = Domain.grid((N, N))
+def _bump() -> np.ndarray:
+    """A localized feature on a flat background."""
     g = np.linspace(0.0, 1.0, N)
     x, y = np.meshgrid(g, g, indexing="ij")
-    smooth = np.sin(6.0 * x) * np.cos(5.0 * y)
-    pruned = _codec().encode(smooth, domain, EPS_T).payload_bits
-    fixed = min(_codec(adapt_tree=False, fixed_patch=p).encode(smooth, domain, EPS_T).payload_bits for p in FIXED_PATCHES)
-    assert pruned <= fixed * 1.01, "within one percent of the best fixed tree"
+    return np.exp(-((x - 0.3) ** 2 + (y - 0.6) ** 2) / 0.003)
+
+
+def _smooth() -> np.ndarray:
+    g = np.linspace(0.0, 1.0, N)
+    x, y = np.meshgrid(g, g, indexing="ij")
+    return np.sin(6.0 * x) * np.cos(5.0 * y)
+
+
+@pytest.mark.parametrize("field", [_smooth, _bump], ids=["one-scale", "localized-bump"])
+def test_the_guarded_tessellation_codes_at_most_the_best_fixed_tree(field) -> None:
+    """The tree guard (``tree_guard``, on by default) also codes the field with every fixed tree of the patch range and keeps the
+    description with the fewest payload bits, so the tessellation codes at most what every fixed tree of the range codes, by
+    construction. Without it the pruning, which minimizes an estimate of the bits, can code more than a fixed tree."""
+    domain, x = Domain.grid((N, N)), field()
+    guarded = _codec().encode(x, domain, EPS_T).payload_bits
+    fixed = min(_codec(adapt_tree=False, fixed_patch=p).encode(x, domain, EPS_T).payload_bits for p in FIXED_PATCHES)
+    assert guarded <= fixed, f"the guarded tessellation codes {guarded} bits, the best fixed tree {fixed}"

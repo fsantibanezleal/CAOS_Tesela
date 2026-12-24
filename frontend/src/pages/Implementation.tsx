@@ -16,7 +16,7 @@ export const CONTRACTS: { id: string; version: string; en: string; es: string }[
   { id: 'field-record', version: '1.0.0', en: 'one held-out field with its checks', es: 'un campo retenido con sus verificaciones' },
   { id: 'description-container', version: '1.1.0', en: 'the bytes of a description: header, streams and side information', es: 'los bytes de una descripción: encabezado, flujos e información lateral' },
   { id: 'tokenizer', version: '1.2.0', en: 'a trained tokenizer checkpoint with its hashes', es: 'un punto de control de tokenizador entrenado con sus hashes' },
-  { id: 'result-record', version: '1.2.0', en: 'the measurements of one method on one field at one bound', es: 'las mediciones de un método sobre un campo con una cota' },
+  { id: 'result-record', version: '1.3.0', en: 'the measurements of one method on one field at one bound', es: 'las mediciones de un método sobre un campo con una cota' },
   { id: 'method-matrix', version: '1.2.0', en: 'every method by every case by every bound, with the criteria', es: 'cada método por cada caso por cada cota, con los criterios' },
   { id: 'case-index', version: '3.0.0', en: 'the list of cases the site offers', es: 'la lista de casos que ofrece el sitio' },
   { id: 'case-manifest', version: '5.2.0', en: 'one case: domain, source, licence, split and what it publishes', es: 'un caso: dominio, fuente, licencia, división y qué publica' },

@@ -17,12 +17,13 @@ from pipeline.stages import evaluate
 LADDER = ("zstd", "lorenzo", "sz3", "zfp", "sperr", "patch-pca", "shape-gain-vq", "legendre", "vqvae", "fsq", "rfsq",
           "ae-predictor", "set-field", "certified", "lsq-projection", "tightened-bound", "certified-sz3", "certified-set-field",
           "tessellation", "tesela")
-ABLATIONS = ("tessellation-fixed-tree", "tessellation-fixed-levels", "tessellation-no-bounds", "set-field-p8", "set-field-p16",
-             "set-field-p32", "set-field-l64", "set-field-l256", "set-field-l1024", "certified-beta-fixed", "certified-anchor-none",
-             "certified-anchor-means")
+ABLATIONS = ("tessellation-fixed-tree", "tessellation-fixed-levels", "tessellation-no-bounds", "tessellation-no-guard",
+             "set-field-p8", "set-field-p16", "set-field-p32", "set-field-l64", "set-field-l256", "set-field-l1024", "certified-beta-fixed", "certified-anchor-none",
+             "certified-anchor-means", "certified-offsets-none")
 IDS = LADDER + ABLATIONS
 STATELESS = ("zstd", "lorenzo", "sz3", "zfp", "sperr", "certified", "lsq-projection", "tightened-bound", "certified-sz3",
-             "certified-beta-fixed", "certified-anchor-none", "certified-anchor-means")
+             "certified-beta-fixed", "certified-anchor-none", "certified-anchor-means",
+             "certified-offsets-none")
 RANKING = re.compile(r"\b(best|better|worse|worst|optimal|superior|state of the art|sota|classical|beyond|bs-\d)\b", re.I)
 BOUND = bounds_mod.Bound.make("e1e-3", 1e-3, span=10.0, spacing=(1.0, 1.0))
 
@@ -73,7 +74,7 @@ def test_families_and_flags() -> None:
     assert fam["tessellation"] == fam["tesela"] == fam["tessellation-fixed-tree"] == "tessellation"
     conserving = {i for i in IDS if methods.get(i).conservation}
     assert conserving == {"certified", "lsq-projection", "tightened-bound", "certified-sz3", "certified-set-field", "tesela",
-                          "certified-beta-fixed", "certified-anchor-none", "certified-anchor-means"}
+                          "certified-beta-fixed", "certified-anchor-none", "certified-anchor-means", "certified-offsets-none"}
     # the projection is the one row whose pointwise bound is not guaranteed: a violation is counted, not fatal
     assert [i for i in IDS if not methods.get(i).bound_guaranteed] == ["lsq-projection"]
     assert {i for i in IDS if methods.get(i).integral_guaranteed} == conserving - {"lsq-projection"}
@@ -92,14 +93,14 @@ def test_the_domains_of_the_rows_follow_the_ladder() -> None:
     assert methods.get("set-field-l64").domains == ("mesh2d",) and methods.get("set-field-p8").domains == ("grid", "latlon")
     assert {i for i in IDS if methods.get(i).learned} == {
         "vqvae", "fsq", "rfsq", "ae-predictor", "set-field", "certified-set-field", "tessellation", "tesela",
-        "tessellation-fixed-tree", "tessellation-fixed-levels", "tessellation-no-bounds", "set-field-p8", "set-field-p16",
-        "set-field-p32", "set-field-l64", "set-field-l256", "set-field-l1024"}
+        "tessellation-fixed-tree", "tessellation-fixed-levels", "tessellation-no-bounds", "tessellation-no-guard",
+        "set-field-p8", "set-field-p16", "set-field-p32", "set-field-l64", "set-field-l256", "set-field-l1024"}
 
 
 def test_a_case_lists_the_rows_of_its_domain_kind_and_the_criterion_cases_add_the_ablations() -> None:
     for cid in ("trl2d", "darcy", "swe", "diffreact", "cavity"):
         c = registry.get_case(cid)
-        assert c.methods == declared("grid", criterion=True) and len(c.methods) == 29, cid
+        assert c.methods == declared("grid", criterion=True) and len(c.methods) == 31, cid
         assert not set(methods.MESH_ONLY) & set(c.methods)
     af = registry.get_case("airfrans")
     assert af.methods == declared("mesh2d", criterion=True) and not set(methods.GRID_ONLY) & set(af.methods)
@@ -165,11 +166,12 @@ def test_conserving_factories_pass_tau_and_the_declared_delta(mid) -> None:
 def test_the_certified_ablations_fix_one_parameter_each() -> None:
     base = methods.get("certified").build(BOUND)[0].params
     for mid, change in (("certified-beta-fixed", {"beta": 0.05}), ("certified-anchor-none", {"anchor": "none"}),
-                        ("certified-anchor-means", {"anchor": "means"})):
+                        ("certified-anchor-means", {"anchor": "means"}),
+                        ("certified-offsets-none", {"offsets": 1})):
         codec, kwargs = methods.get(mid).build(BOUND)
         assert codec.params == {**base, **change}, mid
         assert kwargs == {"tau": BOUND.tau, "delta": BOUND.delta}
-    assert base["anchor"] == "auto" and base["beta"] == "auto"
+    assert base["anchor"] == "auto" and base["beta"] == "auto" and base["offsets"] == "auto"
 
 
 def test_the_established_factories_take_no_tau() -> None:
@@ -212,6 +214,12 @@ def test_the_tessellation_ablations_set_the_encode_time_switches_over_the_same_m
     levels, _ = methods.get("tessellation-fixed-levels").build(BOUND, methods.Build({"levels": 2}, tess))
     assert levels.params["adapt_levels"] is False and levels.params["fixed_levels"] == 2 and levels.params["adapt_tree"] is True
     assert methods.get("tessellation-no-bounds").derived_from == "tessellation"
+    free, _ = methods.get("tessellation-no-guard").build(BOUND, methods.Build({}, tess))
+    assert free.params == {**tess.params, "tree_guard": False} and tess.params["tree_guard"] is True
+    assert methods.get("tessellation-no-guard").name["es"] and methods.get("certified-offsets-none").name == {
+        "en": "Certified recovery without grid offsets", "es": "Recuperación certificada sin desplazamientos de rejilla"}
+    assert "the middle of the four" not in methods.get("certified-beta-fixed").reference["text"]
+    assert "one of the six" in methods.get("certified-beta-fixed").reference["text"]
 
 
 def test_the_faulty_codec_hook_of_the_tests_still_replaces_a_factory_of_one_parameter() -> None:

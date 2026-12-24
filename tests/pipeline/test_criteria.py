@@ -307,14 +307,16 @@ def test_ablation_comparisons_and_variants_exist_at_the_ablation_bound_only() ->
     w = Planted()
     for tag in ("e1e-2", methods.ABLATION_BOUND):
         for m, bits in (("tessellation", 800), ("tessellation-fixed-tree", 900), ("tessellation-fixed-levels", 950),
-                        ("tessellation-no-bounds", 760), ("set-field", 1000), ("set-field-p8", 1100), ("set-field-p16", 1000),
-                        ("certified", 104), ("certified-beta-fixed", 110), ("certified-anchor-none", 108), ("certified-anchor-means", 120)):
+                        ("tessellation-no-bounds", 760), ("tessellation-no-guard", 820), ("set-field", 1000), ("set-field-p8", 1100), ("set-field-p16", 1000),
+                        ("certified", 104), ("certified-beta-fixed", 110), ("certified-anchor-none", 108), ("certified-anchor-means", 120),
+                        ("certified-offsets-none", 130)):
             w.put("trl2d", m, tag, [rec("trl2d", m, i, bits + 3 * i, tag=tag) for i in range(N)])
     pairs = {(c["method_a"], c["method_b"]) for c in w.build()[1]}
     assert {("tessellation-fixed-tree", "tessellation"), ("tessellation-fixed-levels", "tessellation"),
             ("tessellation-no-bounds", "tessellation"), ("set-field-p8", "set-field"), ("set-field-p16", "set-field"),
             ("certified-beta-fixed", "certified"), ("certified-anchor-none", "certified"),
-            ("certified-anchor-means", "certified")} <= pairs
+            ("certified-anchor-means", "certified"), ("certified-offsets-none", "certified"),
+            ("tessellation-no-guard", "tessellation")} <= pairs
 
 
 def test_the_ablation_tables_give_median_bits_with_intervals_and_the_refine_share() -> None:
@@ -324,11 +326,14 @@ def test_the_ablation_tables_give_median_bits_with_intervals_and_the_refine_shar
     results = {}
     for m, bits, share in (("certified", 1000, 0.2), ("certified-beta-fixed", 1100, 0.3), ("certified-anchor-none", 1050, 0.25),
                            ("tessellation", 800, 0.0), ("tessellation-fixed-tree", 900, 0.0), ("set-field", 1000, 0.0),
-                           ("set-field-p8", 1200, 0.0)):
+                           ("set-field-p8", 1200, 0.0), ("certified-offsets-none", 1200, 0.3),
+                           ("tessellation-no-guard", 850, 0.0)):
         results[m] = [rec("trl2d", m, i, bits + 10 * i, streams=streams(bits + 10 * i, share)) for i in range(N)]
     tables = export.ablation_tables("trl2d", methods.ABLATION_BOUND, results)
     by = {t["group"]: t for t in tables}
     assert set(by) == {"certified", "tessellation", "set-field"}
+    assert "certified-offsets-none" in [r["method_id"] for r in by["certified"]["rows"]]
+    assert "tessellation-no-guard" in [r["method_id"] for r in by["tessellation"]["rows"]]
     cert = {r["method_id"]: r for r in by["certified"]["rows"]}
     assert cert["certified"]["bits"]["median"] == pytest.approx(1045) and cert["certified"]["refine_share"] == pytest.approx(0.2, abs=0.01)
     assert cert["certified-anchor-means"]["bits"] is None and cert["certified-anchor-means"]["n"] == 0

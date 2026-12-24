@@ -288,6 +288,9 @@ METHODS: dict[str, Method] = {m.id: m for m in (
     Method("tessellation-no-bounds", _ablation_name("Tessellation without the prefix-bound stream", "Teselación sin el flujo de cotas de prefijo"),
            "tessellation", _TESSELLATION_REF, False, True, _FIELD2D, _given, dims=DIMS_2D, learned=True, release="tessellation",
            derived_from="tessellation", only_bounds=(ABLATION_BOUND,)),
+    Method("tessellation-no-guard", _ablation_name("Tessellation without the tree guard", "Teselación sin la guarda del árbol"),
+           "tessellation", _TESSELLATION_REF, False, True, _FIELD2D, _variant(tree_guard=False), dims=DIMS_2D, learned=True,
+           release="tessellation", only_bounds=(ABLATION_BOUND,)),
     _set_field_variant("set-field-p8", "Set-field tokenizer, patches of 8", "Tokenizador de campos por conjuntos, parches de 8", _PATCHES),
     _set_field_variant("set-field-p16", "Set-field tokenizer, patches of 16", "Tokenizador de campos por conjuntos, parches de 16", _PATCHES),
     _set_field_variant("set-field-p32", "Set-field tokenizer, patches of 32", "Tokenizador de campos por conjuntos, parches de 32", _PATCHES),
@@ -295,8 +298,8 @@ METHODS: dict[str, Method] = {m.id: m for m in (
     _set_field_variant("set-field-l256", "Set-field tokenizer, leaves of 256", "Tokenizador de campos por conjuntos, hojas de 256", ("mesh2d",)),
     _set_field_variant("set-field-l1024", "Set-field tokenizer, leaves of 1024", "Tokenizador de campos por conjuntos, hojas de 1024", ("mesh2d",)),
     Method("certified-beta-fixed", _ablation_name("Certified recovery with a fixed projection share", "Recuperación certificada con participación de proyección fija"),
-           "certified", _own(f"{_CERT_ABLATION[:-1]}: the share of the bound left to the projection fixed at 0.05, the middle of the four the "
-                             "automatic choice tries."),
+           "certified", _own(f"{_CERT_ABLATION[:-1]}: the share of the bound left to the projection fixed at 0.05, one of the six the "
+                             "automatic choice tries (0.02 to 0.16)."),
            True, True, _GRIDS, _certified_over("lorenzo", beta=0.05), integral_guaranteed=True, only_bounds=(ABLATION_BOUND,)),
     Method("certified-anchor-none", _ablation_name("Certified recovery without an anchor", "Recuperación certificada sin ancla"),
            "certified", _own(f"{_CERT_ABLATION[:-1]}: no region-mean anchor."),
@@ -304,6 +307,11 @@ METHODS: dict[str, Method] = {m.id: m for m in (
     Method("certified-anchor-means", _ablation_name("Certified recovery with a region-mean anchor", "Recuperación certificada con ancla de medias por región"),
            "certified", _own(f"{_CERT_ABLATION[:-1]}: the region means always transmitted as an anchor."),
            True, True, _GRIDS, _certified_over("lorenzo", anchor="means"), integral_guaranteed=True, only_bounds=(ABLATION_BOUND,)),
+    Method("certified-offsets-none", _ablation_name("Certified recovery without grid offsets",
+                                                    "Recuperación certificada sin desplazamientos de rejilla"),
+           "certified", _own(f"{_CERT_ABLATION[:-1]}: the ablation of the per-region grid offsets, one value grid for the whole "
+                             "field (offsets fixed at 1)."),
+           True, True, _GRIDS, _certified_over("lorenzo", offsets=1), integral_guaranteed=True, only_bounds=(ABLATION_BOUND,)),
 )}
 
 # the rows of the ladder every case lists (a case where one does not apply shows it as not applicable) and the ablation rows

@@ -16,7 +16,9 @@ must hold the bound and the integrals like the CPU one, and without a device the
 The rows that describe a field in prefixes (the residual quantizer, the tessellation, the full codec and the tessellation
 ablations) are also measured prefix by prefix: each header prefix is decoded and compared with the field (``measure_prefixes``), and
 a description that certifies a bound per value has its bound read for every value, the values above it counted and the median over
-leaves of certified over measured taken. The vector-quantized row records the use of its codebook (``vq_stats``)."""
+leaves of certified over measured taken. The vector-quantized row records the use of its codebook (``vq_stats``).
+
+A row of the guarded tessellation or of the full codec records which tree the engine's guard kept (``guard``)."""
 from __future__ import annotations
 
 import hashlib
@@ -47,7 +49,7 @@ RESULT_SCHEMA = "tesela.result/v1"
 EPS_SLACK = 1e-12  # float64 rounding in the ratio only; the engines' own slacks are inside the codecs
 BOUND_OF_THE_ABLATIONS = methods_mod.ABLATION_BOUND
 PREFIX_SLACK = 1e-9  # float64 rounding of a prefix decode against its certified bound, relative to eps
-PREFIX_ROWS = ("rfsq", "tessellation", "tesela", "tessellation-fixed-tree", "tessellation-fixed-levels")
+PREFIX_ROWS = ("rfsq", "tessellation", "tesela", "tessellation-fixed-tree", "tessellation-fixed-levels", "tessellation-no-guard")
 
 
 class EvaluationError(RuntimeError):
@@ -212,6 +214,30 @@ def vq_stats(parsed: Description) -> dict | None:
             "perplexity": float(math.exp(-(p * np.log(p)).sum()))}
 
 
+# ---- the tree guard ---------------------------------------------------------------------------------------------------------
+
+def _is_guarded(codec: Any) -> bool:
+    """A tessellation whose encoder also tries the fixed trees: only its ``encode_with_record`` says which tree it kept."""
+    if not type(codec).__module__.startswith("teselado.learned"):
+        return False
+    from teselado.learned.tessellation import TessellationCodec
+
+    return isinstance(codec, TessellationCodec) and bool(codec.params["adapt_tree"] and codec.params["tree_guard"])
+
+
+def _wrapped_guard(codec: Any, parsed: Description) -> dict | None:
+    """The tree the full codec kept, read from its header: its guard runs once per trial, so there is no candidate list."""
+    if not type(codec).__module__.startswith("teselado.learned"):
+        return None
+    from teselado.learned.tessellation import TeselaCodec
+
+    if not isinstance(codec, TeselaCodec):
+        return None
+    base = parsed.header["codec"]["params"]["base_params"]
+    fixed = not base.get("adapt_tree", True)
+    return {"kept": "fixed" if fixed else "pruned", "patch": base["fixed_patch"] if fixed else None, "candidates": None}
+
+
 # ---- one sample: the work a process does ------------------------------------------------------------------------------------
 
 _CONTEXTS: dict[tuple, Context] = {}
@@ -259,9 +285,14 @@ def _sample_job(job: dict) -> dict:
     codec, kwargs = _BUILT[bkey]
     domain = ctx.domain
     values = preprocess.load_record(tree, case.id, s.sample_id).values
+    guard = None
     t0 = time.perf_counter()
     try:
-        desc = codec.encode(values, domain, bound.eps, value_range=job["vrange"], **kwargs)
+        if _is_guarded(codec):
+            desc, record = codec.encode_with_record(values, domain, bound.eps, value_range=job["vrange"], **kwargs)
+            guard = record.get("guard")
+        else:
+            desc = codec.encode(values, domain, bound.eps, value_range=job["vrange"], **kwargs)
     except Exception as exc:  # a codec that cannot encode a field is a failure of the cell, never a drop
         return {"failed": f"{s.sample_id}: {exc}"}
     encode_ms = (time.perf_counter() - t0) * 1000.0
@@ -292,7 +323,7 @@ def _sample_job(job: dict) -> dict:
         "decoders": {"cpu": m["max_err_over_eps"], "cuda": None, "browser": None},
         "decoders_integral": {"cpu": m["integral_err_over_tau"], "cuda": None, "browser": None},
         "stream_bits": {e["name"]: 8 * int(e["bytes"]) for e in parsed.header["streams"]},
-        "model": plan.model, "prefixes": prefixes, "learned_stats": vq_stats(parsed) if method_id == "vqvae" else None,
+        "model": plan.model, "guard": guard or _wrapped_guard(codec, parsed), "prefixes": prefixes, "learned_stats": vq_stats(parsed) if method_id == "vqvae" else None,
         "description_sha256": hashlib.sha256(blob).hexdigest(), "engine_version": TESELADO_VERSION, "seed": job["seed"],
     }
     contract.require(row, "result-record", where)

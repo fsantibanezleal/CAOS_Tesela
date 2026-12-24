@@ -25,9 +25,9 @@
     "sha256": "a0c42b5611f1e16d725df3ba0e2cd44143ecb0c0713e167802441a2c74892ef4"
   },
   "result-record": {
-    "version": "1.2.0",
+    "version": "1.3.0",
     "schema": "docs/contracts/schemas/result-record.schema.json",
-    "sha256": "161e66dc71a683aaf4c945493a8b47561aa81db34fd75f669e6876d1156fdcf0"
+    "sha256": "2c4df00a063730df4da83c3f36773baaa507bd21dcb3d1efa20d8f0278196b03"
   },
   "method-matrix": {
     "version": "1.2.0",

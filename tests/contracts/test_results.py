@@ -1,4 +1,4 @@
-"""Catalog row result-record 1.0.0 (boundary B6, evaluate to the matrix and the manuscripts): evaluate writes valid records,
+"""Catalog row result-record 1.3.0 (boundary B6, evaluate to the matrix and the manuscripts): evaluate writes valid records,
 the matrix aggregates any valid records, and the example is swappable for what evaluate writes."""
 from __future__ import annotations
 
@@ -135,3 +135,16 @@ def test_the_swap_a_cell_from_records_carries_prefixes_integrals_and_learned_sta
     assert cell["interval_reason"] is None
     one = export.build_cell(base["case_id"], base["method_id"], base["bound"], [base], n_expected=1, failure=None)
     assert one["interval_reason"]["en"] and one["interval_reason"]["es"]
+
+
+def test_version_1_3_0_guard_is_optional_and_typed():
+    base = load_json(EXAMPLE)
+    cands = [{"tree": "pruned", "patch": None, "payload_bits": 900}, {"tree": "fixed", "patch": 16, "payload_bits": 800}]
+    old = {k: v for k, v in base.items() if k != "guard"}
+    assert errors("result-record", old) == [], "a 1.2.0 record stays valid"
+    for guard in (None, {"kept": "fixed", "patch": 16, "candidates": cands}, {"kept": "pruned", "patch": None, "candidates": None}):
+        assert errors("result-record", {**base, "guard": guard}) == [], guard
+    for guard in ({"kept": "other", "patch": None, "candidates": None},
+                  {"kept": "pruned", "patch": None, "candidates": [{"tree": "pruned", "patch": None, "payload_bits": -1}]},
+                  {"kept": "pruned", "patch": None}):
+        assert any("guard" in e for e in errors("result-record", {**base, "guard": guard})), guard

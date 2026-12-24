@@ -22,7 +22,7 @@ from pipeline import methods, selection
 from pipeline import pipeline as pl
 from pipeline.cases.base import Case, declared, make_expect
 from pipeline.io import contract
-from pipeline.stages import evaluate, export, preprocess, train
+from pipeline.stages import evaluate, export, infer, preprocess, train
 
 ROOT = Path(__file__).resolve().parents[2]
 TRAINED = ("set-field-p8", "set-field-p16", "tessellation", "vqvae")
@@ -64,7 +64,8 @@ def make_rig(base: Path, *, max_fields: int = 3) -> Rig:
         entry.update(TINY)
         if key == "vqvae":  # the codebook's k-means start needs at least codebook_size latent vectors per batch
             entry["batch"] = 40
-    train.train_case(toy.case, toy.source, toy.split, sha, toy.tree, models, manifests, cfg, keys=list(TRAINED), log=lambda m: None)
+    train.train_case(toy.case, toy.source, toy.split, sha, toy.tree, models, manifests, cfg, keys=list(TRAINED), log=lambda m: None,
+                     rules=train.Rules(stuck_drop=-10.0))  # four steps do not leave the initial output
     stats = preprocess.ensure_statistics(toy.case, toy.source, toy.split, toy.tree)
     preprocess.ensure_records(toy.case, toy.source, toy.split, toy.tree)
     rows = declared("grid", criterion=True)
@@ -106,8 +107,8 @@ def test_every_row_of_the_case_has_a_result_a_marker_or_a_reason(rig, ev) -> Non
     assert not ev.failures and not ev.not_applicable
     assert {"zstd", "lorenzo", "sz3", "zfp", "sperr", "patch-pca", "shape-gain-vq", "legendre", "vqvae", "set-field", "certified",
             "certified-sz3", "certified-set-field", "tessellation", "tesela", "tessellation-fixed-tree", "tessellation-fixed-levels",
-            "tessellation-no-bounds", "set-field-p8", "set-field-p16", "certified-beta-fixed", "certified-anchor-none",
-            "certified-anchor-means"} <= measured
+            "tessellation-no-bounds", "tessellation-no-guard", "set-field-p8", "set-field-p16", "certified-beta-fixed",
+            "certified-anchor-none", "certified-anchor-means", "certified-offsets-none"} <= measured
 
 
 def test_every_record_is_valid_and_holds_what_its_row_guarantees(rig, ev) -> None:
@@ -192,11 +193,13 @@ def test_the_tessellation_ablations_run_the_same_model_with_one_switch_changed(r
     assert fixed["adapt_levels"] is True
     lv = desc_of(rig, "tessellation-fixed-levels").header["codec"]["params"]
     assert lv["adapt_levels"] is False and lv["fixed_levels"] == rows["tessellation-fixed-levels"]["chosen"]["levels"]
-    assert lv["adapt_tree"] is True
+    guard = ev.results[("tessellation-fixed-levels", TAG)][0]["guard"]
+    assert lv["adapt_tree"] is (guard["kept"] == "pruned")  # the tree guard may keep a fixed tree
     base_sha = ev.results[("tessellation", TAG)][0]["model"]
-    for mid in ("tessellation-fixed-tree", "tessellation-fixed-levels", "tessellation-no-bounds"):
+    for mid in ("tessellation-fixed-tree", "tessellation-fixed-levels", "tessellation-no-bounds", "tessellation-no-guard"):
         assert ev.results[(mid, TAG)][0]["model"] == base_sha
-    assert desc_of(rig, "tessellation").header["codec"]["params"]["adapt_tree"] is True
+    off = desc_of(rig, "tessellation-no-guard").header["codec"]["params"]
+    assert off["adapt_tree"] is True and off["adapt_levels"] is True and off.get("tree_guard", False) is False
 
 
 def test_no_bounds_counts_the_rate_without_the_prefix_bound_stream_and_keeps_the_errors(rig, ev) -> None:
@@ -215,12 +218,42 @@ def test_no_bounds_counts_the_rate_without_the_prefix_bound_stream_and_keeps_the
 
 def test_the_certified_ablations_hold_the_bound_and_the_integrals_and_record_their_fixed_parameter(rig, ev) -> None:
     for mid, name, value in (("certified-beta-fixed", "beta", 0.05), ("certified-anchor-none", "anchor", "none"),
-                             ("certified-anchor-means", "anchor", "means")):
+                             ("certified-anchor-means", "anchor", "means"), ("certified-offsets-none", "offsets", 1)):
         assert desc_of(rig, mid).header["codec"]["params"][name] == value, mid
         for r in ev.results[(mid, TAG)]:
             assert r["max_err_over_eps"] <= 1.0 and r["integral_err_over_tau"] <= 1.0, mid
     chosen = desc_of(rig, "certified").header["codec"]["params"]
     assert chosen["beta"] != "auto" and chosen["anchor"] in ("none", "means")  # the automatic choice is resolved in the description
+
+
+def test_the_record_says_which_tree_the_guard_kept(rig, ev) -> None:
+    for r in ev.results[("tessellation", TAG)]:
+        guard = r["guard"]
+        cands = guard["candidates"]
+        assert guard["kept"] in ("pruned", "fixed") and cands[0]["tree"] == "pruned" and len(cands) > 1
+        kept = next(c for c in cands if c["tree"] == guard["kept"] and c["patch"] == guard["patch"])
+        assert r["payload_bits"] == kept["payload_bits"] == min(c["payload_bits"] for c in cands)
+        parsed = desc_of(rig, "tessellation", r["sample_id"])
+        assert parsed.header["codec"]["params"]["adapt_tree"] is (guard["kept"] == "pruned")
+    for r in ev.results[("tesela", TAG)]:
+        base = desc_of(rig, "tesela", r["sample_id"]).header["codec"]["params"]["base_params"]
+        fixed = base.get("adapt_tree", True) is False
+        assert r["guard"] == {"kept": "fixed" if fixed else "pruned", "patch": base["fixed_patch"] if fixed else None,
+                              "candidates": None}
+    for mid in ("lorenzo", "certified", "set-field", "tessellation-no-guard", "tessellation-fixed-tree"):
+        assert all(r["guard"] is None for r in ev.results[(mid, TAG)]), mid
+
+
+def test_the_bytes_are_the_same_with_or_without_the_record(rig, ev) -> None:
+    """The stage encodes a guarded tessellation with ``encode_with_record``, which writes what ``encode`` writes."""
+    codec, reason = infer.load_released(rig.case.id, "tessellation", rig.manifests, rig.models, splits_dir=rig.splits)
+    assert reason is None
+    for r in ev.results[("tessellation", TAG)]:
+        field = preprocess.load_record(rig.tree, rig.case.id, r["sample_id"]).values
+        domain = rig.case.domain(rig.toy.raw_file)
+        kw = {"value_range": (float(rig.stats["min"]), float(rig.stats["max"]))}
+        blob = codec.encode(field, domain, r["eps"], **kw).to_bytes()
+        assert hashlib.sha256(blob).hexdigest() == r["description_sha256"]
 
 
 def test_the_ablation_rows_are_measured_at_the_default_bound_only(rig) -> None:

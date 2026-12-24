@@ -352,7 +352,8 @@ def test_version_1_2_0_matrix_fields_validate_and_drift_is_rejected() -> None:
     probe["comparisons"][0]["reason"] = {"en": "One paired field.", "es": "Un campo pareado."}
     probe["ablation"] = [{"case_id": c["case_id"], "bound": c["bound"], "group": "certified",
                           "rows": [{"method_id": "certified", "n": 4, "bits": interval, "refine_share": 0.2},
-                                   {"method_id": "certified-anchor-none", "n": 4, "bits": None, "refine_share": None}]}]
+                                   {"method_id": "certified-anchor-none", "n": 4, "bits": None, "refine_share": None},
+                                   {"method_id": "certified-offsets-none", "n": 0, "bits": None, "refine_share": None}]}]
     assert cs.errors("method-matrix", probe) == []
     for mutate, field in ((lambda d: d["cells"][0]["prefixes"][0].pop("level"), "level"),
                           (lambda d: d["cells"][0]["decoders_integral"].pop("browser"), "browser"),
@@ -368,6 +369,8 @@ def test_version_1_2_0_matrix_fields_validate_and_drift_is_rejected() -> None:
 
 def test_the_catalog_and_the_schemas_name_the_1_2_0_contracts() -> None:
     catalog = (cs.CONTRACTS / "catalog.md").read_text(encoding="utf-8")
-    for cid in ("result-record", "method-matrix"):
-        assert f"| {cid} | 1.2.0 |" in catalog and f"| {cid} | 1.2.0 | 2026-12-22 |" in catalog
-        assert f"Contract {cid} 1.2.0" in cs.load_json(cs.SCHEMAS / f"{cid}.schema.json")["description"]
+    for cid, schema, version, date in (("method-matrix", "method-matrix", "1.2.0", "2026-12-22"),
+                                       ("result-record", "result-record", "1.3.0", "2026-12-24"),
+                                       ("tokenizer", "checkpoint-manifest", "1.2.0", "2026-12-24")):
+        assert f"| {cid} | {version} |" in catalog and f"| {cid} | {version} | {date} |" in catalog
+        assert f"Contract {cid} {version}" in cs.load_json(cs.SCHEMAS / f"{schema}.schema.json")["description"]
