@@ -9,6 +9,7 @@ printed, so a guard that never ran cannot pass."""
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 
 import pytest
@@ -151,8 +152,12 @@ def test_tech_t6_an_editable_unpinned_requirement(tech_repo: Path) -> None:
 
 
 def test_tech_t7_a_wildcard_pin(tech_repo: Path) -> None:
-    edit(tech_repo, "data-pipeline/requirements.txt", "numpy==2.4.6", "numpy==2.*")
-    edit(tech_repo, SDD, "| numpy | 2.4.6 |", "| numpy | 2.* |")
+    requirements = (tech_repo / "data-pipeline/requirements.txt").read_text(encoding="utf-8")
+    pin = re.search(r"(?m)^numpy==(\S+)", requirements)
+    assert pin, "data-pipeline/requirements.txt pins no numpy: the plant would change nothing"
+    major = pin[1].split(".")[0]
+    edit(tech_repo, "data-pipeline/requirements.txt", pin[0], f"numpy=={major}.*")
+    edit(tech_repo, SDD, f"| numpy | {pin[1]} |", f"| numpy | {major}.* |")
     r = _tech(tech_repo)
     assert r.returncode == 1 and "numpy" in r.stdout, r.stdout
 

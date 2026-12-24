@@ -10,6 +10,9 @@ from planting import guard, make_tree
 ROOT = Path(__file__).resolve().parents[2]
 TEMPLATE = "fsantibanezleal/CAOS_PRODUCT_TEMPLATE"
 FLAG = "CAOS_TEMPLATE_WEBSITE_DELIVERY"
+# Stands for the template's .template-source sentinel, which instantiate.py removes from a product. The guard judges only
+# that it is a regular file (not a directory or a link), never its content.
+MARKER = "planted template source sentinel\n"
 
 
 def deploy_condition():
@@ -84,7 +87,7 @@ def test_adversarial_guard_context_and_delivery_policy(tmp_path, monkeypatch, re
     workflow.parent.mkdir(parents=True)
     workflow.write_text("name: Deploy Pages\n", encoding="utf-8")
     if marker:
-        (root / ".template-source").write_bytes((ROOT / ".template-source").read_bytes())
+        (root / ".template-source").write_text(MARKER, encoding="utf-8")
     if cname is not None:
         name = root / "frontend/public/CNAME"
         name.parent.mkdir(parents=True)

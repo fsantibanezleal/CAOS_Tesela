@@ -268,6 +268,25 @@ def _template_only_offenders(tests_root: Path) -> list[str]:
     on CAOS_ChancaDEM's re-instantiation, 2026-10-26)."""
     import ast
 
+    def names_sentinel(node: ast.AST, tainted: set[str]) -> bool:
+        return any((isinstance(n, ast.Constant) and isinstance(n.value, str) and ".template-source" in n.value)
+                   or (isinstance(n, ast.Name) and n.id in tainted) for n in ast.walk(node))
+
+    def unlinks_sentinel(module: ast.Module, function: ast.FunctionDef) -> bool:
+        tainted: set[str] = set()  # names assigned from an expression that names the sentinel, at module or function level
+        for node in [*module.body, *ast.walk(function)]:
+            if isinstance(node, (ast.Assign, ast.AnnAssign, ast.NamedExpr)) and node.value is not None and names_sentinel(node.value, tainted):
+                targets = node.targets if isinstance(node, ast.Assign) else [node.target]
+                tainted.update(t.id for t in targets if isinstance(t, ast.Name))
+        for call in ast.walk(function):
+            if isinstance(call, ast.Call) and isinstance(call.func, ast.Attribute) and call.func.attr == "unlink":
+                receiver = call.func.value
+                # os.unlink(path) takes the path as its argument, every other unlink call on the path itself
+                by_os = isinstance(receiver, ast.Name) and receiver.id == "os"
+                if any(names_sentinel(n, tainted) for n in (call.args if by_os else [receiver])):
+                    return True
+        return False
+
     offenders: list[str] = []
     for path in sorted(tests_root.rglob("test_*.py")):
         tree = ast.parse(path.read_text(encoding="utf-8"))
@@ -276,7 +295,7 @@ def _template_only_offenders(tests_root: Path) -> list[str]:
                 continue
             body = ast.unparse(node)
             runs_instantiate = "instantiate.py" in body and "subprocess" in body
-            drops_sentinel = ".template-source" in body and ".unlink(" in body
+            drops_sentinel = unlinks_sentinel(tree, node)
             marked = any("TEMPLATE_ONLY" in ast.unparse(d) for d in node.decorator_list)
             if (runs_instantiate or drops_sentinel) and not marked:
                 offenders.append(f"{path.relative_to(tests_root).as_posix()}::{node.name}")
@@ -299,6 +318,25 @@ def test_adversarial_an_unmarked_template_only_test_is_named(tmp_path):
         encoding="utf-8",
     )
     assert _template_only_offenders(tmp_path / "tests") == ["test_planted.py::test_runs_it", "test_planted.py::test_drops_it"]
+
+
+def test_adversarial_the_sentinel_is_dropped_only_by_an_unlink_of_the_sentinel(tmp_path):
+    planted = tmp_path / "tests" / "test_planted.py"
+    planted.parent.mkdir(parents=True)
+    sentinel, drop = ".template" + "-source", ".un" + "link("
+    planted.write_text(
+        f"def test_unlinks_another_file_and_reads_the_marker(root):\n    (root / 'CNAME'){drop})\n"
+        f"    assert not (root / '{sentinel}').exists()\n\n\n"
+        f"def test_drops_it_directly(root):\n    (root / '{sentinel}'){drop})\n\n\n"
+        f"def test_drops_it_through_a_variable(root):\n    marker = root / '{sentinel}'\n    marker{drop})\n\n\n"
+        f"def test_drops_it_through_os(root):\n    os{drop}root / '{sentinel}')\n",
+        encoding="utf-8",
+    )
+    assert _template_only_offenders(tmp_path / "tests") == [
+        "test_planted.py::test_drops_it_directly",
+        "test_planted.py::test_drops_it_through_a_variable",
+        "test_planted.py::test_drops_it_through_os",
+    ]
 
 
 # What the content-based residue guard cannot see in a test: the example's rows, notebook paths and guide,
