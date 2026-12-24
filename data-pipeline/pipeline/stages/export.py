@@ -933,8 +933,8 @@ def build_bound_documents(case: Case, tree: Tesela, derived_root: Path, bound: b
     meta = binary.write(bin_path)
     if meta["bytes"] > BUNDLE_BYTES_LIMIT:
         bin_path.unlink()
-        raise evaluate.EvaluationError(f"{case.id} {tag}: the bundle is {meta['bytes']} bytes, over the {BUNDLE_BYTES_LIMIT} budget "
-                                       "(F24): move the geometry to one file per case (case-bundle 1.2.0)")
+        raise evaluate.EvaluationError(f"{case.id} {tag}: the bundle is {meta['bytes']} bytes, over the {BUNDLE_BYTES_LIMIT} budget: "
+                                       "move the geometry to one file per case (case-bundle 1.2.0)")
     binary_doc = {"path": bin_path.relative_to(derived_root).as_posix(), **meta}
     arrays = binary.entries
     main_row = rows_by_method[main_id]

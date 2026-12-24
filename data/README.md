@@ -35,7 +35,7 @@ The baseline tokenizer (a principal-components model of 16 x 16 patches) is kept
 ## The first case, trl2d
 
 The gas density of the turbulent radiative layer in two dimensions (The Well, Polymathic AI, licence CC-BY-4.0; 27 files,
-7.85 GB; each field is 128 x 384 cells). The split is the dataset's own: 5454 training fields (nine files of six
+7.85 GB; each field is 128 x 384 cells). The split is the dataset's own: 7272 training fields (nine files of eight
 simulations), 909 validation, 909 test, and 36 held-out fields (time steps 25, 50, 75 and 100 of the nine test simulations)
 on which every method is measured. A bound is a fraction of the training range: `e1e-2`, `e1e-3` (the default) and `e1e-4`;
 the tolerance `tau` on the integral of a 16 x 16 block is one hundredth of what the pointwise bound allows over a full block.

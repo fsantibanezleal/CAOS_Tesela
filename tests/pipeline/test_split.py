@@ -16,7 +16,7 @@ SPLIT = json.loads((ROOT / "data" / "splits" / "trl2d.json").read_text(encoding=
 
 def test_the_committed_split_loads_and_expands_to_the_declared_counts() -> None:
     samples = split.sample_ids(SPLIT, SOURCE)
-    assert {k: len(v) for k, v in samples.items()} == {"train": 5454, "val": 909, "test": 909, "evaluate": 36}
+    assert {k: len(v) for k, v in samples.items()} == {"train": 7272, "val": 909, "test": 909, "evaluate": 36}
 
 
 def test_sample_ids_carry_the_split_the_file_position_and_the_index() -> None:

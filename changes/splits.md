@@ -1,0 +1,2 @@
+- Correct the split of the turbulent radiative layer: each of its nine training files holds eight simulations and the split named six, so 1,818 training fields were left out. The training side now has 7,272 fields; validation, test and the 36 held-out fields are the same, and so is the training range the bounds are fractions of.
+- Add `test_split_coverage.py`: every committed split is compared with the samples its raw files hold (skipped where the raw files are absent).

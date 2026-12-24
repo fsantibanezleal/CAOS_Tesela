@@ -81,8 +81,9 @@ against the arXiv API on 2026-12-18; DOIs against Crossref the same day.
 
 Two probes run on the development workstation on 2026-12-18 decided the declared decoder tolerance and the refinement
 strategy: a FiLM-sine decoder differs between the CPU and the CUDA build by at most 1.5e-7 of the value range, and the
-projection with refinement keeps the bound and the patch sums at 2 to 3% of rate for 16 x 16 and 32 x 32 patches on
-synthetic power-law fields, against about one bit per value for halving the quantization step.
+projection with refinement keeps the bound and the patch sums at 1.2 to 4.3% of rate for 16 x 16 and 32 x 32 patches on
+synthetic power-law fields at a bound of 1e-3 of the range (up to 30% at 1e-2 on the smoother field), against about one
+bit per value for halving the quantization step.
 
 UNVERIFIED: the original papers of Linde, Buzo and Gray 1980, Chou, Lookabaugh and Gray 1989 and Sullivan and Baker 1994
 could not be opened; the generalized Lloyd algorithm and tree pruning are taken from Gray 1984 and Sullivan and Wiegand 1998.

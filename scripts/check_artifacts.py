@@ -56,12 +56,12 @@ def unit_violations(path: Path) -> list[str]:
     return out
 
 
-TOTAL_BYTES_LIMIT = 120_000_000   # everything under data/derived (F24)
+TOTAL_BYTES_LIMIT = 120_000_000   # everything under data/derived
 BUNDLE_BYTES_LIMIT = 25_000_000   # the files of one bound of one case (bundle.json and bundle.bin), the airfrans bundle included
 
 
 def size_violations(derived: Path) -> list[str]:
-    """The size budget (F24): data/derived at most 120 MB in all and no bound's bundle over 25 MB; a tree over either is refused
+    """The size budget: data/derived at most 120 MB in all and no bound's bundle over 25 MB; a tree over either is refused
     with the figures, and the way out (the geometry in one file per case, case-bundle 1.2.0)."""
     out = []
     total = sum(f.stat().st_size for f in derived.rglob("*") if f.is_file()) if derived.is_dir() else 0
