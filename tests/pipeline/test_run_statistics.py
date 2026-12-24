@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import json
-import shutil
 
 import numpy as np
 import pytest
@@ -13,9 +12,8 @@ from wellfile import write_well
 from pipeline import fixtures, stats
 from pipeline.cases import base, fx_grid
 from pipeline.datasets.the_well import TheWellReader
-from pipeline.io import contract
 from pipeline.roots import Tesela
-from pipeline.stages import evaluate, export, preprocess, split
+from pipeline.stages import export, preprocess, split
 
 
 def singletons(n: int) -> list[str]:

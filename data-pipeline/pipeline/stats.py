@@ -82,7 +82,7 @@ def bootstrap_ci(values: list[float], runs: list[str]) -> dict[str, float]:
     total = below[:, -1:]
     lower = v[order][np.argmax(below > (total - 1) // 2, axis=1)]
     upper = v[order][np.argmax(below > total // 2, axis=1)]
-    lo, hi = np.percentile((lower + upper) / 2.0, INTERVAL)
+    lo, hi = np.percentile((lower + upper) / 2, INTERVAL)
     return {"median": med, "ci_low": float(lo), "ci_high": float(hi)}
 
 
