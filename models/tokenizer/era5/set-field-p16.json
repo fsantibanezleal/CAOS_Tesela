@@ -1,0 +1,39 @@
+{
+  "architecture": {
+    "n_parameters": 51655,
+    "name": "set-field",
+    "params": {
+      "leaf": 256,
+      "patch": 16,
+      "siren_width": 64,
+      "width": 128
+    }
+  },
+  "case_id": "era5",
+  "engine": {
+    "package": "teselado",
+    "version": "0.1.3"
+  },
+  "key": "set-field-p16",
+  "method_id": "set-field",
+  "metrics": {
+    "val_rel_l2": 0.15242957514891262
+  },
+  "schema": "tesela.checkpoint/v1",
+  "slot": "tokenizer",
+  "training": {
+    "batch": 128,
+    "device": "cuda",
+    "epochs": 3648,
+    "lr": 0.0002,
+    "precision": "fp32",
+    "seed": 0,
+    "split_sha256": "550d6d4b586b33be9bef3ba9495a0765ffc22137178e03912bb3b2ed83c642ae",
+    "steps": 28500
+  },
+  "weights": {
+    "bytes": 214613,
+    "file": "era5-set-field-p16.pt",
+    "sha256": "f7b38c7b000a9a73bf89e6ab7051be41c902901c267d15e76be626a8160193aa"
+  }
+}

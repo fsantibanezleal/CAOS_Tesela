@@ -1,0 +1,39 @@
+{
+  "architecture": {
+    "n_parameters": 51655,
+    "name": "set-field",
+    "params": {
+      "leaf": 256,
+      "patch": 32,
+      "siren_width": 64,
+      "width": 128
+    }
+  },
+  "case_id": "diffreact",
+  "engine": {
+    "package": "teselado",
+    "version": "0.1.3"
+  },
+  "key": "set-field-p32",
+  "method_id": "set-field",
+  "metrics": {
+    "val_rel_l2": 0.8181412835329013
+  },
+  "schema": "tesela.checkpoint/v1",
+  "slot": "tokenizer",
+  "training": {
+    "batch": 128,
+    "device": "cuda",
+    "epochs": 2304,
+    "lr": 0.0002,
+    "precision": "fp32",
+    "seed": 0,
+    "split_sha256": "67c9e48d12a776981bfb2af51b93deeb9e275da919d94b12521a2f67371394ca",
+    "steps": 18000
+  },
+  "weights": {
+    "bytes": 214613,
+    "file": "diffreact-set-field-p32.pt",
+    "sha256": "1cf1660f9743c66d021fb5196ee1520d25b02fb840e9e835f4ee9342cef1583f"
+  }
+}

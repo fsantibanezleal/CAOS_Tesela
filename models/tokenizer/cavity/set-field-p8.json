@@ -1,0 +1,39 @@
+{
+  "architecture": {
+    "n_parameters": 51655,
+    "name": "set-field",
+    "params": {
+      "leaf": 256,
+      "patch": 8,
+      "siren_width": 64,
+      "width": 128
+    }
+  },
+  "case_id": "cavity",
+  "engine": {
+    "package": "teselado",
+    "version": "0.1.3"
+  },
+  "key": "set-field-p8",
+  "method_id": "set-field",
+  "metrics": {
+    "val_rel_l2": 0.08088371085244192
+  },
+  "schema": "tesela.checkpoint/v1",
+  "slot": "tokenizer",
+  "training": {
+    "batch": 128,
+    "device": "cuda",
+    "epochs": 3840,
+    "lr": 0.0002,
+    "precision": "fp32",
+    "seed": 0,
+    "split_sha256": "d62e11f255b1e460edb2275992cf31bd361e051fc86d53957a3600d054acc582",
+    "steps": 30000
+  },
+  "weights": {
+    "bytes": 214613,
+    "file": "cavity-set-field-p8.pt",
+    "sha256": "09f121d1b9dd519123ffa717892f80ef612cf4f0528f3f41dffce4012ded1ad8"
+  }
+}

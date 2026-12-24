@@ -1,0 +1,39 @@
+{
+  "architecture": {
+    "n_parameters": 51655,
+    "name": "set-field",
+    "params": {
+      "leaf": 64,
+      "patch": 16,
+      "siren_width": 64,
+      "width": 128
+    }
+  },
+  "case_id": "airfrans",
+  "engine": {
+    "package": "teselado",
+    "version": "0.1.3"
+  },
+  "key": "set-field-l64",
+  "method_id": "set-field",
+  "metrics": {
+    "val_rel_l2": 0.019590449088140373
+  },
+  "schema": "tesela.checkpoint/v1",
+  "slot": "tokenizer",
+  "training": {
+    "batch": 128,
+    "device": "cuda",
+    "epochs": 13000,
+    "lr": 0.0002,
+    "precision": "fp32",
+    "seed": 0,
+    "split_sha256": "713750f725d354b05dc3693d4b1f60a287bf8da71610626612de92597a9a3ebc",
+    "steps": 13000
+  },
+  "weights": {
+    "bytes": 214613,
+    "file": "airfrans-set-field-l64.pt",
+    "sha256": "b7b7edd666602a62ec96aef280620a74d04051986452a181feecfd86f5e0b39e"
+  }
+}
