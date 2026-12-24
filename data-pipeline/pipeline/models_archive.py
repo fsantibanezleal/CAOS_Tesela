@@ -1,8 +1,9 @@
 """The archive of the trained weights. ``pack`` writes one zip of every weights file the committed checkpoint manifests name,
 with a listing (``tesela/MODELS.json``) and the licences of the datasets the models were trained on (``tesela/LICENSES.txt``);
-the same weights give the same bytes. ``fetch`` reads such an archive, from a file or a URL, and installs each weights file into
-the models root only after its size and SHA-256 match its committed manifest: it is written under a temporary name in the
-destination folder and renamed. No member path is taken from the archive; every destination comes from a validated manifest."""
+the same weights give the same bytes with the same Python and zlib. ``fetch`` reads such an archive, from a file or a URL,
+and installs each weights file into the models root only after its size and SHA-256 match its committed manifest: it is
+written under a temporary name in the destination folder and renamed. No member path is taken from the archive; every
+destination comes from a validated manifest."""
 from __future__ import annotations
 
 import hashlib
