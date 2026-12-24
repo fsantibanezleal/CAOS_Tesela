@@ -1,34 +1,30 @@
-// Write-up of the case trl2d, the turbulent radiative layer of The Well in two dimensions. The text is the SDD's Cases section
-// and the dataset research record, in two languages; every figure it quotes (grid, range, bounds, split, source) is read from the
-// case manifest at render time.
-import { Equation } from '@fasl-work/caos-app-shell';
-import { formatNumber } from '@fasl-work/caos-app-shell';
-import type { CaseManifest } from '../../lib/contract.types';
-import type { CaseSection, CaseWriteup, Lang } from './types';
-
-const n = (v: number, lang: Lang) => formatNumber(v, lang, { digits: 4 });
-const bounds = (m: CaseManifest, lang: Lang) => m.bounds.map((b) => `${b.tag} (eps ${n(b.eps, lang)} ${m.variable.unit})`).join(', ');
+// Write-up of the case trl2d, the density of the two-dimensional turbulent radiative layer of The Well. The equations and the
+// setup are the dataset page's and the collection paper's (Ohana et al. 2024, appendix C.15); what the three-dimensional runs of
+// the simulations' paper (Fielding et al. 2020) set up is said as theirs. Counts, range, bounds and licence come from the manifest.
+import { Cite, Equation } from '@fasl-work/caos-app-shell';
+import type { CaseSection, CaseWriteup } from './types';
+import { LicenceParagraph, SECTION_TITLES, SplitSentence, bounds, count, n, readingSection, shapeText, variantsSection } from './shared';
 
 const problem: CaseSection = {
   id: 'problem',
-  title: { en: 'The problem', es: 'El problema' },
-  body: (m, lang) =>
+  title: SECTION_TITLES.problem,
+  body: (_m, lang) =>
     lang === 'es' ? (
       <>
         <p>
-          En un gas interestelar, una capa de gas frío y denso se desliza contra un viento caliente y se mezcla con él por turbulencia, mientras el gas intermedio se enfría por radiación. Es el problema de la capa turbulenta radiativa que estudia The Well, un banco de simulaciones físicas (Ohana et al. 2024): una simulación hidrodinámica compresible con enfriamiento, en una malla cartesiana uniforme de {m.domain.shape?.join(' por ')} valores, de la que se guarda la densidad en cada instante.
+          En el gas que rodea a las galaxias y en el medio interestelar, nubes de gas frío y denso se mueven a través de un gas caliente y tenue. En la interfaz, la inestabilidad de Kelvin-Helmholtz produce turbulencia que mezcla las dos fases; el gas intermedio que así se forma no está en equilibrio térmico, se enfría por radiación y pasa a la fase fría, de modo que hay un flujo neto de masa de la fase caliente a la fría <Cite id="thewelltrl2d" />. The Well publica simulaciones de esta capa turbulenta radiativa en dos dimensiones <Cite id="ohana2024" />, y el artículo asociado la estudia con simulaciones en tres dimensiones <Cite id="fielding2020" />. El caso toma la densidad del gas.
         </p>
         <p>
-          La decisión que sirve este caso es de almacenamiento y de uso posterior: una campaña de simulación produce muchos campos como este, y quien los analiza después necesita saber cuánto error tiene cada valor y si las integrales de la región, como la masa, siguen siendo las del original. Un compresor que solo promete un error por valor no responde la segunda pregunta; Tesela codifica el campo con una cota puntual y además mantiene cada integral de región dentro de su tolerancia.
+          La decisión que sirve este caso es de almacenamiento y de uso posterior: una campaña de simulación produce muchos campos como este, y quien los analiza después necesita saber cuánto error tiene cada valor y si la masa de cada región sigue siendo la del original. Un compresor que solo promete un error por valor no responde la segunda pregunta; Tesela codifica el campo con una cota puntual y además mantiene cada integral de región dentro de su tolerancia.
         </p>
       </>
     ) : (
       <>
         <p>
-          In interstellar gas, a layer of cold dense gas slides against a hot wind and mixes with it by turbulence while the gas in between cools by radiation. This is the turbulent radiative layer studied in The Well, a collection of physical simulations (Ohana et al. 2024): a compressible hydrodynamics run with cooling, on a uniform Cartesian grid of {m.domain.shape?.join(' by ')} values, of which the density is stored at each instant.
+          In the gas around galaxies and in the interstellar medium, clouds of cold dense gas move through a hot dilute gas. At the interface the Kelvin-Helmholtz instability produces turbulence that mixes the two phases; the intermediate gas formed this way is not in thermal equilibrium, cools by radiation and joins the cold phase, so there is a net flux of mass from the hot phase to the cold one <Cite id="thewelltrl2d" />. The Well publishes simulations of this turbulent radiative layer in two dimensions <Cite id="ohana2024" />, and the associated paper studies it with runs in three dimensions <Cite id="fielding2020" />. The case takes the gas density.
         </p>
         <p>
-          The decision this case serves is storage and later use: a simulation campaign produces many fields like this one, and whoever analyses them afterwards needs to know how far each value can be off and whether the integrals of a region, such as the mass, are still those of the original. A compressor that promises only a per-value error does not answer the second question; Tesela codes the field within a pointwise bound and also keeps every region integral within its tolerance.
+          The decision this case serves is storage and later use: a simulation campaign produces many fields like this one, and whoever analyses them afterwards needs to know how far each value can be off and whether the mass of each region is still that of the original. A compressor that promises only a per-value error does not answer the second question; Tesela codes the field within a pointwise bound and also keeps every region integral within its tolerance.
         </p>
       </>
     ),
@@ -36,24 +32,24 @@ const problem: CaseSection = {
 
 const variables: CaseSection = {
   id: 'variables',
-  title: { en: 'Components and variables', es: 'Componentes y variables' },
+  title: SECTION_TITLES.variables,
   body: (m, lang) =>
     lang === 'es' ? (
       <>
         <p>
-          La variable codificada es la {m.variable.name} ({m.variable.unit}), con valores entre {n(m.variable.range[0], lang)} y {n(m.variable.range[1], lang)}, en una malla de {m.domain.n_values.toLocaleString('es')} valores con el peso de cada celda como su volumen. El conjunto de The Well trae además presión y velocidad; este caso usa solo la densidad.
+          La variable codificada es la densidad del gas, en unidades del código (la simulación es adimensional), con valores entre {n(m.variable.range[0], lang)} y {n(m.variable.range[1], lang)} en el conjunto del caso. La malla es cartesiana y uniforme, de {shapeText(m, lang)} valores en el orden x por y ({count(m.domain.n_values, lang)} en total), sobre x en [-0,5; 0,5] e y en [-1; 2] <Cite id="thewelltrl2d" />, y cada celda pesa su área, calculada a partir de las coordenadas del archivo. El conjunto trae además la presión y la velocidad; este caso usa solo la densidad.
         </p>
         <p>
-          La partición es la oficial del conjunto ({m.split.train} corridas de entrenamiento, {m.split.val} de validación, {m.split.test} de prueba); las {m.split.evaluate} de evaluación salen del lado de prueba y son los campos sobre los que se miden las medianas de la matriz.
+          Cada corrida guarda 101 instantes, de t = 0 a t = 159,7033 en tiempo adimensional, separados por 1,597033, y los tiempos de enfriamiento son 0,03, 0,06, 0,1, 0,18, 0,32, 0,56, 1,00, 1,78 y 3,16 <Cite id="thewelltrl2d" />. El eje de muestras es el par (corrida, instante). La integral de una región es la suma de la densidad de sus celdas por el área de cada una: la masa de la región por unidad de profundidad, en unidades del código.
         </p>
       </>
     ) : (
       <>
         <p>
-          The coded variable is the {m.variable.name} ({m.variable.unit}), ranging from {n(m.variable.range[0], lang)} to {n(m.variable.range[1], lang)}, on a grid of {m.domain.n_values.toLocaleString('en')} values with each cell weighted by its volume. The dataset of The Well also carries pressure and velocity; this case uses the density only.
+          The coded variable is the gas density, in code units (the simulation is dimensionless), with values from {n(m.variable.range[0], lang)} to {n(m.variable.range[1], lang)} over the case. The grid is uniform and Cartesian, of {shapeText(m, lang)} values in the order x by y ({count(m.domain.n_values, lang)} in all), over x in [-0.5, 0.5] and y in [-1, 2] <Cite id="thewelltrl2d" />, and each cell weighs its area, computed from the coordinates of the file. The dataset also carries pressure and velocity; this case uses the density only.
         </p>
         <p>
-          The split is the dataset's official one ({m.split.train} training, {m.split.val} validation and {m.split.test} test samples); the {m.split.evaluate} evaluation fields come from the test side and are the fields over which the medians of the matrix are measured.
+          Each run stores 101 instants, from t = 0 to t = 159.7033 in dimensionless time, 1.597033 apart, and the cooling times are 0.03, 0.06, 0.1, 0.18, 0.32, 0.56, 1.00, 1.78 and 3.16 <Cite id="thewelltrl2d" />. The sample axis is the pair (run, instant). The integral of a region is the sum of the density of its cells times the area of each: the mass of the region per unit depth, in code units.
         </p>
       </>
     ),
@@ -61,88 +57,82 @@ const variables: CaseSection = {
 
 const formalization: CaseSection = {
   id: 'formalization',
-  title: { en: 'Formalization', es: 'Formalización' },
+  title: SECTION_TITLES.formalization,
   body: (m, lang) => (
     <>
       <p>
         {lang === 'es'
-          ? 'Sea u el campo y w el peso de cada valor. El código entrega un campo recuperado v con dos garantías: una cota puntual y, para cada región R de la partición de integrales, una tolerancia de la integral.'
-          : 'Let u be the field and w the weight of each value. The code delivers a recovered field v with two guarantees: a pointwise bound and, for every region R of the integral partition, a tolerance on the integral.'}
+          ? 'El conjunto resuelve con Athena++ las ecuaciones de un fluido compresible con un término de energía que retira calor, con condiciones periódicas en x y de gradiente nulo en y'
+          : 'The dataset solves with Athena++ the equations of a compressible fluid with an energy term that removes heat, periodic in x and with zero gradient in y'}{' '}
+        <Cite id="thewelltrl2d" />:
       </p>
       <Equation
-        tex="\max_i |v_i - u_i| \le \varepsilon, \qquad \Bigl|\sum_{i \in R} w_i v_i - \sum_{i \in R} w_i u_i\Bigr| \le \tau \quad \text{for every region } R"
-        caption={lang === 'es' ? 'Las dos garantías del campo recuperado: cota puntual eps y tolerancia tau de cada integral de región.' : 'The two guarantees of the recovered field: the pointwise bound eps and the tolerance tau of every region integral.'}
+        tex="\begin{aligned} \partial_t\rho + \nabla\cdot(\rho\,\mathbf{v}) &= 0,\\ \partial_t(\rho\,\mathbf{v}) + \nabla\cdot(\rho\,\mathbf{v}\mathbf{v} + P) &= 0,\\ \partial_t E + \nabla\cdot\bigl((E+P)\,\mathbf{v}\bigr) &= -\frac{E}{t_{\rm cool}}, \qquad E=\frac{P}{\gamma-1},\quad \gamma=5/3 \end{aligned}"
+        caption={lang === 'es' ? 'Las ecuaciones como las imprimen la página del conjunto y Ohana et al. 2024 (apéndice C.15): rho es la densidad, v la velocidad en dos dimensiones, P la presión, E la energía que dan como total, t_cool el tiempo de enfriamiento y gamma el índice adiabático. La primera es la conservación de la masa, y es la que el caso mantiene por región.' : 'The equations as the dataset page and Ohana et al. 2024 (appendix C.15) print them: rho is the density, v the two-dimensional velocity, P the pressure, E the energy they call total, t_cool the cooling time and gamma the adiabatic index. The first one is the conservation of mass, and it is what the case keeps per region.'}
       />
       <p>
         {lang === 'es'
-          ? `Las cotas de este caso son ${bounds(m, lang)}; la tolerancia tau de cada una está en el manifiesto y la lee la vista de abajo.`
-          : `The bounds of this case are ${bounds(m, lang)}; the tolerance tau of each is in the manifest and is read by the views below.`}
+          ? 'El artículo de las simulaciones describe el montaje en sus corridas tridimensionales: gas frío y denso y gas caliente y tenue en equilibrio de presión, en movimiento relativo, con la inestabilidad sembrada por un ruido pequeño, y una curva de enfriamiento que alcanza su máximo a la temperatura intermedia '
+          : 'The simulations\u2019 paper describes the setup of its three-dimensional runs: cold dense gas and hot dilute gas in pressure equilibrium, in relative motion, with the instability seeded by small noise, and a cooling curve that peaks at the intermediate temperature '}
+        <Cite id="fielding2020" />.
+        {lang === 'es'
+          ? ` Lo que el caso agrega es lo que se mantiene del campo recuperado v: la cota puntual y la masa de cada región R, con w el área de la celda. Las cotas son ${bounds(m, lang)}.`
+          : ` What the case adds is what is kept of the recovered field v: the pointwise bound and the mass of each region R, with w the area of the cell. The bounds are ${bounds(m, lang)}.`}
       </p>
       <Equation
-        tex="v_i = v^{0}_i + \operatorname{clip}(\lambda_R,\, -b_i,\, b_i), \qquad \sum_{i \in R} w_i\, v_i = \text{target}_R"
-        caption={lang === 'es' ? 'La proyección certificada: cada valor decodificado v0 se mueve dentro de su caja b con un único multiplicador por región, elegido para que la integral dé el objetivo.' : 'The certified projection: each decoded value v0 moves inside its box b with a single multiplier per region, chosen so that the integral hits its target.'}
+        tex="M_R(v)=\sum_{i\in R} w_i\, v_i, \qquad \bigl|M_R(v)-M_R(u)\bigr|\le\tau, \qquad \max_i|v_i-u_i|\le\varepsilon"
+        caption={lang === 'es' ? 'M_R es la masa por unidad de profundidad de la región R (densidad por área de celda), u el campo original, v el recuperado, w_i el área de la celda i, tau la tolerancia de cada región y eps la cota puntual.' : 'M_R is the mass per unit depth of region R (density times cell area), u the original field, v the recovered one, w_i the area of cell i, tau the tolerance of each region and eps the pointwise bound.'}
       />
+      <Equation
+        tex="v_i = v^{0}_i + \operatorname{clip}(\lambda_R,\, -b_i,\, b_i), \qquad \sum_{i\in R} w_i\, v_i = \hat{m}_R"
+        caption={lang === 'es' ? 'La proyección certificada: v0_i es el valor que decodifica el códec base, lambda_R el único multiplicador de la región R, b_i el semiancho de la caja del valor i (una fracción de eps, o cero para un valor guardado exactamente), w_i el área de la celda y m_R la integral cuantizada que lleva el flujo para la región.' : 'The certified projection: v0_i is the value the base codec decodes, lambda_R the single multiplier of region R, b_i the half-width of the box of value i (a share of eps, or zero for a value stored exactly), w_i the area of the cell and m_R the quantized integral the stream carries for the region.'}
+      />
+      <p>
+        {lang === 'es'
+          ? 'El codificador comprueba antes de escribir que cada región alcanza su integral dentro de la caja. Cuando una no la alcanza, refina los pocos valores que hacen falta y, como último recurso, guarda la región entera exactamente; luego decodifica él mismo y verifica la cota y cada integral antes de entregar el resultado (la página de metodología lo detalla).'
+          : 'The encoder checks before writing that every region reaches its integral inside the box. When one does not, it refines the few values needed and, as a last resort, stores the whole region exactly; it then decodes the result itself and verifies the bound and every integral before returning it (the methodology page gives the details).'}
+      </p>
     </>
   ),
 };
 
 const scope: CaseSection = {
   id: 'scope',
-  title: { en: 'Scope and assumptions', es: 'Alcance y supuestos' },
-  body: (m, lang) =>
-    lang === 'es' ? (
-      <>
-        <p>Lo que se afirma vale para la densidad de este conjunto, en esta malla y en estas cotas; no se extiende a otros campos de la simulación ni a otras resoluciones sin volver a medirlo.</p>
-        <p>
-          Las integrales se certifican por región de la partición del caso, no por cualquier subconjunto de la malla. El campo recuperado sale de la proyección con la caja que decodifica el flujo guardado; si una región pide más movimiento del que su caja permite, el caso queda fuera de alcance en esa región y la vista de la proyección lo marca con el error integral que queda.
-        </p>
-        <p>Los datos son reales ({m.real_or_synthetic === 'real' ? 'no sintéticos' : 'sintéticos'}), con licencia {m.source.licence_id.replace('.', ',')}; los valores que se muestran vienen del paquete del caso, no de constantes del código.</p>
-      </>
-    ) : (
-      <>
-        <p>What is claimed holds for the density of this dataset, on this grid and at these bounds; it does not extend to other fields of the simulation or to other resolutions without measuring again.</p>
-        <p>
-          The integrals are certified per region of the case's partition, not for any subset of the grid. The recovered field comes from the projection with the box that the stored stream decodes; if a region asks for more movement than its box allows, the case is out of reach in that region and the projection view marks it with the integral error that remains.
-        </p>
-        <p>The data are {m.real_or_synthetic === 'real' ? 'real, not synthetic' : 'synthetic'}, under the {m.source.licence_id} licence; the values shown come from the case bundle, not from constants in the code.</p>
-      </>
-    ),
-};
-
-const variants: CaseSection = {
-  id: 'variants',
-  title: { en: 'What each variant shows', es: 'Qué muestra cada variante' },
+  title: SECTION_TITLES.scope,
   body: (m, lang) => (
     <>
       <p>
+        <SplitSentence m={m} lang={lang} />{' '}
         {lang === 'es'
-          ? `Las variantes son las tres cotas del caso: ${bounds(m, lang)}. Una cota más estricta cuesta más bits por valor y reduce el error máximo; la misma pantalla se recalcula con los artefactos de la cota elegida.`
-          : `The variants are the three bounds of the case: ${bounds(m, lang)}. A tighter bound costs more bits per value and lowers the largest error; the same screen is recomputed from the artifacts of the chosen bound.`}
+          ? 'Son las carpetas de entrenamiento, validación y prueba del propio conjunto, de modo que todos los instantes de una corrida quedan en una sola partición; hay una corrida por tiempo de enfriamiento en cada archivo de validación y de prueba y seis en cada archivo de entrenamiento, y la evaluación toma los instantes 25, 50, 75 y 100 de las nueve corridas de prueba.'
+          : 'These are the train, validation and test folders of the dataset itself, so every instant of a run lands in one partition; there is one run per cooling time in each validation and test file and six in each training file, and the evaluation takes instants 25, 50, 75 and 100 of the nine test runs.'}
       </p>
+      <LicenceParagraph m={m} lang={lang} />
       <p>
         {lang === 'es'
-          ? 'El control de la caja cambia la proporción de la caja con la que corre la proyección en vivo: con cajas más pequeñas la cota puntual se mantiene, pero algunas regiones dejan de alcanzar su integral.'
-          : 'The box control changes the share of the box the live projection runs with: with smaller boxes the pointwise bound is kept, but some regions stop reaching their integral.'}
+          ? 'Lo que el caso no prueba: la presión ni la velocidad del mismo conjunto; la versión tridimensional del conjunto; tiempos de enfriamiento distintos de los nueve; mallas de otra resolución; la conservación del momento o de la energía; ni la predicción de la evolución, que es la tarea de aprendizaje del conjunto. Las integrales se certifican para las regiones de la partición del caso, no para cualquier subconjunto de la malla.'
+          : 'What the case does not test: the pressure or the velocity of the same dataset; the three-dimensional version of the dataset; cooling times other than the nine; grids of another resolution; the conservation of momentum or of energy; nor the prediction of the evolution, which is the learning task of the dataset. The integrals are certified for the regions of the case\u2019s partition, not for any subset of the grid.'}
       </p>
     </>
   ),
 };
 
-const reading: CaseSection = {
-  id: 'reading',
-  title: { en: 'How to read and use the views', es: 'Cómo leer y usar las vistas' },
-  body: (_m, lang) =>
-    lang === 'es' ? (
-      <>
-        <p>El campo muestra el original, el recuperado o el error dividido por eps; el color del error va de -1 a 1 y nunca debe salir de ese rango. Al elegir un parche se ven sus valores capa por capa. La vista de prefijos mide el error con cada nivel recibido; la de tasa y distorsión compara los métodos en bits por valor; la de proyección repite la bisección de una región, y la de decisión elige el método más barato que cumple el requisito.</p>
-        <p>Para usarlo sobre un campo propio, el contrato del paquete del caso describe lo que hay que escribir; el flujo de la pestaña de implementación lo detalla.</p>
-      </>
-    ) : (
-      <>
-        <p>The field view shows the original, the recovered field or the error divided by eps; the error colour runs from -1 to 1 and must never leave that range. Picking a patch shows its values layer by layer. The prefix view measures the error at each level received; the rate-distortion view compares the methods in bits per value; the projection view repeats the bisection of one region, and the decision view picks the cheapest method that meets the requirement.</p>
-        <p>To use it on your own field, the case bundle's contract describes what has to be written; the implementation page details the flow.</p>
-      </>
-    ),
-};
+const variants = variantsSection({
+  en: (
+    <p>
+      The density spans from the dilute hot gas to the dense cold gas, and each bound is a fraction of that whole span. The loosest bound is therefore large against the low densities and small against the high ones, so compare how the hot phase looks across the three bounds in the error view, and read the mass error over its tolerance in the table.
+    </p>
+  ),
+  es: (
+    <p>
+      La densidad va desde el gas caliente y tenue hasta el gas frío y denso, y cada cota es una fracción de todo ese rango. La cota más holgada es por eso grande frente a las densidades bajas y pequeña frente a las altas, de modo que conviene comparar cómo se ve la fase caliente en las tres cotas en la vista del error, y leer en la tabla el error de masa sobre su tolerancia.
+    </p>
+  ),
+});
+
+const reading = readingSection({
+  en: 'Look first at the field view across the mixing layer, between the cold gas at the bottom and the hot gas at the top, and then at the error colour map to see where the errors gather. In the projection view, the box control changes the share of the box the live projection runs with: with a smaller box the pointwise bound is still kept, but some regions stop reaching their integral. The stored recovery does not have that gap, because its encoder refines a region until the integral holds with the full box.',
+  es: 'Mire primero la vista del campo a través de la capa de mezcla, entre el gas frío de abajo y el gas caliente de arriba, y luego el mapa de color del error para ver dónde se juntan los errores. En la vista de proyección, el control de la caja cambia la proporción de la caja con la que corre la proyección en vivo: con una caja más pequeña la cota puntual se sigue manteniendo, pero algunas regiones dejan de alcanzar su integral. La recuperación almacenada no tiene ese hueco, porque su codificador refina una región hasta que la integral se cumple con la caja completa.',
+});
 
 export const trl2d: CaseWriteup = { caseId: 'trl2d', sections: [problem, variables, formalization, scope, variants, reading] };

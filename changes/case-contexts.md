@@ -5,3 +5,4 @@
 - Name, on the metrics-only cases, the groups that are absent (Describe, Recover, Certify) and the ones that work from the method matrix.
 - Add the references the write-ups cite to the product's citation list: ERA5, WeatherBench 2, the ERA5 data documentation, Nyx, the Rayleigh-Taylor simulation, the WRF description, the IEEE Visualization 2004 contest page and the PDEBench dataset record.
 - Add `cases.test.tsx` (six sections in both languages, equations with captions, licence read from the manifest, absent views, index-unit note, citations resolve, no internal tier word) and point the "case without a write-up" test of the workbench at an unregistered id.
+- The turbulent radiative layer write-up now carries its equations, licence paragraph and measured table of the three bounds, and licence identifiers print as the manifest states them in both languages.

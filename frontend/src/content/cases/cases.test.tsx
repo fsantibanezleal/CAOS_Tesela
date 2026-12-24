@@ -3,8 +3,9 @@
 // four cases whose reader uses it, every citation resolving, and no internal tier word in the text.
 import { describe, expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
+import { ContextView } from '../../workbench/ContextView';
 import type { ReactNode } from 'react';
-import { CitationsProvider } from '@fasl-work/caos-app-shell';
+import { CitationsProvider, LinkedViewProvider } from '@fasl-work/caos-app-shell';
 import { BAKE, readJson } from '../../lib/bundle.disk';
 import type { CaseManifest, MethodMatrix } from '../../lib/contract.types';
 import { CaseContext, type CaseState } from '../../workbench/case-state';
@@ -12,8 +13,11 @@ import { CITATIONS } from '../citations';
 import { WRITEUPS, writeupOf } from './index';
 import { SECTION_IDS, type Lang } from './types';
 
+// The context view takes its language from the shell; the test sets it.
+const shell = vi.hoisted(() => ({ lang: 'en' as 'en' | 'es' }));
+vi.mock('@fasl-work/caos-app-shell', async (original) => ({ ...(await original<object>()), useShellLang: () => shell.lang }));
+
 const IDS = ['trl2d', 'darcy', 'swe', 'diffreact', 'cavity', 'era5', 'airfrans', 'nyx', 'miranda', 'isabel'];
-const NINE = IDS.filter((i) => i !== 'trl2d'); // the module of the template case predates the shared parts and is tested by the workbench suite
 const METRICS_ONLY = ['nyx', 'miranda', 'isabel'];
 const UNIT_SPACING = ['cavity', 'nyx', 'miranda', 'isabel'];
 const manifest = (id: string) => readJson<CaseManifest>(BAKE, `manifests/${id}.json`);
@@ -44,7 +48,6 @@ describe('the registry', () => {
 });
 
 describe.each(IDS)('the write-up of %s', (id) => {
-  const own = id !== 'trl2d';
   for (const lang of ['en', 'es'] as Lang[]) {
     it(`renders its six sections in ${lang}, each with prose`, () => {
       for (const sec of SECTION_IDS) {
@@ -59,7 +62,6 @@ describe.each(IDS)('the write-up of %s', (id) => {
   });
 
   it('the formalization carries equations, each with a caption', () => {
-    if (!own) return;
     const out = section(id, 'formalization', 'en');
     const eqs = out.match(/<div class="equation">/g) ?? [];
     expect(eqs.length).toBeGreaterThanOrEqual(2);
@@ -67,7 +69,6 @@ describe.each(IDS)('the write-up of %s', (id) => {
   });
 
   it('quotes the licence and the attribution of the source manifest', () => {
-    if (!own) return;
     const m = manifest(id);
     const out = section(id, 'scope', 'en');
     expect(out).toContain(esc(m.source.licence_id));
@@ -75,7 +76,6 @@ describe.each(IDS)('the write-up of %s', (id) => {
   });
 
   it('shows the three bounds from the matrix and never a blank table', () => {
-    if (!own) return;
     const m = manifest(id);
     const out = section(id, 'variants', 'en');
     for (const b of m.bounds) expect(out).toContain(`data-bound="${b.tag}"`);
@@ -110,13 +110,13 @@ describe('a metrics-only case', () => {
     for (const v of ['Describir', 'Recuperar', 'Certificar']) expect(es).toContain(v);
   });
 
-  it.each(NINE.filter((i) => !METRICS_ONLY.includes(i)))('%s, which publishes a bundle, says every view applies', (id) => {
+  it.each(IDS.filter((i) => !METRICS_ONLY.includes(i)))('%s, which publishes a bundle, says every view applies', (id) => {
     expect(section(id, 'reading', 'en')).toContain('data-views="all"');
   });
 });
 
 describe('the integrals in index units', () => {
-  it.each(NINE)('%s carries the unit-spacing note exactly when its reader uses unit spacing', (id) => {
+  it.each(IDS)('%s carries the unit-spacing note exactly when its reader uses unit spacing', (id) => {
     const has = section(id, 'variables', 'en').includes('data-note="index-units"');
     expect(has).toBe(UNIT_SPACING.includes(id));
   });
@@ -130,7 +130,7 @@ describe('the integrals in index units', () => {
 
 describe('numbers are read, not typed', () => {
   it('changing the manifest changes the bounds, the range and the split of every write-up', () => {
-    for (const id of NINE) {
+    for (const id of IDS) {
       const m = manifest(id);
       const m2 = { ...m, bounds: m.bounds.map((b) => ({ ...b, eps: 987.654 })), variable: { ...m.variable, range: [-111.111, 222.222] as [number, number] }, split: { ...m.split, train: 123457 } } as CaseManifest;
       const t = textOf(whole(id, 'en', m2));
@@ -148,11 +148,38 @@ describe('numbers are read, not typed', () => {
 });
 
 describe('a case whose data is missing', () => {
-  it.each(NINE)('%s with no matrix still renders its prose and says why the numbers are absent', (id) => {
+  it.each(IDS)('%s with no matrix still renders its prose and says why the numbers are absent', (id) => {
     const out = section(id, 'variants', 'en', manifest(id), state({ state: 'unavailable', reason: { en: 'The matrix is not baked yet.', es: 'La tabla aún no está horneada.' } }));
     expect(out).toContain('data-state="unavailable"');
     expect(out).toContain('The matrix is not baked yet.');
     expect(textOf(whole(id, 'en', manifest(id), state({ state: 'loading' }))).length).toBeGreaterThan(2000);
     expect(section(id, 'variants', 'es', manifest(id), state({ state: 'unavailable', reason: { en: 'x', es: 'La tabla aún no está horneada.' } }))).toContain('La tabla aún no está horneada.');
+  });
+});
+
+/** The texts of the elements a reader's translator, and the gate on decimal marks, leave as they are. */
+const untranslated = (markup: string) => [...markup.matchAll(/<(?:span|strong|a)\b[^>]*translate="no"[^>]*>([^<]*)</g)].map((x) => x[1]);
+
+describe.each(IDS)('the licence identifier of %s', (id) => {
+  it.each(['en', 'es'] as Lang[])('is printed as the manifest states it in the scope section (%s)', (lang) => {
+    expect(untranslated(section(id, 'scope', lang))).toContain(esc(manifest(id).source.licence_id));
+  });
+
+  it.each(['en', 'es'] as Lang[])('is printed as the manifest states it in the source line of the context view (%s)', (lang) => {
+    shell.lang = lang;
+    const m = manifest(id);
+    const ctx = { caseId: id, manifest: { state: 'ready', data: m }, matrix: READY.matrix } as unknown as CaseState;
+    const out = renderToStaticMarkup(
+      <CitationsProvider items={CITATIONS}>
+        <LinkedViewProvider>
+          <CaseContext.Provider value={ctx}>
+            <ContextView />
+          </CaseContext.Provider>
+        </LinkedViewProvider>
+      </CitationsProvider>,
+    );
+    shell.lang = 'en';
+    const source = out.slice(out.indexOf('data-section="source"'));
+    expect(untranslated(source)).toContain(esc(m.source.licence_id));
   });
 });

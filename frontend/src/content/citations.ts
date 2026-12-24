@@ -205,6 +205,18 @@ export const CITATIONS: Citation[] = [
     url: arxiv('2412.00568'),
   },
   {
+    id: 'thewelltrl2d',
+    label: 'The Well, turbulent_radiative_layer_2D',
+    citation: 'Polymathic AI. The Well: turbulent_radiative_layer_2D, dataset page.',
+    url: 'https://polymathic-ai.org/the_well/datasets/turbulent_radiative_layer_2D/',
+  },
+  {
+    id: 'fielding2020',
+    label: 'Fielding et al. 2020',
+    citation: 'Fielding, D. B., Ostriker, E. C., Bryan, G. L. and Jermyn, A. S. (2020). Multiphase gas and the fractal nature of radiative turbulent mixing layers. The Astrophysical Journal Letters, 894(2), L24. arXiv:2003.08390.',
+    doi: '10.3847/2041-8213/ab8d2c',
+  },
+  {
     id: 'takamoto2022',
     label: 'Takamoto et al. 2022',
     citation: 'Takamoto et al. (2022). PDEBench: an extensive benchmark for scientific machine learning. NeurIPS Datasets and Benchmarks. arXiv:2210.07182.',
