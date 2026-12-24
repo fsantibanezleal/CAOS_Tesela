@@ -32,6 +32,13 @@ def n_samples(path: str | Path, name: str) -> int:
         return int(ds.shape[0] * ds.shape[1])
 
 
+def group_sizes(path: str | Path, name: str) -> list[int]:
+    """The time steps of each trajectory: the runs of the file, in sample order."""
+    with h5py.File(path, "r") as f:
+        ds = _dataset(f, name, path)
+        return [int(ds.shape[1])] * int(ds.shape[0])
+
+
 def spatial_shape(path: str | Path, name: str) -> tuple[int, ...]:
     with h5py.File(path, "r") as f:
         return tuple(int(n) for n in _dataset(f, name, path).shape[2:])
@@ -77,3 +84,6 @@ class TheWellReader:
 
     def n_samples(self, path: str | Path) -> int:
         return n_samples(path, self.variable)
+
+    def group_sizes(self, path: str | Path) -> list[int]:
+        return group_sizes(path, self.variable)

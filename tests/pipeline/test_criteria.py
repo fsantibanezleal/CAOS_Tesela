@@ -19,7 +19,8 @@ N = 10  # fields per cell: ten all-agreeing pairs give a Wilcoxon p of about 0.0
 
 def rec(case, method, i, bits, *, tag="e1e-3", err=0.9, itau=0.5, cuda=0.9, browser=0.9, icuda=0.5, ibrowser=0.5, prefixes=None,
         learned=None, streams=None) -> dict:
-    row = {"schema": "tesela.result/v1", "case_id": case, "sample_id": f"s{i:02d}", "method_id": method, "bound": tag, "eps": 0.01,
+    row = {"schema": "tesela.result/v1", "case_id": case, "sample_id": f"s{i:02d}", "run": f"00-{i:04d}", "method_id": method,
+           "bound": tag, "eps": 0.01,
            "tau": 0.5, "payload_bits": bits, "n_values": 1000, "bpv": bits / 1000, "max_err_over_eps": err, "rel_l2": 1e-3,
            "psnr": 60.0, "integral_err_over_tau": itau, "encode_ms": 1.0, "decode_ms": 1.0,
            "decoders": {"cpu": err, "cuda": cuda, "browser": browser},

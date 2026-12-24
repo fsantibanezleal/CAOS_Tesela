@@ -2,8 +2,9 @@
 records become the documents the site reads.
 
 * The method matrix: one cell per (case, method, bound) with medians and 95% bootstrap intervals over the held-out
-  fields (2000 resamples, seed 0, ``stats``), the paired comparisons (median ratio of bits and a two-sided Wilcoxon
-  signed-rank p-value), the ablation tables and the declared criteria, each with its measured value. The criteria are
+  fields (2000 resamples of the independent runs, seed 0, ``stats``), the paired comparisons (median ratio of bits over
+  the fields and a two-sided Wilcoxon signed-rank p-value on one pair per run), the number of runs behind every cell,
+  comparison and ablation row, the ablation tables and the declared criteria, each with its measured value. The criteria are
   computed from the cells and the comparisons alone; a criterion whose inputs are absent is not met and says what is
   missing, and a decoder platform that was not measured is never met.
 * A case bundle and a recovery fixture per bound, for the one field whose Lorenzo rate is the median at the case's
@@ -37,7 +38,7 @@ from ..cases.base import Case
 from ..core import gate, manifest
 from ..io import contract, formats
 from ..roots import Tesela
-from ..stats import BOOTSTRAP_SEED, N_RESAMPLES, ONE_FIELD, bootstrap_ci, compare, num, say, sig3, text  # noqa: F401 (re-exported)
+from ..stats import BOOTSTRAP_SEED, N_RESAMPLES, ONE_FIELD, ONE_RUN, bootstrap_ci, compare, n_runs, num, say, sig3, text  # noqa: F401 (re-exported)
 from ..stats import ci as _ci
 from . import evaluate, preprocess
 from .split import sample_ids
@@ -113,13 +114,14 @@ def _learned_stats(rows: list[dict]) -> dict | None:
     stats = [r["learned_stats"] for r in rows if r.get("learned_stats")]
     if not stats:
         return None
+    runs = [r["run"] for r in rows if r.get("learned_stats")]
     return {"codebook_size": stats[0]["codebook_size"],
-            "codebook_usage": _ci([s["n_used"] / s["codebook_size"] for s in stats]),
-            "perplexity": _ci([s["perplexity"] for s in stats])}
+            "codebook_usage": _ci([s["n_used"] / s["codebook_size"] for s in stats], runs),
+            "perplexity": _ci([s["perplexity"] for s in stats], runs)}
 
 
 def build_cell(case_id: str, method_id: str, tag: str, rows: list[dict], n_expected: int, failure: dict | None) -> dict:
-    base = {"case_id": case_id, "method_id": method_id, "bound": tag, "n": len(rows)}
+    base = {"case_id": case_id, "method_id": method_id, "bound": tag, "n": len(rows), "n_runs": n_runs(rows)}
     empty = _empty_cell_fields()
     if failure is not None:
         reason = text(f"{failure['count']} of {n_expected} fields failed to encode; the first: {failure['reason']}",
@@ -130,16 +132,21 @@ def build_cell(case_id: str, method_id: str, tag: str, rows: list[dict], n_expec
                       f"{len(rows)} de {n_expected} campos tienen un registro de resultado.")
         return {**base, "status": "failed", "reason": reason, **empty}
     psnr = [r["psnr"] for r in rows]
+    runs = [r["run"] for r in rows]
+    if len(rows) == 1:
+        interval_reason = dict(ONE_FIELD)
+    else:
+        interval_reason = dict(ONE_RUN) if base["n_runs"] == 1 else None
     return {
         **base, "status": "measured", "reason": None,
-        "bpv": _ci([r["bpv"] for r in rows]),
+        "bpv": _ci([r["bpv"] for r in rows], runs),
         "max_err_over_eps": max(r["max_err_over_eps"] for r in rows),
-        "rel_l2": _ci([r["rel_l2"] for r in rows]),
-        "psnr": None if any(p is None for p in psnr) else _ci(psnr),
+        "rel_l2": _ci([r["rel_l2"] for r in rows], runs),
+        "psnr": None if any(p is None for p in psnr) else _ci(psnr, runs),
         "integral_err_over_tau": max(r["integral_err_over_tau"] for r in rows),
         "bound_violations": sum(1 for r in rows if r["max_err_over_eps"] > 1.0),
-        "encode_ms": _ci([r["encode_ms"] for r in rows], digits3=True),
-        "decode_ms": _ci([r["decode_ms"] for r in rows], digits3=True),
+        "encode_ms": _ci([r["encode_ms"] for r in rows], runs, digits3=True),
+        "decode_ms": _ci([r["decode_ms"] for r in rows], runs, digits3=True),
         "model": rows[0].get("model"),
         "units_violations": {"out_of_range": sum(1 for r in rows if r.get("units", {}).get("out_of_range")),
                              "constant": sum(1 for r in rows if r.get("units", {}).get("constant"))},
@@ -149,7 +156,7 @@ def build_cell(case_id: str, method_id: str, tag: str, rows: list[dict], n_expec
                               for p in PLATFORMS},
         "prefixes": _prefix_levels(rows),
         "learned_stats": _learned_stats(rows),
-        "interval_reason": dict(ONE_FIELD) if len(rows) == 1 else None,
+        "interval_reason": interval_reason,
     }
 
 
@@ -161,7 +168,7 @@ def _empty_cell_fields() -> dict:
 
 
 def _unmeasured_cell(case_id: str, method_id: str, tag: str, status: str, reason: dict) -> dict:
-    return {"case_id": case_id, "method_id": method_id, "bound": tag, "status": status, "reason": reason, "n": 0,
+    return {"case_id": case_id, "method_id": method_id, "bound": tag, "status": status, "reason": reason, "n": 0, "n_runs": 0,
             **_empty_cell_fields()}
 
 
@@ -534,7 +541,8 @@ def ablation_tables(case_id: str, tag: str, results: dict[str, list[dict]]) -> l
         rows = []
         for mid in ids:
             recs = results.get(mid) or []
-            rows.append({"method_id": mid, "n": len(recs), "bits": _ci([r["payload_bits"] for r in recs]) if recs else None,
+            bits = _ci([r["payload_bits"] for r in recs], [r["run"] for r in recs]) if recs else None
+            rows.append({"method_id": mid, "n": len(recs), "n_runs": n_runs(recs), "bits": bits,
                          "refine_share": float(np.median([_refine_share(r) for r in recs])) if recs and group == "certified" else None})
         out.append({"case_id": case_id, "bound": tag, "group": group, "rows": rows})
     return out

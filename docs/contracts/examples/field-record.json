@@ -17,6 +17,7 @@
   },
   "dtype": "float32",
   "sample_id": "test-0000",
+  "run": "00-0000",
   "schema": "tesela.field/v1",
   "source": {
     "dataset_id": "fx-grid",

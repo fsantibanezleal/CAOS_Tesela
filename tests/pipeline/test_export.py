@@ -13,7 +13,8 @@ from pipeline.stages import export
 
 
 def result(sample: str, method: str, bits: int, *, tag="e1e-3", n_values=1024, err=0.5, itau=0.4, **over) -> dict:
-    row = {"schema": "tesela.result/v1", "case_id": "c", "sample_id": sample, "method_id": method, "bound": tag, "eps": 0.01,
+    row = {"schema": "tesela.result/v1", "case_id": "c", "sample_id": sample, "run": f"00-{int(sample.rsplit('-', 1)[1]):04d}",
+           "method_id": method, "bound": tag, "eps": 0.01,
            "tau": 0.5, "payload_bits": bits, "n_values": n_values, "bpv": bits / n_values, "max_err_over_eps": err,
            "rel_l2": 1e-3, "psnr": 60.0, "integral_err_over_tau": itau, "encode_ms": 12.3456, "decode_ms": 7.0,
            "decoders": {"cpu": err, "cuda": None, "browser": None}, "description_sha256": "0" * 64,
@@ -40,11 +41,12 @@ def test_matrix_aggregates_any_valid_records(world) -> None:
 
 
 def test_the_bootstrap_is_seeded_and_does_not_depend_on_the_call_order() -> None:
-    a = export.bootstrap_ci([1.0, 2.0, 3.0, 4.0, 10.0])
-    b = export.bootstrap_ci([1.0, 2.0, 3.0, 4.0, 10.0])
-    export.bootstrap_ci([9.0, 9.5])
-    assert a == b == export.bootstrap_ci([1.0, 2.0, 3.0, 4.0, 10.0])
-    assert export.bootstrap_ci([7.0]) == {"median": 7.0, "ci_low": 7.0, "ci_high": 7.0}
+    runs = ["00-0000", "00-0001", "00-0002", "00-0003", "00-0004"]
+    a = export.bootstrap_ci([1.0, 2.0, 3.0, 4.0, 10.0], runs)
+    b = export.bootstrap_ci([1.0, 2.0, 3.0, 4.0, 10.0], runs)
+    export.bootstrap_ci([9.0, 9.5], runs[:2])
+    assert a == b == export.bootstrap_ci([1.0, 2.0, 3.0, 4.0, 10.0], runs)
+    assert export.bootstrap_ci([7.0], runs[:1]) == {"median": 7.0, "ci_low": 7.0, "ci_high": 7.0}
     assert export.N_RESAMPLES == 2000
 
 

@@ -37,8 +37,25 @@ class Sample:
     index: int
 
 
+def file_positions(source: dict) -> dict[str, int]:
+    """The position of each file in the source manifest."""
+    return {f["name"]: k for k, f in enumerate(source["files"])}
+
+
+def run_id(position: int, sizes: list[int], index: int) -> str:
+    """The id of the independent run of sample ``index`` of the file at ``position``, ``<k>-<g>``: ``sizes`` is the file's
+    ``reader.group_sizes``, the number of consecutive samples of each run."""
+    if index >= 0:
+        end = 0
+        for g, size in enumerate(sizes):
+            end += size
+            if index < end:
+                return f"{position:02d}-{g:04d}"
+    raise IndexError(f"sample {index} is outside the {sum(sizes)} samples of the file's runs")
+
+
 def _expand(split: dict, source: dict) -> dict[str, list[Sample]]:
-    position = {f["name"]: k for k, f in enumerate(source["files"])}
+    position = file_positions(source)
     single = len({sel["file"] for key in SPLIT_NAMES for sel in split[key]}) == 1  # one data file: no position to state
     out: dict[str, list[Sample]] = {}
     for name in SPLIT_NAMES:

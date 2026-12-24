@@ -32,6 +32,10 @@ class Reader(Protocol):
 
     def domain(self, path: str | Path) -> Domain: ...
 
+    def group_sizes(self, path: str | Path) -> list[int]:
+        """The number of consecutive samples of each independent run of the file, in sample order."""
+        ...
+
 
 @dataclass(frozen=True)
 class Case:

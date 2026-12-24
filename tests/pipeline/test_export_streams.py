@@ -127,7 +127,7 @@ def test_a_description_without_symbols_has_no_learned_statistics(tessellation, d
 
 
 def _minimal_record() -> dict:
-    return {"schema": "tesela.result/v1", "case_id": "c", "sample_id": "s", "method_id": "vqvae", "bound": "e1e-3", "eps": 0.01, "tau": 0.5,
+    return {"schema": "tesela.result/v1", "case_id": "c", "sample_id": "s", "run": "00-0000", "method_id": "vqvae", "bound": "e1e-3", "eps": 0.01, "tau": 0.5,
             "payload_bits": 100, "n_values": 10, "bpv": 10.0, "max_err_over_eps": 0.5, "rel_l2": 0.1, "psnr": 40.0,
             "integral_err_over_tau": 0.1, "encode_ms": 1.0, "decode_ms": 1.0, "decoders": {"cpu": 0.5, "cuda": None, "browser": None},
             "decoders_integral": {"cpu": 0.1, "cuda": None, "browser": None}, "model": None,

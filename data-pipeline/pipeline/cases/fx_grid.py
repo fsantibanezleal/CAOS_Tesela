@@ -37,6 +37,9 @@ class GeneratedReader:
     def domain(self, path: str | Path) -> Domain:
         return Domain.grid(self.shape)
 
+    def group_sizes(self, path: str | Path) -> list[int]:
+        return [1] * (Path(path).stat().st_size // (4 * int(np.prod(self.shape))))
+
 
 def _expect_one() -> dict[str, tuple[float, float]]:
     return _expect()

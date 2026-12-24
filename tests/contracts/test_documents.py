@@ -351,9 +351,9 @@ def test_version_1_2_0_matrix_fields_validate_and_drift_is_rejected() -> None:
     probe["comparisons"][0]["wilcoxon_p"] = None
     probe["comparisons"][0]["reason"] = {"en": "One paired field.", "es": "Un campo pareado."}
     probe["ablation"] = [{"case_id": c["case_id"], "bound": c["bound"], "group": "certified",
-                          "rows": [{"method_id": "certified", "n": 4, "bits": interval, "refine_share": 0.2},
-                                   {"method_id": "certified-anchor-none", "n": 4, "bits": None, "refine_share": None},
-                                   {"method_id": "certified-offsets-none", "n": 0, "bits": None, "refine_share": None}]}]
+                          "rows": [{"method_id": "certified", "n": 4, "n_runs": 2, "bits": interval, "refine_share": 0.2},
+                                   {"method_id": "certified-anchor-none", "n": 4, "n_runs": 2, "bits": None, "refine_share": None},
+                                   {"method_id": "certified-offsets-none", "n": 0, "n_runs": 0, "bits": None, "refine_share": None}]}]
     assert cs.errors("method-matrix", probe) == []
     for mutate, field in ((lambda d: d["cells"][0]["prefixes"][0].pop("level"), "level"),
                           (lambda d: d["cells"][0]["decoders_integral"].pop("browser"), "browser"),
@@ -367,10 +367,10 @@ def test_version_1_2_0_matrix_fields_validate_and_drift_is_rejected() -> None:
         assert any(field in e for e in cs.errors("method-matrix", bad)), field
 
 
-def test_the_catalog_and_the_schemas_name_the_1_2_0_contracts() -> None:
+def test_the_catalog_and_the_schemas_name_the_contract_versions() -> None:
     catalog = (cs.CONTRACTS / "catalog.md").read_text(encoding="utf-8")
-    for cid, schema, version, date in (("method-matrix", "method-matrix", "1.2.0", "2026-12-22"),
-                                       ("result-record", "result-record", "1.3.0", "2026-12-24"),
+    for cid, schema, version, date in (("method-matrix", "method-matrix", "2.0.0", "2026-12-24"),
+                                       ("result-record", "result-record", "2.0.0", "2026-12-24"),
                                        ("tokenizer", "checkpoint-manifest", "1.2.0", "2026-12-24")):
         assert f"| {cid} | {version} |" in catalog and f"| {cid} | {version} | {date} |" in catalog
         assert f"Contract {schema} {version}" in cs.load_json(cs.SCHEMAS / f"{schema}.schema.json")["description"]

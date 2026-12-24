@@ -284,13 +284,14 @@ def _sample_job(job: dict) -> dict:
         _BUILT[bkey] = selection_mod.materialize(method, plan, bound)
     codec, kwargs = _BUILT[bkey]
     domain = ctx.domain
-    values = preprocess.load_record(tree, case.id, s.sample_id).values
+    record = preprocess.load_record(tree, case.id, s.sample_id)
+    values = record.values
     guard = None
     t0 = time.perf_counter()
     try:
         if _is_guarded(codec):
-            desc, record = codec.encode_with_record(values, domain, bound.eps, value_range=job["vrange"], **kwargs)
-            guard = record.get("guard")
+            desc, encoding = codec.encode_with_record(values, domain, bound.eps, value_range=job["vrange"], **kwargs)
+            guard = encoding.get("guard")
         else:
             desc = codec.encode(values, domain, bound.eps, value_range=job["vrange"], **kwargs)
     except Exception as exc:  # a codec that cannot encode a field is a failure of the cell, never a drop
@@ -316,7 +317,8 @@ def _sample_job(job: dict) -> dict:
     except Exception as exc:
         raise EvaluationError(f"{where}: a prefix does not decode ({exc})") from exc
     row = {
-        "schema": RESULT_SCHEMA, "case_id": case.id, "sample_id": s.sample_id, "method_id": method_id, "bound": tag,
+        "schema": RESULT_SCHEMA, "case_id": case.id, "sample_id": s.sample_id, "run": record.header["run"], "method_id": method_id,
+        "bound": tag,
         "eps": bound.eps, "tau": bound.tau, "payload_bits": int(desc.payload_bits),
         "n_values": int(domain.n_values), "bpv": desc.payload_bits / domain.n_values, **m,
         "encode_ms": encode_ms, "decode_ms": decode_ms,

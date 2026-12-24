@@ -29,6 +29,7 @@
   "psnr": 64.7714994157563,
   "rel_l2": 0.0008043281131253154,
   "sample_id": "test-0000",
+  "run": "00-0000",
   "schema": "tesela.result/v1",
   "seed": 0,
   "stream_bits": {

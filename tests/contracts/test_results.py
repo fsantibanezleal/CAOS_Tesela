@@ -1,4 +1,4 @@
-"""Catalog row result-record 1.3.0 (boundary B6, evaluate to the matrix and the manuscripts): evaluate writes valid records,
+"""Catalog row result-record 2.0.0 (boundary B6, evaluate to the matrix and the manuscripts): evaluate writes valid records,
 the matrix aggregates any valid records, and the example is swappable for what evaluate writes."""
 from __future__ import annotations
 
@@ -33,6 +33,7 @@ def test_matrix_aggregates_any_valid_records():
     for i in range(7):
         r = copy.deepcopy(base)
         r["sample_id"] = f"test-{i:04d}"
+        r["run"] = f"00-{i:04d}"
         r["payload_bits"] = base["payload_bits"] + 40 * i
         r["bpv"] = r["payload_bits"] / r["n_values"]
         assert errors("result-record", r) == []
@@ -127,7 +128,8 @@ def test_the_swap_a_cell_from_records_carries_prefixes_integrals_and_learned_sta
     base["decoders_integral"] = {"cpu": 0.4, "cuda": 0.5, "browser": None}
     base["prefixes"] = [{"level": 0, "bits": 100, "max_err_over_eps": 2.0, "bound_over_eps": 2.5, "violations": 0, "tightness": 1.25}]
     base["learned_stats"] = {"codebook_size": 8, "n_symbols": 16, "n_used": 4, "perplexity": 3.0}
-    cell = export.build_cell(base["case_id"], base["method_id"], base["bound"], [base] * 3, n_expected=3, failure=None)
+    rows = [{**base, "run": f"00-{i:04d}"} for i in range(3)]
+    cell = export.build_cell(base["case_id"], base["method_id"], base["bound"], rows, n_expected=3, failure=None)
     assert cell["decoders_integral"] == {"cpu": 0.4, "cuda": 0.5, "browser": None}
     assert cell["prefixes"] == [{"level": 0, "bits": 100.0, "max_err_over_eps": 2.0, "bound_over_eps": 2.5, "violations": 0,
                                  "tightness": 1.25}]

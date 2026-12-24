@@ -1,4 +1,4 @@
-"""Catalog row field-record 1.0.0 (boundary B2, preprocess to the stages that read fields): preprocess writes valid records,
+"""Catalog row field-record 2.0.0 (boundary B2, preprocess to the stages that read fields): preprocess writes valid records,
 the reader accepts any valid record and rejects a corrupt one, and the provider tree's record is swappable."""
 from __future__ import annotations
 

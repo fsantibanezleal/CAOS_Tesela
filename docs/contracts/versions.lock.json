@@ -10,9 +10,9 @@
     "sha256": "34eb17a37a5d082bcda6039d06deddac56ea3ca4c1dd17755521fba941a629df"
   },
   "field-record": {
-    "version": "1.0.0",
+    "version": "2.0.0",
     "schema": "docs/contracts/schemas/field-record.schema.json",
-    "sha256": "937273e922b90d00c57d1901db1efcbf452e39f61b98f484b48a788d89db0648"
+    "sha256": "b67da682e7d59f162930a87835add8fa6499aa4c04346f71600016f6ddb4fa0b"
   },
   "description-container": {
     "version": "1.1.0",
@@ -25,14 +25,14 @@
     "sha256": "a0c42b5611f1e16d725df3ba0e2cd44143ecb0c0713e167802441a2c74892ef4"
   },
   "result-record": {
-    "version": "1.3.0",
+    "version": "2.0.0",
     "schema": "docs/contracts/schemas/result-record.schema.json",
-    "sha256": "2c4df00a063730df4da83c3f36773baaa507bd21dcb3d1efa20d8f0278196b03"
+    "sha256": "338d180d64d2b9391e3a4f1b2e0e2203744d64376abd325cf8cb2e0182dcfb43"
   },
   "method-matrix": {
-    "version": "1.2.0",
+    "version": "2.0.0",
     "schema": "docs/contracts/schemas/method-matrix.schema.json",
-    "sha256": "aab8d8229fcb8fbd4f80e6f2f1d21de00a166a11fc5b98e39f7b62ec139515f1"
+    "sha256": "15daa6700bd1bafdf355727d6a454680fc8081bd5130ec685912b46f65de1765"
   },
   "case-index": {
     "version": "3.0.0",
