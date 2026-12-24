@@ -104,8 +104,8 @@ const scope: CaseSection = {
       <p>
         <SplitSentence m={m} lang={lang} />{' '}
         {lang === 'es'
-          ? 'Son las carpetas de entrenamiento, validación y prueba del propio conjunto, de modo que todos los instantes de una corrida quedan en una sola partición; hay una corrida por tiempo de enfriamiento en cada archivo de validación y de prueba y seis en cada archivo de entrenamiento, y la evaluación toma los instantes 25, 50, 75 y 100 de las nueve corridas de prueba.'
-          : 'These are the train, validation and test folders of the dataset itself, so every instant of a run lands in one partition; there is one run per cooling time in each validation and test file and six in each training file, and the evaluation takes instants 25, 50, 75 and 100 of the nine test runs.'}
+          ? 'Son las carpetas de entrenamiento, validación y prueba del propio conjunto, de modo que todos los instantes de una corrida quedan en una sola partición; hay una corrida por tiempo de enfriamiento en cada archivo de validación y de prueba y ocho en cada archivo de entrenamiento, y la evaluación toma los instantes 25, 50, 75 y 100 de las nueve corridas de prueba.'
+          : 'These are the train, validation and test folders of the dataset itself, so every instant of a run lands in one partition; there is one run per cooling time in each validation and test file and eight in each training file, and the evaluation takes instants 25, 50, 75 and 100 of the nine test runs.'}
       </p>
       <LicenceParagraph m={m} lang={lang} />
       <p>
@@ -131,8 +131,8 @@ const variants = variantsSection({
 });
 
 const reading = readingSection({
-  en: 'Look first at the field view across the mixing layer, between the cold gas at the bottom and the hot gas at the top, and then at the error colour map to see where the errors gather. In the projection view, the box control changes the share of the box the live projection runs with: with a smaller box the pointwise bound is still kept, but some regions stop reaching their integral. The stored recovery does not have that gap, because its encoder refines a region until the integral holds with the full box.',
-  es: 'Mire primero la vista del campo a través de la capa de mezcla, entre el gas frío de abajo y el gas caliente de arriba, y luego el mapa de color del error para ver dónde se juntan los errores. En la vista de proyección, el control de la caja cambia la proporción de la caja con la que corre la proyección en vivo: con una caja más pequeña la cota puntual se sigue manteniendo, pero algunas regiones dejan de alcanzar su integral. La recuperación almacenada no tiene ese hueco, porque su codificador refina una región hasta que la integral se cumple con la caja completa.',
+  en: 'Look first at the field view across the mixing layer, between the cold dense gas on the left and the hot dilute gas on the right, and then at the error colour map to see where the errors gather. In the projection view, the box control changes the share of the box the live projection runs with: with a smaller box the pointwise bound is still kept, but some regions stop reaching their integral. The stored recovery does not have that gap, because its encoder refines a region until the integral holds with the full box.',
+  es: 'Mire primero la vista del campo a través de la capa de mezcla, entre el gas frío y denso de la izquierda y el gas caliente y tenue de la derecha, y luego el mapa de color del error para ver dónde se juntan los errores. En la vista de proyección, el control de la caja cambia la proporción de la caja con la que corre la proyección en vivo: con una caja más pequeña la cota puntual se sigue manteniendo, pero algunas regiones dejan de alcanzar su integral. La recuperación almacenada no tiene ese hueco, porque su codificador refina una región hasta que la integral se cumple con la caja completa.',
 });
 
 export const trl2d: CaseWriteup = { caseId: 'trl2d', sections: [problem, variables, formalization, scope, variants, reading] };

@@ -38,7 +38,7 @@ const variables: CaseSection = {
       {lang === 'es' ? (
         <>
           <p>
-            La variable codificada es la componente {m.variable.name} de la velocidad ({m.variable.unit}), con valores entre {n(m.variable.range[0], lang)} y {n(m.variable.range[1], lang)}, en una malla de {shapeText(m, lang)} valores ({count(m.domain.n_values, lang)} en total). El conjunto interpola la salida del solver a 64 por 64 celdas; el valor de cada celda es el promedio de los puntos del solver que caen en ella, y las celdas vacías se llenan con el promedio de las vecinas. La primera dimensión del arreglo es y, y la tapa es su última fila.
+            La variable codificada es la componente {m.variable.name} de la velocidad ({m.variable.unit}), con valores entre {n(m.variable.range[0], lang)} y {n(m.variable.range[1], lang)}, en una malla de {shapeText(m, lang)} valores ({count(m.domain.n_values, lang)} en total). El conjunto interpola la salida del solver a 64 por 64 celdas; el valor de cada celda es el promedio de los puntos del solver que caen en ella, y las celdas vacías se llenan con el promedio de las vecinas. La primera dimensión del arreglo es y, y la tapa es su última fila, que la vista del campo dibuja abajo.
           </p>
           <p>
             Cada corrida cambia una condición: la velocidad de la tapa (de 1 a 50 m/s), las propiedades del fluido (densidad y viscosidad) o la geometría, donde el largo y el ancho toman cada uno uno de los valores 0,01, 0,02, 0,03, 0,04 y 0,05 m; la corrida base tiene un recipiente de 0,01 por 0,01 m, tapa a 10 m/s, densidad de 1 kg/m3 y viscosidad de 1e-5 Pa s <Cite id="luo2023" />. Como el rango de valores lo fija la corrida de tapa más rápida, una cota que es una fracción del rango es grande para una corrida lenta. El eje de muestras es el par (corrida, paso de tiempo), con un paso de 0,1 s entre cuadros.
@@ -47,7 +47,7 @@ const variables: CaseSection = {
       ) : (
         <>
           <p>
-            The coded variable is the {m.variable.name} component of the velocity ({m.variable.unit}), with values from {n(m.variable.range[0], lang)} to {n(m.variable.range[1], lang)}, on a grid of {shapeText(m, lang)} values ({count(m.domain.n_values, lang)} in all). The dataset interpolates the solver output to 64 by 64 cells; the value of each cell is the average of the solver points that fall in it, and empty cells are filled with the average of their neighbours. The first dimension of the array is y, and the lid is its last row.
+            The coded variable is the {m.variable.name} component of the velocity ({m.variable.unit}), with values from {n(m.variable.range[0], lang)} to {n(m.variable.range[1], lang)}, on a grid of {shapeText(m, lang)} values ({count(m.domain.n_values, lang)} in all). The dataset interpolates the solver output to 64 by 64 cells; the value of each cell is the average of the solver points that fall in it, and empty cells are filled with the average of their neighbours. The first dimension of the array is y, and the lid is its last row, which the field view draws at the bottom.
           </p>
           <p>
             Each run changes one condition: the lid speed (from 1 to 50 m/s), the properties of the fluid (density and viscosity) or the geometry, where the length and the width each take one of 0.01, 0.02, 0.03, 0.04 and 0.05 m; the baseline run has a container of 0.01 by 0.01 m, a lid at 10 m/s, density of 1 kg/m3 and viscosity of 1e-5 Pa s <Cite id="luo2023" />. Since the value range is set by the fastest-lid run, a bound that is a fraction of the range is large for a slow run. The sample axis is the pair (run, time step), with a step of 0.1 s between frames.
@@ -120,20 +120,20 @@ const scope: CaseSection = {
 const variants = variantsSection({
   en: (
     <p>
-      The velocity is smooth inside the cavity and changes sharply in the thin layer under the lid and in the corners. The range runs from a negative return flow to the lid speed, so each bound is a fraction of a wide range: the loosest variant lets a value of a slow run move by a large share of its own speed. Compare the three rows through the largest error over eps, which stays below one at every bound, and read the bits per value as the cost of keeping the thin layer within the bound.
+      The velocity is smooth inside the cavity and changes sharply in the thin layer next to the lid and in the corners. The range runs from a negative return flow to the lid speed, so each bound is a fraction of a wide range: the loosest variant lets a value of a slow run move by a large share of its own speed. Compare the three rows through the largest error over eps, which stays below one at every bound, and read the bits per value as the cost of keeping the thin layer within the bound.
     </p>
   ),
   es: (
     <p>
-      La velocidad es suave dentro de la cavidad y cambia con fuerza en la capa delgada bajo la tapa y en las esquinas. El rango va desde un flujo de retorno negativo hasta la velocidad de la tapa, de modo que cada cota es una fracción de un rango ancho: la variante más holgada deja que un valor de una corrida lenta se mueva una parte grande de su propia velocidad. Compare las tres filas por el mayor error sobre eps, que queda bajo uno en cada cota, y lea los bits por valor como el costo de mantener la capa delgada dentro de la cota.
+      La velocidad es suave dentro de la cavidad y cambia con fuerza en la capa delgada junto a la tapa y en las esquinas. El rango va desde un flujo de retorno negativo hasta la velocidad de la tapa, de modo que cada cota es una fracción de un rango ancho: la variante más holgada deja que un valor de una corrida lenta se mueva una parte grande de su propia velocidad. Compare las tres filas por el mayor error sobre eps, que queda bajo uno en cada cota, y lea los bits por valor como el costo de mantener la capa delgada dentro de la cota.
     </p>
   ),
 });
 
 const reading = readingSection(
   {
-    en: 'Look first at the field view of a run with a fast lid: the shear layer under the lid and the main vortex, and then at the error colour map, where the largest errors should sit in that layer. Remember when reading integral errors that the sums are in index units.',
-    es: 'Mire primero la vista del campo de una corrida con tapa rápida: la capa de cizalle bajo la tapa y el vórtice principal, y luego el mapa de color del error, donde los mayores errores deben estar en esa capa. Al leer los errores de integral recuerde que las sumas están en unidades de índice.',
+    en: 'Look first at the field view of a run with a fast lid: the shear layer next to the lid, which this view draws at the bottom, and the main vortex, and then at the error colour map, where the largest errors should sit in that layer. Remember when reading integral errors that the sums are in index units.',
+    es: 'Mire primero la vista del campo de una corrida con tapa rápida: la capa de cizalle junto a la tapa, que esta vista dibuja abajo, y el vórtice principal, y luego el mapa de color del error, donde los mayores errores deben estar en esa capa. Al leer los errores de integral recuerde que las sumas están en unidades de índice.',
   },
 );
 
