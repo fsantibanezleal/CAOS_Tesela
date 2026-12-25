@@ -1,0 +1,1 @@
+- The card of the source readers names `numcodecs`, which decodes the chunks of the ERA5 store; `zarr` is no longer a dependency.

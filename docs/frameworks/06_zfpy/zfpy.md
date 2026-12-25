@@ -35,6 +35,6 @@ The mode's bound carries a caveat in ZFP's own documentation about values below 
 ## Caveats and licence
 
 - Licence: BSD (package classifier); the ZFP repository states BSD-3-Clause, and the wheel ships a `NOTICE` file that goes with redistribution.
-- The `.post0` suffix of this version breaks `numcodecs` (and so `zarr`), which parse the installed zfpy version as integers. The product's WeatherBench 2 reader hides the suffix during its import; see the readers card.
+- The `.post0` suffix of this version breaks `numcodecs`, which parses the installed zfpy version as integers. The product's WeatherBench 2 reader hides the suffix during its import; see the readers card.
 - ZFP gives a pointwise bound only, no promise on region integrals.
 - Rates are in the method matrix, not here.

@@ -12,7 +12,7 @@ The libraries the product stands on, one card each (the three source readers sha
 | zfpy | 1.0.1.post0 | the ZFP row | [zfpy](frameworks/06_zfpy/zfpy.md) |
 | hdf5plugin | 7.1.0 | the SPERR row, through an HDF5 filter | [hdf5plugin](frameworks/07_hdf5plugin/hdf5plugin.md) |
 | zstandard | 0.26.0 | the lossless reference row | [zstandard](frameworks/08_zstandard/zstandard.md) |
-| h5py, zarr, meshio | 3.16.0, 3.4.2, 5.3.5 | read the source datasets | [readers](frameworks/09_readers/readers.md) |
+| h5py, numcodecs, meshio | 3.16.0, 0.17.1, 5.3.5 | read the source datasets | [readers](frameworks/09_readers/readers.md) |
 | @fasl-work/caos-app-shell | 0.26.8 | the shared shell of the web companion | [caos-app-shell](frameworks/10_caos-app-shell/caos-app-shell.md) |
 
 A new library gets a card from [the template](frameworks/00_TEMPLATE.md) and an exact pin in the matching requirements file.
