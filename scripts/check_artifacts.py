@@ -116,11 +116,11 @@ BUNDLE_BYTES_LIMIT = 25_000_000   # the files of one bound of one case (bundle.j
 
 def size_violations(derived: Path) -> list[str]:
     """The size budget: data/derived at most 120 MB in all and no bound's bundle over 25 MB; a tree over either is refused
-    with the figures, and the way out (the geometry in one file per case, case-bundle 2.1.0)."""
+    with the figures, and the way out (the geometry in one file per case, a new version of case-bundle)."""
     out = []
     total = sum(f.stat().st_size for f in derived.rglob("*") if f.is_file()) if derived.is_dir() else 0
     if total > TOTAL_BYTES_LIMIT:
-        out.append(f"size budget: {derived.name} holds {total} bytes, over {TOTAL_BYTES_LIMIT}; move the geometry to one file per case (case-bundle 2.1.0)")
+        out.append(f"size budget: {derived.name} holds {total} bytes, over {TOTAL_BYTES_LIMIT}; move the geometry to one file per case (a new version of case-bundle)")
     for d in sorted(p.parent for p in derived.glob("*/*/bundle.json")):
         size = sum(f.stat().st_size for f in d.iterdir() if f.name in ("bundle.json", "bundle.bin"))
         if size > BUNDLE_BYTES_LIMIT:

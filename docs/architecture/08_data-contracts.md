@@ -45,7 +45,7 @@ trains as it did when the model was made.
 |---|---|---|---|
 | case-index 3.0.0 | `core/manifest.py` | the cases, their domains and the further files | web, API |
 | case-manifest 5.2.0 | `core/manifest.py` | source and licence, domain, range, split counts, bounds, artifacts | web, API |
-| case-bundle 2.1.0 | `stages/export.py` | one field at one bound: arrays, tessellation, prefixes, errors, and the class of every value where the residual is coded by regions | web |
+| case-bundle 2.2.0 | `stages/export.py` | one field at one bound: arrays, tessellation with the tree the encoder kept and the bits of the others it coded, prefixes, errors, and the class of every value where the residual is coded by regions | web |
 | recovery-fixture 2.0.0 | `stages/export.py` | the inputs and reference output of the recovery the browser reproduces | the web engine and its test |
 | tolerance-sweep 1.0.0 | `tolerance.py` | the sweep of the integral tolerance on the two-dimensional cases | web |
 | readiness 2.0.0 | `core/readiness.py` | the state of every row of the catalog | web, API |

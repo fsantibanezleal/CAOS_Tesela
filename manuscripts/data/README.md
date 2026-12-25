@@ -1,7 +1,7 @@
 # Measurements copied from the engine
 
-Two CSV files of the engine `teselado` (MIT, the same authors), copied byte for byte from `docs/data/` of its repository
-at the tag `v0.01.005`, so that the documents build from this repository alone. They are inputs of `build_results.py`
+Two CSV files of the engine `teselado` (MIT, the same authors), copied byte for byte from its repository at the tag
+`v0.01.005` (the table links each source), so that the documents build from this repository alone. They are inputs of `build_results.py`
 (tab-precision, tab-budget-settings and the `\precision...` commands). They are never edited.
 
 | File | Source | SHA-256 |

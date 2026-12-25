@@ -24,7 +24,7 @@ a manual run; only a run on `main` sets the base path, uploads the site as a Pag
 
 The script `frontend/scripts/copy-data.mjs` runs before `npm run dev` and before `npm run build`. It rebuilds
 `frontend/public/data` from scratch and copies into it exactly the files the case index declares, as computed by
-`frontend/scripts/declared.mjs`: the index `manifests/index.json`, the readiness document `readiness.json`, the further
+`frontend/scripts/declared.mjs`: the index of the cases, the readiness document `readiness.json`, the further
 files the index lists (the method matrix among them), every case manifest and every artifact a manifest names. A file
 removed from the bake therefore never lingers in the site. A declared file that is absent stops the build, unless the
 readiness document lists it as missing in a row whose state is `partial`, in which case the build prints a warning and
@@ -74,7 +74,7 @@ address. The check retries for a bounded number of attempts and requires:
 - `build.json` names the commit that was pushed;
 - the root and the standard routes answer 200 with HTML, with and without a trailing slash;
 - a file that does not exist answers 404, so a missing artifact cannot be hidden by a fallback;
-- `data/manifests/index.json` answers JSON.
+- the index of the cases, at `<site>/data/manifests/index.json`, answers JSON.
 
 The address must be the HTTPS root of the domain in `frontend/public/CNAME`. The story routes are materialised by the
 build but are not in the list the live check walks.

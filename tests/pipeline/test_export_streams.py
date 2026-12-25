@@ -384,7 +384,7 @@ def test_a_tree_over_the_budget_is_refused_with_its_figures_and_a_tree_within_it
     (big / "bundle.bin").write_bytes(b"\0" * 1_000)
     (tmp_path / "filler.bin").write_bytes(b"\0" * (check.TOTAL_BYTES_LIMIT + 1))
     found = check.size_violations(tmp_path)
-    assert len(found) == 1 and "120000000" in found[0] and "case-bundle 2.1.0" in found[0]
+    assert len(found) == 1 and "120000000" in found[0] and "one file per case" in found[0]
 
 
 def test_the_committed_tree_is_within_the_budget() -> None:
