@@ -3,11 +3,12 @@ order, then time; the dtype of the arrays kept; the shape and the case folder na
 from __future__ import annotations
 
 import io
+import json
 import zipfile
 
 import numpy as np
 import pytest
-from hostfiles import write_cfdbench
+from hostfiles import cavity_parameters, write_cfdbench
 
 from pipeline.datasets.cfdbench import CFDBenchReader
 
@@ -61,6 +62,43 @@ def test_a_case_with_another_grid_names_the_case(tmp_path) -> None:
             zf.writestr(f"{name}/u.npy", buf.getvalue())
     with pytest.raises(ValueError, match=r"c1.*u\.npy.*8, 9"):
         CFDBenchReader("u").group_sizes(path)
+
+
+def write_parameters(path, *runs, kind="prop") -> None:
+    with zipfile.ZipFile(path, "w") as zf:
+        for k, parameters in enumerate(runs):
+            buf = io.BytesIO()
+            np.save(buf, np.zeros((2, 4, 4)))
+            zf.writestr(f"{kind}/case{k:04d}/u.npy", buf.getvalue())
+            if parameters is not None:
+                zf.writestr(f"{kind}/case{k:04d}/case.json", json.dumps(parameters))
+
+
+def test_runs_of_one_reynolds_number_and_shape_are_one_flow(tmp_path) -> None:
+    path = tmp_path / "cavity.zip"
+    p = cavity_parameters
+    write_parameters(path, p(), p(density=5.0, viscosity=5e-5), p(vel_top=5.0), p(vel_top=5.0, height=0.02, width=0.02),
+                     p(height=0.02), p(vel_top=1.0, viscosity=1e-6 * (1 + 1e-12)), p(rotated=True))
+    # the same Reynolds number: run 1 (density and viscosity), 3 (half the speed, twice the size) and 5 (rounding of the ratio);
+    # another flow: half the speed alone, another aspect ratio, a rotated container
+    assert CFDBenchReader("u").group_flows(path) == [0, 0, 2, 0, 4, 0, 6]
+
+
+def test_each_run_that_varies_the_geometry_is_a_flow_of_its_own(tmp_path) -> None:
+    """Their case.json declares another lid speed than their fields hold, so what it declares cannot say which runs repeat a flow."""
+    path = tmp_path / "cavity.zip"
+    write_parameters(path, cavity_parameters(), cavity_parameters(), None, kind="geo")
+    assert CFDBenchReader("u").group_flows(path) == [0, 1, 2]
+
+
+def test_a_run_whose_parameters_are_missing_is_named(tmp_path) -> None:
+    path = tmp_path / "cavity.zip"
+    write_parameters(path, cavity_parameters(), None)
+    with pytest.raises(ValueError, match=r"case0001.*case\.json"):
+        CFDBenchReader("u").group_flows(path)
+    write_parameters(path, {"vel_top": 1.0})
+    with pytest.raises(ValueError, match="density"):
+        CFDBenchReader("u").group_flows(path)
 
 
 def test_an_index_outside_the_archive_is_refused(tmp_path) -> None:

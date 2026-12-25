@@ -178,24 +178,28 @@ def _share(n: int, fractions: tuple[float, float]) -> tuple[int, int, int]:
 
 
 def _interleaved(reader, path: Path, spec: dict, bad: list[int], n_evaluate: int) -> tuple[dict[str, list[tuple[int, int]]], list[tuple[int, int, int]]]:
-    """Whole runs taken at fixed positions: within each kind, in the file's order, the run at position ``test`` of every
-    ``every`` goes to test and the one at position ``val`` to validation. For a collection listed in parameter order, where
-    the last tenth of the file is one corner of the parameters. Returns the ``[start, stop)`` ranges of each selection and the
-    ``(start, stop, step)`` ranges to evaluate: the test runs share ``n_evaluate`` as evenly as they can, the longer runs
+    """Whole flows taken at fixed positions: within each kind, in the file's order, the flow at position ``test`` of every
+    ``every`` goes to test and the one at position ``val`` to validation, each with every run that repeats it
+    (``reader.group_flows``), so no selection holds a copy of a field of another. A flow has the kind and the place of its
+    first run. For a collection listed in parameter order, where the last tenth of the file is one corner of the parameters. Returns the ``[start, stop)`` ranges of each selection and the
+    ``(start, stop, step)`` ranges to evaluate: the first runs of the test flows share ``n_evaluate`` as evenly as they can, the longer runs
     first, each with a constant step that ends at its last time step and never takes its first, the initial condition."""
     seen: dict[str, int] = {}
     ranges: dict[str, list[tuple[int, int]]] = {"train": [], "val": [], "test": []}
     held: list[list[int]] = []
     badset, start = set(bad), 0
-    for size, kind in zip(reader.group_sizes(path), reader.group_kinds(path)):
-        position = seen.get(kind, 0) % spec["every"]
-        seen[kind] = seen.get(kind, 0) + 1
-        name = {spec["test"]: "test", spec["val"]: "val"}.get(position, "train")
+    part_of: dict[int, str] = {}
+    for g, (size, kind, flow) in enumerate(zip(reader.group_sizes(path), reader.group_kinds(path), reader.group_flows(path))):
+        if flow == g:
+            position = seen.get(kind, 0) % spec["every"]
+            seen[kind] = seen.get(kind, 0) + 1
+            part_of[flow] = {spec["test"]: "test", spec["val"]: "val"}.get(position, "train")
+        name = part_of[flow]
         if ranges[name] and ranges[name][-1][1] == start:
             ranges[name][-1] = (ranges[name][-1][0], start + size)
         else:
             ranges[name].append((start, start + size))
-        if name == "test":
+        if name == "test" and flow == g:
             held.append([i for i in range(start + 1, start + size) if i not in badset])
         start += size
     take = [0] * len(held)

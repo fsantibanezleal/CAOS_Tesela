@@ -15,7 +15,7 @@ The TypeScript types of the web application are generated from them
 | Contract | Producer | What it fixes | Consumers |
 |---|---|---|---|
 | source-manifest 1.0.0 | `stages/ingest.py` | host, licence, citation, files with sizes and hashes, variables | ingest, split |
-| split-manifest 1.1.0 | `stages/split.py` | training, validation, test and evaluate selectors of a case | preprocess, train, evaluate |
+| split-manifest 1.1.1 | `stages/split.py` | training, validation, test and evaluate selectors of a case | preprocess, train, evaluate |
 | field-record 2.0.0 | `stages/preprocess.py` | header of one field in the data root, with the independent run it belongs to | every stage that reads fields |
 
 The committed source manifests are in `data/sources/`, the split manifests in `data/splits/`; a field record stays in the

@@ -22,8 +22,8 @@ On the coverage axes this is the small grid (4,096 values) with a boundary layer
 | Unit | m/s |
 | Spacing and weights | unit spacing: weight 1 per cell, so the region integral is a sum over cells in index units |
 | Regions | blocks of 16 by 16 values, 16 regions |
-| Split | interleaved by whole runs within each kind: 10,754 training, 1,482 validation, 445 test time steps; 36 evaluated fields, two or three from each of 15 test runs |
-| Training range | -22.195 to 50.0 m/s, so R = 72.195 (mean 0.349, standard deviation 7.133) |
+| Split | interleaved by whole flows within each kind: 9,804 training, 1,466 validation, 1,411 test time steps; 36 evaluated fields, three or four from one run of each of 10 test flows |
+| Training range | -22.195 to 50.0 m/s, so R = 72.195 (mean 0.368, standard deviation 7.433) |
 | Bound `e1e-2` | eps = 0.722 m/s; tau = 1.848 |
 | Bound `e1e-3` (default) | eps = 0.0722 m/s; tau = 0.1848 |
 | Bound `e1e-4` | eps = 0.00722 m/s; tau = 0.01848 |
@@ -45,12 +45,12 @@ The velocity is smooth inside the cavity and changes sharply in the thin layer n
 
 The region quantity is **not** physical here. The grid has no coordinates, so the sum over a block of cells is not a mass, an energy or a flux; it is a sum of velocities in index units. The reason to keep it is to hold the average of each zone, and the difficulty is the same sign bias as elsewhere: tau is one hundredth of eps times 256 cells. The physical size of a cell is the length and width of the container over 64, which changes from run to run and can differ between the two directions, and the case grid does not carry it.
 
-Measured rates and errors are in the method matrix (`data/derived/matrix.json`) and on the Benchmark page of the site. The frames of a run resemble each other and each test run gives only two or three fields, so read the medians with that in mind.
+Measured rates and errors are in the method matrix (`data/derived/matrix.json`) and on the Benchmark page of the site. The frames of a run resemble each other and the 36 fields come from 10 flows, three or four from each, so read the medians with that in mind. The parameters are sampled densely, so a learned method interpolates between neighbours here: up to a scale, the closest training field to an evaluated one differs from it by 0.2 to 4.6 percent (relative L2) in the square containers and by 29 to 39 percent in the two of another shape.
 
 ## Validation anchor
 
 - **Source integrity:** size and SHA-256 of the archive are verified at ingestion.
-- **Split:** `data/splits/cavity.json` takes whole runs at fixed positions within each kind (boundary conditions, geometries, fluid properties), one of every ten to validation and one to test, so no run is in two selections and each selection holds all three kinds; the counts, disjointness and containment are checked.
+- **Split:** `data/splits/cavity.json` takes whole flows at fixed positions within each kind (boundary conditions, geometries, fluid properties), one of every ten to validation and one to test, so each selection holds all three kinds. The 158 runs are 108 flows: the dataset varies density and viscosity apart, while the velocity depends on them only through the Reynolds number $`\mathrm{Re}=\rho\,u_{\rm top}L/\mu`$, with $`L`$ the width, so 30 flows appear in two to six runs, exact copies or copies up to a scale. All runs of a flow go to one selection and only its first run is evaluated. A split by runs would have trained on copies of evaluated fields. `tests/contracts/test_split_coverage.py` reads the archive and checks it; the counts, disjointness and containment are checked too.
 - **Physics:** the flow is incompressible, but the case codes only u, so the divergence condition cannot be checked on a recovered field.
 - **Field record:** `field-record` in the [contract catalog](../../contracts/catalog.md).
 

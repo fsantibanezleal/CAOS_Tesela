@@ -37,7 +37,7 @@
         "spatial",
         "seeded-random"
       ],
-      "description": "official: the host's own split; contiguous: blocks of the sample axis in file order, for collections of independent draws; interleaved: whole runs taken at fixed positions within each kind of run, for collections listed in parameter order; temporal: ranges of the time axis; spatial: blocks of one volume on either side of a plane; seeded-random: reserved, unused while no permutation is reproducible across library versions."
+      "description": "official: the host's own split; contiguous: blocks of the sample axis in file order, for collections of independent draws; interleaved: whole flows, each with every run that repeats it up to a scale, taken at fixed positions within each kind of run, for collections listed in parameter order; temporal: ranges of the time axis; spatial: blocks of one volume on either side of a plane; seeded-random: reserved, unused while no permutation is reproducible across library versions."
     },
     "seed": {
       "type": [

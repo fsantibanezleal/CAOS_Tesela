@@ -35,7 +35,10 @@ A reader in `data-pipeline/pipeline/datasets/` answers for one file format:
   weights; a case whose samples each carry a mesh also answers `domain_at(path, index)`.
 
 The existing readers (The Well, PDEBench, CFDBench, WeatherBench 2, AirfRANS, SDRBench) are the models to follow. A
-split by runs within kinds (`interleaved`) also needs `group_kinds(path)`.
+split by flows within kinds (`interleaved`) also needs `group_kinds(path)`, the kind of each run, and `group_flows(path)`,
+which gives for each run the first run of the file that is the same physical solution up to a scale. Runs whose parameters
+differ can still be copies of one another: in the cavity the velocity depends on density and viscosity only through their
+ratio (`datasets/cfdbench.py`). Before you trust a split, compare the evaluated fields with the training ones up to a scale.
 
 ## 3. The case module
 
@@ -67,7 +70,7 @@ hand for a dataset with its own split, or declare a `split_spec` and let the pip
 |---|---|---|
 | `official` | a host's own train and test | the last share of train is validation |
 | `contiguous` | independent draws or trajectories | 80/10/10 of the runs in file order |
-| `interleaved` | files listed in parameter order | whole runs at fixed positions within each kind |
+| `interleaved` | files listed in parameter order | whole flows, each with every run that repeats it, at fixed positions within each kind |
 | `temporal` | a time series | date ranges for each selection |
 | `spatial` | one volume | blocks on either side of a mid plane |
 

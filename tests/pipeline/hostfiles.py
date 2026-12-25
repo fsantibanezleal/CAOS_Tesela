@@ -40,6 +40,11 @@ def write_pdebench_trajectories(path: Path, *, n_traj: int = 3, n_time: int = 4,
     return data
 
 
+def cavity_parameters(**changed) -> dict:
+    """What CFDBench writes in the ``case.json`` of a lid-driven cavity run, the baseline run by default."""
+    return {"vel_top": 10.0, "density": 1.0, "viscosity": 1e-5, "height": 0.01, "width": 0.01, "rotated": False} | changed
+
+
 def write_cfdbench(path: Path, *, cases=(("bc0", 5), ("bc1", 5), ("bc2", 5)), shape=(8, 8), seed: int = 0) -> dict[str, np.ndarray]:
     """A zip with, per case folder, ``u.npy`` and ``v.npy`` of shape (time, x, y) and ``case.json``."""
     rng = np.random.default_rng(seed)
@@ -53,7 +58,7 @@ def write_cfdbench(path: Path, *, cases=(("bc0", 5), ("bc1", 5), ("bc2", 5)), sh
                 buf = io.BytesIO()
                 np.save(buf, arr)
                 zf.writestr(f"cavity/{name}/{key}.npy", buf.getvalue())
-            zf.writestr(f"cavity/{name}/case.json", json.dumps({"vel_top": 1.0}))
+            zf.writestr(f"cavity/{name}/case.json", json.dumps(cavity_parameters()))
     return arrays
 
 

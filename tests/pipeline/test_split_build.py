@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import numpy as np
 import pytest
-from hostfiles import (write_airfrans, write_cfdbench, write_era5, write_pdebench_flat, write_pdebench_trajectories,
+from hostfiles import (cavity_parameters, write_airfrans, write_cfdbench, write_era5, write_pdebench_flat, write_pdebench_trajectories,
                        write_sdrbench)
 
 from pipeline.datasets.airfrans import AirfRANSReader
@@ -77,9 +77,11 @@ def test_cases_are_the_groups_of_cfdbench_in_listed_order(tmp_path) -> None:
 INTERLEAVED = {"policy": "interleaved", "every": 10, "val": 2, "test": 7}
 
 
-def write_kinds(path, bc=20, geo=10, steps=lambda k: 5 + k % 4):
-    """An archive whose members are ``<kind>/<case>/u.npy``, listed kind by kind as CFDBench lists them."""
+def write_kinds(path, bc=20, geo=10, steps=lambda k: 5 + k % 4, parameters=lambda k: {"vel_top": 1.0 + k}):
+    """An archive whose members are ``<kind>/<case>/u.npy``, listed kind by kind as CFDBench lists them; ``parameters`` gives what
+    run ``k`` changes of the baseline (by default the lid speed, so that every run is another flow)."""
     import io
+    import json
     import zipfile
 
     names = [f"bc/case{k:04d}" for k in range(bc)] + [f"geo/case{k:04d}" for k in range(geo)]
@@ -88,6 +90,7 @@ def write_kinds(path, bc=20, geo=10, steps=lambda k: 5 + k % 4):
             buf = io.BytesIO()
             np.save(buf, np.full((steps(k), 4, 4), float(k)))
             zf.writestr(f"{name}/u.npy", buf.getvalue())
+            zf.writestr(f"{name}/case.json", json.dumps(cavity_parameters(**parameters(k))))
     return names
 
 
@@ -116,6 +119,25 @@ def test_interleaved_held_out_fields_are_shared_by_the_test_runs_without_their_f
     assert {g: len(v) for g, v in steps.items()} == {7: 2, 17: 3, 27: 3}  # eight fields over three runs, the longer runs first
     assert steps == {7: [2, 4], 17: [13, 26, 39], 27: [5, 8, 11]}  # a constant step that ends at the last step of the run
     assert doc["counts"]["evaluate"] == 8 and set(indices(s, "evaluate")) <= set(indices(s, "test"))
+
+
+def test_interleaved_runs_of_one_flow_go_to_one_selection_and_are_evaluated_once(tmp_path) -> None:
+    """Runs 7 and 9 repeat the flow of run 3 (another density and viscosity, another lid speed and viscosity): a copy of a held-out
+    field may not be trained on, nor counted twice. Run 25 varies the geometry, whose declared parameters are not those of its
+    fields: it is a flow of its own whatever they say."""
+    copies = {3: {"vel_top": 8.0}, 7: {"vel_top": 8.0, "density": 5.0, "viscosity": 5e-5}, 9: {"vel_top": 16.0, "viscosity": 2e-5},
+              25: {"vel_top": 0.8, "height": 0.1, "width": 0.1}}
+    path = tmp_path / "cavity.zip"
+    write_kinds(path, parameters=lambda k: copies.get(k, {"vel_top": 100.0 + k}))
+    reader = CFDBenchReader("u")
+    assert reader.group_flows(path) == [3 if k in (7, 9) else k for k in range(30)]
+    doc, s = build(reader, path, "cavity.zip", dict(INTERLEAVED, test=3), n_eval=8)
+    group_of = [g for g, n in enumerate(reader.group_sizes(path)) for _ in range(n)]
+    runs_in = {k: sorted({group_of[i] for i in indices(s, k)}) for k in ("train", "val", "test", "evaluate")}
+    # the positions count flows: bc holds the flows of runs 0 to 6, 8, 10 to 19 (runs 7 and 9 repeat run 3), geo those of 20 to 29
+    assert runs_in["test"] == [3, 7, 9, 15, 23] and runs_in["val"] == [2, 14, 22]
+    assert runs_in["evaluate"] == [3, 15, 23]  # the copies of a held-out flow are kept out of training and not measured again
+    assert sum(doc["counts"][k] for k in ("train", "val", "test")) == len(group_of)
 
 
 def test_interleaved_short_runs_give_what_they_hold(tmp_path) -> None:

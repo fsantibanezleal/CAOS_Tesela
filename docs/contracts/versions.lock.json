@@ -5,9 +5,9 @@
     "sha256": "25b68928253a3fe88bfdee3da47372d766b279744ebf11a81d3958b486f66be0"
   },
   "split-manifest": {
-    "version": "1.1.0",
+    "version": "1.1.1",
     "schema": "docs/contracts/schemas/split-manifest.schema.json",
-    "sha256": "34eb17a37a5d082bcda6039d06deddac56ea3ca4c1dd17755521fba941a629df"
+    "sha256": "d0aa06aaf55f892a9758fe472a49b59d9197d49d567d96d312f4cd24337ed797"
   },
   "field-record": {
     "version": "2.0.0",

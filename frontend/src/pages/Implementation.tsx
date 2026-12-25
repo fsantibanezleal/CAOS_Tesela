@@ -12,7 +12,7 @@ const THIS = { en: 'Describes this build.', es: 'Describe esta versión.' };
 /** The contracts of the catalog: id, version and the role, in the order of the catalog. A test holds this list to the catalog. */
 export const CONTRACTS: { id: string; version: string; en: string; es: string }[] = [
   { id: 'source-manifest', version: '1.0.0', en: 'the files of a dataset with their size and hash', es: 'los archivos de un conjunto de datos con su tamaño y su hash' },
-  { id: 'split-manifest', version: '1.1.0', en: 'the train, validation, test and evaluation selections of a case', es: 'las selecciones de entrenamiento, validación, prueba y evaluación de un caso' },
+  { id: 'split-manifest', version: '1.1.1', en: 'the train, validation, test and evaluation selections of a case', es: 'las selecciones de entrenamiento, validación, prueba y evaluación de un caso' },
   { id: 'field-record', version: '2.0.0', en: 'one held-out field with its checks', es: 'un campo retenido con sus verificaciones' },
   { id: 'description-container', version: '1.2.0', en: 'the bytes of a description: header, streams and side information', es: 'los bytes de una descripción: encabezado, flujos e información lateral' },
   { id: 'tokenizer', version: '1.2.0', en: 'a trained tokenizer checkpoint with its hashes', es: 'un punto de control de tokenizador entrenado con sus hashes' },
