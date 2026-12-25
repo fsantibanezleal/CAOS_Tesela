@@ -13,7 +13,7 @@ const THIS = { en: 'Describes this build.', es: 'Describe esta versión.' };
 export const CONTRACTS: { id: string; version: string; en: string; es: string }[] = [
   { id: 'source-manifest', version: '1.0.0', en: 'the files of a dataset with their size and hash', es: 'los archivos de un conjunto de datos con su tamaño y su hash' },
   { id: 'split-manifest', version: '1.1.1', en: 'the train, validation, test and evaluation selections of a case', es: 'las selecciones de entrenamiento, validación, prueba y evaluación de un caso' },
-  { id: 'field-record', version: '2.0.0', en: 'one held-out field with its checks', es: 'un campo retenido con sus verificaciones' },
+  { id: 'field-record', version: '2.0.0', en: 'one held-out field with its checks', es: 'un campo reservado con sus verificaciones' },
   { id: 'description-container', version: '1.2.0', en: 'the bytes of a description: header, streams and side information', es: 'los bytes de una descripción: encabezado, flujos e información lateral' },
   { id: 'tokenizer', version: '1.2.0', en: 'a trained tokenizer checkpoint with its hashes', es: 'un punto de control de tokenizador entrenado con sus hashes' },
   { id: 'result-record', version: '4.1.0', en: 'the measurements of one method on one field at one bound', es: 'las mediciones de un método sobre un campo con una cota' },
@@ -30,7 +30,7 @@ export const CONTRACTS: { id: string; version: string; en: string; es: string }[
 /** The stages of the offline pipeline, in order, with what each writes. */
 export const STAGES: { id: string; en: string; es: string }[] = [
   { id: 'ingest', en: 'downloads the files a split needs and checks their size and hash against the source manifest', es: 'descarga los archivos que necesita una división y verifica su tamaño y su hash contra el manifiesto de origen' },
-  { id: 'preprocess', en: 'streams the training statistics and writes one checked field record per held-out field', es: 'calcula en flujo las estadísticas de entrenamiento y escribe un registro verificado por campo retenido' },
+  { id: 'preprocess', en: 'streams the training statistics and writes one checked field record per held-out field', es: 'calcula en flujo las estadísticas de entrenamiento y escribe un registro verificado por campo reservado' },
   { id: 'split', en: 'expands the committed selections to sample ids and refuses a sample shared between training splits', es: 'expande las selecciones versionadas a identificadores de muestra y rechaza una muestra compartida entre divisiones de entrenamiento' },
   { id: 'train', en: 'fits the baseline tokenizer and the learned ones one at a time and writes each checkpoint with its hashes', es: 'ajusta el tokenizador base y los aprendidos de a uno y escribe cada punto de control con sus hashes' },
   { id: 'infer', en: 'chooses the tokenizer that answers a case, a released checkpoint or the baseline, and says why', es: 'elige el tokenizador que responde a un caso, un punto de control publicado o el base, y dice por qué' },
@@ -101,7 +101,7 @@ export function Engine() {
       />
       <P
         en="The guarantee is stated once and checked at two places. The base codec runs at a bound that is the user's bound less an allowance for the decoder and for rounding, and the offset of the quantizer keeps the integral of a region without using any of it. The engine checks its own decode of every description, and the pipeline then decodes the serialized bytes of every held-out field and fails the bake if a method that guarantees the bound leaves it. Where the projection is used instead, a further share of the bound is given to its box."
-        es="La garantía se enuncia una vez y se verifica en dos lugares. El códec base corre a una cota que es la del usuario menos un margen para el decodificador y el redondeo, y el desplazamiento del cuantizador conserva la integral de una región sin usar nada de ella. El motor verifica su propia decodificación de cada descripción, y luego el pipeline decodifica los bytes serializados de cada campo retenido y hace fallar la compilación si un método que garantiza la cota sale de ella. Cuando en cambio se usa la proyección, se entrega además una parte de la cota a su caja."
+        es="La garantía se enuncia una vez y se verifica en dos lugares. El códec base corre a una cota que es la del usuario menos un margen para el decodificador y el redondeo, y el desplazamiento del cuantizador conserva la integral de una región sin usar nada de ella. El motor verifica su propia decodificación de cada descripción, y luego el pipeline decodifica los bytes serializados de cada campo reservado y hace fallar la compilación si un método que garantiza la cota sale de ella. Cuando en cambio se usa la proyección, se entrega además una parte de la cota a su caja."
       />
       <Equation
         tex={tex`|u_i - \hat u_i| \;\le\; \varepsilon_q + \delta + \sigma \;=\; \varepsilon \quad (\text{offset}), \qquad |u_i - \hat u_i| \;\le\; \varepsilon_q + b + \delta + \sigma \;=\; \varepsilon \quad (\text{projection})`}
@@ -193,7 +193,7 @@ export function Reproducibility() {
         es="Una medición puede rastrearse hasta los bytes de que vino. Cada archivo descargado se verifica contra el tamaño y el hash de su manifiesto de origen antes de usarse; cada punto de control de tokenizador lleva los hashes de sus pesos; el bootstrap que da los intervalos de la matriz toma de un generador con semilla, uno nuevo por llamada, de modo que los mismos campos dan los mismos intervalos; y la matriz registra la versión del motor que la produjo. Lo que el pipeline no puede hacer idéntico, la velocidad de una corrida en una estación compartida, se informa como una medición con su intervalo y nunca es un criterio."
       />
       <Callout variant="honest" title={t('A rerun is not a certificate', 'Una repetición no es un certificado')}>
-        {t('Reproducing a run shows that the pipeline is deterministic where it claims to be. It does not widen what the matrix claims: the guarantees hold on the held-out fields of the cases and the platforms that were measured.', 'Reproducir una corrida muestra que el pipeline es determinista donde dice serlo. No amplía lo que afirma la matriz: las garantías valen en los campos retenidos de los casos y en las plataformas que se midieron.')}
+        {t('Reproducing a run shows that the pipeline is deterministic where it claims to be. It does not widen what the matrix claims: the guarantees hold on the held-out fields of the cases and the platforms that were measured.', 'Reproducir una corrida muestra que el pipeline es determinista donde dice serlo. No amplía lo que afirma la matriz: las garantías valen en los campos reservados de los casos y en las plataformas que se midieron.')}
       </Callout>
     </DocSection>
   );
@@ -204,7 +204,7 @@ export function Deployment() {
     <DocSection title={{ en: 'Deployment', es: 'Despliegue' }} area="deployment" noRefsReason={THIS}>
       <P
         en="The site is a static build on GitHub Pages: every artifact it reads is committed, there is no server and no secret, and the live lane runs in the browser on the published case bundles. A bundle is published only for a case whose licence allows it; a case that does not publishes its metrics and the site says so. Before a release the measured gate runs the pages in a real browser, at every size, theme and language, and a failure stops the deploy."
-        es="El sitio es una compilación estática en GitHub Pages: todo artefacto que lee está versionado, no hay servidor ni secreto, y el carril en vivo corre en el navegador sobre los paquetes de casos publicados. Un paquete se publica sólo para un caso cuya licencia lo permite; un caso que no lo permite publica sus métricas y el sitio lo dice. Antes de una versión, la compuerta medida corre las páginas en un navegador real, en cada tamaño, tema e idioma, y una falla detiene el despliegue."
+        es="El sitio es una compilación estática en GitHub Pages: todo artefacto que lee está versionado, no hay servidor ni secreto, y el carril en vivo corre en el navegador sobre los paquetes de casos publicados. Un paquete se publica sólo para un caso cuya licencia lo permite; un caso que no lo permite publica sus métricas y el sitio lo dice. Antes de una versión, la verificación medida recorre las páginas en un navegador real, en cada tamaño, tema e idioma, y una falla detiene el despliegue."
       />
     </DocSection>
   );

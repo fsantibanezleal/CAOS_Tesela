@@ -283,7 +283,7 @@ export function RateAgainstBound({ matrix, view }: { matrix: MethodMatrix; view:
         `All cases: the median over the cases of the ratio of each method's median rate to the rate of ${referenceName} on the same case and bound.`,
         `Todos los casos: la mediana sobre los casos de la razón entre la tasa mediana de cada método y la de ${referenceName} en el mismo caso y cota.`,
       ) + (without.length ? ` ${t('Not drawn, with no case in common:', 'Sin dibujar, sin ningún caso en común:')} ${without.map((m) => pick(m.name, lang)).join(', ')}.` : '')
-    : t(`Case ${caseId}: the median over its held-out fields of the bits per value of every method measured on it.`, `Caso ${caseId}: la mediana sobre sus campos retenidos de los bits por valor de cada método medido en él.`) +
+    : t(`Case ${caseId}: the median over its held-out fields of the bits per value of every method measured on it.`, `Caso ${caseId}: la mediana sobre sus campos reservados de los bits por valor de cada método medido en él.`) +
       (view === 'all' ? ` ${t('The ratio over all the cases has no reference: the matrix holds no measured cell of it.', 'La razón sobre todos los casos no tiene referencia: la matriz no tiene ninguna celda medida de ella.')}` : '');
   return (
     <div data-state="ready" data-view={shown}>
@@ -402,7 +402,7 @@ export function CasesTable({ matrix, manifests }: { matrix: MethodMatrix; manife
           <tr>
             <th className="caos-col-text">{t('Case', 'Caso')}</th>
             <th className="caos-col-text">{t('Domain', 'Dominio')}</th>
-            <th>{t('Held-out fields', 'Campos retenidos')}</th>
+            <th>{t('Held-out fields', 'Campos reservados')}</th>
             <th className="caos-col-text">{t('Split', 'Partición')}</th>
             <th className="caos-col-text">{t('Source and licence', 'Fuente y licencia')}</th>
             <th className="caos-col-text">{t('Published as', 'Publicado como')}</th>
