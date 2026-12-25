@@ -119,6 +119,7 @@ def test_the_command_rebuilds_the_documents_once_per_case_and_prints_each_row(tm
     monkeypatch.setattr(pl, "rebuild_case", lambda case, *a, **k: rebuilt.append(case.id))
     monkeypatch.setattr(pl, "write_readiness", lambda paths: None)
     monkeypatch.setattr(pl.roots, "tesela_root", lambda: tmp_path / "root")
+    monkeypatch.setattr(pl.roots, "models_root", lambda: tmp_path / "models")
     monkeypatch.setattr(pl.split, "load_source", lambda i: {})
     monkeypatch.setattr(pl.split, "load", lambda i: {})
     assert pl.main(["platforms", "swe", "--decoder", "cuda", "--output", str(tmp_path / "out")]) == 0
