@@ -37,3 +37,24 @@ export function lutIndex(v: number, lo: number, hi: number): number {
 
 /** The CSS gradient of a map, for the legend bar beside a view. */
 export const cssGradient = (stops: string[]): string => `linear-gradient(to right, ${stops.join(', ')})`;
+
+// The candidates of the tree guard: the kept bar stands out, the others are quiet; both follow the theme.
+export const BAR_KEPT = 'var(--color-accent)';
+export const BAR_OTHER = 'var(--color-fg-faint)';
+export const BAR_MAP = 'var(--color-fg-subtle)';
+
+// Categorical colours of the classes of the residual (the Okabe-Ito set, safe for the common colour-vision deficiencies, and a
+// brown). A published field has at most 8 classes; the format allows 64, which repeat the set in seven further shades.
+export const CLASS_COLORS = ['#0072b2', '#e69f00', '#009e73', '#cc79a7', '#56b4e9', '#d55e00', '#f0e442', '#8c564b'];
+const SHADES: [number, number][] = [[0, 0], [0, 0.4], [255, 0.4], [0, 0.6], [255, 0.6], [0, 0.2], [255, 0.2], [0, 0.75]];
+
+/** The colour of class k as red, green and blue. */
+export function classRgb(k: number): [number, number, number] {
+  const [toward, share] = SHADES[Math.floor(k / CLASS_COLORS.length) % SHADES.length];
+  return rgb(CLASS_COLORS[k % CLASS_COLORS.length]).map((c) => Math.round(c + (toward - c) * share)) as [number, number, number];
+}
+
+export const classCss = (k: number): string => `rgb(${classRgb(k).join(', ')})`;
+
+/** A table whose entry k is the colour of class k: paint with lo = 0 and hi = 255. */
+export const CLASS_LUT = Uint32Array.from({ length: 256 }, (_, k) => pack(...classRgb(k % 64)));

@@ -2,14 +2,16 @@
 // region the view draws the integral error E(j) over tau of each of the K offsets against the offset in quantizer steps, the
 // band of the tolerance, the offsets that conserve the region and the one the live answer takes; beside it the errors of the
 // region's values over eps at the offset the reader scrubs or plays, which no offset moves past the bound. Beside them, the
-// pruning tree of the tessellation from the bundle's prune.* arrays, or a declared state naming them.
+// pruning tree of the tessellation from the bundle's prune.* arrays, or a declared state naming them. When the bundle records the
+// tree guard's choice, its candidates are drawn as bars; a kept fixed tree has no pruned leaves, so a sentence takes the tree's place.
 import { PlotCard, formatNumber, prefersReducedMotion, useLinkedCursor, usePausedViz, useShellLang, useWorkbenchState, type Provenance } from '@fasl-work/caos-app-shell';
 import { UPlotChart, type ChartSeries } from '@fasl-work/caos-app-shell/chart';
 import { useEffect, useMemo } from 'react';
 import type { BundleData } from '../api/artifacts';
 import { offsetTable, regionErrors, rint } from '../engine/offsets';
 import { LoadFailure, Loading, PUBLISHED_SHARE, Unavailable, useCase, type Live, type LiveInputs } from './case-state';
-import { availability, pruneNodes, regionOf, regionStats, type PruneNode } from './logic';
+import { BAR_KEPT, BAR_OTHER } from './colors';
+import { availability, guardOf, pruneNodes, regionOf, regionStats, type PruneNode } from './logic';
 
 /** One pass of the play button lasts about this long, whatever K is. */
 const PLAY_MS = 8000;
@@ -99,6 +101,7 @@ function OffsetBody({ data, live, inputs }: { data: BundleData; live: Live; inpu
   ];
   const nodes = pruneNodes(data);
   const need = availability('pruning', data);
+  const guard = guardOf(data);
   return (
     <div className="wb-offset" data-state="ready" data-region={region} data-no-offset={failed || undefined}>
       <div className="wb-toolbar">
@@ -154,8 +157,71 @@ function OffsetBody({ data, live, inputs }: { data: BundleData; live: Live; inpu
           {lang === 'es' ? 'Ningún desplazamiento deja la integral de la región dentro de su tolerancia; esto es un fallo de la recuperación, no un caso normal.' : 'No offset keeps the integral of this region within its tolerance; this is a failure of the recovery, not a normal case.'}
         </p>
       )}
-      {nodes ? <PruneTree nodes={nodes} lang={lang} /> : <Unavailable reason={{ en: 'The pruning record of the tessellation is not in this bundle yet, so the tree cannot be drawn.', es: 'El registro de poda de la teselación aún no está en este paquete, así que no se puede dibujar el árbol.' }} missing={need.missing} />}
+      {guard?.kept === 'fixed' ? <FixedTreeNote guard={guard} mesh={data.doc.tessellation.kind === 'kdtree'} lang={lang} /> : nodes ? <PruneTree nodes={nodes} lang={lang} /> : <Unavailable reason={{ en: 'The pruning record of the tessellation is not in this bundle yet, so the tree cannot be drawn.', es: 'El registro de poda de la teselación aún no está en este paquete, así que no se puede dibujar el árbol.' }} missing={need.missing} />}
+      {guard?.candidates && <GuardCandidates guard={guard} lang={lang} />}
     </div>
+  );
+}
+
+type Guard = NonNullable<ReturnType<typeof guardOf>>;
+type Candidate = NonNullable<Guard['candidates']>[number];
+
+/** The candidate the guard kept: of the entries of the kept tree (each may be priced twice) the one of fewest bits, the first on a tie. */
+function keptIndex(guard: Guard): number {
+  return (guard.candidates ?? []).reduce((best, c, i) => (c.tree === guard.kept && c.patch === guard.patch && (best < 0 || c.payload_bits < guard.candidates![best].payload_bits) ? i : best), -1);
+}
+
+const treeName = (c: Candidate, lang: 'en' | 'es'): string => {
+  const tree = c.tree === 'pruned' ? (lang === 'es' ? 'podado' : 'pruned') : `${lang === 'es' ? 'fijo' : 'fixed'} ${c.patch}`;
+  if (!c.priced_on) return tree;
+  const on = c.priced_on === 'codes' ? (lang === 'es' ? 'códigos' : 'codes') : lang === 'es' ? 'diferencias' : 'differences';
+  return `${tree} (${on})`;
+};
+
+/** In place of the pruning tree when the encoder kept a fixed one: what it kept and, with the candidates, against what. */
+function FixedTreeNote({ guard, mesh, lang }: { guard: Guard; mesh: boolean; lang: 'en' | 'es' }) {
+  const n = (v: number) => formatNumber(v, lang, { decimals: 0 });
+  const side = n(guard.patch!);
+  const what = lang === 'es'
+    ? `el árbol fijo de ${mesh ? 'nivel' : 'parche de lado'} ${side}`
+    : `the fixed tree of ${mesh ? 'level' : 'patch side'} ${side}`;
+  const cands = guard.candidates;
+  let text: string;
+  if (cands) {
+    const b = n(cands[keptIndex(guard)].payload_bits);
+    const p = n(Math.min(...cands.filter((c) => c.tree === 'pruned').map((c) => c.payload_bits)));
+    text = lang === 'es' ? `El codificador eligió ${what}: ${b} bits, frente a ${p} del árbol podado.` : `The encoder kept ${what}: ${b} bits, against ${p} for the pruned tree.`;
+  } else {
+    text = lang === 'es'
+      ? `El codificador eligió ${what}; el paquete no trae los otros candidatos porque la base de esta descripción no se reproduce solo a partir del campo.`
+      : `The encoder kept ${what}; the bundle does not carry the other candidates because this description's base is not reproduced from the field alone.`;
+  }
+  return <p className="wb-note" data-note="fixed-tree">{text}</p>;
+}
+
+/** One bar per tree the encoder coded, its length the payload bits; the kept one marked. */
+export function GuardCandidates({ guard, lang }: { guard: Guard; lang: 'en' | 'es' }) {
+  const cands = guard.candidates!;
+  const kept = keptIndex(guard);
+  const top = Math.max(1, ...cands.map((c) => c.payload_bits));
+  const n = (v: number) => formatNumber(v, lang, { decimals: 0 });
+  return (
+    <figure className="wb-guard" data-chart="guard-candidates">
+      <figcaption className="wb-readline">{lang === 'es' ? 'Bits de cada árbol que codificó el codificador' : 'Payload bits of every tree the encoder coded'}</figcaption>
+      <ul>
+        {cands.map((c, i) => {
+          const ratio = kept >= 0 ? formatNumber(c.payload_bits / cands[kept].payload_bits, lang, { digits: 4 }) : null;
+          const tip = `${treeName(c, lang)}: ${n(c.payload_bits)} bits${ratio === null ? '' : lang === 'es' ? `, ${ratio} veces el elegido` : `, ${ratio} times the kept one`}`;
+          return (
+            <li key={i} title={tip} tabIndex={0} aria-label={tip} data-kept={i === kept || undefined}>
+              <span className="wb-guard-label">{treeName(c, lang)}</span>
+              <span className="wb-guard-track"><span className="wb-guard-bar" style={{ width: `${(100 * c.payload_bits) / top}%`, background: i === kept ? BAR_KEPT : BAR_OTHER }} /></span>
+              <span className="wb-guard-bits">{n(c.payload_bits)}{i === kept && <strong> {lang === 'es' ? 'elegido' : 'kept'}</strong>}</span>
+            </li>
+          );
+        })}
+      </ul>
+    </figure>
   );
 }
 

@@ -1,7 +1,7 @@
 /* The workbench's own classes. Only shell tokens (--color-*, --space-*), never a restyle of a reserved shell class. */
 .wb-field, .wb-patch, .wb-prefix, .wb-rd, .wb-offset, .wb-decision, .wb-context { display: flex; flex-direction: column; gap: .4rem; min-width: 0; min-height: 0; height: 100%; }
 .wb-decision, .wb-context { overflow: auto; }
-.wb-offset { overflow: hidden; }
+.wb-offset { overflow: auto; }
 .wb-field-stage { position: relative; flex: 1 1 0; min-height: 0; }
 .wb-canvas { display: block; width: 100%; height: 100%; touch-action: none; image-rendering: auto; border-radius: 4px; }
 .wb-canvas:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 1px; }
@@ -46,3 +46,14 @@
 .wb-stack { display: flex; flex-direction: column; gap: .6rem; height: 100%; min-height: 0; }
 @media (max-width: 899px) { .wb-stack { height: auto; } .wb-stack > .wb-stack-cell { flex: none !important; } }
 .wb-stack-cell { display: flex; flex-direction: column; min-width: 0; min-height: 0; gap: .6rem; }
+.wb-guard { margin: 0; flex: none; }
+.wb-guard ul { list-style: none; margin: 0; padding: 0; max-height: 8rem; overflow: auto; font-size: .75rem; font-variant-numeric: tabular-nums; }
+.wb-guard li { display: grid; grid-template-columns: minmax(6rem, 11rem) 1fr minmax(5rem, max-content); align-items: center; gap: .4rem; }
+.wb-guard-label { overflow-wrap: anywhere; color: var(--color-fg-subtle); }
+.wb-guard-track { display: block; min-width: 0; }
+.wb-guard-bar { display: block; height: .6rem; border-radius: 2px; }
+.wb-guard-bits { white-space: nowrap; }
+.wb-class-legend { max-height: 3.5rem; overflow: auto; }
+.wb-swatch { display: inline-block; width: .7rem; height: .7rem; border-radius: 2px; }
+.wb-classbar { display: flex; flex: none; height: .9rem; border: 1px solid var(--color-border); border-radius: 3px; overflow: hidden; }
+.wb-classbar > span { flex-basis: 0; min-width: 2px; }

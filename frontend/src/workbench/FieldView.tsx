@@ -4,15 +4,17 @@
 // sequential colour map, the signed error (recovered minus original, over eps) a diverging one, each with its legend. The
 // overlay is the tessellation, each patch shaded by its bits per value, or while the tessellation arrays are absent the
 // integral regions, named as such. A click selects the patch or region under the pointer and publishes it to V2, V4 and V5.
+// A fourth layer colours every value by the class of its residual (each class has its own entropy table) and reads under the
+// field what each class and the map that places them cost.
 import { PlotCard, Scene3DFrame, Stage, formatNumber, useShellLang, useThemeTokens, useWorkbenchState, type Provenance } from '@fasl-work/caos-app-shell';
 import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import type { BundleData } from '../api/artifacts';
 import { LoadFailure, Loading, Unavailable, useCase, type CaseState } from './case-state';
-import { DIVERGING, DIVERGING_STOPS, VIRIDIS, VIRIDIS_STOPS, cssGradient, makeLut, pack } from './colors';
-import { availability, type Selection } from './logic';
+import { BAR_MAP, CLASS_LUT, DIVERGING, DIVERGING_STOPS, VIRIDIS, VIRIDIS_STOPS, classCss, cssGradient, makeLut, pack } from './colors';
+import { availability, classesOf, type Classes, type Selection } from './logic';
 import { drawBoundaries, fitView, gridExtent, idAt, leafKeyFromRects, outlineKey, pointsExtent, rasterGlobe, rasterGrid, rasterMesh, rasterPoints, tintByKey, toWorld, scaleOf, type Extent, type Globe, type Raster, type View } from './raster';
 
-export type Channel = 'original' | 'recovered' | 'error';
+export type Channel = 'original' | 'recovered' | 'error' | 'classes';
 
 const BITS_LUT = makeLut(['#f0f0f0', '#cbb9e8', '#8a63c6', '#4a2a8c']);
 const EDGE = pack(255, 255, 255);
@@ -86,6 +88,10 @@ function paintRaster(geo: FieldGeometry, values: ArrayLike<number>, lut: Uint32A
 export function channelValues(channel: Channel, data: BundleData, live: Float64Array, prefix: Float64Array | null): { values: ArrayLike<number>; lut: Uint32Array; lo: number; hi: number } {
   const { bundle, doc } = data;
   const truth = bundle.values('truth');
+  if (channel === 'classes') {  // the class index itself, in value order; one table is class 0 everywhere
+    const values = doc.classes && bundle.has('residual.class') ? bundle.raw('residual.class') : new Uint8Array(truth.length);
+    return { values, lut: CLASS_LUT, lo: 0, hi: 255 };
+  }
   if (channel === 'error') {
     const shown = prefix ?? live;
     const e = new Float64Array(truth.length);
@@ -96,7 +102,7 @@ export function channelValues(channel: Channel, data: BundleData, live: Float64A
   return { values, lut: VIRIDIS, lo: doc.variable.min, hi: doc.variable.max };
 }
 
-export function FieldView({ compact = false, followPrefix = false, extra }: { compact?: boolean; followPrefix?: boolean; extra?: ReactNode }) {
+export function FieldView({ compact = false, followPrefix = false, extra, initialChannel = 'recovered' }: { compact?: boolean; followPrefix?: boolean; extra?: ReactNode; initialChannel?: Channel }) {
   const c = useCase();
   const lang = useShellLang();
   const stateKey = useWorkbenchState()?.stateKey;
@@ -107,7 +113,7 @@ export function FieldView({ compact = false, followPrefix = false, extra }: { co
   if (c.data.state !== 'ready') body = c.manifest.state === 'ready' && c.data.state === 'loading' ? <Loading /> : <LoadFailure state={c.data.state === 'loading' && c.manifest.state !== 'ready' ? c.manifest : c.data} />;
   else {
     const missing = availability('geometry', c.data.data);
-    body = !missing.ok ? <Unavailable reason={{ en: 'The geometry of the domain is not in the bundle.', es: 'La geometría del dominio no está en el paquete.' }} missing={missing.missing} /> : <FieldBody c={c} data={c.data.data} compact={compact} followPrefix={followPrefix} lang={lang} extra={extra} />;
+    body = !missing.ok ? <Unavailable reason={{ en: 'The geometry of the domain is not in the bundle.', es: 'La geometría del dominio no está en el paquete.' }} missing={missing.missing} /> : <FieldBody c={c} data={c.data.data} compact={compact} followPrefix={followPrefix} lang={lang} extra={extra} initialChannel={initialChannel} />;
   }
   return (
     <PlotCard fill title={title} lane={c.live?.replayed === false ? 'live' : 'replay'} provenance={prov} dataKey={stateKey}>
@@ -118,11 +124,12 @@ export function FieldView({ compact = false, followPrefix = false, extra }: { co
 
 const SEG = (on: boolean) => ({ 'aria-pressed': on, className: `wb-seg${on ? ' on' : ''}` });
 
-function FieldBody({ c, data, compact, followPrefix, lang, extra }: { c: CaseState; data: BundleData; compact: boolean; followPrefix: boolean; lang: 'en' | 'es'; extra?: ReactNode }) {
+function FieldBody({ c, data, compact, followPrefix, lang, extra, initialChannel }: { c: CaseState; data: BundleData; compact: boolean; followPrefix: boolean; lang: 'en' | 'es'; extra?: ReactNode; initialChannel: Channel }) {
   const geo = useMemo(() => geometryOf(data), [data]);
   const keys = useMemo(() => patchKeys(data), [data]);
   const tess = availability('tessellation', data);
-  const [channel, setChannel] = useState<Channel>('recovered');
+  const [channel, setChannel] = useState<Channel>(initialChannel);
+  const classes = useMemo(() => classesOf(data), [data]);
   const [overlay, setOverlay] = useState(true);
   const [view, setView] = useState<View>({ cx: 0, cy: 0, zoom: 1 });
   const [globe, setGlobe] = useState<Globe>({ lon0: 0, lat0: 20, zoom: 1 });
@@ -142,8 +149,12 @@ function FieldBody({ c, data, compact, followPrefix, lang, extra }: { c: CaseSta
     ['original', lang === 'es' ? 'Original' : 'Original'],
     ['recovered', lang === 'es' ? 'Recuperado' : 'Recovered'],
     ['error', lang === 'es' ? 'Error' : 'Error'],
+    ['classes', lang === 'es' ? 'Clases del residuo' : 'Classes of the residual'],
   ];
-  const legend = (
+  const isClasses = channel === 'classes';
+  const legend = isClasses ? (
+    classes ? <ClassLegend classes={classes} lang={lang} /> : null
+  ) : (
     <div className="wb-legend" data-legend={channel}>
       <span>{formatNumber(shown.lo, lang, { digits: 4 })}</span>
       <span className="wb-legend-bar" style={{ background: cssGradient(channel === 'error' ? DIVERGING_STOPS : VIRIDIS_STOPS) }} aria-hidden="true" />
@@ -156,7 +167,7 @@ function FieldBody({ c, data, compact, followPrefix, lang, extra }: { c: CaseSta
       {channels.map(([id, label]) => (
         <button key={id} type="button" onClick={() => setChannel(id)} {...SEG(channel === id)}>{label}</button>
       ))}
-      <button type="button" onClick={() => setOverlay((o) => !o)} {...SEG(overlay)} title={overlayTitle[lang]}>{overlayTitle[lang]}</button>
+      <button type="button" onClick={() => setOverlay((o) => !o)} {...SEG(overlay && !isClasses)} disabled={isClasses} title={overlayTitle[lang]}>{overlayTitle[lang]}</button>
       <button type="button" className="wb-seg" onClick={() => { setView(baseView); setGlobe((g) => ({ ...g, zoom: 1 })); }}>{lang === 'es' ? 'Restablecer vista' : 'Reset view'}</button>
     </div>
   );
@@ -166,11 +177,15 @@ function FieldBody({ c, data, compact, followPrefix, lang, extra }: { c: CaseSta
     const truth = data.bundle.values('truth')[id];
     const v = live.v[id];
     const p = patchOfValue(data, id);
+    if (isClasses && classes) {
+      const row = classes.rows[shown.values[id]];
+      return `${lang === 'es' ? 'Valor' : 'Value'} ${id}: ${classLine(row, lang)}`;
+    }
     return `${lang === 'es' ? 'Valor' : 'Value'} ${id}: ${lang === 'es' ? 'original' : 'original'} ${formatNumber(truth, lang, { digits: 5 })}, ${lang === 'es' ? 'recuperado' : 'recovered'} ${formatNumber(v, lang, { digits: 5 })} ${unit}; ${p.kind === 'leaf' ? (lang === 'es' ? 'parche' : 'patch') : lang === 'es' ? 'región' : 'region'} ${p.id}`;
   })();
 
   const canvas = (w: number, h: number) => (
-    <FieldCanvas geo={geo} data={data} keys={keys} shown={shown} overlay={overlay} tess={tess.ok} sel={sel} view={view} setView={setView} globe={globe} setGlobe={setGlobe} w={w} h={h} onPick={(idx) => c.select(patchOfValue(data, idx))} onHover={setHover} />
+    <FieldCanvas geo={geo} data={data} keys={keys} shown={shown} classes={isClasses} overlay={overlay} tess={tess.ok} sel={sel} view={view} setView={setView} globe={globe} setGlobe={setGlobe} w={w} h={h} onPick={(idx) => c.select(patchOfValue(data, idx))} onHover={setHover} />
   );
   const note = !tess.ok ? (lang === 'es' ? `Parches de la teselación aún no disponibles (${tess.missing.join(', ')}); se dibujan las regiones de integral.` : `Tessellation patches not available yet (${tess.missing.join(', ')}); the integral regions are drawn.`) : null;
 
@@ -189,10 +204,60 @@ function FieldBody({ c, data, compact, followPrefix, lang, extra }: { c: CaseSta
         )}
       </div>
       {geo.kind !== 'latlon' && legend}
+      {isClasses && <ClassCost classes={classes} lang={lang} />}
       {geo.kind !== 'latlon' && note && <p className="wb-note">{note}</p>}
       <p className="wb-readline" aria-live="polite">{info}</p>
       {extra}
     </div>
+  );
+}
+
+type ClassRow = Classes['rows'][number];
+
+/** What one class is, for its tooltip: its number of values and its bits per value. */
+const classLine = (row: ClassRow, lang: 'en' | 'es'): string => {
+  const n = formatNumber(row.values, lang, { decimals: 0 });
+  const b = formatNumber(row.bitsPerValue, lang, { digits: 3 });
+  return lang === 'es' ? `clase ${row.k}: ${n} valores, ${b} bits por valor` : `class ${row.k}: ${n} values, ${b} bits per value`;
+};
+
+function ClassLegend({ classes, lang }: { classes: Classes; lang: 'en' | 'es' }) {
+  return (
+    <ul className="wb-legend wb-class-legend" data-legend="classes">
+      {classes.rows.map((r) => (
+        <li key={r.k} data-class={r.k} data-values={r.values} title={classLine(r, lang)}>
+          <span className="wb-swatch" style={{ background: classCss(r.k) }} aria-hidden="true" />
+          {lang === 'es' ? 'clase' : 'class'} {r.k}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** One stacked bar, the bits of every class and of the map, and the sentence that reads it; one table says so in words. */
+function ClassCost({ classes, lang }: { classes: Classes | null; lang: 'en' | 'es' }) {
+  if (!classes) {
+    return <p className="wb-note" data-note="one-table">{lang === 'es' ? 'Una sola tabla sirve a todo el campo: ningún mapa se pagó a sí mismo aquí.' : 'One table serves the whole field: no map paid for itself here.'}</p>;
+  }
+  const n = (v: number) => formatNumber(v, lang, { decimals: 0 });
+  const parts = [
+    ...classes.rows.map((r) => ({ id: `class-${r.k}`, bits: r.bits, color: classCss(r.k), tip: `${classLine(r, lang)}; ${n(r.bits)} bits` })),
+    { id: 'map', bits: classes.mapBits, color: BAR_MAP, tip: `${lang === 'es' ? 'mapa de clases' : 'class map'}: ${n(classes.mapBits)} bits` },
+  ];
+  const share = formatNumber(100 * classes.mapShare, lang, { digits: 3 });
+  return (
+    <>
+      <div className="wb-classbar" role="group" aria-label={lang === 'es' ? 'Bits del residuo por clase y del mapa' : 'Bits of the residual by class and of the map'}>
+        {parts.map((p) => (
+          <span key={p.id} data-part={p.id} data-bits={p.bits} title={p.tip} aria-label={p.tip} role="img" tabIndex={0} style={{ flexGrow: p.bits, background: p.color }} />
+        ))}
+      </div>
+      <p className="wb-readline" data-readout="classes">
+        {lang === 'es'
+          ? `${n(classes.rows.length)} tablas en vez de una: el mapa que las ubica cuesta ${share} % del residuo.`
+          : `${n(classes.rows.length)} tables instead of one: the map that places them costs ${share} % of the residual.`}
+      </p>
+    </>
   );
 }
 
@@ -201,6 +266,7 @@ function FieldCanvas(props: {
   data: BundleData;
   keys: ReturnType<typeof patchKeys>;
   shown: ReturnType<typeof channelValues>;
+  classes: boolean;
   overlay: boolean;
   tess: boolean;
   sel: Selection | null;
@@ -213,7 +279,7 @@ function FieldCanvas(props: {
   onPick: (index: number) => void;
   onHover: (h: { id: number; x: number; y: number } | null) => void;
 }) {
-  const { geo, keys, shown, overlay, tess, sel, view, setView, globe, setGlobe, w, h } = props;
+  const { geo, keys, shown, classes, overlay, tess, sel, view, setView, globe, setGlobe, w, h } = props;
   const ref = useRef<HTMLCanvasElement>(null);
   const raster = useRef<Raster | null>(null);
   const drag = useRef<{ x: number; y: number; moved: boolean; view: View; globe: Globe } | null>(null);
@@ -227,7 +293,11 @@ function FieldCanvas(props: {
     if (!canvas || w < 2 || h < 2) return;
     const t0 = performance.now();
     const r = paintRaster(geo, shown.values, shown.lut, shown.lo, shown.hi, view, globe, w, h);
-    if (overlay) {
+    if (classes) {
+      // a class is not interpolated across a triangle: every pixel takes the class of its value, and grids draw the borders
+      for (let q = 0; q < r.ids.length; q += 1) if (r.ids[q] >= 0) r.pixels[q] = shown.lut[shown.values[r.ids[q]]];
+      if (geo.kind === 'grid' || geo.kind === 'latlon') drawBoundaries(r, shown.values, EDGE);
+    } else if (overlay) {
       if (tess && keys.leaf && keys.bitsPerValue) {
         const bits = keys.bitsPerValue;
         const top = bits.reduce((m, x) => Math.max(m, x), 0);
@@ -243,7 +313,7 @@ function FieldCanvas(props: {
     ctx.putImageData(new ImageData(new Uint8ClampedArray(r.pixels.buffer as ArrayBuffer, r.pixels.byteOffset, r.pixels.byteLength), w, h), 0, 0);
     raster.current = r;
     setPaintMs(Math.round(performance.now() - t0));
-  }, [geo, shown, view, globe, w, h, overlay, tess, keys, key, sel, tokens]);
+  }, [geo, shown, classes, view, globe, w, h, overlay, tess, keys, key, sel, tokens]);
 
   const at = (e: ReactPointerEvent<HTMLCanvasElement>): [number, number] => {
     const rect = e.currentTarget.getBoundingClientRect();

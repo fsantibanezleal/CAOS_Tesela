@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { BAKE, readBundle } from '../lib/bundle.disk';
 import type { BundleData } from '../api/artifacts';
 import { computeLive, PUBLISHED_SHARE } from './case-state';
-import { PREFIX_ERRORS, syntheticBundle, syntheticMatrix } from './synthetic';
+import { GUARD, PREFIX_ERRORS, syntheticBundle, syntheticMatrix } from './synthetic';
 import {
   availability,
   decisionRows,
@@ -15,6 +15,8 @@ import {
   prefixBand,
   prefixMeasured,
   pruneNodes,
+  guardOf,
+  classesOf,
   rdCurves,
   regionStats,
   sortRows,
@@ -212,5 +214,24 @@ describe('V3 spectrum and V5 pruning read their arrays', () => {
     const b = streamBreakdown(data.doc);
     expect(b.reduce((s, x) => s + x.bits, 0)).toBe(data.doc.description.payload_bits);
     expect(b[0].bitsPerValue).toBeCloseTo(700 / 256, 12);
+  });
+});
+
+describe('the tree guard and the classes of the residual read the bundle', () => {
+  it('guardOf is null without the block, and gives kept, patch and the candidates as written with it', async () => {
+    expect(guardOf((await syntheticBundle({ guard: null })).data)).toBeNull();
+    const { data } = await syntheticBundle();
+    expect(guardOf(data)).toEqual({ kept: 'fixed', patch: 4, candidates: GUARD.candidates });
+    expect(guardOf(data)!.candidates!.map((c) => c.payload_bits)).toEqual(GUARD.candidates!.map((c) => c.payload_bits));
+  });
+  it('classesOf counts the values of each class and adds the bits of the classes and of the map to those of the residual', async () => {
+    const { data } = await syntheticBundle();
+    const c = classesOf(data)!;
+    expect(c.rows.map((r) => r.values).reduce((a, b) => a + b, 0)).toBe(data.doc.domain.n_values);
+    c.rows.forEach((r) => expect(r.bitsPerValue).toBeCloseTo(r.bits / r.values, 12));
+    expect(c.total).toBe(c.mapBits + c.rows.reduce((a, r) => a + r.bits, 0));
+    expect(c.total).toBe(data.doc.description.streams.find((s) => s.role === 'residual')!.bits);
+    expect(c.mapShare).toBeCloseTo(c.mapBits / c.total, 12);
+    expect(classesOf((await syntheticBundle({ without: ['residual.class'] })).data)).toBeNull();
   });
 });

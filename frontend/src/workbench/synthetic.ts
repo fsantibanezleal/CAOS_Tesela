@@ -13,6 +13,24 @@ import { decodeOffsets, offsetCount, quantizeOffsets, regionErrors, tauPrime } f
 export const N = 16;
 export const PREFIX_ERRORS = [0.3, 0.1, 0.03];
 
+/** The guard block of the synthetic bundle: the fixed tree of patch side 4 kept, each tree priced twice or once. The pruning
+ * arrays stay in the bundle so the other states of the pruning view can be drawn from the same arrays; a view follows ``kept``. */
+export const GUARD: NonNullable<CaseBundle['tessellation']['guard']> = {
+  kept: 'fixed',
+  patch: 4,
+  candidates: [
+    { tree: 'pruned', patch: null, priced_on: 'codes', payload_bits: 3000 },
+    { tree: 'pruned', patch: null, priced_on: 'differences', payload_bits: 2900 },
+    { tree: 'fixed', patch: 4, priced_on: 'codes', payload_bits: 2728 },
+    { tree: 'fixed', patch: 4, priced_on: 'differences', payload_bits: 2800 },
+    { tree: 'fixed', patch: 8, priced_on: 'codes', payload_bits: 3100 },
+  ],
+};
+
+/** The bits of the symbols of each class of the synthetic residual and of its map: together the 700 bits of the residual stream. */
+const CLASS_BITS = [200, 160, 240];
+const CLASS_MAP_BITS = 100;
+
 type Typed = Float64Array | Float32Array | Int32Array | Uint32Array | Uint16Array | Uint8Array;
 interface Spec {
   name: string;
@@ -45,7 +63,7 @@ export interface Synthetic {
   patchOf: Int32Array;
 }
 
-export async function syntheticBundle(overrides: { without?: string[] } = {}): Promise<Synthetic> {
+export async function syntheticBundle(overrides: { without?: string[]; guard?: CaseBundle['tessellation']['guard'] | null } = {}): Promise<Synthetic> {
   const n = N * N;
   const truth = new Float32Array(n);
   const labels = new Uint16Array(n);
@@ -93,6 +111,7 @@ export async function syntheticBundle(overrides: { without?: string[] } = {}): P
     { name: 'offsets', data: offsets, shape: [4] },
     { name: 'weights', data: weights, shape: [N, N] },
     { name: 'expected_v', data: v, shape: [N, N] },
+    { name: 'residual.class', data: Uint8Array.from({ length: n }, (_, i) => (i < 4 * N ? 0 : i < 10 * N ? 1 : 2)), shape: [N, N] },
   ];
   PREFIX_ERRORS.forEach((e, q) => specs.push({ name: `prefix.${q}`, data: Float32Array.from(truth, (t, i) => t + e * pattern[i]), shape: [n] }));
   const leaves = 16;
@@ -124,6 +143,8 @@ export async function syntheticBundle(overrides: { without?: string[] } = {}): P
   const { buffer, arrays } = pack(kept);
   const sha = createHash('sha256').update(new Uint8Array(buffer)).digest('hex');
   const hasPrefixes = kept.some((s) => s.name === 'prefix.0');
+  const guard = overrides.guard === undefined ? GUARD : overrides.guard;
+  const classes = kept.some((s) => s.name === 'residual.class') ? { n_classes: 3, differences: true, n_leaves: 4, map_bits: CLASS_MAP_BITS, symbol_bits: CLASS_BITS.reduce((a, b) => a + b, 0), bits: CLASS_BITS } : undefined;
   const doc: CaseBundle = {
     schema: 'tesela.bundle/v1',
     case_id: 'synth',
@@ -133,7 +154,8 @@ export async function syntheticBundle(overrides: { without?: string[] } = {}): P
     variable: { name: 'density', unit: 'code units', min: 5, max: 15 },
     binary: { path: 'synth/e1e-2/bundle.bin', bytes: buffer.byteLength, sha256: sha },
     arrays,
-    tessellation: { kind: 'quadtree', n_leaves: leaves, leaves: 'tess.leaf' },
+    tessellation: { kind: 'quadtree', n_leaves: leaves, leaves: 'tess.leaf', ...(guard ? { guard } : {}) },
+    ...(classes ? { classes } : {}),
     prefixes: hasPrefixes ? PREFIX_ERRORS.map((e, q) => ({ level: q + 1, bits: 400 * (q + 1) * (q + 1), bound: e * 1.2, array: `prefix.${q}` })) : [],
     methods: [
       { method_id: 'lorenzo', payload_bits: 900, bpv: 3.5, max_err_over_eps: 0.98, error_array: 'error.lorenzo' },

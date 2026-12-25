@@ -281,6 +281,40 @@ export function pruneNodes(data: BundleData): PruneNode[] | null {
   }));
 }
 
+/** The tree the guard kept and its candidates as written, or null for a bundle that records no guard. */
+export function guardOf(data: BundleData): NonNullable<CaseBundle['tessellation']['guard']> | null {
+  return data.doc.tessellation.guard ?? null;
+}
+
+export interface ClassRow {
+  k: number;
+  /** The values of the class, counted in residual.class. */
+  values: number;
+  bits: number;
+  bitsPerValue: number;
+}
+
+export interface Classes {
+  rows: ClassRow[];
+  mapBits: number;
+  /** The bits of the residual: the symbols of every class and the map. */
+  total: number;
+  /** The map's share of the residual, 0 to 1. */
+  mapShare: number;
+}
+
+/** The classes of the residual of the main description, or null when one table serves the whole field. */
+export function classesOf(data: BundleData): Classes | null {
+  const block = data.doc.classes;
+  if (!block || !data.bundle.has('residual.class')) return null;
+  const count = new Array<number>(block.n_classes).fill(0);
+  const array = data.bundle.raw('residual.class');
+  for (let i = 0; i < array.length; i += 1) count[array[i]] += 1;
+  const rows = count.map((values, k) => ({ k, values, bits: block.bits[k], bitsPerValue: values > 0 ? block.bits[k] / values : 0 }));
+  const total = block.map_bits + rows.reduce((s, r) => s + r.bits, 0);
+  return { rows, mapBits: block.map_bits, total, mapShare: total > 0 ? block.map_bits / total : 0 };
+}
+
 export interface StreamBits {
   name: string;
   role: string;

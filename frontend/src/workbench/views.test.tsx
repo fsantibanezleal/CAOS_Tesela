@@ -13,7 +13,7 @@ import { EngineNote, ToleranceControl, toleranceOptions } from './Workbench';
 import { patchLayers } from './logic';
 import { ContextView } from './ContextView';
 import { DecisionView } from './DecisionView';
-import { FieldView } from './FieldView';
+import { FieldView, channelValues } from './FieldView';
 import { PatchView } from './PatchView';
 import { PrefixView } from './PrefixView';
 import { OffsetView } from './OffsetView';
@@ -21,7 +21,9 @@ import { RateDistortionView } from './RateDistortionView';
 import { writeupOf } from '../content/cases';
 import { SECTION_IDS } from '../content/cases/types';
 import { BAKE, PROVIDER, readBundle as readDisk, readJson } from '../lib/bundle.disk';
-import { syntheticBundle } from './synthetic';
+import { GUARD, syntheticBundle } from './synthetic';
+import { formatNumber } from '@fasl-work/caos-app-shell';
+import { classesOf } from './logic';
 import type { Loaded } from '../api/artifacts';
 import type { CaseManifest, MethodMatrix } from '../lib/contract.types';
 import { setTestLang } from '../test-lang';
@@ -129,7 +131,7 @@ describe.each(['en', 'es'] as const)('V5 on the offsets (%s)', (lang) => {
     expect(out).toContain(lang === 'es' ? 'Por qué siempre existe uno' : 'Why one always exists');
     expect(out).toContain(lang === 'es' ? 'Recorrer los desplazamientos' : 'Play the offsets');
     expect(out).not.toContain('data-note="not-cheapest"');
-    expect(out).toContain('prune-tree');
+    expect(out).toContain('guard-candidates'); // the synthetic bundle's guard kept a fixed tree
   });
 
   it('at another tolerance says that the browser choice is not the cheapest one', async () => {
@@ -297,5 +299,105 @@ describe('Spanish text of the matrix shows the decimal comma', () => {
     const { localDecimals } = await import('./DecisionView');
     expect(localDecimals('Mayor error 0.9999 eps en 903 pares', 'es')).toBe('Mayor error 0,9999 eps en 903 pares');
     expect(localDecimals('Largest error 0.9999 eps', 'en')).toBe('Largest error 0.9999 eps');
+  });
+});
+
+describe.each(['en', 'es'] as const)('V5: the tree the guard kept (%s)', (lang) => {
+  afterEach(() => setTestLang('en'));
+  const bits = (v: number) => formatNumber(v, lang, { decimals: 0 });
+  const render = async (guard: typeof GUARD | null) => {
+    setTestLang(lang);
+    const { data, matrix } = await syntheticBundle({ guard });
+    return html(<OffsetView />, stateOf(data, matrix));
+  };
+  const fixedSentence = lang === 'es' ? 'eligió el árbol fijo de parche de lado 4' : 'kept the fixed tree of patch side 4';
+
+  it('kept pruned: draws the tree and, under it, the candidates with the kept bar marked', async () => {
+    const out = await render({ kept: 'pruned', patch: null, candidates: GUARD.candidates });
+    expect(out).toContain('data-chart="prune-tree"');
+    expect(out).toContain('data-chart="guard-candidates"');
+    expect(out.indexOf('data-chart="prune-tree"')).toBeLessThan(out.indexOf('data-chart="guard-candidates"'));
+    expect(out.match(/data-kept="true"/g)).toHaveLength(1);
+  });
+
+  it('kept fixed with candidates: the chart and the sentence, with their figures read from the bundle, and no tree', async () => {
+    const out = await render(GUARD);
+    expect(out).not.toContain('data-chart="prune-tree"');
+    expect(out).toContain('data-chart="guard-candidates"');
+    expect(out).toContain(fixedSentence);
+    const pruned = Math.min(...GUARD.candidates!.filter((c) => c.tree === 'pruned').map((c) => c.payload_bits));
+    const kept = Math.min(...GUARD.candidates!.filter((c) => c.tree === 'fixed' && c.patch === 4).map((c) => c.payload_bits));
+    expect(out).toContain(lang === 'es' ? `${bits(kept)} bits, frente a ${bits(pruned)} del árbol podado` : `${bits(kept)} bits, against ${bits(pruned)} for the pruned tree`);
+    expect(out).toContain(lang === 'es' ? 'elegido' : 'kept');
+    expect(out).toContain(lang === 'es' ? 'fijo 8' : 'fixed 8');
+  });
+
+  it('a changed candidate changes its tooltip: no figure is typed in the view', async () => {
+    const changed = { ...GUARD, candidates: GUARD.candidates!.map((c, i) => (i === 0 ? { ...c, payload_bits: 987654 } : c)) };
+    const before = await render(GUARD);
+    const after = await render(changed);
+    expect(before).not.toContain(bits(987654));
+    expect(after).toMatch(new RegExp(`title="[^"]*${bits(987654).replace('.', '\\.')}`));
+  });
+
+  it('kept fixed without candidates: the sentence with the patch and why the others are absent', async () => {
+    const out = await render({ kept: 'fixed', patch: 4, candidates: null });
+    expect(out).not.toContain('data-chart="guard-candidates"');
+    expect(out).not.toContain('data-chart="prune-tree"');
+    expect(out).toContain(fixedSentence);
+    expect(out).toContain(lang === 'es' ? 'no se reproduce solo a partir del campo' : 'is not reproduced from the field alone');
+  });
+
+  it('no guard key: the tree as before, or the declared absent state', async () => {
+    const tree = await render(null);
+    expect(tree).toContain('data-chart="prune-tree"');
+    expect(tree).not.toContain('guard-candidates');
+    const { data, matrix } = await syntheticBundle({ guard: null, without: ['prune.*'] });
+    const absent = html(<OffsetView />, stateOf(data, matrix));
+    expect(absent).toContain('data-state="unavailable"');
+    expect(absent).toContain('prune.parent');
+  });
+});
+
+describe.each(['en', 'es'] as const)('V1: the classes of the residual (%s)', (lang) => {
+  afterEach(() => setTestLang('en'));
+  const layer = () => <FieldView initialChannel="classes" />;
+
+  it('colours every value by its class, with a legend entry a class whose counts are those of the array', async () => {
+    setTestLang(lang);
+    const { data, matrix } = await syntheticBundle();
+    const out = html(layer(), stateOf(data, matrix));
+    const array = data.bundle.raw('residual.class');
+    expect(out).toContain('data-channel="classes"');
+    expect(out).toContain(lang === 'es' ? 'Clases del residuo' : 'Classes of the residual');
+    const entries = [...out.matchAll(/data-class="(\d+)" data-values="(\d+)"/g)];
+    expect(entries).toHaveLength(data.doc.classes!.n_classes);
+    for (const [, k, n] of entries) expect(Number(n)).toBe(Array.from(array).filter((v) => v === Number(k)).length);
+    const shown = channelValues('classes', data, data.bundle.values('recovered'), null);
+    expect(Array.from(shown.values)).toEqual(Array.from(array));
+    expect(new Set(Array.from(shown.values, (v) => shown.lut[v])).size).toBe(data.doc.classes!.n_classes);
+  });
+
+  it('the stacked bar adds up to the bits of the residual and the sentence reads the share of the map', async () => {
+    setTestLang(lang);
+    const { data, matrix } = await syntheticBundle();
+    const out = html(layer(), stateOf(data, matrix));
+    const parts = [...out.matchAll(/data-part="[^"]+" data-bits="(\d+)"/g)].map((m) => Number(m[1]));
+    const residual = data.doc.description.streams.find((s) => s.role === 'residual')!.bits;
+    expect(parts).toHaveLength(data.doc.classes!.n_classes + 1);
+    expect(parts.reduce((a, b) => a + b, 0)).toBe(residual);
+    const share = formatNumber((100 * data.doc.classes!.map_bits) / residual, lang, { digits: 3 });
+    expect(out).toContain(lang === 'es' ? `${data.doc.classes!.n_classes} tablas en vez de una: el mapa que las ubica cuesta ${share} % del residuo.` : `${data.doc.classes!.n_classes} tables instead of one: the map that places them costs ${share} % of the residual.`);
+  });
+
+  it('without the block the layer is offered and says why there is no map', async () => {
+    setTestLang(lang);
+    const { data, matrix } = await syntheticBundle({ without: ['residual.class'] });
+    expect(data.doc.classes).toBeUndefined();
+    expect(classesOf(data)).toBeNull();
+    const out = html(layer(), stateOf(data, matrix));
+    expect(out).toContain(lang === 'es' ? 'Una sola tabla sirve a todo el campo: ningún mapa se pagó a sí mismo aquí.' : 'One table serves the whole field: no map paid for itself here.');
+    expect(out).toContain(lang === 'es' ? 'Clases del residuo' : 'Classes of the residual');
+    expect(out).not.toContain('data-part=');
   });
 });
