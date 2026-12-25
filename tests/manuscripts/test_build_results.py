@@ -29,7 +29,7 @@ from pipeline.io import contract, formats  # noqa: E402
 from pipeline.stats import bootstrap_ci  # noqa: E402
 import causal_contexts  # noqa: E402
 from pipeline.stages import export  # noqa: E402
-from results import certified, numbers, report, tessellation, tables  # noqa: E402
+from results import certified, contracts, numbers, report, tessellation, tables  # noqa: E402
 from results.sources import Missing, Sources  # noqa: E402
 
 FIXTURES = ROOT / "docs" / "contracts" / "fixtures"
@@ -378,6 +378,12 @@ def test_every_cell_of_the_worst_value_tables_equals_the_matrix(built, src):
 def test_the_contract_table_left_the_generator(built, src):
     assert not (built[1] / "tables" / "tab-contracts.tex").exists()
     assert "tab-contracts" not in [name for name, _, _ in report.outputs(src)]
+
+
+def test_the_report_writes_one_table_per_contract_from_the_schemas(built, src):
+    made = {name: make for name, kind, make in report.outputs(src) if name.startswith("tab-contract-") and kind == "table"}
+    assert set(made) == {f"tab-contract-{cid}" for cid in contracts.TITLES}
+    assert (built[1] / "tables" / "tab-contract-result-record.tex").read_text(encoding="utf-8") == contracts.table("result-record")
 
 
 def test_the_residual_table_of_one_volume_keeps_the_dagger_and_its_note(src, monkeypatch):

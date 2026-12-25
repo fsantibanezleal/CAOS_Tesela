@@ -58,6 +58,9 @@ Under `<slug>/generated/`:
   `\newcommand{\tslcaption}{\caption{...}\label{tab:...}}` (and `\renewcommand` for the next one). A file holds one
   `longtable` a panel of four cases; the head of each repeats on every page and only the first steps the table counter. A cell without an interval says "no interval"; a cell whose interval
   is over the fields of one run carries a dagger; a cell that is not applicable, not measured or failed says so.
+- `tables/tab-contract-<id>.tex` (technical report): one table per data contract of the catalogue, written from the schema files with
+  its own caption and its label `tab:contract-<id>`; the report inputs it as it is. `python manuscripts/results/contracts.py`
+  writes these alone, with no matrix.
 - `figures/<id>.pdf`: vector figures; series are told apart by line style, marker and fill as well as colour; no title
   inside. The data-flow figure is TikZ in the document and is not generated.
 - `numbers.tex`: one `\newcommand` per quoted number (names start with `tsl`, letters only, digits spelled), each
@@ -65,7 +68,7 @@ Under `<slug>/generated/`:
 
 | Document | Tables | Long tables (`\tslcaption`) | Figures |
 |---|---|---|---|
-| `tesela-technical-report` | tab-cases, tab-ladder, tab-rate-`<bound>`, tab-bound, tab-integrals, tab-integrals-lsq, tab-accuracy-`<weighted, spectrum, relative, psnr>`-`<bound>`, tab-criteria, tab-platforms, tab-timing-`<encode, decode>`-e1e-3, tab-learned, tab-residual, tab-precision, tab-budget-settings | tab-rate, tab-bound, tab-integrals, tab-accuracy, tab-timing | fig-fields, fig-rd-`<case>`, fig-pareto, fig-spectrum, fig-cert-overhead, fig-lsq-excess, fig-tess-tree, fig-prefix-tightness, fig-tess-ratio, fig-streams, fig-classes, fig-training |
+| `tesela-technical-report` | tab-cases, tab-ladder, tab-rate-`<bound>`, tab-bound, tab-integrals, tab-integrals-lsq, tab-accuracy-`<weighted, spectrum, relative, psnr>`-`<bound>`, tab-criteria, tab-platforms, tab-timing-`<encode, decode>`-e1e-3, tab-learned, tab-residual, tab-precision, tab-budget-settings, tab-contract-`<contract>` | tab-rate, tab-bound, tab-integrals, tab-accuracy, tab-timing | fig-fields, fig-rd-`<case>`, fig-pareto, fig-spectrum, fig-cert-overhead, fig-lsq-excess, fig-tess-tree, fig-prefix-tightness, fig-tess-ratio, fig-streams, fig-classes, fig-training |
 | `certified-conservative-recovery` | tab-main, tab-bases, tab-platforms, tab-ablation, tab-tolerance, tab-hypotheses, tab-price, tab-checks | tab-main, tab-bases, tab-ablation | fig-overhead, fig-ratio-tightened, fig-lsq-excess, fig-integral-errors, fig-offset-sweep, fig-tolerance, fig-conserving-share |
 | `bound-targeted-tessellation` | tab-main, tab-criteria, tab-ablation, tab-guard, tab-prefix, tab-attribution, tab-kept, tab-contexts, tab-hypotheses, tab-published | tab-main, tab-ablation, tab-published | fig-ratio, fig-tree, fig-levels, fig-prefix, fig-era5, fig-rd, fig-classes |
 
@@ -84,7 +87,7 @@ pipeline's bootstrap over the independent runs of the paired records.
 ## Code
 
 `build_results.py` runs the outputs of a document; `results/sources.py` reads, `results/tables.py`, `results/figures.py`
-and `results/numbers.py` hold the shared forms, and `results/report.py`, `results/certified.py` and
+and `results/numbers.py` hold the shared forms, `results/contracts.py` reads the schemas, and `results/report.py`, `results/certified.py` and
 `results/tessellation.py` list the outputs of the three documents.
 
 Tests: `pytest tests/manuscripts` (they need matplotlib and the engine).

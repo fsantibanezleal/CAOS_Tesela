@@ -8,7 +8,7 @@ from matplotlib.patches import Rectangle
 from pipeline import methods as methods_mod
 from pipeline.stats import bootstrap_ci
 
-from . import figures, numbers, tables
+from . import contracts, figures, numbers, tables
 from .sources import Missing, Sources, engine_modules
 
 CERTIFIED_ROWS = ("certified", "certified-classes", "certified-projection", "certified-sz3", "certified-sperr",
@@ -661,6 +661,10 @@ def _bound_output(make, *args):
     return lambda src: make(src, *args)
 
 
+def _contract(cid: str):
+    return lambda src: contracts.table(cid)  # from the schema files alone, so it is never skipped
+
+
 def outputs(src: Sources) -> list[tuple[str, str, object]]:
     """``(id, kind, function)`` of every output of the report."""
     out: list[tuple[str, str, object]] = [("tab-cases", "table", tab_cases), ("tab-ladder", "table", tab_ladder)]
@@ -692,6 +696,7 @@ def outputs(src: Sources) -> list[tuple[str, str, object]]:
             ("fig-cert-overhead", "figure", fig_cert_overhead), ("fig-lsq-excess", "figure", fig_lsq_excess),
             ("fig-tess-tree", "figure", fig_tess_tree), ("fig-prefix-tightness", "figure", fig_prefix_tightness),
             ("fig-tess-ratio", "figure", fig_tess_ratio), ("fig-streams", "figure", fig_streams),
-            ("fig-classes", "figure", fig_classes), ("fig-training", "figure", fig_training),
-            ("numbers", "numbers", report_numbers)]
+            ("fig-classes", "figure", fig_classes), ("fig-training", "figure", fig_training)]
+    out += [(f"tab-contract-{cid}", "table", _contract(cid)) for cid in contracts.TITLES]
+    out.append(("numbers", "numbers", report_numbers))
     return out
