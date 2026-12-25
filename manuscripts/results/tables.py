@@ -32,6 +32,17 @@ def fmt(x: float) -> str:
     return f"{v:.{max(0, 2 - exponent)}f}"
 
 
+def limit_ratio(x: float) -> str:
+    """A ratio to a limit of one: three digits, or as many as it takes for a value above the limit to print above 1.00."""
+    out = fmt(x)
+    if x <= 1.0 or out != "1.00":
+        return out
+    digits = 3
+    while digits < 17 and float(f"{x:.{digits}f}") <= 1.0:
+        digits += 1
+    return f"{x:.{digits}f}"
+
+
 def interval(value: dict, scale: float = 1.0) -> str:
     return f"[{fmt(value['ci_low'] * scale)}, {fmt(value['ci_high'] * scale)}]"
 
@@ -168,7 +179,7 @@ def platform_table(src: Sources, methods: list[str], decoded: bool = False) -> s
                     row.append("not measured")
                 else:
                     gap = len(values) - len(have)
-                    row.append(fmt(max(have)) + (f" ({gap} cells not measured)" if gap else ""))
+                    row.append(limit_ratio(max(have)) + (f" ({gap} cells not measured)" if gap else ""))
         if decoded:
             row += [str(sum(c["n"] for c in cells if c["decoders"][p] is not None)) for p in PLATFORMS]
         rows.append(row)

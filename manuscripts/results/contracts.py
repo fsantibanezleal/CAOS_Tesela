@@ -35,7 +35,7 @@ UNITS = {
     OF_TAU: "integral_err_over_tau",
     "bit": "bits payload_bits offset_bits map_bits symbol_bits stream_bits",
     "bit per value": "bpv",
-    "byte": "bytes offset model_bytes trace_bytes trace_bytes_budget",
+    "byte": "bytes header_bytes offset model_bytes trace_bytes trace_bytes_budget",
     "ms": "encode_ms decode_ms run_ms_budget",
     "dB": "psnr",
     "share": "codebook_usage conserving_share offset_share differences_share map_share share_with_classes refine_share spectrum_kept symbols_share",

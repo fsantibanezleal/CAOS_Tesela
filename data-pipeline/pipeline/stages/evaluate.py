@@ -23,6 +23,9 @@ ablations) are also measured prefix by prefix: each header prefix is decoded and
 a description that certifies a bound per value has its bound read for every value, the values above it counted and the median over
 leaves of certified over measured taken. The vector-quantized row records the use of its codebook (``vq_stats``).
 
+Every record states ``header_bytes``, the bytes of the stored description that are no stream payload: the rate counts the streams
+alone. ``load`` fills it from the stored description for a record written without it.
+
 A row of the guarded tessellation or of the full codec records which tree the engine's guard kept (``guard``)."""
 from __future__ import annotations
 
@@ -249,6 +252,24 @@ def _applies_at(method, tag: str) -> bool:
     return method.only_bounds is None or tag in method.only_bounds
 
 
+def header_bytes_of(blob: bytes, parsed: Description) -> int:
+    """The bytes of a stored description that are not stream payload: its header and the framing around it."""
+    return len(blob) - sum(int(e["bytes"]) for e in parsed.header["streams"])
+
+
+def fill_header_bytes(tree: Tesela, case_id: str, method, tag: str, rows: list[dict]) -> None:
+    """Add ``header_bytes`` to the records that lack it, from the stored descriptions (of the recounted row for a derived one). A
+    description that is absent, or is not the one the record measured, leaves the record without it."""
+    directory = tree.descriptions_dir(case_id, method.derived_from or method.id, tag)
+    for row in rows:
+        path = directory / f"{row['sample_id']}.tsd"
+        if "header_bytes" in row or not path.is_file():
+            continue
+        blob = path.read_bytes()
+        if hashlib.sha256(blob).hexdigest() == row["description_sha256"]:
+            row["header_bytes"] = header_bytes_of(blob, Description.from_bytes(blob))
+
+
 def load(case: Case, tree: Tesela, *, bounds: list[str] | None = None) -> Evaluation:
     """The evaluation a previous ``run`` wrote: the result records of every applicable method at every bound, read back from the
     data root, so an export can be rebuilt without encoding a field again. Raises when a records file is absent."""
@@ -274,6 +295,7 @@ def load(case: Case, tree: Tesela, *, bounds: list[str] | None = None) -> Evalua
             rows = formats.read_jsonl(path)
             for r in rows:
                 contract.require(r, "result-record", f"{case.id} {mid} {tag} {r.get('sample_id')}")  # records of an older contract are refused
+            fill_header_bytes(tree, case.id, method, tag, rows)
             out.results[(mid, tag)] = rows
     return out
 
@@ -467,6 +489,7 @@ def _sample_job(job: dict) -> dict:
         "bound": tag,
         "eps": bound.eps, "tau": bound.tau, "payload_bits": int(desc.payload_bits),
         "n_values": int(domain.n_values), "bpv": desc.payload_bits / domain.n_values, **m,
+        "header_bytes": header_bytes_of(blob, parsed),
         "encode_ms": encode_ms, "decode_ms": decode_ms,
         "decoders": {"cpu": m["max_err_over_eps"], "cuda": None, "browser": None},
         "decoders_integral": {"cpu": m["integral_err_over_tau"], "cuda": None, "browser": None},

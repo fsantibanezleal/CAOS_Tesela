@@ -35,9 +35,10 @@ def _status(cell: dict | None, absent: str = "not run") -> str:
 
 
 def _value(cell: dict | None, key: str) -> str:
+    """A worst ratio to a limit of one of a cell."""
     if cell is None or cell["status"] != "measured":
         return _status(cell)
-    return tables.number_cell(cell[key])
+    return "not measured" if cell[key] is None else tables.limit_ratio(cell[key])
 
 
 def n_regions(kind: str, shape: list[int] | None, n_values: int) -> int:
@@ -214,7 +215,8 @@ def _worst_cell(src: Sources, cid: str) -> str:
     if not values:
         return "not measured"
     worst, case, bound = max(values)
-    return f"{tables.esc(case)} at {tables.esc(bound)}: {tables.fmt(worst)}"
+    of_limit = cid.startswith("certified-bound-") or cid == "certified-integrals"  # the other criteria print a ratio of rates
+    return f"{tables.esc(case)} at {tables.esc(bound)}: {(tables.limit_ratio if of_limit else tables.fmt)(worst)}"
 
 
 def tab_hypotheses(src: Sources) -> str:

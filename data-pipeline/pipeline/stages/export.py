@@ -249,6 +249,9 @@ def build_cell(case_id: str, method_id: str, tag: str, rows: list[dict], n_expec
         "conservation": _conservation(rows),
         "interval_reason": interval_reason,
     }
+    headers = [r["header_bytes"] for r in rows if "header_bytes" in r]
+    if headers:
+        cell["header_bytes"] = float(np.median(headers))
     classes = _residual_classes(rows)
     if classes is not None:
         cell["residual_classes"] = classes

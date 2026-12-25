@@ -13,7 +13,9 @@ Problem: a field u sampled at N points x_i of a domain, with quadrature weights 
 into a description D: a tessellation of the domain into patches, a short sequence of discrete symbols per patch and side
 information; the field is recovered as u_hat = R(D). The description is useful only if four properties hold together:
 
-1. Rate: the bits per value of the whole description, every stream and all side information counted.
+1. Rate: the bits per value of every stream of the description, side information included. The header is not counted: it
+   holds the parameters of the codec and a few numbers of each field, among them its least and greatest value, and its size is
+   given apart, in bytes and in bits per value.
 2. Fidelity: relative L2 error, PSNR on the value range and the radially averaged power spectrum of u_hat.
 3. Guarantee: |u_i - u_hat_i| <= eps for every value, for a bound eps the user chooses, on every decoder platform that
    was measured (the CPU reference, the CUDA decoder and the browser).

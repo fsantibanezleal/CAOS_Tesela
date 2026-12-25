@@ -13,6 +13,7 @@ from teselado.domain import Domain
 from pipeline import fixtures, methods
 from pipeline.core.expect import ExpectationError
 from pipeline.io import contract, formats
+from pipeline.roots import Tesela
 from pipeline.stages import evaluate, preprocess
 
 
@@ -184,3 +185,52 @@ def test_bits_per_value_is_finite_and_in_the_declared_open_interval(world) -> No
     for rows in world.results.values():
         for r in rows:
             assert 0.0 < r["bpv"] <= 32.0 and math.isfinite(r["rel_l2"])
+
+
+# ---- the header's size --------------------------------------------------------------------------------------------------------
+
+def header_of(path) -> int:
+    """The bytes of a stored description that are no stream payload, from the file itself."""
+    blob = path.read_bytes()
+    return len(blob) - sum(int(e["bytes"]) for e in Description.from_bytes(blob).header["streams"])
+
+
+def test_every_record_states_the_bytes_of_its_header(world) -> None:
+    for (m, tag), rows in world.results.items():
+        for row in rows:
+            tsd = world.tree.descriptions_dir(world.case.id, m, tag) / f"{row['sample_id']}.tsd"
+            assert row["header_bytes"] == header_of(tsd) > 0, (m, tag)
+
+
+def test_a_record_without_the_size_gets_it_from_its_stored_description_and_an_absent_one_leaves_it_out(tmp_path) -> None:
+    world = fixtures.sandbox(tmp_path)
+    tag = world.case.default_bound
+    sizes = {}
+    for m in ("lorenzo", "certified"):
+        path = world.tree.results_path(world.case.id, m, tag)
+        rows = formats.read_jsonl(path)
+        sizes[m] = [r.pop("header_bytes") for r in rows]
+        path.unlink()
+        for r in rows:
+            formats.append_jsonl(path, r)
+    gone = world.tree.descriptions_dir(world.case.id, "certified", tag) / f"{world.results[('certified', tag)][0]['sample_id']}.tsd"
+    gone.unlink()
+    ev = evaluate.load(world.case, world.tree)
+    assert [r["header_bytes"] for r in ev.results[("lorenzo", tag)]] == sizes["lorenzo"]
+    assert "header_bytes" not in ev.results[("certified", tag)][0]
+
+
+def test_the_size_of_a_recounted_row_comes_from_the_descriptions_it_recounts(world, tmp_path) -> None:
+    tag = world.case.default_bound
+    source = world.results[("lorenzo", tag)][0]
+    blob = (world.tree.descriptions_dir(world.case.id, "lorenzo", tag) / f"{source['sample_id']}.tsd").read_bytes()
+    tree = Tesela(tmp_path)
+    folder = tree.descriptions_dir(world.case.id, "tessellation", tag)
+    folder.mkdir(parents=True)
+    (folder / f"{source['sample_id']}.tsd").write_bytes(blob)
+    rows = [{k: v for k, v in source.items() if k != "header_bytes"}]
+    evaluate.fill_header_bytes(tree, world.case.id, methods.get("tessellation-no-bounds"), tag, rows)
+    assert rows[0]["header_bytes"] == source["header_bytes"]
+    other = [{**{k: v for k, v in source.items() if k != "header_bytes"}, "description_sha256": "0" * 64}]
+    evaluate.fill_header_bytes(tree, world.case.id, methods.get("tessellation-no-bounds"), tag, other)
+    assert "header_bytes" not in other[0], "a description that is not the one the record measured says nothing about it"

@@ -7,19 +7,20 @@ import { UPlotChart, type ChartSeries } from '@fasl-work/caos-app-shell/chart';
 import { useState } from 'react';
 import { loadIndex, loadManifest, loadMatrix, useArtifact, type Loaded } from '../api/artifacts';
 import { P, useT } from '../content/bi';
-import type { CaseManifest, MatrixCell, MatrixMethod, MethodMatrix, Text, ToleranceSweep } from '../lib/contract.types';
+import type { CaseIndex, CaseManifest, MatrixCell, MatrixMethod, MethodMatrix, Text, ToleranceSweep } from '../lib/contract.types';
 import { Axis, Marker, METHOD_TOKENS, axisTicks, makeScale, paddedDomain } from '../workbench/svgplot';
 
 export type Lang = 'en' | 'es';
 
 /** The matrix and the manifests of every case it lists, each with its own declared state. */
-export function useMatrixData(): { matrix: Loaded<MethodMatrix>; manifests: Loaded<CaseManifest[]> } {
+export function useMatrixData(): { matrix: Loaded<MethodMatrix>; manifests: Loaded<CaseManifest[]>; index: Loaded<CaseIndex> } {
   const matrix = useArtifact((s) => loadMatrix(s), []);
+  const index = useArtifact((s) => loadIndex(s), []);
   const manifests = useArtifact(async (s) => {
     const index = await loadIndex(s);
     return Promise.all(index.cases.map((c) => loadManifest(c.case_id, s)));
   }, []);
-  return { matrix, manifests };
+  return { matrix, manifests, index };
 }
 
 /** An artifact sentence in the page language: the pipeline writes the Spanish text of a measured sentence with decimal points, and a Spanish page writes decimals with a comma (G11). */
@@ -49,11 +50,33 @@ const median = (xs: number[]): number | null => {
   return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
 };
 
-/** The median over the cases of the median bits per value of a method at a bound, and how many cases it is measured on. */
-export function methodRate(matrix: MethodMatrix, methodId: string, bound: string): { value: number; cases: number } | null {
-  const xs = matrix.cells.filter((c) => c.method_id === methodId && c.bound === bound && c.status === 'measured' && c.bpv).map((c) => c.bpv!.median);
+/** The method whose rate on the same case and bound the all-cases view divides by. */
+export const REFERENCE = 'lorenzo';
+
+const rateOn = (matrix: MethodMatrix, caseId: string, methodId: string, bound: string): number | null => {
+  const c = cellOf(matrix, caseId, methodId, bound);
+  return c && c.status === 'measured' && c.bpv ? c.bpv.median : null;
+};
+
+/** The median over the cases of the ratio of a method's median rate to the reference's on the same case and bound, and the number of cases it rests on: rates of different cases are never mixed. */
+export function ratioToReference(matrix: MethodMatrix, methodId: string, bound: string): { value: number; cases: number } | null {
+  const xs = matrix.cases.flatMap((c) => {
+    const own = rateOn(matrix, c.case_id, methodId, bound);
+    const base = rateOn(matrix, c.case_id, REFERENCE, bound);
+    return own !== null && base !== null ? [own / base] : [];
+  });
   const m = median(xs);
   return m === null ? null : { value: m, cases: xs.length };
+}
+
+/** A ratio to a limit of one, to three digits, or to as many as it takes for a value above the limit to print above it. */
+export function limitText(v: number, lang: Lang): string {
+  const at = (digits: number) => formatNumber(v, lang, { digits });
+  if (v <= 1) return at(3);
+  const one = formatNumber(1, lang, { digits: 3 });
+  let digits = 3;
+  while (digits < 17 && at(digits) === one) digits += 1;
+  return at(digits);
 }
 
 export function Pending({ state, wait }: { state: Loaded<unknown>; wait?: string }) {
@@ -70,11 +93,17 @@ const Scroll = ({ children, label }: { children: React.ReactNode; label: string 
   </div>
 );
 
-/** Methods by cases at one bound: the median bits per value, the bound and the integrals of each cell, then the guarantees held per method. */
-export function MethodsByCases({ matrix, bound }: { matrix: MethodMatrix; bound: string }) {
+/** Methods by cases at one bound: the median bits per value, the header's size beside it, the bound and the integrals of each cell, then the guarantees held per method. */
+export function MethodsByCases({ matrix, bound, manifests }: { matrix: MethodMatrix; bound: string; manifests?: CaseManifest[] | null }) {
   const lang = useShellLang();
   const t = useT();
   const f = (v: number) => formatNumber(v, lang, { digits: 3 });
+  const nValues = new Map((manifests ?? []).map((m) => [m.case_id, m.domain.n_values]));
+  const header = (c: MatrixCell, caseId: string) => {
+    if (c.header_bytes === undefined) return null;
+    const n = nValues.get(caseId);
+    return n ? `${t('header', 'encabezado')} ${f((8 * c.header_bytes) / n)} ${t('bits per value', 'bits por valor')}` : `${t('header', 'encabezado')} ${f(c.header_bytes)} B`;
+  };
   if (!matrix.methods.length || !matrix.cases.length) {
     return <p className="caos-pending" data-state="unavailable">{t('The matrix lists no method or no case yet.', 'La matriz aún no lista ningún método o ningún caso.')}</p>;
   }
@@ -102,11 +131,12 @@ export function MethodsByCases({ matrix, bound }: { matrix: MethodMatrix; bound:
                     {c && c.status === 'measured' && c.bpv ? (
                       <>
                         <strong>{f(c.bpv.median)}</strong>
+                        {c.header_bytes !== undefined && <small> ({header(c, matrix.cases[i].case_id)})</small>}
                         <br />
                         <small>
-                          {c.max_err_over_eps !== null ? `ε ${f(c.max_err_over_eps)}` : 'ε -'}
+                          {c.max_err_over_eps !== null ? `ε ${limitText(c.max_err_over_eps, lang)}` : 'ε -'}
                           {' · '}
-                          {c.integral_err_over_tau !== null ? `τ ${f(c.integral_err_over_tau)}` : 'τ -'}
+                          {c.integral_err_over_tau !== null ? `τ ${limitText(c.integral_err_over_tau, lang)}` : 'τ -'}
                         </small>
                         <br />
                         <small>
@@ -223,39 +253,60 @@ const W = 640;
 const H = 320;
 const M = { l: 62, r: 16, t: 14, b: 44 };
 
-/** Rate against the bound: one curve per method, the median over the cases of the median bits per value at each bound. A method measured at one bound is one marker. */
-export function RateAgainstBound({ matrix }: { matrix: MethodMatrix }) {
+/** Rate against the bound, one curve per method, for one case (the median bits per value of every method measured on it) or for all the cases (`view` is `all`: the median over the cases of the ratio of a method's median rate to the reference's on the same case and bound). A method measured at one bound is one marker. */
+export function RateAgainstBound({ matrix, view }: { matrix: MethodMatrix; view: string }) {
   const lang = useShellLang();
   const t = useT();
+  const referenced = matrix.cells.some((c) => c.method_id === REFERENCE && c.status === 'measured' && c.bpv);
+  const all = view === 'all' && referenced;
+  const caseId = view === 'all' ? (matrix.cases[0]?.case_id ?? '') : view;
+  const shown = all ? 'all' : caseId;
+  const reference = matrix.methods.find((m) => m.method_id === REFERENCE);
+  const referenceName = reference ? pick(reference.name, lang) : REFERENCE;
   const bounds = [...matrix.bounds].sort((a, b) => b.bound_rel - a.bound_rel);
-  const series = matrix.methods.flatMap((m) => {
+  const series = matrix.methods.flatMap((m, order) => {
     const points = bounds.flatMap((b) => {
-      const r = methodRate(matrix, m.method_id, b.tag);
-      return r ? [{ tag: b.tag, x: b.bound_rel, y: r.value, cases: r.cases }] : [];
+      if (all) {
+        const r = ratioToReference(matrix, m.method_id, b.tag);
+        return r ? [{ tag: b.tag, x: b.bound_rel, y: r.value, cases: r.cases }] : [];
+      }
+      const rate = rateOn(matrix, caseId, m.method_id, b.tag);
+      return rate === null ? [] : [{ tag: b.tag, x: b.bound_rel, y: rate, cases: 1 }];
     });
-    return points.length ? [{ method: m, points }] : [];
+    return points.length ? [{ method: m, order, points }] : [];
   });
+  const without = all ? matrix.methods.filter((m) => !series.some((s) => s.method.method_id === m.method_id) && matrix.cells.some((c) => c.method_id === m.method_id && c.status === 'measured')) : [];
   if (!series.length) {
-    return <p className="caos-pending" data-state="unavailable">{t('No method has a measured cell yet, so there is no curve to draw.', 'Ningún método tiene aún una celda medida, así que no hay curva que dibujar.')}</p>;
+    return <p className="caos-pending" data-state="unavailable">{t('No method has a measured cell to draw here.', 'Ningún método tiene una celda medida que dibujar aquí.')}</p>;
   }
-  const all = series.flatMap((s) => s.points);
-  const x = makeScale(paddedDomain(all.map((p) => p.x), true), [M.l, W - M.r], true);
-  const y = makeScale(paddedDomain(all.map((p) => p.y), true), [H - M.b, M.t], true);
+  const every = series.flatMap((s) => s.points);
+  const x = makeScale(paddedDomain(every.map((p) => p.x), true), [M.l, W - M.r], true);
+  const y = makeScale(paddedDomain(every.map((p) => p.y), true), [H - M.b, M.t], true);
   const f = (v: number) => formatNumber(v, lang, { digits: 3 });
   const xticks = axisTicks(x.domain, W - M.l - M.r, true);
+  const yTitle = all ? t(`Median ratio of the rate to the ${referenceName}`, `Razón mediana de la tasa sobre ${referenceName}`) : t('Median bits per value', 'Mediana de bits por valor');
+  const unit = (n: number) =>
+    all ? `${t(`times the rate of ${referenceName} over`, `veces la tasa de ${referenceName} en`)} ${n} ${n === 1 ? t('case', 'caso') : t('cases', 'casos')}` : t('bits per value', 'bits por valor');
+  const note = all
+    ? t(
+        `All cases: the median over the cases of the ratio of each method's median rate to the rate of ${referenceName} on the same case and bound.`,
+        `Todos los casos: la mediana sobre los casos de la razón entre la tasa mediana de cada método y la de ${referenceName} en el mismo caso y cota.`,
+      ) + (without.length ? ` ${t('Not drawn, with no case in common:', 'Sin dibujar, sin ningún caso en común:')} ${without.map((m) => pick(m.name, lang)).join(', ')}.` : '')
+    : t(`Case ${caseId}: the median over its held-out fields of the bits per value of every method measured on it.`, `Caso ${caseId}: la mediana sobre sus campos retenidos de los bits por valor de cada método medido en él.`) +
+      (view === 'all' ? ` ${t('The ratio over all the cases has no reference: the matrix holds no measured cell of it.', 'La razón sobre todos los casos no tiene referencia: la matriz no tiene ninguna celda medida de ella.')}` : '');
   return (
-    <div data-state="ready">
-      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={t('Median bits per value against the relative bound, one curve per method', 'Mediana de bits por valor contra la cota relativa, una curva por método')} data-chart="rate-against-bound" style={{ width: '100%', height: 'auto' }}>
+    <div data-state="ready" data-view={shown}>
+      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={t('Rate against the relative bound, one curve per method', 'Tasa contra la cota relativa, una curva por método')} data-chart="rate-against-bound" style={{ width: '100%', height: 'auto' }}>
         <Axis scale={x} ticks={xticks} lang={lang} orient="x" at={H - M.b} from={M.l} to={W - M.r} far={M.t} title={t('Relative bound, as a share of the value range', 'Cota relativa, como fracción del rango de valores')} />
-        <Axis scale={y} ticks={axisTicks(y.domain, H - M.t - M.b, true)} lang={lang} orient="y" at={M.l} from={M.t} to={H - M.b} far={W - M.r} title={t('Median bits per value', 'Mediana de bits por valor')} />
-        {series.map((s, i) => {
-          const color = `var(${METHOD_TOKENS[i % METHOD_TOKENS.length]})`;
+        <Axis scale={y} ticks={axisTicks(y.domain, H - M.t - M.b, true)} lang={lang} orient="y" at={M.l} from={M.t} to={H - M.b} far={W - M.r} title={yTitle} />
+        {series.map((s) => {
+          const color = `var(${METHOD_TOKENS[s.order % METHOD_TOKENS.length]})`;
           return (
             <g key={s.method.method_id} data-method={s.method.method_id}>
               {s.points.length > 1 && <polyline fill="none" stroke={color} strokeWidth={1.6} points={s.points.map((p) => `${x(p.x)},${y(p.y)}`).join(' ')} />}
               {s.points.map((p) => (
-                <g key={p.tag} role="img" aria-label={`${pick(s.method.name, lang)}, ${p.tag}: ${f(p.y)} ${t('bits per value over', 'bits por valor en')} ${p.cases} ${t('cases', 'casos')}`}>
-                  <Marker x={x(p.x)} y={y(p.y)} shape={i} size={4} color={color} />
+                <g key={p.tag} role="img" aria-label={`${pick(s.method.name, lang)}, ${p.tag}: ${f(p.y)} ${unit(p.cases)}`}>
+                  <Marker x={x(p.x)} y={y(p.y)} shape={s.order} size={4} color={color} />
                 </g>
               ))}
             </g>
@@ -263,22 +314,33 @@ export function RateAgainstBound({ matrix }: { matrix: MethodMatrix }) {
         })}
       </svg>
       <ul className="caos-key" style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem 1.2rem', listStyle: 'none', padding: 0, margin: '0.6rem 0 0' }} aria-label={t('Key of the curves', 'Clave de las curvas')}>
-        {series.map((s, i) => (
+        {series.map((s) => (
           <li key={s.method.method_id} style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', fontSize: 'var(--text-sm)' }}>
-            <span aria-hidden style={{ width: 12, height: 12, background: `var(${METHOD_TOKENS[i % METHOD_TOKENS.length]})`, display: 'inline-block', borderRadius: 2 }} />
+            <span aria-hidden style={{ width: 12, height: 12, background: `var(${METHOD_TOKENS[s.order % METHOD_TOKENS.length]})`, display: 'inline-block', borderRadius: 2 }} />
             {pick(s.method.name, lang)}
           </li>
         ))}
       </ul>
+      <p data-rate-note="" style={{ fontSize: 'var(--text-sm)' }}>{note}</p>
     </div>
   );
 }
 
-/** The plot in its card. */
-export function RateCard({ matrix }: { matrix: MethodMatrix }) {
+/** The plot in its card, with one option per case and one for all of them; it opens on `defaultCase` when the matrix holds it, else on the first case. */
+export function RateCard({ matrix, defaultCase }: { matrix: MethodMatrix; defaultCase?: string }) {
+  const [chosen, setChosen] = useState<string | null>(null);
+  const fallback = matrix.cases.find((c) => c.case_id === defaultCase)?.case_id ?? matrix.cases[0]?.case_id ?? 'all';
+  const view = chosen ?? fallback;
   return (
-    <PlotCard title={{ en: 'Rate against the bound', es: 'Tasa contra la cota' }} lane="replay" provenance="real" note={{ en: 'Median over the cases of the median over held-out fields.', es: 'Mediana sobre los casos de la mediana sobre los campos retenidos.' }}>
-      <RateAgainstBound matrix={matrix} />
+    <PlotCard title={{ en: 'Rate against the bound', es: 'Tasa contra la cota' }} lane="replay" provenance="real">
+      <ChipGroup
+        id="rate-case"
+        label={{ en: 'Case', es: 'Caso' }}
+        options={[...matrix.cases.map((c) => ({ id: c.case_id, label: { en: c.case_id, es: c.case_id } })), { id: 'all', label: { en: 'All cases', es: 'Todos los casos' } }]}
+        value={view}
+        onChange={setChosen}
+      />
+      <RateAgainstBound matrix={matrix} view={view} />
     </PlotCard>
   );
 }

@@ -14,13 +14,13 @@ import { CasesTable, ComparisonsTable, CriteriaTable, MethodsByCases, Pending, R
 const NOTE = { en: 'Reads the committed matrix of this build.', es: 'Lee la matriz versionada de esta versión.' };
 
 export function Benchmark() {
-  const { matrix, manifests } = useMatrixData();
+  const { matrix, manifests, index } = useMatrixData();
   const tolerance = useArtifact((s) => loadTolerance(s), []);
-  return <BenchmarkPage matrix={matrix} manifests={manifests} tolerance={tolerance} />;
+  return <BenchmarkPage matrix={matrix} manifests={manifests} tolerance={tolerance} defaultCase={index.state === 'ready' ? index.data.default_case : undefined} />;
 }
 
 /** The page on loaded artifacts: the tests render it on a fixture matrix, the route on the committed one. */
-export function BenchmarkPage({ matrix, manifests, tolerance = { state: 'loading' } }: { matrix: Loaded<MethodMatrix>; manifests: Loaded<CaseManifest[]>; tolerance?: Loaded<ToleranceSweep> }) {
+export function BenchmarkPage({ matrix, manifests, tolerance = { state: 'loading' }, defaultCase }: { matrix: Loaded<MethodMatrix>; manifests: Loaded<CaseManifest[]>; tolerance?: Loaded<ToleranceSweep>; defaultCase?: string }) {
   const t = useT();
   const [chosen, setChosen] = useState<string | null>(null);
   const m = matrix.state === 'ready' ? matrix.data : null;
@@ -57,10 +57,10 @@ export function BenchmarkPage({ matrix, manifests, tolerance = { state: 'loading
 
       <DocSection title={{ en: 'Bits per value by method and case', es: 'Bits por valor por método y caso' }} area="results" noRefsReason={NOTE}>
         <P
-          en="Each cell is the median over the held-out fields of the case of the bits per value of the whole description, every stream and every piece of side information counted. Under it are the largest error over the bound and the largest region-integral error over its tolerance, both as measured: a value at most one means the guarantee held on every field. The last column counts, over the cases measured, the cells where the bound held and the cells where every integral held."
-          es="Cada celda es la mediana, sobre los campos retenidos del caso, de los bits por valor de la descripción completa, con todos los flujos y toda la información lateral contados. Debajo están el mayor error sobre la cota y el mayor error de integral de región sobre su tolerancia, ambos tal como se midieron: un valor a lo más uno significa que la garantía se cumplió en todos los campos. La última columna cuenta, sobre los casos medidos, las celdas donde se cumplió la cota y las celdas donde se cumplieron todas las integrales."
+          en="Each cell is the median over the held-out fields of the case of the bits per value of every stream of the description, side information included. The header is not counted: it holds the parameters of the codec and a few numbers of each field, among them its least and greatest value, and its size in bits per value is given apart beside the rate, over the values of the case (on meshes, those of the first held-out field). Under them are the largest error over the bound and the largest region-integral error over its tolerance, both as measured: a value at most one means the guarantee held on every field. The last column counts, over the cases measured, the cells where the bound held and the cells where every integral held."
+          es="Cada celda es la mediana, sobre los campos retenidos del caso, de los bits por valor de todos los flujos de la descripción, con la información lateral incluida. El encabezado no se cuenta: contiene los parámetros del códec y algunos números de cada campo, entre ellos su menor y su mayor valor, y su tamaño en bits por valor se da aparte junto a la tasa, sobre los valores del caso (en las mallas, los del primer campo retenido). Debajo están el mayor error sobre la cota y el mayor error de integral de región sobre su tolerancia, ambos tal como se midieron: un valor a lo más uno significa que la garantía se cumplió en todos los campos. La última columna cuenta, sobre los casos medidos, las celdas donde se cumplió la cota y las celdas donde se cumplieron todas las integrales."
         />
-        {body((x) => (bound ? <MethodsByCases matrix={x} bound={bound} /> : <Pending state={matrix} />))}
+        {body((x) => (bound ? <MethodsByCases matrix={x} bound={bound} manifests={mf} /> : <Pending state={matrix} />))}
       </DocSection>
 
       <DocSection title={{ en: 'Criteria and their verdicts', es: 'Criterios y sus veredictos' }} area="comparison" noRefsReason={NOTE}>
@@ -78,10 +78,10 @@ export function BenchmarkPage({ matrix, manifests, tolerance = { state: 'loading
 
       <DocSection title={{ en: 'Rate against the bound', es: 'Tasa contra la cota' }} area="robustness" noRefsReason={NOTE}>
         <P
-          en="How the rate of each method grows as the bound tightens, from the loosest bound on the left to the tightest on the right. Each point is the median over the cases of the median bits per value of the method at that bound, so a method that is measured on few cases or at one bound draws fewer points; a method with a single point is one marker with no line. The scale of both axes is logarithmic."
-          es="Cómo crece la tasa de cada método al estrechar la cota, de la cota más holgada a la izquierda a la más estricta a la derecha. Cada punto es la mediana, sobre los casos, de la mediana de bits por valor del método con esa cota, de modo que un método medido en pocos casos o con una sola cota dibuja menos puntos; un método con un solo punto es un marcador sin línea. La escala de ambos ejes es logarítmica."
+          en="How the rate of each method grows as the bound tightens, from the loosest bound on the left to the tightest on the right. Choose a case to read the median bits per value of every method measured on it, or all cases to read the median over the cases of the ratio of each method's rate to the Lorenzo predictor's on the same case and bound; no number mixes the absolute rates of different cases. A method with a single point is one marker with no line. The scale of both axes is logarithmic."
+          es="Cómo crece la tasa de cada método al estrechar la cota, de la cota más holgada a la izquierda a la más estricta a la derecha. Elija un caso para leer la mediana de bits por valor de cada método medido en él, o todos los casos para leer la mediana sobre los casos de la razón entre la tasa de cada método y la del predictor de Lorenzo en el mismo caso y cota; ningún número mezcla las tasas absolutas de casos distintos. Un método con un solo punto es un marcador sin línea. La escala de ambos ejes es logarítmica."
         />
-        {body((x) => <RateCard matrix={x} />)}
+        {body((x) => <RateCard matrix={x} defaultCase={defaultCase} />)}
       </DocSection>
 
       <DocSection title={{ en: 'What a tighter integral costs', es: 'Lo que cuesta una integral más estricta' }} area="results" noRefsReason={NOTE}>

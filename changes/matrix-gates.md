@@ -7,3 +7,11 @@
 - A criterion now counts every cell that the registry of cases declares and the matrix lacks as not measured, so a criterion on every case
   and bound is not met while a case, a bound or a row is absent, and its sentence names the absent cases. A prefix level whose violations
   were not counted is no longer read as zero. The criterion `learned-decoders-agree` is now `learned-bound-cuda`.
+- The rate counts the streams of a description, and the texts now say that the header is left out and what it holds. Result records state
+  `header_bytes` (result-record 4.1.0; a record without it gets it from its stored description on load), matrix cells its median
+  (method-matrix 4.2.0), the Benchmark table gives it beside the rate and the technical report's generator writes a table of it.
+- The rate figure of the Benchmark page compares like with like: each view is one case, and the view over all cases draws for each
+  method the ratio of its rate to the Lorenzo rate on the same cases, with the number of cases it rests on. A method with no case in
+  common with the reference is named and not drawn.
+- An error over its bound, or an integral error over its tolerance, is printed with enough digits that a value above 1 never reads as 1,
+  in the Benchmark tables and in the tables and numbers of the manuscripts.

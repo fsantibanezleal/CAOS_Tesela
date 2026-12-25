@@ -46,7 +46,7 @@ TABLES = ("tab-cases", "tab-ladder", "tab-rate-e1e-3", "tab-rate-e1e-2", "tab-bo
           "tab-accuracy-weighted-e1e-3", "tab-accuracy-spectrum-e1e-3", "tab-accuracy-weighted-e1e-2",
           "tab-accuracy-spectrum-e1e-2", "tab-accuracy-relative-e1e-3", "tab-accuracy-relative-e1e-2",
           "tab-accuracy-psnr-e1e-3", "tab-accuracy-psnr-e1e-2", "tab-criteria", "tab-platforms", "tab-timing-encode-e1e-3",
-          "tab-timing-decode-e1e-3", "tab-learned", "tab-residual", "tab-precision", "tab-budget-settings")
+          "tab-timing-decode-e1e-3", "tab-learned", "tab-residual", "tab-precision", "tab-budget-settings", "tab-header")
 LONG = ("tab-rate-e1e-3", "tab-rate-e1e-2", "tab-bound", "tab-integrals", "tab-accuracy-weighted-e1e-3",
         "tab-accuracy-spectrum-e1e-3", "tab-accuracy-relative-e1e-2", "tab-accuracy-psnr-e1e-2", "tab-timing-encode-e1e-3",
         "tab-timing-decode-e1e-3")
@@ -981,3 +981,37 @@ def test_the_plain_fixture_writes_what_it_can_for_every_document(tmp_path, monke
     assert code == 3
     for doc in (M1, M2, "tesela-technical-report"):
         assert (tmp_path / doc / "generated" / "numbers.tex").is_file()
+
+
+def test_the_header_table_gives_the_median_size_in_bytes_and_in_bits_per_value(built, src):
+    text = (built[1] / "tables" / "tab-header.tex").read_text(encoding="utf-8")
+    cell = src.cell(CASE, "lorenzo", "e1e-3")
+    bits = 8 * cell["header_bytes"] / src.manifest(CASE)["domain"]["n_values"]
+    assert row_of(text, src.name("lorenzo"))[1] == f"{tables.fmt(cell['header_bytes'])} ({tables.fmt(bits)})"
+
+
+def test_a_header_size_the_matrix_lacks_prints_a_dash(src, monkeypatch):
+    cell = dict(src.cell(CASE, "lorenzo", "e1e-3"))
+    cell.pop("header_bytes")
+    monkeypatch.setitem(src.cells, (CASE, "lorenzo", "e1e-3"), cell)
+    assert row_of(report.tab_header(src), src.name("lorenzo"))[1] == "-"
+
+
+@pytest.mark.parametrize("value,text", [(1.0004, "1.0004"), (1.004, "1.004"), (1.0000000001, "1.0000000001"), (1.0, "1.00"),
+                                        (0.99998, "1.00"), (1.2, "1.20"), (7.68, "7.68"), (0.5, "0.500")])
+def test_a_ratio_above_the_limit_never_prints_as_one(value, text):
+    assert tables.limit_ratio(value) == text
+
+
+def test_the_tables_of_ratios_to_a_limit_print_a_violation(src, monkeypatch):
+    over = {"max_err_over_eps": 1.0004, "integral_err_over_tau": 1.0002, "decoders": {"cpu": 1.0004, "cuda": None, "browser": None},
+            "decoders_integral": {"cpu": 1.0002, "cuda": None, "browser": None}}
+    for bound in src.bounds:
+        cell = src.cell(CASE, "lorenzo", bound)
+        if cell is not None:
+            monkeypatch.setitem(src.cells, (CASE, "lorenzo", bound), {**cell, **over})
+    monkeypatch.setattr(src, "matrix", {**src.matrix, "cells": list(src.cells.values())})
+    assert "1.0004" in report.tab_bound(src) and "1.0002" in report.tab_integrals(src)
+    platforms = tables.platform_table(src, ["lorenzo"])
+    assert "1.0004" in platforms and "1.0002" in platforms
+    assert certified._value(src.cell(CASE, "lorenzo", "e1e-3"), "max_err_over_eps") == "1.0004"

@@ -248,3 +248,15 @@ def test_the_index_names_the_matrix_and_the_manifest(world) -> None:
     assert idx["files"] == ["matrix.json", "tolerance.json"] and idx["default_case"] == world.case.id and idx["n_cases"] == 1
     assert idx["cases"][0]["manifest_path"] == f"manifests/{world.case.id}.json"
     assert idx["cases"][0]["n_bounds"] == len(world.case.bounds) and idx["cases"][0]["domain_kind"] == "grid"
+
+
+def test_a_cell_states_the_median_header_size_over_the_fields_that_have_one() -> None:
+    sizes = (100, 140, 120)
+    made = [result(f"test-{i:04d}", "lorenzo", 500, header_bytes=h) for i, h in enumerate(sizes)]
+    cell = export.build_cell("c", "lorenzo", "e1e-3", made, len(made), None)
+    assert cell["header_bytes"] == 120.0
+    made[2].pop("header_bytes")
+    assert export.build_cell("c", "lorenzo", "e1e-3", made, len(made), None)["header_bytes"] == 120.0
+    for row in made:
+        row.pop("header_bytes", None)
+    assert "header_bytes" not in export.build_cell("c", "lorenzo", "e1e-3", made, len(made), None)

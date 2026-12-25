@@ -35,8 +35,8 @@ Here $`\beta`$ is the number of bits of one value in the source type and $`\math
 
 What counts is fixed, so that two methods can be compared.
 
-- Every stream and every piece of side information that the decoder needs is counted.
-- The header (codec name, parameters fixed for a case, hash of the domain, bound) is not counted.
+- Every stream of the description, side information included, is counted.
+- The header is not counted: the codec name, the parameters, the hash of the domain, the bound and a few numbers of each field, among them its least and greatest value, which the decoder needs. Its size is reported apart, in bytes and in bits per value.
 - State fitted on training fields, such as a basis, a codebook or network weights, is shared by encoder and decoder, as the code of a compressor is shared. Its size is reported separately.
 
 A rate is only compared between descriptions that meet the same guarantees on the same field. The measured rates are in `data/derived/matrix.json` and on the Benchmark page of the site.

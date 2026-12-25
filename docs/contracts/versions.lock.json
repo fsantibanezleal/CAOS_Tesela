@@ -25,14 +25,14 @@
     "sha256": "a0c42b5611f1e16d725df3ba0e2cd44143ecb0c0713e167802441a2c74892ef4"
   },
   "result-record": {
-    "version": "4.0.0",
+    "version": "4.1.0",
     "schema": "docs/contracts/schemas/result-record.schema.json",
-    "sha256": "29cb978f9d3b766e7cfca5ad531ac85e0990bd188e2b200b10fc1fdb8dfb5e0c"
+    "sha256": "7b79d441741fcd23f5c6f0d463d9b00f43ec4e2563010b19fe1564d933a82c05"
   },
   "method-matrix": {
-    "version": "4.1.0",
+    "version": "4.2.0",
     "schema": "docs/contracts/schemas/method-matrix.schema.json",
-    "sha256": "baa3144ea05f27a15ae437c4890a2e11ad9d0e9abd9e47386852a97d19c5e1fa"
+    "sha256": "d6d5b3956eba6bb7660554e8b5c60b011befcccbd9925ff0321d3d1483ba600e"
   },
   "case-index": {
     "version": "3.0.0",

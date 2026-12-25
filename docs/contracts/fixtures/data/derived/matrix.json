@@ -99,6 +99,7 @@
         "cuda": null
       },
       "encode_ms": null,
+      "header_bytes": 686.0,
       "integral_err_over_tau": 7.683817478495886,
       "interval_reason": {
         "en": "One held-out field: the interval is the value itself.",
@@ -160,6 +161,7 @@
         "cuda": null
       },
       "encode_ms": null,
+      "header_bytes": 714.0,
       "integral_err_over_tau": 7.683817478495886,
       "interval_reason": {
         "en": "One held-out field: the interval is the value itself.",
@@ -240,6 +242,7 @@
         "cuda": null
       },
       "encode_ms": null,
+      "header_bytes": 1049.0,
       "integral_err_over_tau": 0.5780049075866561,
       "interval_reason": {
         "en": "One held-out field: the interval is the value itself.",
@@ -310,6 +313,7 @@
         "cuda": null
       },
       "encode_ms": null,
+      "header_bytes": 1080.0,
       "integral_err_over_tau": 0.5780049075866561,
       "interval_reason": {
         "en": "One held-out field: the interval is the value itself.",
@@ -387,6 +391,7 @@
         "cuda": null
       },
       "encode_ms": null,
+      "header_bytes": 1634.0,
       "integral_err_over_tau": 0.8879351520725394,
       "interval_reason": {
         "en": "One held-out field: the interval is the value itself.",
@@ -448,6 +453,7 @@
         "cuda": null
       },
       "encode_ms": null,
+      "header_bytes": 1028.0,
       "integral_err_over_tau": 0.8874222541201782,
       "interval_reason": {
         "en": "One held-out field: the interval is the value itself.",
@@ -509,6 +515,7 @@
         "cuda": null
       },
       "encode_ms": null,
+      "header_bytes": 881.0,
       "integral_err_over_tau": 0.026080083759456,
       "interval_reason": {
         "en": "One held-out field: the interval is the value itself.",

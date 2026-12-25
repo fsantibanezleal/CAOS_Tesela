@@ -36,8 +36,8 @@ trains as it did when the model was made.
 
 | Contract | Producer | What it fixes | Consumers |
 |---|---|---|---|
-| result-record 4.0.0 | `stages/evaluate.py` | one measurement of one method on one held-out field at one bound | export |
-| method-matrix 4.1.0 | `stages/export.py` | cells, comparisons, criteria and ablations | the Benchmark page, the API |
+| result-record 4.1.0 | `stages/evaluate.py` | one measurement of one method on one held-out field at one bound | export |
+| method-matrix 4.2.0 | `stages/export.py` | cells, comparisons, criteria and ablations | the Benchmark page, the API |
 
 ### Published documents
 

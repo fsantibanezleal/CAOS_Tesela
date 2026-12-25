@@ -86,7 +86,7 @@ def tab_bound(src: Sources) -> str:
             return status or "not run"
         out = sum(c["units_violations"]["out_of_range"] for c in have)
         constant = sum(c["units_violations"]["constant"] for c in have)
-        value = f"{tables.fmt(max(c['max_err_over_eps'] for c in have))} ({out}/{constant})"
+        value = f"{tables.limit_ratio(max(c['max_err_over_eps'] for c in have))} ({out}/{constant})"
         return value + (f", some bounds {status}" if status else "")
 
     note = ("Each cell: worst $\\max|e|/\\varepsilon$ over the bounds, then the units-gate counts "
@@ -99,7 +99,7 @@ def tab_integrals(src: Sources) -> str:
         have, status = _worst_over_bounds(src, case, method, "integral_err_over_tau")
         if not have:
             return status or "not run"
-        value = tables.fmt(max(c["integral_err_over_tau"] for c in have))
+        value = tables.limit_ratio(max(c["integral_err_over_tau"] for c in have))
         return value + (f", some bounds {status}" if status else "")
 
     return tables.methods_by_case(src, src.main_bound, "integral_err_over_tau", cell_text=text,
@@ -109,7 +109,7 @@ def tab_integrals(src: Sources) -> str:
 def tab_integrals_lsq(src: Sources) -> str:
     def excess(case: str) -> str:
         have, status = _worst_over_bounds(src, case, "lsq-projection", "max_err_over_eps")
-        return tables.fmt(max(c["max_err_over_eps"] for c in have)) if have else (status or "not run")
+        return tables.limit_ratio(max(c["max_err_over_eps"] for c in have)) if have else (status or "not run")
 
     rows: list = [["Least-squares projection", r"worst $\max|e|/\varepsilon$"], r"\midrule"]
     rows += [[tables.esc(c), excess(c)] for c in src.cases]
@@ -169,6 +169,27 @@ def tab_timing(src: Sources, key: str) -> str:
     note = f"{'Encode' if key == 'encode_ms' else 'Decode'} time in seconds."
     return tables.methods_by_case(src, bound, key, cases=_grids(src), notes=(note,),
                                   cell_text=lambda c, m: tables.rate_cell(src.cell(c, m, bound), key, scale=1e-3))
+
+
+def tab_header(src: Sources) -> str:
+    """The median header of the stored descriptions per method and case, which the rate leaves out, in bytes and in bits per value
+    over the values of the case (on meshes, those of the first held-out field)."""
+    bound = src.main_bound
+
+    def text(case: str, method: str) -> str:
+        cell = src.cell(case, method, bound)
+        if cell is None:
+            return "not run"
+        if cell["status"] != "measured":
+            return tables.STATUS[cell["status"]]
+        size = cell.get("header_bytes")
+        if size is None:
+            return "-"
+        return f"{tables.fmt(size)} ({tables.fmt(8 * size / src.manifest(case)['domain']['n_values'])})"
+
+    note = (f"Median header of the stored descriptions at {bound}, which the rate leaves out: bytes, then bits per value over the "
+            "values of the case (on meshes, those of the first held-out field).")
+    return tables.methods_by_case(src, bound, "header_bytes", cell_text=text, notes=(note,))
 
 
 # ---- the measurements the engine publishes -------------------------------------------------------------------------------
@@ -672,7 +693,7 @@ def outputs(src: Sources) -> list[tuple[str, str, object]]:
     for bound in [main] + [b for b in src.bounds if b != main]:
         out.append((f"tab-rate-{bound}", "table", _bound_output(tab_rate, bound)))
     out += [("tab-bound", "table", tab_bound), ("tab-integrals", "table", tab_integrals),
-            ("tab-integrals-lsq", "table", tab_integrals_lsq)]
+            ("tab-integrals-lsq", "table", tab_integrals_lsq), ("tab-header", "table", tab_header)]
     for bound in [main] + [b for b in src.bounds if b != main]:
         for measure in ("weighted", "spectrum"):
             out.append((f"tab-accuracy-{measure}-{bound}", "table", _bound_output(tab_accuracy, measure, bound)))
