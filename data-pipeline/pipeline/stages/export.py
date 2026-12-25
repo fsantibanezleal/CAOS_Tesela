@@ -44,6 +44,7 @@ from ..stats import ci as _ci
 from . import evaluate, preprocess
 from .evaluate import radial_spectrum
 from .split import sample_ids
+from .tree_guard import base_params_of, header_tree
 
 MATRIX_SCHEMA = "tesela.matrix/v1"
 ALIGN = 8
@@ -1190,19 +1191,21 @@ def candidate_tree(base: Any, domain: Domain):
     return T.CandidateTree.quad(domain.shape, hi, lo) if grid else T.CandidateTree.kd(domain.points(), hi, lo)
 
 
-def prune_arrays(base: Any, truth: np.ndarray, domain: Domain, eps_q: float, leaf_nodes: np.ndarray) -> list[tuple[str, np.ndarray]]:
-    """The pruning record of the final iteration of the base's encode (``prune.*``), or nothing when the re-encode does not give the
-    leaves the description holds (a description whose base was coded over an anchor is not reproduced from the field alone)."""
+def prune_arrays(base: Any, truth: np.ndarray, domain: Domain, eps_q: float,
+                 leaf_nodes: np.ndarray) -> tuple[list[tuple[str, np.ndarray]], Description, dict]:
+    """The pruning record of the final iteration of the base's encode (``prune.*``), or no array when the re-encode does not give
+    the leaves the description holds; with them the re-encoded description and its record (the guard's choice and candidates),
+    so that the export encodes the base once."""
     from teselado import tessellate as T
 
     tree = candidate_tree(base, domain)
-    _, rec = base.encode_with_record(truth, domain, eps_q)
+    redone, rec = base.encode_with_record(truth, domain, eps_q)
     last = rec["iterations"][-1]
     nodes = np.asarray(last["node"], dtype=np.int64)
     split = tree.kind == T.SPLIT
     split[nodes] = np.asarray(last["split"], dtype=bool)
     if not np.array_equal(T.leaves_from_choices(tree, split), np.asarray(leaf_nodes)):
-        return []
+        return [], redone, rec
     index = {int(n): i for i, n in enumerate(nodes)}
     parent = np.full(nodes.size, -1, dtype=np.int32)
     for i, n in enumerate(nodes):
@@ -1216,7 +1219,32 @@ def prune_arrays(base: Any, truth: np.ndarray, domain: Domain, eps_q: float, lea
            ("prune.leaf", (~np.asarray(last["split"], dtype=bool)).astype(np.uint8))]
     if tree.family == "quad":
         out.append(("prune.rect", quad_rects(tree.depth[nodes], tree.key[nodes], domain.shape)))
-    return out
+    return out, redone, rec
+
+
+def reproduces(redone: Description, desc: Description) -> bool:
+    """Whether the re-encode of the base gives the description's base again: every stream but the residual and the escapes is
+    byte-identical. Those two always differ under conserving offsets, which code the residual again on the shifted grids."""
+    skip = ("residual", "escapes")
+    prefix = "base." if any(n.startswith("base.") for n, _ in desc.streams) else ""
+    mine = {n: d for n, d in redone.streams if n not in skip}
+    held = {n[len(prefix):]: d for n, d in desc.streams if n.startswith(prefix) and n[len(prefix):] not in skip}
+    return mine == held
+
+
+def guard_block(desc: Description, redone: Description, rec: dict) -> dict | None:
+    """The bundle's ``tessellation.guard``: the tree the header says was kept and, when the re-encode reproduces the description,
+    the candidates of its record; None for a description written without the guard."""
+    if not base_params_of(desc).get("tree_guard"):
+        return None
+    kept = header_tree(desc)
+    found = rec.get("guard")
+    if found is None or not reproduces(redone, desc):
+        return {**kept, "candidates": None}
+    if (found["kept"], found["patch"]) != (kept["kept"], kept["patch"]):
+        raise evaluate.EvaluationError(f"the tree guard of the re-encode kept {found['kept']} {found['patch']}, the description "
+                                       f"header says {kept['kept']} {kept['patch']}")
+    return {**kept, "candidates": found["candidates"]}
 
 
 def tessellation_arrays(codec: Any, desc: Description, domain: Domain, truth: np.ndarray, eps_q: float) -> tuple[list, dict]:
@@ -1233,8 +1261,13 @@ def tessellation_arrays(codec: Any, desc: Description, domain: Domain, truth: np
     if grid:
         out.append(("tess.rect", quad_rects(insp["leaf_level"], insp["leaf_key"], domain.shape)))
     base = codec.base if hasattr(codec, "base") else codec
-    out += prune_arrays(base, truth, domain, eps_q, insp["leaf_node"])
+    pruning, redone, rec = prune_arrays(base, truth, domain, eps_q, insp["leaf_node"])
     block = {"kind": "quadtree" if grid else "kdtree", "n_leaves": int(insp["levels"].size), "leaves": "tess.leaf"}
+    guard = guard_block(desc, redone, rec)
+    if guard is None or guard["kept"] != "fixed":  # a kept fixed tree has no pruned leaves to draw
+        out += pruning
+    if guard is not None:
+        block["guard"] = guard
     return out, block
 
 
@@ -1403,7 +1436,7 @@ def build_bound_documents(case: Case, tree: Tesela, derived_root: Path, bound: b
     if meta["bytes"] > BUNDLE_BYTES_LIMIT:
         bin_path.unlink()
         raise evaluate.EvaluationError(f"{case.id} {tag}: the bundle is {meta['bytes']} bytes, over the {BUNDLE_BYTES_LIMIT} budget: "
-                                       "move the geometry to one file per case (case-bundle 2.2.0)")
+                                       "move the geometry to one file per case (a later case-bundle version)")
     binary_doc = {"path": bin_path.relative_to(derived_root).as_posix(), **meta}
     arrays = binary.entries
     main_row = rows_by_method[main_id]

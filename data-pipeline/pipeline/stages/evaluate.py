@@ -53,6 +53,7 @@ from ..roots import RootError, Tesela
 from ..roots import models_root as _models_root
 from . import preprocess
 from .split import sample_ids
+from .tree_guard import header_tree
 
 RESULT_SCHEMA = "tesela.result/v1"
 EPS_SLACK = 1e-12  # float64 rounding in the ratio only; the engines' own slacks are inside the codecs
@@ -352,9 +353,7 @@ def _wrapped_guard(codec: Any, parsed: Description) -> dict | None:
 
     if not isinstance(codec, TeselaCodec):
         return None
-    base = parsed.header["codec"]["params"]["base_params"]
-    fixed = not base.get("adapt_tree", True)
-    return {"kept": "fixed" if fixed else "pruned", "patch": base["fixed_patch"] if fixed else None, "candidates": None}
+    return {**header_tree(parsed), "candidates": None}
 
 
 # ---- what conservation costs ------------------------------------------------------------------------------------------------

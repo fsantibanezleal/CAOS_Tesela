@@ -12,6 +12,7 @@ import shutil
 
 import numpy as np
 import pytest
+from teselado.description import Description
 from teselado.domain import Domain
 from teselado.learned.tessellation import TeselaCodec, TessellationCodec
 from teselado.learned.tokenizer import ResidualFsqCodec, VqVaeCodec
@@ -236,8 +237,8 @@ def test_the_pruning_record_is_one_entry_per_decision_node_and_agrees_with_the_d
     rig, _, derived, *_ = baked
     bundle, names, read = arrays_of(derived, rig.case.id, "e1e-3")
     prune = [k for k in names if k.startswith("prune.")]
-    if not prune:  # the base was coded over an anchor: the record is not reproduced from the field, the arrays are absent
-        pytest.skip("this bundle's description is anchored: no pruning record")
+    if not prune:  # a fixed tree was kept, or the record is not reproduced from the field: the arrays are absent
+        pytest.skip("the guard kept a fixed tree or the base is not reproduced: no pruning record")
     assert {"prune.parent", "prune.depth", "prune.j_leaf", "prune.j_split", "prune.leaf", "prune.rect"} == set(prune)
     m = names["prune.parent"]["shape"][0]
     for k in prune:
@@ -247,6 +248,28 @@ def test_the_pruning_record_is_one_entry_per_decision_node_and_agrees_with_the_d
     parent = read("prune.parent")
     assert (parent < np.arange(m)).all() and (parent >= -1).all(), "a parent is an earlier decision node, -1 for a root"
     assert set(np.unique(read("prune.leaf"))) <= {0, 1}
+
+
+def test_the_bundle_of_the_full_codec_records_the_tree_the_guard_kept(baked) -> None:
+    rig, _, derived, *_ = baked
+    for tag in TAGS:
+        bundle, *_ = arrays_of(derived, rig.case.id, tag)
+        guard = bundle["tessellation"]["guard"]
+        header = Description.from_bytes((rig.tree.descriptions_dir(rig.case.id, "tesela", tag) / f"{bundle['sample_id']}.tsd").read_bytes()).header
+        base = header["codec"]["params"]["base_params"]
+        assert (guard["kept"], guard["patch"]) == (("pruned", None) if base["adapt_tree"] else ("fixed", base["fixed_patch"]))
+        kept = [c["payload_bits"] for c in guard["candidates"] if (c["tree"], c["patch"]) == (guard["kept"], guard["patch"])]
+        assert min(kept) == min(c["payload_bits"] for c in guard["candidates"])
+
+
+def test_a_bundle_re_encodes_its_base_once(baked, tmp_path, monkeypatch) -> None:
+    rig, ev, _, _, resolver, _ = baked
+    calls = []
+    real = TessellationCodec.encode_with_record
+    monkeypatch.setattr(TessellationCodec, "encode_with_record", lambda self, *a, **k: calls.append(1) or real(self, *a, **k))
+    export.run(rig.case, rig.toy.source, rig.toy.split, rig.tree, rig.stats, ev, tmp_path, seed=1, models={"tokenizer": "baseline"},
+               resolver=resolver)
+    assert len(calls) == len(TAGS)
 
 
 def test_the_radial_spectra_cover_the_field_and_every_decoded_row(baked) -> None:
