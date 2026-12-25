@@ -1,11 +1,16 @@
-// The projection's consumer test, kept for the node runner of the browser decoder platform: on every committed projection
-// fixture it reproduces expected_v within the fixture's tolerance, and the pointwise bound and the region integrals hold.
-// Edge cases (single-value regions, a target out of reach, zero boxes, float32 truth against float64 recovery) run on arrays
-// built here.
-import { writeFileSync } from 'node:fs';
+// The projection's consumer test, kept for the node runner of the browser decoder platform: on the projection fixtures the pipeline
+// writes (docs/contracts/fixtures/projection: a grid, a latitude-longitude grid and scattered points) it reproduces expected_v and
+// the multipliers within the fixture's tolerance, and the pointwise bound and the region integrals hold. The committed bake holds
+// its integrals by offsets (offsets.test.ts). Edge cases (single-value regions, a target out of reach, zero boxes, float32 truth
+// against float64 recovery) run on arrays built here.
+import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { BAKE, committedBundles, readBundle } from '../lib/bundle.disk';
+import { parseBinary } from '../lib/bundle';
+import { readJson, toArrayBuffer } from '../lib/bundle.disk';
+import type { RecoveryFixture } from '../lib/contract.types';
 import { checkRecovery, projectK1, recoveryInputs, regionIndices, type RecoveryInputs } from './recovery';
+
+const FIXTURES = new URL('../../../docs/contracts/fixtures/projection/', import.meta.url);
 
 function maxAbsDiff(a: ArrayLike<number>, b: ArrayLike<number>): number {
   let m = 0;
@@ -13,44 +18,34 @@ function maxAbsDiff(a: ArrayLike<number>, b: ArrayLike<number>): number {
   return m;
 }
 
-/** The parity numbers of every fixture, printed once for the report. */
-const parity: Record<string, { maxDiff: number; tolerance: number; ratio: number }> = {};
+describe('the browser projection on every fixture the pipeline writes for it', () => {
+  const names = readdirSync(FIXTURES).filter((f) => f.endsWith('.json')).sort();
 
-// the provider tree holds the offset mechanism (offsets.test.ts); the projection fixtures are the committed bake's
-for (const [label, root] of [['the bake', BAKE]] as const) {
-  describe(`the browser recovery on every committed fixture of ${label}`, () => {
-    for (const c of committedBundles(root)) {
-      it(`${c.label}: reproduces expected_v within the tolerance, keeps the bound and the integrals`, async () => {
-        const { doc, fixture, bundle } = await readBundle(c);
-        const inp = recoveryInputs(bundle, fixture.n_regions);
-        const { v, lambda } = projectK1(inp);
-        const diff = maxAbsDiff(v, bundle.values('expected_v'));
-        parity[c.label] = { maxDiff: diff, tolerance: fixture.tolerance, ratio: diff / fixture.tolerance };
-        expect(diff).toBeLessThanOrEqual(fixture.tolerance);
-        expect(maxAbsDiff(lambda, bundle.values('expected_lambda'))).toBeLessThanOrEqual(fixture.tolerance);
-        const check = checkRecovery(v, bundle.values('truth'), doc.bound.eps, inp.weights, inp.labels, inp.targets, doc.bound.tau);
-        expect(check.violatingValues).toBe(0);
-        expect(check.violatingRegions).toBe(0);
-        expect(check.maxErrOverEps).toBeLessThanOrEqual(1);
-        expect(check.integralErrOverTau).toBeLessThanOrEqual(1);
-        // the checks the engine recorded: float32 truth moves them only in the sixth digit
-        const truth = bundle.values('truth');
-        const f32 = 2 ** -23 * truth.reduce((m, x) => Math.max(m, Math.abs(x)), 0);
-        expect(Math.abs(check.maxErrOverEps - fixture.expected.max_err_over_eps)).toBeLessThan(f32 / doc.bound.eps + 1e-6);
-        // a region integral of float32 truth differs from the float64 original by at most (the region's weight) x f32
-        const wRegion = new Float64Array(inp.nRegions);
-        for (let i = 0; i < inp.weights.length; i += 1) wRegion[inp.labels[i]] += inp.weights[i];
-        const wMax = wRegion.reduce((m, x) => Math.max(m, x), 0);
-        expect(Math.abs(check.integralErrOverTau - fixture.expected.integral_err_over_tau)).toBeLessThan((f32 * wMax) / doc.bound.tau + 1e-6);
-      });
-    }
+  it('there is a grid, a latitude-longitude grid and a set of points, each at two bounds', () => {
+    expect(names).toEqual(['grid-e1e-2', 'grid-e1e-4', 'latlon-e1e-2', 'latlon-e1e-4', 'points-e1e-2', 'points-e1e-4'].map((n) => `${n}.json`));
   });
-}
 
-it('records the parity numbers of every fixture when TESELA_PARITY_OUT names a file', () => {
-  expect(Object.keys(parity).length).toBeGreaterThan(20);
-  if (!process.env.TESELA_PARITY_OUT) return;
-  writeFileSync(process.env.TESELA_PARITY_OUT, JSON.stringify(parity, null, 1));
+  it.each(names)('%s: reproduces expected_v within the tolerance, keeps the bound and the integrals', async (name) => {
+    const fixture = readJson<RecoveryFixture>(FIXTURES, name);
+    expect(fixture.mechanism).toBe('projection');
+    const bundle = await parseBinary(fixture.binary.path, fixture.binary, fixture.arrays, toArrayBuffer(readFileSync(new URL(fixture.binary.path, FIXTURES))));
+    const inp = recoveryInputs(bundle, fixture.n_regions);
+    const { v, lambda } = projectK1(inp);
+    expect(maxAbsDiff(v, bundle.values('expected_v'))).toBeLessThanOrEqual(fixture.tolerance);
+    expect(maxAbsDiff(lambda, bundle.values('expected_lambda'))).toBeLessThanOrEqual(fixture.tolerance);
+    // the base alone misses the tolerance of a region, so the port is asked to move something
+    const { eps, tau } = fixture.bound;
+    const truth = bundle.values('truth');
+    expect(checkRecovery(inp.v0, truth, eps, inp.weights, inp.labels, inp.targets, tau).violatingRegions).toBeGreaterThan(0);
+    const check = checkRecovery(v, truth, eps, inp.weights, inp.labels, inp.targets, tau);
+    expect(check.violatingValues).toBe(0);
+    expect(check.violatingRegions).toBe(0);
+    expect(check.maxErrOverEps).toBeLessThanOrEqual(1);
+    expect(check.integralErrOverTau).toBeLessThanOrEqual(1);
+    // the errors the engine recorded, on the same float64 field
+    expect(Math.abs(check.maxErrOverEps - fixture.expected.max_err_over_eps)).toBeLessThan(1e-9);
+    expect(Math.abs(check.integralErrOverTau - fixture.expected.integral_err_over_tau)).toBeLessThan(1e-6);
+  });
 });
 
 function build(box: number[], weights: number[], v0: number[], labels: number[], targets: number[]): RecoveryInputs {

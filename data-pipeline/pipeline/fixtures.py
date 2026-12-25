@@ -14,6 +14,10 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+import numpy as np
+from teselado import certify, codecs
+from teselado.domain import Domain
+
 from . import bounds as bounds_mod
 from . import pipeline as pl
 from . import tolerance as tolerance_mod
@@ -24,7 +28,7 @@ from .core import readiness
 from .datasets import the_well
 from .io import contract, formats
 from .roots import Tesela
-from .stages import preprocess
+from .stages import export, preprocess
 
 REPO_ROOT = pl.REPO_ROOT
 FIXTURE_DATASET = "fx-grid"
@@ -136,7 +140,54 @@ def write_provider_tree(dest: str | Path) -> Path:
         (dest / "descriptions").mkdir(parents=True, exist_ok=True)
         shutil.copyfile(world.tree.descriptions_dir(world.case.id, "lorenzo", world.case.default_bound) / f"{sid}.tsd",
                         dest / "descriptions" / "fx-grid-lorenzo.tsd")
+        write_projection_fixtures(dest / "projection")
     return dest
+
+
+def projection_fields() -> dict[str, tuple[Domain, np.ndarray]]:
+    """Three small fields for the port of the projection: the grid of ``fx-grid`` (one weight everywhere), a latitude-longitude
+    grid (the weight falls towards the poles) and scattered points with weights of their own, each smooth plus seeded noise."""
+    rng = np.random.default_rng(7)
+    lat, lon = np.linspace(-85.0, 85.0, 18), np.arange(36) * 10.0
+    north, east = np.meshgrid(np.deg2rad(lat), np.deg2rad(lon), indexing="ij")
+    sphere = np.cos(north) * np.sin(2 * east) + 0.02 * rng.standard_normal(north.shape)
+    points = rng.uniform(0.0, 1.0, (700, 2))
+    cloud = np.sin(5 * points[:, 0]) * np.cos(4 * points[:, 1]) + 0.02 * rng.standard_normal(700)
+    return {"grid": (Domain.grid((32, 32)), np.asarray(fx_grid.generate(), dtype=np.float64).reshape(32, 32)),
+            "latlon": (Domain.latlon(lat, lon), sphere),
+            "points": (Domain.pointcloud(points, weights=rng.uniform(0.5, 2.0, 700)), cloud)}
+
+
+def write_projection_fixtures(dest: str | Path) -> Path:
+    """The recovery by the projection on ``projection_fields`` at two bounds, as recovery-fixture documents in the layout of the
+    browser decoder's inputs. The bundles hold the integrals by offsets, so these are what the web's projection is tested on.
+    The box is a fixed share of eps and the base is coded with no anchor and one grid, so that the integrals of the base miss their
+    tolerance and the projection has to move the values, in some regions as far as the box lets it."""
+    dest = Path(dest)
+    dest.mkdir(parents=True, exist_ok=True)
+    for name, (domain, truth) in projection_fields().items():
+        weights = domain.weights()
+        for rel in (1e-2, 1e-4):
+            eps = rel * float(np.ptp(truth))
+            tag = bounds_mod.tag_of(rel)
+            codec = codecs.get("certified", base="lorenzo", regions="blocks", block=bounds_mod.BLOCK, functionals=1,
+                               mechanism="projection", beta=0.2, anchor="none", offsets=1)
+            region_weights = np.bincount(codec_regions(domain), weights=weights)
+            bound = bounds_mod.Bound(tag, rel, eps, bounds_mod.TAU_SHARE * eps * float(region_weights.max()), 1e-3 * eps)
+            desc = codec.encode(truth, domain, eps, tau=bound.tau, delta=bound.delta)
+            inputs = certify.recovery_inputs(desc, domain, codec=codec)
+            moved = np.asarray(inputs["expected_v"]).reshape(-1) - truth.reshape(-1)
+            integrals = np.bincount(np.asarray(inputs["labels"]).reshape(-1), weights=weights * moved)
+            row = {"case_id": "fx-projection", "sample_id": f"{name}-{tag}", "method_id": "certified-projection",
+                   "max_err_over_eps": float(np.abs(moved).max() / eps),
+                   "integral_err_over_tau": float(np.abs(integrals).max() / bound.tau)}
+            export.write_platform_input(dest, bound, inputs, truth, row)
+    return dest
+
+
+def codec_regions(domain: Domain) -> np.ndarray:
+    """The region of every value under the blocks the pipeline holds integrals over."""
+    return np.asarray(certify.regions_for(domain, "blocks", bounds_mod.BLOCK)[0]).reshape(-1)
 
 
 def _temp_dir() -> str | None:

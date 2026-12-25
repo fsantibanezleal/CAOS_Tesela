@@ -1,0 +1,130 @@
+{
+  "arrays": [
+    {
+      "bytes": 2048,
+      "dtype": "uint16",
+      "name": "labels",
+      "offset": 0,
+      "origin": null,
+      "scale": null,
+      "shape": [
+        32,
+        32
+      ]
+    },
+    {
+      "bytes": 8192,
+      "dtype": "float64",
+      "name": "truth",
+      "offset": 2048,
+      "origin": null,
+      "scale": null,
+      "shape": [
+        32,
+        32
+      ]
+    },
+    {
+      "bytes": 8192,
+      "dtype": "float64",
+      "name": "v0",
+      "offset": 10240,
+      "origin": null,
+      "scale": null,
+      "shape": [
+        32,
+        32
+      ]
+    },
+    {
+      "bytes": 1024,
+      "dtype": "uint8",
+      "name": "box",
+      "offset": 18432,
+      "origin": 0.0,
+      "scale": 5.99215590953827e-05,
+      "shape": [
+        32,
+        32
+      ]
+    },
+    {
+      "bytes": 1024,
+      "dtype": "uint8",
+      "name": "weights",
+      "offset": 19456,
+      "origin": 0.0,
+      "scale": 1.0,
+      "shape": [
+        32,
+        32
+      ]
+    },
+    {
+      "bytes": 32,
+      "dtype": "float64",
+      "name": "targets",
+      "offset": 20480,
+      "origin": null,
+      "scale": null,
+      "shape": [
+        4,
+        1
+      ]
+    },
+    {
+      "bytes": 8192,
+      "dtype": "float64",
+      "name": "expected_v",
+      "offset": 20512,
+      "origin": null,
+      "scale": null,
+      "shape": [
+        32,
+        32
+      ]
+    },
+    {
+      "bytes": 32,
+      "dtype": "float64",
+      "name": "expected_lambda",
+      "offset": 28704,
+      "origin": null,
+      "scale": null,
+      "shape": [
+        4,
+        1
+      ]
+    }
+  ],
+  "binary": {
+    "bytes": 28736,
+    "path": "grid-e1e-4.bin",
+    "sha256": "a9231703ac551c7381cce2cf3ca608d3c98523cd377f35344f0eeaf66b34ef1e"
+  },
+  "bound": {
+    "delta": 2.996077954769135e-07,
+    "eps": 0.00029960779547691347,
+    "eps_q": 0.00023938662857983978,
+    "tag": "e1e-4",
+    "tau": 0.0007669959564208986
+  },
+  "case_id": "fx-projection",
+  "expected": {
+    "integral_err_over_tau": 0.8913021391772984,
+    "iterations": 1,
+    "max_err_over_eps": 0.8323240463376266
+  },
+  "functionals": 1,
+  "mechanism": "projection",
+  "n_regions": 4,
+  "n_values": 1024,
+  "sample_id": "grid-e1e-4",
+  "schema": "tesela.recovery/v1",
+  "solver": {
+    "max_iter": 1,
+    "method": "closed-form",
+    "tol": 1e-12
+  },
+  "tolerance": 2.996077954769135e-07
+}

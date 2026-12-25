@@ -1,0 +1,130 @@
+{
+  "arrays": [
+    {
+      "bytes": 1296,
+      "dtype": "uint16",
+      "name": "labels",
+      "offset": 0,
+      "origin": null,
+      "scale": null,
+      "shape": [
+        18,
+        36
+      ]
+    },
+    {
+      "bytes": 5184,
+      "dtype": "float64",
+      "name": "truth",
+      "offset": 1296,
+      "origin": null,
+      "scale": null,
+      "shape": [
+        18,
+        36
+      ]
+    },
+    {
+      "bytes": 5184,
+      "dtype": "float64",
+      "name": "v0",
+      "offset": 6480,
+      "origin": null,
+      "scale": null,
+      "shape": [
+        18,
+        36
+      ]
+    },
+    {
+      "bytes": 648,
+      "dtype": "uint8",
+      "name": "box",
+      "offset": 11664,
+      "origin": 0.0,
+      "scale": 0.004041079813276431,
+      "shape": [
+        18,
+        36
+      ]
+    },
+    {
+      "bytes": 5184,
+      "dtype": "float64",
+      "name": "weights",
+      "offset": 12312,
+      "origin": null,
+      "scale": null,
+      "shape": [
+        18,
+        36
+      ]
+    },
+    {
+      "bytes": 48,
+      "dtype": "float64",
+      "name": "targets",
+      "offset": 17496,
+      "origin": null,
+      "scale": null,
+      "shape": [
+        6,
+        1
+      ]
+    },
+    {
+      "bytes": 5184,
+      "dtype": "float64",
+      "name": "expected_v",
+      "offset": 17544,
+      "origin": null,
+      "scale": null,
+      "shape": [
+        18,
+        36
+      ]
+    },
+    {
+      "bytes": 48,
+      "dtype": "float64",
+      "name": "expected_lambda",
+      "offset": 22728,
+      "origin": null,
+      "scale": null,
+      "shape": [
+        6,
+        1
+      ]
+    }
+  ],
+  "binary": {
+    "bytes": 22776,
+    "path": "latlon-e1e-2.bin",
+    "sha256": "33c5f648897aada866c518d53c9736e981c3063750a9c1c203438386410d897f"
+  },
+  "bound": {
+    "delta": 2.0205399066382154e-05,
+    "eps": 0.020205399066382152,
+    "eps_q": 0.016144113854037488,
+    "tag": "e1e-2",
+    "tau": 0.0010958448218952438
+  },
+  "case_id": "fx-projection",
+  "expected": {
+    "integral_err_over_tau": 0.47446000389213144,
+    "iterations": 1,
+    "max_err_over_eps": 0.8864924498823963
+  },
+  "functionals": 1,
+  "mechanism": "projection",
+  "n_regions": 6,
+  "n_values": 648,
+  "sample_id": "latlon-e1e-2",
+  "schema": "tesela.recovery/v1",
+  "solver": {
+    "max_iter": 1,
+    "method": "closed-form",
+    "tol": 1e-12
+  },
+  "tolerance": 2.0205399066382154e-05
+}

@@ -1,0 +1,124 @@
+{
+  "arrays": [
+    {
+      "bytes": 1400,
+      "dtype": "uint16",
+      "name": "labels",
+      "offset": 0,
+      "origin": null,
+      "scale": null,
+      "shape": [
+        700
+      ]
+    },
+    {
+      "bytes": 5600,
+      "dtype": "float64",
+      "name": "truth",
+      "offset": 1400,
+      "origin": null,
+      "scale": null,
+      "shape": [
+        700
+      ]
+    },
+    {
+      "bytes": 5600,
+      "dtype": "float64",
+      "name": "v0",
+      "offset": 7000,
+      "origin": null,
+      "scale": null,
+      "shape": [
+        700
+      ]
+    },
+    {
+      "bytes": 700,
+      "dtype": "uint8",
+      "name": "box",
+      "offset": 12600,
+      "origin": 0.0,
+      "scale": 4.082414087249828e-05,
+      "shape": [
+        700
+      ]
+    },
+    {
+      "bytes": 5600,
+      "dtype": "float64",
+      "name": "weights",
+      "offset": 13304,
+      "origin": null,
+      "scale": null,
+      "shape": [
+        700
+      ]
+    },
+    {
+      "bytes": 32,
+      "dtype": "float64",
+      "name": "targets",
+      "offset": 18904,
+      "origin": null,
+      "scale": null,
+      "shape": [
+        4,
+        1
+      ]
+    },
+    {
+      "bytes": 5600,
+      "dtype": "float64",
+      "name": "expected_v",
+      "offset": 18936,
+      "origin": null,
+      "scale": null,
+      "shape": [
+        700
+      ]
+    },
+    {
+      "bytes": 32,
+      "dtype": "float64",
+      "name": "expected_lambda",
+      "offset": 24536,
+      "origin": null,
+      "scale": null,
+      "shape": [
+        4,
+        1
+      ]
+    }
+  ],
+  "binary": {
+    "bytes": 24568,
+    "path": "points-e1e-4.bin",
+    "sha256": "1aaab72e761c98c35a5503a2f9804f304c070795e131073d61e25e56867411f3"
+  },
+  "bound": {
+    "delta": 2.0412070436249137e-07,
+    "eps": 0.00020412070436249136,
+    "eps_q": 0.00016309244278378963,
+    "tag": "e1e-4",
+    "tau": 0.0004685690695176582
+  },
+  "case_id": "fx-projection",
+  "expected": {
+    "integral_err_over_tau": 0.8804492931537792,
+    "iterations": 1,
+    "max_err_over_eps": 0.8295601729800973
+  },
+  "functionals": 1,
+  "mechanism": "projection",
+  "n_regions": 4,
+  "n_values": 700,
+  "sample_id": "points-e1e-4",
+  "schema": "tesela.recovery/v1",
+  "solver": {
+    "max_iter": 1,
+    "method": "closed-form",
+    "tol": 1e-12
+  },
+  "tolerance": 2.0412070436249137e-07
+}
