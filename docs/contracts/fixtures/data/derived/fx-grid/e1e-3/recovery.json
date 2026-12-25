@@ -15,8 +15,8 @@
     {
       "bytes": 8192,
       "dtype": "float64",
-      "name": "v0",
-      "offset": 15664,
+      "name": "prediction",
+      "offset": 16824,
       "origin": null,
       "scale": null,
       "shape": [
@@ -25,22 +25,33 @@
       ]
     },
     {
-      "bytes": 1024,
-      "dtype": "uint8",
-      "name": "box",
-      "offset": 23856,
-      "origin": 0.0,
-      "scale": 0.00010486272841691972,
+      "bytes": 4096,
+      "dtype": "int32",
+      "name": "residual.codes",
+      "offset": 25016,
+      "origin": null,
+      "scale": null,
       "shape": [
         32,
         32
       ]
     },
     {
+      "bytes": 8,
+      "dtype": "uint16",
+      "name": "offsets",
+      "offset": 29112,
+      "origin": null,
+      "scale": null,
+      "shape": [
+        4
+      ]
+    },
+    {
       "bytes": 1024,
       "dtype": "uint8",
       "name": "weights",
-      "offset": 24880,
+      "offset": 29120,
       "origin": 0.0,
       "scale": 1.0,
       "shape": [
@@ -49,69 +60,42 @@
       ]
     },
     {
-      "bytes": 32,
-      "dtype": "float64",
-      "name": "targets",
-      "offset": 25904,
-      "origin": null,
-      "scale": null,
-      "shape": [
-        4,
-        1
-      ]
-    },
-    {
       "bytes": 8192,
       "dtype": "float64",
       "name": "expected_v",
-      "offset": 25936,
+      "offset": 30144,
       "origin": null,
       "scale": null,
       "shape": [
         32,
         32
       ]
-    },
-    {
-      "bytes": 32,
-      "dtype": "float64",
-      "name": "expected_lambda",
-      "offset": 34128,
-      "origin": null,
-      "scale": null,
-      "shape": [
-        4,
-        1
-      ]
     }
   ],
   "binary": {
-    "bytes": 34160,
+    "bytes": 38336,
     "path": "fx-grid/e1e-3/bundle.bin",
-    "sha256": "b71c7e0ed3934fd311998284247bb408ba6f50755f19adb3a1f8aa89fd42cf1f"
+    "sha256": "104d5dc8cad785ca330d6f171f5c662a724afba5e4b4c821336ad1927ab292a1"
   },
   "bound": {
     "delta": 2.9960779547691346e-06,
     "eps": 0.0029960779547691346,
-    "eps_q": 0.0028880104774872146,
+    "eps_q": 0.0029928732059041345,
     "tag": "e1e-3",
     "tau": 0.007669959564208985
   },
   "case_id": "fx-grid",
   "expected": {
-    "integral_err_over_tau": 0.8879351520725394,
-    "iterations": 1,
-    "max_err_over_eps": 0.9689282665424895
+    "integral_err_over_tau": 0.5780049075866561,
+    "max_err_over_eps": 0.9969393333807743
   },
   "functionals": 1,
+  "mechanism": "offset",
   "n_regions": 4,
   "n_values": 1024,
+  "offset_count": 112,
   "sample_id": "test-0000",
   "schema": "tesela.recovery/v1",
-  "solver": {
-    "max_iter": 1,
-    "method": "closed-form",
-    "tol": 1e-12
-  },
-  "tolerance": 2.9960779547691346e-06
+  "step": 0.005985746411808269,
+  "tolerance": 0.0
 }

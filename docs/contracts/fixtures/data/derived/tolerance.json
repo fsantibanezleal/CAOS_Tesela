@@ -1,0 +1,510 @@
+{
+  "bound": "e1e-3",
+  "bound_rel": 0.001,
+  "cases": [
+    "fx-grid"
+  ],
+  "engine_version": "0.01.000",
+  "methods": [
+    "certified",
+    "certified-projection",
+    "tightened-bound",
+    "running-budget",
+    "restore"
+  ],
+  "points": [
+    {
+      "bpv": {
+        "ci_high": 2.8671875,
+        "ci_low": 2.8671875,
+        "median": 2.8671875
+      },
+      "case_id": "fx-grid",
+      "integral_err_over_tau": null,
+      "max_err_over_eps": 0.999764313132931,
+      "method_id": "lorenzo",
+      "n": 1,
+      "n_runs": 1,
+      "offset_count": null,
+      "ratio_vs_lorenzo": 1.0,
+      "reason": null,
+      "share": null,
+      "status": "measured"
+    },
+    {
+      "bpv": {
+        "ci_high": 2.78125,
+        "ci_low": 2.78125,
+        "median": 2.78125
+      },
+      "case_id": "fx-grid",
+      "integral_err_over_tau": 0.2273826865651609,
+      "max_err_over_eps": 0.9986900250581672,
+      "method_id": "certified",
+      "n": 1,
+      "n_runs": 1,
+      "offset_count": {
+        "max": 4,
+        "min": 4
+      },
+      "ratio_vs_lorenzo": 0.9700272479564033,
+      "reason": null,
+      "share": 0.3,
+      "status": "measured"
+    },
+    {
+      "bpv": {
+        "ci_high": 2.875,
+        "ci_low": 2.875,
+        "median": 2.875
+      },
+      "case_id": "fx-grid",
+      "integral_err_over_tau": 0.160651036411794,
+      "max_err_over_eps": 0.9982125636916055,
+      "method_id": "certified-projection",
+      "n": 1,
+      "n_runs": 1,
+      "offset_count": null,
+      "ratio_vs_lorenzo": 1.002724795640327,
+      "reason": null,
+      "share": 0.3,
+      "status": "measured"
+    },
+    {
+      "bpv": {
+        "ci_high": 3.859375,
+        "ci_low": 3.859375,
+        "median": 3.859375
+      },
+      "case_id": "fx-grid",
+      "integral_err_over_tau": 0.051657631141346,
+      "max_err_over_eps": 0.298333777206619,
+      "method_id": "tightened-bound",
+      "n": 1,
+      "n_runs": 1,
+      "offset_count": null,
+      "ratio_vs_lorenzo": 1.3460490463215258,
+      "reason": null,
+      "share": 0.3,
+      "status": "measured"
+    },
+    {
+      "bpv": {
+        "ci_high": 3.40625,
+        "ci_low": 3.40625,
+        "median": 3.40625
+      },
+      "case_id": "fx-grid",
+      "integral_err_over_tau": 0.03149245235371577,
+      "max_err_over_eps": 0.49922564718744317,
+      "method_id": "running-budget",
+      "n": 1,
+      "n_runs": 1,
+      "offset_count": null,
+      "ratio_vs_lorenzo": 1.1880108991825613,
+      "reason": null,
+      "share": 0.3,
+      "status": "measured"
+    },
+    {
+      "bpv": {
+        "ci_high": 2.8203125,
+        "ci_low": 2.8203125,
+        "median": 2.8203125
+      },
+      "case_id": "fx-grid",
+      "integral_err_over_tau": 0.2273826865651609,
+      "max_err_over_eps": 0.9967801795919206,
+      "method_id": "restore",
+      "n": 1,
+      "n_runs": 1,
+      "offset_count": null,
+      "ratio_vs_lorenzo": 0.9836512261580381,
+      "reason": null,
+      "share": 0.3,
+      "status": "measured"
+    },
+    {
+      "bpv": {
+        "ci_high": 2.7265625,
+        "ci_low": 2.7265625,
+        "median": 2.7265625
+      },
+      "case_id": "fx-grid",
+      "integral_err_over_tau": 0.5362379176660447,
+      "max_err_over_eps": 0.9982324579152123,
+      "method_id": "certified",
+      "n": 1,
+      "n_runs": 1,
+      "offset_count": {
+        "max": 11,
+        "min": 11
+      },
+      "ratio_vs_lorenzo": 0.9509536784741145,
+      "reason": null,
+      "share": 0.1,
+      "status": "measured"
+    },
+    {
+      "bpv": {
+        "ci_high": 2.828125,
+        "ci_low": 2.828125,
+        "median": 2.828125
+      },
+      "case_id": "fx-grid",
+      "integral_err_over_tau": 0.5024185146527024,
+      "max_err_over_eps": 0.9982125636916055,
+      "method_id": "certified-projection",
+      "n": 1,
+      "n_runs": 1,
+      "offset_count": null,
+      "ratio_vs_lorenzo": 0.9863760217983651,
+      "reason": null,
+      "share": 0.1,
+      "status": "measured"
+    },
+    {
+      "bpv": {
+        "ci_high": 5.5234375,
+        "ci_low": 5.5234375,
+        "median": 5.5234375
+      },
+      "case_id": "fx-grid",
+      "integral_err_over_tau": 0.03477603540630679,
+      "max_err_over_eps": 0.09883450287826642,
+      "method_id": "tightened-bound",
+      "n": 1,
+      "n_runs": 1,
+      "offset_count": null,
+      "ratio_vs_lorenzo": 1.9264305177111716,
+      "reason": null,
+      "share": 0.1,
+      "status": "measured"
+    },
+    {
+      "bpv": {
+        "ci_high": 5.1875,
+        "ci_low": 5.1875,
+        "median": 5.1875
+      },
+      "case_id": "fx-grid",
+      "integral_err_over_tau": 0.032362306557770726,
+      "max_err_over_eps": 0.12485614735587763,
+      "method_id": "running-budget",
+      "n": 1,
+      "n_runs": 1,
+      "offset_count": null,
+      "ratio_vs_lorenzo": 1.8092643051771118,
+      "reason": null,
+      "share": 0.1,
+      "status": "measured"
+    },
+    {
+      "bpv": {
+        "ci_high": 2.8203125,
+        "ci_low": 2.8203125,
+        "median": 2.8203125
+      },
+      "case_id": "fx-grid",
+      "integral_err_over_tau": 0.6821480596954826,
+      "max_err_over_eps": 0.9967801795919206,
+      "method_id": "restore",
+      "n": 1,
+      "n_runs": 1,
+      "offset_count": null,
+      "ratio_vs_lorenzo": 0.9836512261580381,
+      "reason": null,
+      "share": 0.1,
+      "status": "measured"
+    },
+    {
+      "bpv": {
+        "ci_high": 2.625,
+        "ci_low": 2.625,
+        "median": 2.625
+      },
+      "case_id": "fx-grid",
+      "integral_err_over_tau": 0.6460441884791742,
+      "max_err_over_eps": 0.9982921405860324,
+      "method_id": "certified",
+      "n": 1,
+      "n_runs": 1,
+      "offset_count": {
+        "max": 35,
+        "min": 35
+      },
+      "ratio_vs_lorenzo": 0.9155313351498637,
+      "reason": null,
+      "share": 0.03,
+      "status": "measured"
+    },
+    {
+      "bpv": {
+        "ci_high": 2.9453125,
+        "ci_low": 2.9453125,
+        "median": 2.9453125
+      },
+      "case_id": "fx-grid",
+      "integral_err_over_tau": 0.7013180092240363,
+      "max_err_over_eps": 0.9830133768560589,
+      "method_id": "certified-projection",
+      "n": 1,
+      "n_runs": 1,
+      "offset_count": null,
+      "ratio_vs_lorenzo": 1.0272479564032697,
+      "reason": null,
+      "share": 0.03,
+      "status": "measured"
+    },
+    {
+      "bpv": {
+        "ci_high": 7.9453125,
+        "ci_low": 7.9453125,
+        "median": 7.9453125
+      },
+      "case_id": "fx-grid",
+      "integral_err_over_tau": 0.07596847600452583,
+      "max_err_over_eps": 0.02888641267698125,
+      "method_id": "tightened-bound",
+      "n": 1,
+      "n_runs": 1,
+      "offset_count": null,
+      "ratio_vs_lorenzo": 2.7711171662125342,
+      "reason": null,
+      "share": 0.03,
+      "status": "measured"
+    },
+    {
+      "bpv": {
+        "ci_high": 7.359375,
+        "ci_low": 7.359375,
+        "median": 7.359375
+      },
+      "case_id": "fx-grid",
+      "integral_err_over_tau": 0.051212083425153467,
+      "max_err_over_eps": 0.06246786212515229,
+      "method_id": "running-budget",
+      "n": 1,
+      "n_runs": 1,
+      "offset_count": null,
+      "ratio_vs_lorenzo": 2.566757493188011,
+      "reason": null,
+      "share": 0.03,
+      "status": "measured"
+    },
+    {
+      "bpv": {
+        "ci_high": 3.3203125,
+        "ci_low": 3.3203125,
+        "median": 3.3203125
+      },
+      "case_id": "fx-grid",
+      "integral_err_over_tau": 0.9433462636834377,
+      "max_err_over_eps": 0.7061653611447152,
+      "method_id": "restore",
+      "n": 1,
+      "n_runs": 1,
+      "offset_count": null,
+      "ratio_vs_lorenzo": 1.1580381471389645,
+      "reason": null,
+      "share": 0.03,
+      "status": "measured"
+    },
+    {
+      "bpv": {
+        "ci_high": 2.6796875,
+        "ci_low": 2.6796875,
+        "median": 2.6796875
+      },
+      "case_id": "fx-grid",
+      "integral_err_over_tau": 0.5780049075866561,
+      "max_err_over_eps": 0.9969393333807743,
+      "method_id": "certified",
+      "n": 1,
+      "n_runs": 1,
+      "offset_count": {
+        "max": 112,
+        "min": 112
+      },
+      "ratio_vs_lorenzo": 0.9346049046321526,
+      "reason": null,
+      "share": 0.01,
+      "status": "measured"
+    },
+    {
+      "bpv": {
+        "ci_high": 2.9453125,
+        "ci_low": 2.9453125,
+        "median": 2.9453125
+      },
+      "case_id": "fx-grid",
+      "integral_err_over_tau": 0.8879351520725394,
+      "max_err_over_eps": 0.9689282665424895,
+      "method_id": "certified-projection",
+      "n": 1,
+      "n_runs": 1,
+      "offset_count": null,
+      "ratio_vs_lorenzo": 1.0272479564032697,
+      "reason": null,
+      "share": 0.01,
+      "status": "measured"
+    },
+    {
+      "bpv": {
+        "ci_high": 11.3359375,
+        "ci_low": 11.3359375,
+        "median": 11.3359375
+      },
+      "case_id": "fx-grid",
+      "integral_err_over_tau": 0.026080083759456,
+      "max_err_over_eps": 0.008912612175817906,
+      "method_id": "tightened-bound",
+      "n": 1,
+      "n_runs": 1,
+      "offset_count": null,
+      "ratio_vs_lorenzo": 3.9536784741144415,
+      "reason": null,
+      "share": 0.01,
+      "status": "measured"
+    },
+    {
+      "bpv": {
+        "ci_high": 9.59375,
+        "ci_low": 9.59375,
+        "median": 9.59375
+      },
+      "case_id": "fx-grid",
+      "integral_err_over_tau": 0.11450058227408363,
+      "max_err_over_eps": 0.015577177084074599,
+      "method_id": "running-budget",
+      "n": 1,
+      "n_runs": 1,
+      "offset_count": null,
+      "ratio_vs_lorenzo": 3.346049046321526,
+      "reason": null,
+      "share": 0.01,
+      "status": "measured"
+    },
+    {
+      "bpv": {
+        "ci_high": 3.453125,
+        "ci_low": 3.453125,
+        "median": 3.453125
+      },
+      "case_id": "fx-grid",
+      "integral_err_over_tau": 0.8455666727350679,
+      "max_err_over_eps": 0.49922564718744317,
+      "method_id": "restore",
+      "n": 1,
+      "n_runs": 1,
+      "offset_count": null,
+      "ratio_vs_lorenzo": 1.2043596730245232,
+      "reason": null,
+      "share": 0.01,
+      "status": "measured"
+    },
+    {
+      "bpv": {
+        "ci_high": 2.6875,
+        "ci_low": 2.6875,
+        "median": 2.6875
+      },
+      "case_id": "fx-grid",
+      "integral_err_over_tau": 0.5139341098406903,
+      "max_err_over_eps": 0.9978942561138977,
+      "method_id": "certified",
+      "n": 1,
+      "n_runs": 1,
+      "offset_count": {
+        "max": 518,
+        "min": 518
+      },
+      "ratio_vs_lorenzo": 0.9373297002724795,
+      "reason": null,
+      "share": 0.003,
+      "status": "measured"
+    },
+    {
+      "bpv": {
+        "ci_high": 2.9921875,
+        "ci_low": 2.9921875,
+        "median": 2.9921875
+      },
+      "case_id": "fx-grid",
+      "integral_err_over_tau": 0.5961013979664297,
+      "max_err_over_eps": 0.9626416918827608,
+      "method_id": "certified-projection",
+      "n": 1,
+      "n_runs": 1,
+      "offset_count": null,
+      "ratio_vs_lorenzo": 1.0435967302452316,
+      "reason": null,
+      "share": 0.003,
+      "status": "measured"
+    },
+    {
+      "bpv": {
+        "ci_high": 18.171875,
+        "ci_low": 18.171875,
+        "median": 18.171875
+      },
+      "case_id": "fx-grid",
+      "integral_err_over_tau": 0.028183483442876568,
+      "max_err_over_eps": 0.0019098454662466943,
+      "method_id": "tightened-bound",
+      "n": 1,
+      "n_runs": 1,
+      "offset_count": null,
+      "ratio_vs_lorenzo": 6.337874659400545,
+      "reason": null,
+      "share": 0.003,
+      "status": "measured"
+    },
+    {
+      "bpv": {
+        "ci_high": 15.328125,
+        "ci_low": 15.328125,
+        "median": 15.328125
+      },
+      "case_id": "fx-grid",
+      "integral_err_over_tau": 0.09760603457055046,
+      "max_err_over_eps": 0.003899267826920334,
+      "method_id": "running-budget",
+      "n": 1,
+      "n_runs": 1,
+      "offset_count": null,
+      "ratio_vs_lorenzo": 5.346049046321526,
+      "reason": null,
+      "share": 0.003,
+      "status": "measured"
+    },
+    {
+      "bpv": {
+        "ci_high": 4.03125,
+        "ci_low": 4.03125,
+        "median": 4.03125
+      },
+      "case_id": "fx-grid",
+      "integral_err_over_tau": 0.43150778234507153,
+      "max_err_over_eps": 0.4991858587402297,
+      "method_id": "restore",
+      "n": 1,
+      "n_runs": 1,
+      "offset_count": null,
+      "ratio_vs_lorenzo": 1.4059945504087195,
+      "reason": null,
+      "share": 0.003,
+      "status": "measured"
+    }
+  ],
+  "reference": "lorenzo",
+  "schema": "tesela.tolerance/v1",
+  "shares": [
+    0.3,
+    0.1,
+    0.03,
+    0.01,
+    0.003
+  ],
+  "teselado_version": "0.1.4"
+}
