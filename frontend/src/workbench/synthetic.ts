@@ -142,6 +142,7 @@ export async function syntheticBundle(overrides: { without?: string[] } = {}): P
   };
   const fixture: RecoveryFixture = {
     schema: 'tesela.recovery/v1',
+    mechanism: 'projection',
     case_id: 'synth',
     sample_id: 'synthetic-0',
     bound: { tag: 'e1e-2', eps, eps_q: doc.bound.eps_q, delta: 0.001, tau },
@@ -191,6 +192,7 @@ export function syntheticMatrix(): MethodMatrix {
     rel_l2: status === 'measured' ? iv(0.01 * bpv, 0.001) : null,
     psnr: null,
     integral_err_over_tau: status === 'measured' ? integ : null,
+    conservation: null,
     bound_violations: 0,
     encode_ms: null,
     decode_ms: null,
