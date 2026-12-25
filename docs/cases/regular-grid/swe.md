@@ -21,8 +21,8 @@ On the coverage axes this is the two-dimensional case with a moving front on a f
 | Unit | depth in metres (`m` in the source record); the paper declares no length unit for the domain |
 | Spacing and weights | spacing from `grid/x` and `grid/y`; weight of a value is the cell area, about 1.526e-3 in the file's length units squared |
 | Regions | blocks of 16 by 16 values, 64 regions |
-| Split | by trajectory in file order: 80,800 training, 10,100 validation, 10,100 test fields; 36 evaluated fields from index 90900 at a step of 280, in 36 distinct trajectories |
-| Training range | 0.2559 to 2.0, so R = 1.7441 (mean 1.033, standard deviation 0.114) |
+| Split | interleaved by whole flows: 74,437 training, 15,049 validation, 11,514 test fields; 36 evaluated fields, time steps 34, 67 and 100 of one trajectory of each of 12 test flows |
+| Training range | 0.2559 to 2.0, so R = 1.7441 (mean 1.031, standard deviation 0.111) |
 | Bound `e1e-2` | eps = 0.01744 m; tau = 6.813e-5 |
 | Bound `e1e-3` (default) | eps = 0.001744 m; tau = 6.813e-6 |
 | Bound `e1e-4` | eps = 0.0001744 m; tau = 6.813e-7 |
@@ -44,12 +44,12 @@ Most of the difficulty is at the front. At early time steps much of the pond has
 
 The region integral is water volume, the quantity the first equation conserves. A scheme whose errors smooth the front tends to move water from one side of it to the other, and when the front crosses a block boundary that moves volume between regions. A small systematic offset over the flat part of a block also adds up over 256 cells. Tau is set at one hundredth of what eps would permit over a whole block, so both effects matter.
 
-Measured rates and errors are in the method matrix (`data/derived/matrix.json`) and on the Benchmark page of the site; look there at the integral column for the methods that do not certify it.
+Measured rates and errors are in the method matrix (`data/derived/matrix.json`) and on the Benchmark page of the site; look there at the integral column for the methods that do not certify it. The 36 fields come from 12 flows, three from each, so read the medians with that in mind. The flows differ in one number, the radius of the dam, and the radii of the training side are close together, so a learned method interpolates between neighbours here. The training field closest to an evaluated one differs from it by 0.011 to 0.050 m at the worst value, 0.028 m in the median; for 4 of the 36 that is within the loosest bound, for none within the other two.
 
 ## Validation anchor
 
 - **Source integrity:** size and checksums of the file are verified at ingestion.
-- **Split:** `data/splits/swe.json` cuts by trajectory, so every time step of a trajectory lands in one selection and near-identical neighbouring states never straddle training and test; counts, disjointness and containment are checked.
+- **Split:** `data/splits/swe.json` takes whole flows. Only the radius of the dam changes from one trajectory to another and the grid rounds it, so the 1,000 trajectories are 81 flows, each in 1 to 38 trajectories that are the same bit by bit; the dam covers 188 to 1,020 cells. In the order in which the flows appear in the file, of every seven the fourth goes to test and the sixth to validation, with all their trajectories and time steps: 58 flows train, 11 validate, 12 test, and only the first trajectory of a test flow is evaluated. A split by trajectories would have trained on a copy of every evaluated field. Ten of the 12 test radii lie between two training radii and the two largest lie above them. `tests/contracts/test_split_coverage.py` reads the file and checks it; the counts, disjointness and containment are checked too.
 - **Physics:** the depth equation is a conservation law for the volume. The pipeline checks each recovered region volume against the original's, not against a total derived from the equation (the case says nothing about boundary flux).
 - **Field record:** `field-record` in the [contract catalog](../../contracts/catalog.md).
 

@@ -51,7 +51,7 @@ A URL is downloaded into the temp root (`--temp-root` or `CAOS_TEMP_ROOT`) and d
 |---|---|---|---|---|
 | `trl2d` | The Well, turbulent radiative layer | grid 128 x 384 | every row that applies | official |
 | `darcy` | PDEBench Darcy flow (beta 1.0) | grid 128 x 128 | every row that applies | contiguous 8000, 1000, 1000 |
-| `swe` | PDEBench shallow water | grid 128 x 128 | every row that applies | contiguous |
+| `swe` | PDEBench shallow water | grid 128 x 128 | every row that applies | interleaved: whole flows, the trajectories of one dam radius |
 | `diffreact` | PDEBench diffusion-reaction | grid 128 x 128 | every row that applies | contiguous |
 | `cavity` | CFDBench lid-driven cavity | grid 64 x 64, variable time steps | every row that applies | interleaved: whole flows of the three kinds |
 | `era5` | WeatherBench 2 ERA5, 2 m temperature | latitude-longitude 32 x 64, cosine-latitude weights | every row that applies | temporal: 1979-2016, 2016-2018, 2018-2023 |

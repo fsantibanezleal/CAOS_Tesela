@@ -181,8 +181,9 @@ def _interleaved(reader, path: Path, spec: dict, bad: list[int], n_evaluate: int
     """Whole flows taken at fixed positions: within each kind, in the file's order, the flow at position ``test`` of every
     ``every`` goes to test and the one at position ``val`` to validation, each with every run that repeats it
     (``reader.group_flows``), so no selection holds a copy of a field of another. A flow has the kind and the place of its
-    first run. For a collection listed in parameter order, where the last tenth of the file is one corner of the parameters. Returns the ``[start, stop)`` ranges of each selection and the
-    ``(start, stop, step)`` ranges to evaluate: the first runs of the test flows share ``n_evaluate`` as evenly as they can, the longer runs
+    first run. For a collection listed in parameter order, where the last tenth of the file is one corner of the parameters, and
+    for one that repeats its flows. Returns the ``[start, stop)`` ranges of each selection and the ``(start, stop, step)`` ranges
+    to evaluate: the first runs of the test flows share ``n_evaluate`` as evenly as they can, the longer runs
     first, each with a constant step that ends at its last time step and never takes its first, the initial condition."""
     seen: dict[str, int] = {}
     ranges: dict[str, list[tuple[int, int]]] = {"train": [], "val": [], "test": []}

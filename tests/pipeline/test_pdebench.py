@@ -31,6 +31,28 @@ def test_a_trajectory_file_numbers_the_samples_trajectory_then_time(tmp_path) ->
     assert np.array_equal(got[2], data[2, 3, :, :, 0]) and np.array_equal(got[3], data[1, 0, :, :, 0])
 
 
+def test_the_trajectories_that_start_from_one_field_are_one_flow(tmp_path) -> None:
+    """PDEBench draws the dam's radius at random and the grid rounds it: many trajectories of shallow water are the same run. A flow
+    is named by the first trajectory with its initial state; a state that differs in one value, or in the other channel, is another."""
+    path = tmp_path / "swe.h5"
+    write_pdebench_trajectories(path, n_traj=6, n_time=3, shape=(8, 8), channels=2)
+    with h5py.File(path, "r+") as f:
+        keys = sorted(f.keys())
+        f[keys[3]]["data"][...] = f[keys[1]]["data"][...]
+        f[keys[4]]["data"][0] = f[keys[1]]["data"][0]  # the same start: kept with its flow whatever follows
+        a = f[keys[1]]["data"][0]
+        a[7, 7, 1] += 1
+        f[keys[5]]["data"][0] = a
+    r = PDEBenchReader("trajectories", "data")
+    assert r.group_flows(path) == [0, 1, 2, 1, 1, 5] and r.group_kinds(path) == ["trajectory"] * 6
+    flat = tmp_path / "darcy.hdf5"
+    write_pdebench_flat(flat, n=4, shape=(8, 8))
+    with h5py.File(flat, "r+") as f:
+        f["tensor"][2] = f["tensor"][0]
+    r = PDEBenchReader("flat", "tensor")
+    assert r.group_flows(flat) == [0, 1, 0, 3] and r.group_kinds(flat) == ["draw"] * 4
+
+
 def test_the_channel_is_the_one_asked(tmp_path) -> None:
     path = tmp_path / "dr.h5"
     data = write_pdebench_trajectories(path, n_traj=2, n_time=3, shape=(8, 8), channels=2)

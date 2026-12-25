@@ -99,8 +99,8 @@ const scope: CaseSection = {
       <p>
         <SplitSentence m={m} lang={lang} />{' '}
         {lang === 'es'
-          ? 'Se corta por trayectoria, de modo que todos los pasos de una trayectoria quedan en una sola partición; cortar por paso mezclaría estados casi idénticos entre entrenamiento y prueba.'
-          : 'It is cut by trajectory, so every step of a trajectory lands in one partition; cutting by step would mix nearly identical states between training and test.'}
+          ? 'De una trayectoria a otra de este conjunto solo cambia el radio de la presa, y la malla lo redondea: sus 1.000 trayectorias son 81 flujos distintos, cada uno repetido en 1 a 38 trayectorias idénticas. Por eso la partición toma flujos completos: de cada siete, en el orden en que aparecen en el archivo, uno va a validación y uno a prueba, con todas sus trayectorias y pasos de tiempo, y ningún campo de prueba tiene una copia en entrenamiento. Los campos de evaluación son tres pasos de tiempo de cada uno de los 12 flujos de prueba. Los radios están muy juntos, así que un método aprendido interpola aquí entre vecinos: el campo de entrenamiento más cercano a uno evaluado difiere de él entre 0,011 y 0,050 m en su peor valor.'
+          : 'Only the radius of the dam changes from one trajectory of this dataset to another, and the grid rounds it: its 1,000 trajectories are 81 different flows, each repeated in 1 to 38 identical trajectories. The split therefore takes whole flows: of every seven, in the order in which they appear in the file, one goes to validation and one to test, with all their trajectories and time steps, and no test field has a copy in training. The evaluation fields are three time steps of each of the 12 test flows. The radii are close together, so a learned method interpolates between neighbours here: the training field closest to an evaluated one differs from it by 0.011 to 0.050 m at its worst value.'}
       </p>
       <LicenceParagraph
         m={m}

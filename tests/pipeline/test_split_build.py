@@ -140,6 +140,23 @@ def test_interleaved_runs_of_one_flow_go_to_one_selection_and_are_evaluated_once
     assert sum(doc["counts"][k] for k in ("train", "val", "test")) == len(group_of)
 
 
+def test_interleaved_trajectories_of_one_initial_field_stay_together(tmp_path) -> None:
+    import h5py
+
+    path = tmp_path / "swe.h5"
+    write_pdebench_trajectories(path, n_traj=16, n_time=7)
+    with h5py.File(path, "r+") as f:
+        keys = sorted(f.keys())
+        for copy, of in ((4, 3), (9, 3), (15, 0)):  # 13 flows: 0 to 3, 5 to 8, 10 to 14
+            f[keys[copy]]["data"][...] = f[keys[of]]["data"][...]
+    spec = {"policy": "interleaved", "every": 7, "test": 3, "val": 5}
+    doc, s = build(PDEBenchReader("trajectories", "data"), path, "swe.h5", spec, n_eval=6)
+    runs_in = {k: sorted({i // 7 for i in indices(s, k)}) for k in ("train", "val", "test", "evaluate")}
+    assert runs_in["test"] == [3, 4, 9, 12] and runs_in["val"] == [6, 14] and 15 in runs_in["train"]
+    assert runs_in["evaluate"] == [3, 12] and [i % 7 for i in indices(s, "evaluate")] == [2, 4, 6] * 2
+    assert sum(doc["counts"][k] for k in ("train", "val", "test")) == 16 * 7
+
+
 def test_interleaved_short_runs_give_what_they_hold(tmp_path) -> None:
     path = tmp_path / "cavity.zip"
     write_kinds(path, steps=lambda k: 2)

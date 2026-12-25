@@ -7,9 +7,14 @@
   time``, trajectories in the order of the group names.
 
 A field is returned in the stored axis order (x, y), which is the domain's. ``channel`` picks one scalar of a multi-channel
-``data`` (the activator of diffusion-reaction is channel 0)."""
+``data`` (the activator of diffusion-reaction is channel 0).
+
+Groups that start from the same stored field are one flow (``group_flows``): the simulations of a file differ in their initial
+state only, and the shallow-water file draws the radius of its dam at random and rounds it to the grid, so that its 1,000
+trajectories are 81 different runs."""
 from __future__ import annotations
 
+import hashlib
 from pathlib import Path
 from typing import Sequence
 
@@ -61,6 +66,21 @@ class PDEBenchReader:
     def group_sizes(self, path: str | Path) -> list[int]:
         n_groups, per_group, _ = self._shape(path)
         return [per_group] * n_groups
+
+    def group_kinds(self, path: str | Path) -> list[str]:
+        """The kind of every group: a file holds one."""
+        return ["draw" if self.layout == "flat" else "trajectory"] * self._shape(path)[0]
+
+    def group_flows(self, path: str | Path) -> list[int]:
+        """The flow of every group: the number of the first group that starts from the same field, every channel compared bit by
+        bit. The equation, its constants and the solver are those of the file, so the same start is the same run."""
+        first: dict[bytes, int] = {}
+        flows = []
+        with h5py.File(path, "r") as f:
+            starts = f[self.dataset] if self.layout == "flat" else (f[g][self.dataset][0] for g in self._groups(f, path))
+            for g, a in enumerate(starts):
+                flows.append(first.setdefault(hashlib.sha256(np.ascontiguousarray(a).tobytes()).digest(), g))
+        return flows
 
     def read(self, path: str | Path, indices: Sequence[int]) -> np.ndarray:
         n_groups, per_group, total = self._shape(path)

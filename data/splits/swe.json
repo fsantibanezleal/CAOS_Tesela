@@ -2,32 +2,710 @@
   "case_id": "swe",
   "counts": {
     "evaluate": 36,
-    "test": 10100,
-    "train": 80800,
-    "val": 10100
+    "test": 11514,
+    "train": 74437,
+    "val": 15049
   },
   "dataset_id": "pdebench-swe",
   "evaluate": [
     {
       "file": "2D_rdb_NA_NA.h5",
-      "start": 90900,
-      "step": 280,
-      "stop": 100701
+      "start": 438,
+      "step": 33,
+      "stop": 505
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 1145,
+      "step": 33,
+      "stop": 1212
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 2054,
+      "step": 33,
+      "stop": 2121
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 2963,
+      "step": 33,
+      "stop": 3030
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 3973,
+      "step": 33,
+      "stop": 4040
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 5084,
+      "step": 33,
+      "stop": 5151
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 7609,
+      "step": 33,
+      "stop": 7676
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 9427,
+      "step": 33,
+      "stop": 9494
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 12457,
+      "step": 33,
+      "stop": 12524
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 15386,
+      "step": 33,
+      "stop": 15453
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 32253,
+      "step": 33,
+      "stop": 32320
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 54877,
+      "step": 33,
+      "stop": 54944
     }
   ],
   "note": {
-    "en": "PDEBench shallow water, radial dam break: 1,000 trajectories of 101 time steps, 80/10/10 by trajectory in file order (every time step of a trajectory is in one split). 36 held-out fields: a constant step over the test samples.",
-    "es": "Aguas someras de PDEBench, rotura radial de presa: 1 000 trayectorias de 101 pasos de tiempo, 80/10/10 por trayectoria en el orden del archivo (todos los pasos de una trayectoria están en una partición). 36 campos reservados: un paso constante sobre las muestras de prueba."
+    "en": "PDEBench shallow water, radial dam break: whole flows, in the order in which they appear in the file. Only the radius of the dam changes from one trajectory to another and the grid rounds it, so the 1,000 trajectories of 101 time steps are 81 flows; the trajectories that start from the same field are the same run and go together. Of every seven flows, the fourth goes to test and the sixth to validation: 58 flows in training, 11 in validation, 12 in test. 36 held-out fields: time steps 34, 67 and 100 of the first trajectory of each test flow, never the initial condition.",
+    "es": "Aguas someras de PDEBench, rotura radial de presa: flujos completos, en el orden en que aparecen en el archivo. De una trayectoria a otra solo cambia el radio de la presa y la malla lo redondea, de modo que las 1 000 trayectorias de 101 pasos de tiempo son 81 flujos; las trayectorias que parten del mismo campo son la misma corrida y van juntas. De cada siete flujos, el cuarto va a prueba y el sexto a validación: 58 flujos en entrenamiento, 11 en validación, 12 en prueba. 36 campos reservados: los pasos de tiempo 34, 67 y 100 de la primera trayectoria de cada flujo de prueba, nunca la condición inicial."
   },
-  "policy": "contiguous",
+  "policy": "interleaved",
   "schema": "tesela.split/v1",
   "seed": null,
   "test": [
     {
       "file": "2D_rdb_NA_NA.h5",
-      "start": 90900,
+      "start": 404,
       "step": 1,
-      "stop": 101000
+      "stop": 505
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 1111,
+      "step": 1,
+      "stop": 1212
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 2020,
+      "step": 1,
+      "stop": 2121
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 2929,
+      "step": 1,
+      "stop": 3030
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 3939,
+      "step": 1,
+      "stop": 4040
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 5050,
+      "step": 1,
+      "stop": 5151
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 6767,
+      "step": 1,
+      "stop": 6868
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 7171,
+      "step": 1,
+      "stop": 7272
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 7575,
+      "step": 1,
+      "stop": 7676
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 9393,
+      "step": 1,
+      "stop": 9494
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 10100,
+      "step": 1,
+      "stop": 10201
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 10302,
+      "step": 1,
+      "stop": 10403
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 11009,
+      "step": 1,
+      "stop": 11110
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 12423,
+      "step": 1,
+      "stop": 12524
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 12928,
+      "step": 1,
+      "stop": 13029
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 14039,
+      "step": 1,
+      "stop": 14140
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 15352,
+      "step": 1,
+      "stop": 15453
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 16463,
+      "step": 1,
+      "stop": 16564
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 16968,
+      "step": 1,
+      "stop": 17069
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 18079,
+      "step": 1,
+      "stop": 18281
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 18786,
+      "step": 1,
+      "stop": 18887
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 19291,
+      "step": 1,
+      "stop": 19392
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 19594,
+      "step": 1,
+      "stop": 19695
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 19796,
+      "step": 1,
+      "stop": 20099
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 22321,
+      "step": 1,
+      "stop": 22422
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 22624,
+      "step": 1,
+      "stop": 22725
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 24846,
+      "step": 1,
+      "stop": 24947
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 25048,
+      "step": 1,
+      "stop": 25149
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 26159,
+      "step": 1,
+      "stop": 26260
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 27270,
+      "step": 1,
+      "stop": 27371
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 27977,
+      "step": 1,
+      "stop": 28078
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 28179,
+      "step": 1,
+      "stop": 28280
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 28583,
+      "step": 1,
+      "stop": 28684
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 29997,
+      "step": 1,
+      "stop": 30199
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 32118,
+      "step": 1,
+      "stop": 32320
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 32623,
+      "step": 1,
+      "stop": 32724
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 33633,
+      "step": 1,
+      "stop": 33734
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 34946,
+      "step": 1,
+      "stop": 35047
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 35956,
+      "step": 1,
+      "stop": 36057
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 37673,
+      "step": 1,
+      "stop": 37774
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 38178,
+      "step": 1,
+      "stop": 38279
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 38481,
+      "step": 1,
+      "stop": 38582
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 39087,
+      "step": 1,
+      "stop": 39188
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 39895,
+      "step": 1,
+      "stop": 39996
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 40703,
+      "step": 1,
+      "stop": 40804
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 41208,
+      "step": 1,
+      "stop": 41309
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 43127,
+      "step": 1,
+      "stop": 43228
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 44339,
+      "step": 1,
+      "stop": 44440
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 44541,
+      "step": 1,
+      "stop": 44642
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 46157,
+      "step": 1,
+      "stop": 46258
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 46965,
+      "step": 1,
+      "stop": 47066
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 47369,
+      "step": 1,
+      "stop": 47470
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 47571,
+      "step": 1,
+      "stop": 47672
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 48682,
+      "step": 1,
+      "stop": 48783
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 49490,
+      "step": 1,
+      "stop": 49591
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 50399,
+      "step": 1,
+      "stop": 50601
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 52015,
+      "step": 1,
+      "stop": 52116
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 53631,
+      "step": 1,
+      "stop": 53732
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 54843,
+      "step": 1,
+      "stop": 54944
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 55247,
+      "step": 1,
+      "stop": 55348
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 56661,
+      "step": 1,
+      "stop": 56762
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 59186,
+      "step": 1,
+      "stop": 59287
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 59691,
+      "step": 1,
+      "stop": 59792
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 62115,
+      "step": 1,
+      "stop": 62216
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 63529,
+      "step": 1,
+      "stop": 63630
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 64640,
+      "step": 1,
+      "stop": 64741
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 65246,
+      "step": 1,
+      "stop": 65347
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 65953,
+      "step": 1,
+      "stop": 66054
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 66559,
+      "step": 1,
+      "stop": 66761
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 67367,
+      "step": 1,
+      "stop": 67468
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 67569,
+      "step": 1,
+      "stop": 67670
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 67973,
+      "step": 1,
+      "stop": 68074
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 68276,
+      "step": 1,
+      "stop": 68377
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 68579,
+      "step": 1,
+      "stop": 68680
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 69993,
+      "step": 1,
+      "stop": 70094
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 72720,
+      "step": 1,
+      "stop": 72821
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 74841,
+      "step": 1,
+      "stop": 74942
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 75245,
+      "step": 1,
+      "stop": 75346
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 75750,
+      "step": 1,
+      "stop": 75851
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 76356,
+      "step": 1,
+      "stop": 76457
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 77366,
+      "step": 1,
+      "stop": 77467
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 77669,
+      "step": 1,
+      "stop": 77770
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 78881,
+      "step": 1,
+      "stop": 79083
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 79487,
+      "step": 1,
+      "stop": 79588
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 79992,
+      "step": 1,
+      "stop": 80093
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 80699,
+      "step": 1,
+      "stop": 80800
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 81103,
+      "step": 1,
+      "stop": 81204
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 81608,
+      "step": 1,
+      "stop": 81709
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 81911,
+      "step": 1,
+      "stop": 82012
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 82214,
+      "step": 1,
+      "stop": 82315
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 82618,
+      "step": 1,
+      "stop": 82719
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 83426,
+      "step": 1,
+      "stop": 83527
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 83931,
+      "step": 1,
+      "stop": 84032
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 84739,
+      "step": 1,
+      "stop": 84840
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 85749,
+      "step": 1,
+      "stop": 85951
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 90395,
+      "step": 1,
+      "stop": 90496
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 91506,
+      "step": 1,
+      "stop": 91607
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 93021,
+      "step": 1,
+      "stop": 93122
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 93728,
+      "step": 1,
+      "stop": 93829
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 93930,
+      "step": 1,
+      "stop": 94233
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 97162,
+      "step": 1,
+      "stop": 97263
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 98172,
+      "step": 1,
+      "stop": 98273
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 100798,
+      "step": 1,
+      "stop": 100899
     }
   ],
   "train": [
@@ -35,15 +713,1947 @@
       "file": "2D_rdb_NA_NA.h5",
       "start": 0,
       "step": 1,
-      "stop": 80800
+      "stop": 404
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 505,
+      "step": 1,
+      "stop": 606
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 707,
+      "step": 1,
+      "stop": 1111
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 1212,
+      "step": 1,
+      "stop": 1414
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 1515,
+      "step": 1,
+      "stop": 2020
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 2121,
+      "step": 1,
+      "stop": 2222
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 2424,
+      "step": 1,
+      "stop": 2929
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 3030,
+      "step": 1,
+      "stop": 3232
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 3333,
+      "step": 1,
+      "stop": 3939
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 4040,
+      "step": 1,
+      "stop": 4343
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 4444,
+      "step": 1,
+      "stop": 4747
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 4848,
+      "step": 1,
+      "stop": 5050
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 5151,
+      "step": 1,
+      "stop": 5252
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 5353,
+      "step": 1,
+      "stop": 6161
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 6262,
+      "step": 1,
+      "stop": 6767
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 6868,
+      "step": 1,
+      "stop": 7171
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 7373,
+      "step": 1,
+      "stop": 7474
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 7676,
+      "step": 1,
+      "stop": 7979
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 8080,
+      "step": 1,
+      "stop": 8686
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 8787,
+      "step": 1,
+      "stop": 8989
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 9090,
+      "step": 1,
+      "stop": 9191
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 9292,
+      "step": 1,
+      "stop": 9393
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 9494,
+      "step": 1,
+      "stop": 9999
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 10403,
+      "step": 1,
+      "stop": 11009
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 11110,
+      "step": 1,
+      "stop": 11615
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 11716,
+      "step": 1,
+      "stop": 12221
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 12322,
+      "step": 1,
+      "stop": 12423
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 12827,
+      "step": 1,
+      "stop": 12928
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 13029,
+      "step": 1,
+      "stop": 13534
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 13635,
+      "step": 1,
+      "stop": 13938
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 14241,
+      "step": 1,
+      "stop": 14443
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 14544,
+      "step": 1,
+      "stop": 14746
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 14847,
+      "step": 1,
+      "stop": 15352
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 15453,
+      "step": 1,
+      "stop": 15554
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 15655,
+      "step": 1,
+      "stop": 16463
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 16564,
+      "step": 1,
+      "stop": 16968
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 17170,
+      "step": 1,
+      "stop": 17877
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 17978,
+      "step": 1,
+      "stop": 18079
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 18281,
+      "step": 1,
+      "stop": 18483
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 18584,
+      "step": 1,
+      "stop": 18786
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 18887,
+      "step": 1,
+      "stop": 18988
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 19089,
+      "step": 1,
+      "stop": 19190
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 19695,
+      "step": 1,
+      "stop": 19796
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 20099,
+      "step": 1,
+      "stop": 20301
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 20402,
+      "step": 1,
+      "stop": 20907
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 21109,
+      "step": 1,
+      "stop": 22321
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 22422,
+      "step": 1,
+      "stop": 22523
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 22725,
+      "step": 1,
+      "stop": 22826
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 22927,
+      "step": 1,
+      "stop": 24543
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 24644,
+      "step": 1,
+      "stop": 24846
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 24947,
+      "step": 1,
+      "stop": 25048
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 25250,
+      "step": 1,
+      "stop": 25654
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 25755,
+      "step": 1,
+      "stop": 26159
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 26260,
+      "step": 1,
+      "stop": 27270
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 27371,
+      "step": 1,
+      "stop": 27977
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 28280,
+      "step": 1,
+      "stop": 28583
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 28684,
+      "step": 1,
+      "stop": 29593
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 29795,
+      "step": 1,
+      "stop": 29997
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 30199,
+      "step": 1,
+      "stop": 30603
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 30704,
+      "step": 1,
+      "stop": 31310
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 31411,
+      "step": 1,
+      "stop": 32118
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 32320,
+      "step": 1,
+      "stop": 32623
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 32724,
+      "step": 1,
+      "stop": 33330
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 33431,
+      "step": 1,
+      "stop": 33633
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 33734,
+      "step": 1,
+      "stop": 34946
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 35047,
+      "step": 1,
+      "stop": 35956
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 36057,
+      "step": 1,
+      "stop": 36360
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 36562,
+      "step": 1,
+      "stop": 36663
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 36764,
+      "step": 1,
+      "stop": 36966
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 37067,
+      "step": 1,
+      "stop": 37471
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 37572,
+      "step": 1,
+      "stop": 37673
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 37774,
+      "step": 1,
+      "stop": 37875
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 38077,
+      "step": 1,
+      "stop": 38178
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 38279,
+      "step": 1,
+      "stop": 38380
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 38683,
+      "step": 1,
+      "stop": 38986
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 39188,
+      "step": 1,
+      "stop": 39693
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 39996,
+      "step": 1,
+      "stop": 40198
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 40299,
+      "step": 1,
+      "stop": 40400
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 40501,
+      "step": 1,
+      "stop": 40703
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 41006,
+      "step": 1,
+      "stop": 41208
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 41309,
+      "step": 1,
+      "stop": 42824
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 43026,
+      "step": 1,
+      "stop": 43127
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 43329,
+      "step": 1,
+      "stop": 44339
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 44440,
+      "step": 1,
+      "stop": 44541
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 44642,
+      "step": 1,
+      "stop": 44743
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 44844,
+      "step": 1,
+      "stop": 45854
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 45955,
+      "step": 1,
+      "stop": 46157
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 46258,
+      "step": 1,
+      "stop": 46763
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 46864,
+      "step": 1,
+      "stop": 46965
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 47066,
+      "step": 1,
+      "stop": 47167
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 47470,
+      "step": 1,
+      "stop": 47571
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 47672,
+      "step": 1,
+      "stop": 48682
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 48783,
+      "step": 1,
+      "stop": 49490
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 49591,
+      "step": 1,
+      "stop": 50298
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 50702,
+      "step": 1,
+      "stop": 50904
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 51005,
+      "step": 1,
+      "stop": 51409
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 51510,
+      "step": 1,
+      "stop": 51712
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 51813,
+      "step": 1,
+      "stop": 52015
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 52318,
+      "step": 1,
+      "stop": 52621
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 52722,
+      "step": 1,
+      "stop": 53025
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 53126,
+      "step": 1,
+      "stop": 53530
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 53732,
+      "step": 1,
+      "stop": 54439
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 54540,
+      "step": 1,
+      "stop": 54843
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 54944,
+      "step": 1,
+      "stop": 55247
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 55348,
+      "step": 1,
+      "stop": 55853
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 55954,
+      "step": 1,
+      "stop": 56661
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 56762,
+      "step": 1,
+      "stop": 57065
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 57166,
+      "step": 1,
+      "stop": 57772
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 57873,
+      "step": 1,
+      "stop": 59186
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 59287,
+      "step": 1,
+      "stop": 59590
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 59792,
+      "step": 1,
+      "stop": 60499
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 60600,
+      "step": 1,
+      "stop": 61509
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 61610,
+      "step": 1,
+      "stop": 62115
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 62216,
+      "step": 1,
+      "stop": 62317
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 62418,
+      "step": 1,
+      "stop": 62519
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 62620,
+      "step": 1,
+      "stop": 62923
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 63125,
+      "step": 1,
+      "stop": 63529
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 63630,
+      "step": 1,
+      "stop": 63933
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 64034,
+      "step": 1,
+      "stop": 64135
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 64236,
+      "step": 1,
+      "stop": 64640
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 64741,
+      "step": 1,
+      "stop": 65145
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 65347,
+      "step": 1,
+      "stop": 65448
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 65549,
+      "step": 1,
+      "stop": 65953
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 66054,
+      "step": 1,
+      "stop": 66155
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 66256,
+      "step": 1,
+      "stop": 66559
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 66761,
+      "step": 1,
+      "stop": 66963
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 67064,
+      "step": 1,
+      "stop": 67266
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 67670,
+      "step": 1,
+      "stop": 67771
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 67872,
+      "step": 1,
+      "stop": 67973
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 68074,
+      "step": 1,
+      "stop": 68175
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 68377,
+      "step": 1,
+      "stop": 68579
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 68680,
+      "step": 1,
+      "stop": 69084
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 69185,
+      "step": 1,
+      "stop": 69387
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 69488,
+      "step": 1,
+      "stop": 69993
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 70094,
+      "step": 1,
+      "stop": 70397
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 70498,
+      "step": 1,
+      "stop": 71609
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 71710,
+      "step": 1,
+      "stop": 71912
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 72013,
+      "step": 1,
+      "stop": 72114
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 72215,
+      "step": 1,
+      "stop": 72720
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 72821,
+      "step": 1,
+      "stop": 73225
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 73326,
+      "step": 1,
+      "stop": 74841
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 74942,
+      "step": 1,
+      "stop": 75245
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 75346,
+      "step": 1,
+      "stop": 75750
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 75851,
+      "step": 1,
+      "stop": 76356
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 76457,
+      "step": 1,
+      "stop": 77366
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 77467,
+      "step": 1,
+      "stop": 77669
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 77770,
+      "step": 1,
+      "stop": 78073
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 78174,
+      "step": 1,
+      "stop": 78376
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 78477,
+      "step": 1,
+      "stop": 78881
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 79083,
+      "step": 1,
+      "stop": 79386
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 79588,
+      "step": 1,
+      "stop": 79992
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 80093,
+      "step": 1,
+      "stop": 80699
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 80800,
+      "step": 1,
+      "stop": 80901
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 81002,
+      "step": 1,
+      "stop": 81103
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 81204,
+      "step": 1,
+      "stop": 81608
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 81709,
+      "step": 1,
+      "stop": 81911
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 82113,
+      "step": 1,
+      "stop": 82214
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 82315,
+      "step": 1,
+      "stop": 82517
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 82719,
+      "step": 1,
+      "stop": 82921
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 83123,
+      "step": 1,
+      "stop": 83325
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 83527,
+      "step": 1,
+      "stop": 83931
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 84032,
+      "step": 1,
+      "stop": 84133
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 84234,
+      "step": 1,
+      "stop": 84537
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 84638,
+      "step": 1,
+      "stop": 84739
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 84840,
+      "step": 1,
+      "stop": 85244
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 85345,
+      "step": 1,
+      "stop": 85749
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 85951,
+      "step": 1,
+      "stop": 86254
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 86355,
+      "step": 1,
+      "stop": 86658
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 86759,
+      "step": 1,
+      "stop": 86961
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 87062,
+      "step": 1,
+      "stop": 87466
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 87567,
+      "step": 1,
+      "stop": 89183
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 89284,
+      "step": 1,
+      "stop": 89587
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 89789,
+      "step": 1,
+      "stop": 90395
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 90496,
+      "step": 1,
+      "stop": 90698
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 90799,
+      "step": 1,
+      "stop": 91203
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 91405,
+      "step": 1,
+      "stop": 91506
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 91607,
+      "step": 1,
+      "stop": 92112
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 92213,
+      "step": 1,
+      "stop": 92617
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 92819,
+      "step": 1,
+      "stop": 93021
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 93122,
+      "step": 1,
+      "stop": 93425
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 93627,
+      "step": 1,
+      "stop": 93728
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 93829,
+      "step": 1,
+      "stop": 93930
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 94233,
+      "step": 1,
+      "stop": 95243
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 95344,
+      "step": 1,
+      "stop": 95546
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 95748,
+      "step": 1,
+      "stop": 95950
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 96051,
+      "step": 1,
+      "stop": 97162
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 97364,
+      "step": 1,
+      "stop": 97970
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 98071,
+      "step": 1,
+      "stop": 98172
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 98273,
+      "step": 1,
+      "stop": 98778
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 98879,
+      "step": 1,
+      "stop": 99283
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 99384,
+      "step": 1,
+      "stop": 99687
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 99788,
+      "step": 1,
+      "stop": 99889
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 99990,
+      "step": 1,
+      "stop": 100596
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 100697,
+      "step": 1,
+      "stop": 100798
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 100899,
+      "step": 1,
+      "stop": 101000
     }
   ],
   "val": [
     {
       "file": "2D_rdb_NA_NA.h5",
-      "start": 80800,
+      "start": 606,
       "step": 1,
-      "stop": 90900
+      "stop": 707
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 1414,
+      "step": 1,
+      "stop": 1515
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 2222,
+      "step": 1,
+      "stop": 2424
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 3232,
+      "step": 1,
+      "stop": 3333
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 4343,
+      "step": 1,
+      "stop": 4444
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 4747,
+      "step": 1,
+      "stop": 4848
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 5252,
+      "step": 1,
+      "stop": 5353
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 6161,
+      "step": 1,
+      "stop": 6262
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 7272,
+      "step": 1,
+      "stop": 7373
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 7474,
+      "step": 1,
+      "stop": 7575
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 7979,
+      "step": 1,
+      "stop": 8080
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 8686,
+      "step": 1,
+      "stop": 8787
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 8989,
+      "step": 1,
+      "stop": 9090
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 9191,
+      "step": 1,
+      "stop": 9292
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 9999,
+      "step": 1,
+      "stop": 10100
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 10201,
+      "step": 1,
+      "stop": 10302
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 11615,
+      "step": 1,
+      "stop": 11716
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 12221,
+      "step": 1,
+      "stop": 12322
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 12524,
+      "step": 1,
+      "stop": 12827
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 13534,
+      "step": 1,
+      "stop": 13635
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 13938,
+      "step": 1,
+      "stop": 14039
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 14140,
+      "step": 1,
+      "stop": 14241
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 14443,
+      "step": 1,
+      "stop": 14544
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 14746,
+      "step": 1,
+      "stop": 14847
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 15554,
+      "step": 1,
+      "stop": 15655
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 17069,
+      "step": 1,
+      "stop": 17170
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 17877,
+      "step": 1,
+      "stop": 17978
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 18483,
+      "step": 1,
+      "stop": 18584
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 18988,
+      "step": 1,
+      "stop": 19089
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 19190,
+      "step": 1,
+      "stop": 19291
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 19392,
+      "step": 1,
+      "stop": 19594
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 20301,
+      "step": 1,
+      "stop": 20402
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 20907,
+      "step": 1,
+      "stop": 21109
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 22523,
+      "step": 1,
+      "stop": 22624
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 22826,
+      "step": 1,
+      "stop": 22927
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 24543,
+      "step": 1,
+      "stop": 24644
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 25149,
+      "step": 1,
+      "stop": 25250
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 25654,
+      "step": 1,
+      "stop": 25755
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 28078,
+      "step": 1,
+      "stop": 28179
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 29593,
+      "step": 1,
+      "stop": 29795
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 30603,
+      "step": 1,
+      "stop": 30704
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 31310,
+      "step": 1,
+      "stop": 31411
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 33330,
+      "step": 1,
+      "stop": 33431
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 36360,
+      "step": 1,
+      "stop": 36562
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 36663,
+      "step": 1,
+      "stop": 36764
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 36966,
+      "step": 1,
+      "stop": 37067
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 37471,
+      "step": 1,
+      "stop": 37572
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 37875,
+      "step": 1,
+      "stop": 38077
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 38380,
+      "step": 1,
+      "stop": 38481
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 38582,
+      "step": 1,
+      "stop": 38683
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 38986,
+      "step": 1,
+      "stop": 39087
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 39693,
+      "step": 1,
+      "stop": 39895
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 40198,
+      "step": 1,
+      "stop": 40299
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 40400,
+      "step": 1,
+      "stop": 40501
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 40804,
+      "step": 1,
+      "stop": 41006
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 42824,
+      "step": 1,
+      "stop": 43026
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 43228,
+      "step": 1,
+      "stop": 43329
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 44743,
+      "step": 1,
+      "stop": 44844
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 45854,
+      "step": 1,
+      "stop": 45955
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 46763,
+      "step": 1,
+      "stop": 46864
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 47167,
+      "step": 1,
+      "stop": 47369
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 50298,
+      "step": 1,
+      "stop": 50399
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 50601,
+      "step": 1,
+      "stop": 50702
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 50904,
+      "step": 1,
+      "stop": 51005
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 51409,
+      "step": 1,
+      "stop": 51510
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 51712,
+      "step": 1,
+      "stop": 51813
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 52116,
+      "step": 1,
+      "stop": 52318
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 52621,
+      "step": 1,
+      "stop": 52722
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 53025,
+      "step": 1,
+      "stop": 53126
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 53530,
+      "step": 1,
+      "stop": 53631
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 54439,
+      "step": 1,
+      "stop": 54540
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 55853,
+      "step": 1,
+      "stop": 55954
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 57065,
+      "step": 1,
+      "stop": 57166
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 57772,
+      "step": 1,
+      "stop": 57873
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 59590,
+      "step": 1,
+      "stop": 59691
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 60499,
+      "step": 1,
+      "stop": 60600
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 61509,
+      "step": 1,
+      "stop": 61610
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 62317,
+      "step": 1,
+      "stop": 62418
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 62519,
+      "step": 1,
+      "stop": 62620
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 62923,
+      "step": 1,
+      "stop": 63125
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 63933,
+      "step": 1,
+      "stop": 64034
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 64135,
+      "step": 1,
+      "stop": 64236
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 65145,
+      "step": 1,
+      "stop": 65246
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 65448,
+      "step": 1,
+      "stop": 65549
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 66155,
+      "step": 1,
+      "stop": 66256
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 66963,
+      "step": 1,
+      "stop": 67064
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 67266,
+      "step": 1,
+      "stop": 67367
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 67468,
+      "step": 1,
+      "stop": 67569
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 67771,
+      "step": 1,
+      "stop": 67872
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 68175,
+      "step": 1,
+      "stop": 68276
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 69084,
+      "step": 1,
+      "stop": 69185
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 69387,
+      "step": 1,
+      "stop": 69488
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 70397,
+      "step": 1,
+      "stop": 70498
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 71609,
+      "step": 1,
+      "stop": 71710
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 71912,
+      "step": 1,
+      "stop": 72013
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 72114,
+      "step": 1,
+      "stop": 72215
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 73225,
+      "step": 1,
+      "stop": 73326
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 78073,
+      "step": 1,
+      "stop": 78174
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 78376,
+      "step": 1,
+      "stop": 78477
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 79386,
+      "step": 1,
+      "stop": 79487
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 80901,
+      "step": 1,
+      "stop": 81002
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 82012,
+      "step": 1,
+      "stop": 82113
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 82517,
+      "step": 1,
+      "stop": 82618
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 82921,
+      "step": 1,
+      "stop": 83123
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 83325,
+      "step": 1,
+      "stop": 83426
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 84133,
+      "step": 1,
+      "stop": 84234
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 84537,
+      "step": 1,
+      "stop": 84638
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 85244,
+      "step": 1,
+      "stop": 85345
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 86254,
+      "step": 1,
+      "stop": 86355
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 86658,
+      "step": 1,
+      "stop": 86759
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 86961,
+      "step": 1,
+      "stop": 87062
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 87466,
+      "step": 1,
+      "stop": 87567
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 89183,
+      "step": 1,
+      "stop": 89284
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 89587,
+      "step": 1,
+      "stop": 89789
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 90698,
+      "step": 1,
+      "stop": 90799
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 91203,
+      "step": 1,
+      "stop": 91405
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 92112,
+      "step": 1,
+      "stop": 92213
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 92617,
+      "step": 1,
+      "stop": 92819
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 93425,
+      "step": 1,
+      "stop": 93627
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 95243,
+      "step": 1,
+      "stop": 95344
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 95546,
+      "step": 1,
+      "stop": 95748
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 95950,
+      "step": 1,
+      "stop": 96051
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 97263,
+      "step": 1,
+      "stop": 97364
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 97970,
+      "step": 1,
+      "stop": 98071
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 98778,
+      "step": 1,
+      "stop": 98879
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 99283,
+      "step": 1,
+      "stop": 99384
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 99687,
+      "step": 1,
+      "stop": 99788
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 99889,
+      "step": 1,
+      "stop": 99990
+    },
+    {
+      "file": "2D_rdb_NA_NA.h5",
+      "start": 100596,
+      "step": 1,
+      "stop": 100697
     }
   ]
 }
