@@ -13,8 +13,13 @@ PLATFORM_CRITERIA = ("certified-bound-cpu", "certified-bound-cuda", "certified-b
                      "certified-overhead", "certified-rate-vs-tightened")
 
 
+# the numbers a decoder computes for itself in each mechanism, by the name the engine's test hook gives them: the prediction the
+# offsets are added to, or the projection's starting field and its multipliers
+STAGES = {"certified": {"p"}, "certified-projection": {"v0", "lambda"}}
+
+
 def _perturbation(delta: float, seed: int):
-    """The engine's test hook: called as ``fn(name, array)`` with ``"v0"`` and ``"lambda"``, it adds noise of amplitude at most delta."""
+    """The engine's test hook: called as ``fn(name, array)`` with a name of ``STAGES``, it adds noise of amplitude at most delta."""
     rng = np.random.default_rng(seed)
 
     def fn(name: str, array: np.ndarray) -> np.ndarray:
@@ -24,8 +29,8 @@ def _perturbation(delta: float, seed: int):
     return fn
 
 
-def live_bound_and_integrals_hold_under_decoder_perturbation(domain, truth, bound) -> None:
-    codec, kwargs = methods.get("certified").build(bound)
+def _holds_under_perturbation(row: str, domain, truth, bound) -> None:
+    codec, kwargs = methods.get(row).build(bound)
     desc = Description.from_bytes(codec.encode(truth, domain, bound.eps, **kwargs).to_bytes())
     clean = np.asarray(codec.decode(desc, domain))
     assert err_over_eps(truth, clean, bound.eps) <= 1.0 + SLACK and integral_err(domain, truth, clean, bound) <= 1.0 + SLACK
@@ -41,7 +46,15 @@ def live_bound_and_integrals_hold_under_decoder_perturbation(domain, truth, boun
         assert not np.array_equal(decoded, clean) or bound.delta == 0.0
         assert err_over_eps(truth, decoded, bound.eps) <= 1.0 + SLACK, f"the pointwise bound holds under perturbation (seed {seed})"
         assert integral_err(domain, truth, decoded, bound) <= 1.0 + SLACK, f"the region integrals hold under perturbation (seed {seed})"
-    assert {"v0", "lambda"} <= set(seen), "the hook reaches the decoder's two inputs"
+    assert set(seen) == STAGES[row], "the hook reaches every number the decoder computes for itself"
+
+
+def live_bound_and_integrals_hold_under_decoder_perturbation(domain, truth, bound) -> None:
+    _holds_under_perturbation("certified", domain, truth, bound)
+
+
+def live_the_projection_holds_under_decoder_perturbation(domain, truth, bound) -> None:
+    _holds_under_perturbation("certified-projection", domain, truth, bound)
 
 
 def test_bound_and_integrals_hold_under_decoder_perturbation(gate, domain, truth, bound) -> None:
@@ -57,6 +70,7 @@ def test_bound_and_integrals_hold_under_decoder_perturbation(gate, domain, truth
     gate("certified", cell, PLATFORM_CRITERIA)
 
 
-@pytest.mark.parametrize("live", [live_bound_and_integrals_hold_under_decoder_perturbation], ids=lambda f: f.__name__)
+@pytest.mark.parametrize("live", [live_bound_and_integrals_hold_under_decoder_perturbation,
+                                  live_the_projection_holds_under_decoder_perturbation], ids=lambda f: f.__name__)
 def test_the_engine_check_of_the_gate_passes_on_its_own(live, request) -> None:
     run_live(live, request)

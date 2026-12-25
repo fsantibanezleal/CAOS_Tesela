@@ -43,16 +43,15 @@ def test_lorenzo_bound_holds(gate, domain, truth) -> None:
     gate("lorenzo", within_bound, ("lorenzo-bound-holds",))
 
 
-def live_classed_residual_bound_holds(domain, truth) -> None:
-    params = methods.get("lorenzo-classes").params
-    assert params == {"residual_coding": "adaptive"}
-    classed = codecs.get("lorenzo", **params)
+def live_classed_residual_bound_holds(domain, truth, bound) -> None:
+    classed, _ = methods.get("lorenzo-classes").build(bound)
+    assert classed.encode(truth, domain, EPS).header["codec"]["params"]["residual_coding"] == "adaptive"
     assert err_over_eps(truth, _round_trip(classed, truth, domain)) <= 1.0 + SLACK
     assert classed.encode(truth, domain, EPS).payload_bits <= codecs.get("lorenzo").encode(truth, domain, EPS).payload_bits
 
 
-def test_classed_residual_bound_holds(gate, domain, truth) -> None:
-    live_classed_residual_bound_holds(domain, truth)
+def test_classed_residual_bound_holds(gate, domain, truth, bound) -> None:
+    live_classed_residual_bound_holds(domain, truth, bound)
     gate("lorenzo-classes", within_bound, ("regional-classes-never-longer", "regional-classes-rate"))
 
 
