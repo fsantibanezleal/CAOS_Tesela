@@ -3,11 +3,13 @@
 import { describe, expect, it } from 'vitest';
 import { BAKE, readBundle } from '../lib/bundle.disk';
 import type { BundleData } from '../api/artifacts';
+import { computeLive, PUBLISHED_SHARE } from './case-state';
 import { PREFIX_ERRORS, syntheticBundle, syntheticMatrix } from './synthetic';
 import {
   availability,
   decisionRows,
   formatSelection,
+  lastWavenumberKept,
   parseSelection,
   patchLayers,
   prefixBand,
@@ -78,6 +80,22 @@ describe('V3: one curve per method across the bounds', () => {
     expect(rdCurves(m, 'a', 'rel-l2').find((c) => c.method_id === 'lorenzo')!.points[0].y).toBeCloseTo(0.01, 12);
     expect(names(curves)).toEqual(['lorenzo', 'lsq-projection', 'certified', 'tess']);
   });
+  it('the L2 axis is the weighted one and keeps both for the hover line; the spectrum axis reads spectrum_kept', () => {
+    const m = syntheticMatrix();
+    m.cells[0] = { ...m.cells[0], rel_l2_weighted: { median: 0.5, ci_low: 0.4, ci_high: 0.6 }, spectrum_kept: { median: 0.75, ci_low: 0.7, ci_high: 0.8 } };
+    const l2 = rdCurves(m, 'a', 'rel-l2')[0].points[0];
+    expect([l2.y, l2.relL2Weighted, l2.relL2]).toEqual([0.5, 0.5, 0.01]);
+    const spectrum = rdCurves(m, 'a', 'spectrum');
+    expect(spectrum.map((c) => c.method_id)).toEqual(['lorenzo']);
+    expect(spectrum[0].points[0].y).toBe(0.75);
+  });
+  it('the last wavenumber kept is the last of the leading run within 1 %, null when the first departs', () => {
+    const arrays: Record<string, number[]> = { 'spectrum.k': [1, 2, 3, 4], 'spectrum.truth': [100, 100, 100, 100], 'spectrum.a': [100.5, 99.5, 103, 100], 'spectrum.b': [90, 100, 100, 100] };
+    const data = { bundle: { missing: (n: string[]) => n.filter((x) => !arrays[x]), values: (n: string) => Float64Array.from(arrays[n]) } } as unknown as BundleData;
+    expect(lastWavenumberKept(data, 'a')).toBe(2);
+    expect(lastWavenumberKept(data, 'b')).toBeNull();
+    expect(lastWavenumberKept(data, 'absent')).toBeNull();
+  });
 });
 
 describe('V4: the measured error of each prefix, computed live from the prefix arrays', () => {
@@ -130,27 +148,32 @@ describe('the declared state of a view names the arrays it lacks', () => {
 describe('V2: one patch in layers, each with its numbers', () => {
   it('lists the six layers in order, with the numbers of the patch', async () => {
     const { data } = await syntheticBundle();
-    const layers = patchLayers(data, { kind: 'leaf', id: 5 }, null);
-    expect(layers.map((l) => l.id)).toEqual(['gain', 'prefixes', 'residual', 'base', 'projected', 'integral']);
+    const live = computeLive(data, PUBLISHED_SHARE);
+    const layers = patchLayers(data, { kind: 'leaf', id: 5 }, live);
+    expect(layers.map((l) => l.id)).toEqual(['gain', 'prefixes', 'prediction', 'codes', 'recovered', 'integral']);
     expect(layers.every((l) => l.missing.length === 0)).toBe(true);
     const gain = layers[0].numbers;
     expect(gain[0].value).toBeCloseTo(10.5, 12);
     expect(gain[1].value).toBeCloseTo(0.55, 12);
-    const base = layers[3].numbers.find((n) => n.id === 'box')!;
-    expect(base.value).toBeCloseTo(0.05, 12);
-    const integral = layers[5].numbers;
-    expect(integral[0].id).toBe('target');
-    expect(Math.abs(integral[0].value! - integral[1].value!)).toBeLessThan(1e-9);
+    const codes = Object.fromEntries(layers[3].numbers.map((n) => [n.id, n.value]));
+    const region = data.bundle.raw('labels')[regionStats(data, { kind: 'leaf', id: 5 }).indices[0]];
+    expect(codes['offset-index']).toBe(live.offsets![region]);
+    expect(codes.offset).toBeCloseTo(((live.offsets![region] - Math.floor(live.k! / 2)) * live.step!) / live.k!, 12);
+    const patch = regionStats(data, { kind: 'leaf', id: 5 }).indices;
+    expect(codes.zero).toBe(Array.from(patch).filter((i) => live.codes![i] === 0).length);
+    const integral = Object.fromEntries(layers[5].numbers.map((n) => [n.id, n.value!]));
+    expect(integral.difference).toBeCloseTo((integral.recovery - integral.source) / live.tau, 9);
+    expect(Math.abs(integral.difference)).toBeLessThanOrEqual(1);
   });
-  it('a bundle without prefixes and tessellation lists those layers as absent, by name, and keeps the others', async () => {
+  it('a bundle without prefixes, tessellation and offsets lists those layers as absent, by name, and keeps the others', async () => {
     const { data } = await syntheticBundle({ without: ['prefix.*', 'tess.*', 'residual.codes'] });
     const layers = patchLayers(data, { kind: 'region', id: 0 }, null);
     const byId = Object.fromEntries(layers.map((l) => [l.id, l]));
     expect(byId.gain.missing).toEqual(['tess.mean', 'tess.gain']);
     expect(byId.prefixes.missing).toEqual(['prefix.<q>']);
-    expect(byId.residual.missing).toEqual(['residual.codes']);
-    expect(byId.base.missing).toEqual([]);
-    expect(byId.projected.numbers.length).toBeGreaterThan(0);
+    expect(byId.codes.missing).toEqual(['residual.codes']);
+    expect(byId.prediction.missing).toEqual([]);
+    expect(byId.recovered.numbers.length).toBeGreaterThan(0);
   });
   it('the region of a patch holds its values: stats are over the region for a region and over the leaf for a leaf', async () => {
     const { data } = await syntheticBundle();

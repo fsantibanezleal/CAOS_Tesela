@@ -1,5 +1,5 @@
-// The views as a reader meets them, rendered on the synthetic bundle (every array of 1.1.0) and on the committed trl2d bundle
-// (which lacks the arrays U7 writes later): each declares loading, unavailable with its reason and the arrays it lacks, or ready;
+// The views as a reader meets them, rendered on the synthetic bundle (every array of case-bundle 2.0.0), on the provider
+// tree's fixture (which lacks prefixes and the pruning record) and on the committed trl2d bundle: each declares loading, unavailable with its reason and the arrays it lacks, or ready;
 // a metrics-only case never fetches; the Context slot of a case without a write-up says so. No jsdom: static markup.
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -8,17 +8,19 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { LinkedViewProvider } from '@fasl-work/caos-app-shell';
 import type { ReactNode } from 'react';
 import type { BundleData } from '../api/artifacts';
-import { computeLive, CaseContext, type CaseState } from './case-state';
+import { computeLive, CaseContext, PUBLISHED_SHARE, type CaseState } from './case-state';
+import { EngineNote, ToleranceControl, toleranceOptions } from './Workbench';
+import { patchLayers } from './logic';
 import { ContextView } from './ContextView';
 import { DecisionView } from './DecisionView';
 import { FieldView } from './FieldView';
 import { PatchView } from './PatchView';
 import { PrefixView } from './PrefixView';
-import { ProjectionView } from './ProjectionView';
+import { OffsetView } from './OffsetView';
 import { RateDistortionView } from './RateDistortionView';
 import { writeupOf } from '../content/cases';
 import { SECTION_IDS } from '../content/cases/types';
-import { BAKE, readBundle as readDisk, readJson } from '../lib/bundle.disk';
+import { BAKE, PROVIDER, readBundle as readDisk, readJson } from '../lib/bundle.disk';
 import { syntheticBundle } from './synthetic';
 import type { Loaded } from '../api/artifacts';
 import type { CaseManifest, MethodMatrix } from '../lib/contract.types';
@@ -32,20 +34,26 @@ async function readBundle(caseId: string, tag: string): Promise<BundleData> {
   return { manifest: readJson<CaseManifest>(BAKE, `manifests/${caseId}.json`), tag, doc, bundle, fixture, fixtureReason: null };
 }
 
+/** The provider tree's offset bundle, as the views get it from the loader. */
+async function readProvider(): Promise<BundleData> {
+  const { doc, fixture, bundle } = await readDisk({ label: 'fx-grid/e1e-3', caseId: 'fx-grid', tag: 'e1e-3', root: PROVIDER });
+  return { manifest: readJson<CaseManifest>(PROVIDER, 'manifests/fx-grid.json'), tag: 'e1e-3', doc, bundle, fixture, fixtureReason: null };
+}
+
 const ready = <T,>(data: T): Loaded<T> => ({ state: 'ready', data });
 
 function stateOf(data: BundleData | Loaded<BundleData>, matrix: MethodMatrix | Loaded<MethodMatrix>, over: Partial<CaseState> = {}): CaseState {
   const d: Loaded<BundleData> = 'state' in data ? data : ready(data);
   const mx: Loaded<MethodMatrix> = 'state' in matrix ? matrix : ready(matrix);
   const bd = d.state === 'ready' ? d.data : null;
-  const live = bd ? computeLive(bd, 1) : null;
+  const live = bd ? computeLive(bd, over.share ?? PUBLISHED_SHARE) : null;
   return {
     caseId: bd?.manifest.case_id ?? 'a',
     tag: bd?.tag ?? 'e1e-2',
     manifest: bd ? ready(bd.manifest) : { state: 'loading' },
     data: d,
     matrix: mx,
-    share: 1,
+    share: PUBLISHED_SHARE,
     prefix: 1,
     setPrefix: () => undefined,
     playing: false,
@@ -63,7 +71,7 @@ describe('every view declares its state, never an empty drawing', () => {
   it('loading: each view says it is loading', async () => {
     const { matrix } = await syntheticBundle();
     const s = stateOf({ state: 'loading' }, matrix);
-    for (const v of [<FieldView />, <PatchView />, <PrefixView />, <ProjectionView />]) expect(states(html(v, s))).toContain('loading');
+    for (const v of [<FieldView />, <PatchView />, <PrefixView />, <OffsetView />]) expect(states(html(v, s))).toContain('loading');
   });
 
   it('a failed load shows its reason in the reader language, not an error', async () => {
@@ -77,24 +85,24 @@ describe('every view declares its state, never an empty drawing', () => {
   it('ready on the synthetic bundle: the five views that read arrays are ready', async () => {
     const { data, matrix } = await syntheticBundle();
     const s = stateOf(data, matrix, { selection: { kind: 'leaf', id: 0 } });
-    for (const v of [<FieldView />, <PatchView />, <PrefixView />, <ProjectionView />]) {
+    for (const v of [<FieldView />, <PatchView />, <PrefixView />, <OffsetView />]) {
       const out = html(v, s);
       expect(states(out)).toContain('ready');
       expect(out).not.toContain('data-state="unavailable"');
     }
   });
 
-  it('the committed trl2d bundle lacks prefixes and the pruning record: V4 and V5 name the missing arrays, V1 stays ready', async () => {
-    const trl = await readBundle('trl2d', 'e1e-3');
+  it('the provider bundle lacks prefixes and the pruning record: V4 and V5 name the missing arrays, V1 stays ready', async () => {
+    const fx = await readProvider();
     const { matrix } = await syntheticBundle();
-    const s = stateOf(trl, matrix);
+    const s = stateOf(fx, matrix);
     const prefix = html(<PrefixView />, s);
     expect(prefix).toContain('data-state="unavailable"');
     expect(prefix).toContain('prefix.&lt;q&gt;');
-    const proj = html(<ProjectionView />, s);
-    expect(proj).toContain('data-state="ready"');
-    expect(proj).toContain('prune.parent');
-    expect(proj).toContain('Missing from the bundle');
+    const offsets = html(<OffsetView />, s);
+    expect(offsets).toContain('data-state="ready"');
+    expect(offsets).toContain('prune.parent');
+    expect(offsets).toContain('Missing from the bundle');
     expect(states(html(<FieldView />, s))).toContain('ready');
   });
 
@@ -102,6 +110,88 @@ describe('every view declares its state, never an empty drawing', () => {
     const trl = await readBundle('trl2d', 'e1e-3');
     const { matrix } = await syntheticBundle();
     expect(html(<FieldView />, stateOf(trl, matrix))).toMatch(/integral regions/i);
+  });
+});
+
+describe.each(['en', 'es'] as const)('V5 on the offsets (%s)', (lang) => {
+  afterEach(() => setTestLang('en'));
+
+  it('asks its question and reads the region, K, the offset taken and why one always exists', async () => {
+    setTestLang(lang);
+    const { data, matrix } = await syntheticBundle();
+    const out = html(<OffsetView />, stateOf(data, matrix));
+    const live = computeLive(data, PUBLISHED_SHARE);
+    expect(out).toContain('data-state="ready"');
+    expect(out).toContain('data-region="0"');
+    expect(out).not.toContain('data-no-offset');
+    expect(out).toContain(`K = ${live.k}`);
+    expect(out).toContain(`j = ${live.offsets![0]}`);
+    expect(out).toContain(lang === 'es' ? 'Por qué siempre existe uno' : 'Why one always exists');
+    expect(out).toContain(lang === 'es' ? 'Recorrer los desplazamientos' : 'Play the offsets');
+    expect(out).not.toContain('data-note="not-cheapest"');
+    expect(out).toContain('prune-tree');
+  });
+
+  it('at another tolerance says that the browser choice is not the cheapest one', async () => {
+    setTestLang(lang);
+    const { data, matrix } = await syntheticBundle();
+    const out = html(<OffsetView />, stateOf(data, matrix, { share: 0.003 }));
+    expect(out).toContain('data-note="not-cheapest"');
+    expect(out).toContain(lang === 'es' ? 'no es la elección más barata' : 'not the cheapest');
+  });
+
+  it('flags a region that no offset conserves, in words and in a data attribute', async () => {
+    setTestLang(lang);
+    const { data, matrix } = await syntheticBundle();
+    const planted = { ...computeLive(data, PUBLISHED_SHARE), failed: [0] };
+    const out = html(<OffsetView />, stateOf(data, matrix, { live: planted }));
+    expect(out).toContain('data-no-offset="true"');
+    expect(out).toContain('data-flag="no-offset"');
+    expect(out).toContain(lang === 'es' ? 'Sin desplazamiento que conserve' : 'No offset conserves this region');
+  });
+
+  it('a region of one value and K = 1 draw without error', async () => {
+    setTestLang(lang);
+    const { data, matrix } = await syntheticBundle();
+    const live = computeLive(data, PUBLISHED_SHARE);
+    const one = { ...live, k: 1, offsets: new Int32Array(4), errors: new Float64Array(4) };
+    expect(states(html(<OffsetView />, stateOf(data, matrix, { live: one })))).toContain('ready');
+  });
+
+  it('without the recovery fixture names it, and the view is a replay', async () => {
+    setTestLang(lang);
+    const { data, matrix } = await syntheticBundle();
+    const out = html(<OffsetView />, stateOf({ ...data, fixture: null }, matrix));
+    expect(out).toContain('data-state="unavailable"');
+    expect(out).toContain('recovery.json');
+  });
+
+  it('the rail offers the five tolerances with the published one marked, and says what the live answer is', async () => {
+    setTestLang(lang);
+    const { data, matrix } = await syntheticBundle();
+    const control = html(<ToleranceControl value={PUBLISHED_SHARE} onChange={() => undefined} disabled={false} />, stateOf(data, matrix));
+    expect((control.match(/role="radio"/g) ?? []).length).toBe(5);
+    // the shell's chip group takes its language from the shell's own store, which the mock does not reach: read the labels
+    expect(toleranceOptions().map((o) => o.label[lang])).toEqual(lang === 'es' ? ['0,3', '0,1', '0,03', '0,01 (publicada)', '0,003'] : ['0.3', '0.1', '0.03', '0.01 (published)', '0.003']);
+    expect(readFileSync(resolve(__dirname, 'Workbench.tsx'), 'utf8')).toContain('Tolerancia en cada integral de región, fracción de eps por el peso de la región');
+    const same = html(<EngineNote />, stateOf(data, matrix));
+    expect(same).toContain('data-engine="reproduced"');
+    const other = html(<EngineNote />, stateOf(data, matrix, { share: 0.3 }));
+    expect(other).toContain('data-engine="browser-choice"');
+    expect(other).toContain(lang === 'es' ? 'no es la más barata' : 'not the cheapest');
+    expect(html(<EngineNote />, stateOf({ ...data, fixture: null }, matrix))).toContain('data-engine="replay"');
+  });
+});
+
+describe('V2 on the offsets', () => {
+  it('a Lorenzo base has no prediction to draw and says why', async () => {
+    const { data, matrix } = await syntheticBundle();
+    const zero = data.bundle.values('prediction').fill(0);
+    expect(zero.length).toBeGreaterThan(0);
+    const layers = patchLayers(data, { kind: 'region', id: 0 }, null);
+    expect(layers.find((l) => l.id === 'prediction')!.note!.en).toMatch(/Lorenzo/);
+    const out = html(<PatchView />, stateOf(data, matrix));
+    expect(out).toContain('data-layer-note="prediction"');
   });
 });
 

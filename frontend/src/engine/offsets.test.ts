@@ -3,7 +3,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { RecoveryFixture } from '../lib/contract.types';
-import { decodeOffsets, offsetCount, offsetTable, regionErrors } from './offsets';
+import { decodeOffsets, nearestConserving, offsetCount, offsetTable, quantizeOffsets, regionErrors, tauPrime } from './offsets';
 
 const root = new URL('../../../docs/contracts/fixtures/data/derived/', import.meta.url);
 const fx = JSON.parse(readFileSync(new URL('fx-grid/e1e-3/recovery.json', root), 'utf8')) as RecoveryFixture;
@@ -63,5 +63,36 @@ describe('the offset recovery on the engine fixture', () => {
       offsets[0] = bad;
       expect(() => decodeOffsets({ ...inp, offsets })).toThrow(/outside 0\.\./);
     }
+  });
+});
+
+describe('the choice the browser makes at another tolerance', () => {
+  it('tau less the margins of the engine: the decoder tolerance and the float slack of the sums, times the heaviest region', () => {
+    const t = tauPrime({ tau: 1, delta: 0.01, eps: 0.5, vmin: -2, vmax: 3, nMax: 4, wMax: 10 });
+    const mag = 3.5;
+    expect(t).toBe(1 - (0.01 + (2 ** -24 + 12 * 2 ** -52) * mag) * 10);
+    expect(t).toBeLessThan(1 - 0.01 * 10);
+  });
+
+  it('codes are rint((u - p - o) / s), half to even, per region', () => {
+    const codes = quantizeOffsets({ truth: [2.5, 3.5, -2.5, 1.4], prediction: [0, 0, 0, 0], offsets: [0, 1], step: 1, offsetCount: 2, labels: [0, 0, 1, 1] });
+    // K = 2: the offsets are -0.5 and 0
+    expect(Array.from(codes)).toEqual([3, 4, -2, 1]);
+  });
+
+  it('takes the conserving offset nearest in value to the encoder own one, the lower one on a tie', () => {
+    const inp = { truth: [0, 0], prediction: [0, 0], weights: [1, 1], indices: [0, 1] };
+    // K = 4 offsets of step 1: -0.5, -0.25, 0, 0.25; a value of residual 0 has error o when |o| < 0.5, 0.5 at -0.5
+    const wide = nearestConserving(inp, 1, 4, 10, 0.25);
+    expect(wide).toMatchObject({ j: 3, found: true });
+    // the target sits between two offsets: the lower index wins the tie
+    expect(nearestConserving(inp, 1, 4, 10, 0.125).j).toBe(2);
+    // only the zero offset conserves: searched outward until it is reached
+    expect(nearestConserving(inp, 1, 4, 0.1, 0.25)).toMatchObject({ j: 2, found: true });
+  });
+
+  it('a region no offset conserves is reported, with its smallest error', () => {
+    const r = nearestConserving({ truth: [0.5], prediction: [0], weights: [1], indices: [0] }, 1, 1, 0.1, 0);
+    expect(r).toMatchObject({ j: 0, found: false });
   });
 });

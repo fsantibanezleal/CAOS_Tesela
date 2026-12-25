@@ -1,6 +1,6 @@
 // V2: one patch opened in layers, in the order of the recovery: the mean and gain of the patch, the prefix decodes, the
-// residual codes, the base decode with its box, the projected value, and the target integral of its region against the
-// achieved one. Only the layers the bundle holds are shown, each with its numbers; the absent ones are listed by name in a
+// prediction, the codes and the region's offset, the recovered value, and the integral of its region in the source against the
+// recovery. Only the layers the bundle holds are shown, each with its numbers; the absent ones are listed by name in a
 // declared state. The chart draws the patch's values layer by layer up to the layer the reader stepped to; hovering a point
 // reads its value at each layer and the original.
 import { PlotCard, formatNumber, pick, useShellLang, useWorkbenchState, type Provenance } from '@fasl-work/caos-app-shell';
@@ -40,10 +40,10 @@ function layerSeries(layer: Layer, c: ReturnType<typeof useCase>, idx: Uint32Arr
     }
     case 'prefixes':
       return doc.prefixes.map((p, q) => ({ id: p.array, label: { en: `Prefix ${p.level}`, es: `Prefijo ${p.level}` }, values: pick_(bundle.values(p.array)), width: 1, color: (['--color-fg-subtle', '--color-warn', '--color-accent'] as const)[q % 3] }));
-    case 'base':
-      return [{ id: 'v0', label: { en: 'Base decode', es: 'Decodificación base' }, values: pick_(bundle.values('v0')), color: '--color-warn', width: 1.5 }];
-    case 'projected':
-      return [{ id: 'projected', label: { en: 'Projected value', es: 'Valor proyectado' }, values: pick_(c.live.v), color: '--color-good', width: 2 }];
+    case 'prediction':
+      return layer.note ? [] : [{ id: 'prediction', label: { en: 'Prediction', es: 'Predicción' }, values: pick_(bundle.values('prediction')), color: '--color-warn', width: 1.5 }];
+    case 'recovered':
+      return [{ id: 'recovered', label: { en: 'Recovered value', es: 'Valor recuperado' }, values: pick_(c.live.v), color: '--color-good', width: 2 }];
     default:
       return [];
   }
@@ -55,7 +55,7 @@ function PatchBody({ data }: { data: BundleData }) {
   const [active, setActive] = useState(5);
   const sel = c.selection!;
   const live = c.live!;
-  const layers = useMemo(() => patchLayers(data, sel, live.v), [data, sel, live]);
+  const layers = useMemo(() => patchLayers(data, sel, live), [data, sel, live]);
   const { indices } = useMemo(() => regionStats(data, sel), [data, sel]);
   const shown = layers.filter((l) => l.missing.length === 0 && l.needs === undefined);
   const absent = layers.filter((l) => l.missing.length > 0 || l.needs !== undefined);
@@ -95,6 +95,13 @@ function PatchBody({ data }: { data: BundleData }) {
               <tr key={l.id} className={i === upTo ? 'wb-layer-on' : undefined}>
                 <th colSpan={2} scope="colgroup">{i + 1}. {pick(l.title, lang)}</th>
               </tr>,
+              ...(l.note
+                ? [
+                    <tr key={`${l.id}-note`} data-layer-note={l.id}>
+                      <td colSpan={2}>{pick(l.note, lang)}</td>
+                    </tr>,
+                  ]
+                : []),
               ...l.numbers.map((n) => (
                 <tr key={`${l.id}-${n.id}`} className={i === upTo ? 'wb-layer-on' : undefined} data-number={n.id}>
                   <td>{pick(n.label, lang)}</td>

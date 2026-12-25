@@ -51,7 +51,7 @@ describe('the story numbers come from the artifacts', () => {
     const { syntheticBundle } = await import('../workbench/synthetic');
     const { computeLive } = await import('../workbench/case-state');
     const { data, matrix } = await syntheticBundle();
-    const live = computeLive(data, 1);
+    const live = computeLive(data, 0.01);
     const nums = storyNumbers({ tag: data.tag, data: { state: 'ready', data }, manifest: { state: 'ready', data: data.manifest }, matrix: { state: 'ready', data: matrix }, live });
     expect(nums).not.toBeNull();
     expect(nums!.eps).toBe(data.doc.bound.eps);
@@ -59,7 +59,18 @@ describe('the story numbers come from the artifacts', () => {
     expect(nums!.nValues).toBe(data.doc.domain.n_values);
     expect(nums!.bitsPerValue).toBeCloseTo(data.doc.description.streams.reduce((s, x) => s + x.bits, 0) / data.doc.domain.n_values, 12);
     expect(nums!.maxErrOverEps).toBe(live.check.maxErrOverEps);
-    expect(nums!.nRegions).toBe(data.bundle.decl('targets').shape[0]);
+    expect(nums!.nRegions).toBe(data.bundle.decl('offsets').shape[0]);
+    // the certify step: regions certified, offsets tried per region, the median number that conserve
+    expect(nums!.nCertified).toBe(nums!.nRegions - live.failed.length);
+    expect(nums!.offsetsPerRegion).toBe(live.k);
+    expect(nums!.medianConserving).toBeGreaterThan(0);
+    expect(nums!.medianConserving).toBeLessThanOrEqual(live.k!);
+    // the largest region integral is the source's, from the truth, the weights and the labels
+    const truth = data.bundle.values('truth');
+    const weights = data.bundle.values('weights');
+    const labels = data.bundle.raw('labels');
+    const sums = [0, 1, 2, 3].map((r) => Array.from(labels.keys()).filter((i) => labels[i] === r).reduce((t, i) => t + weights[i] * truth[i], 0));
+    expect(nums!.largestIntegral).toBeCloseTo(Math.max(...sums.map(Math.abs)), 10);
     // changing the bound in the bundle changes the number the story shows
     const other = { ...data, doc: { ...data.doc, bound: { ...data.doc.bound, eps: 7.5 } } };
     expect(storyNumbers({ tag: data.tag, data: { state: 'ready', data: other }, manifest: { state: 'ready', data: data.manifest }, matrix: { state: 'ready', data: matrix }, live })!.eps).toBe(7.5);

@@ -1,5 +1,6 @@
-// Test support: an in-memory bundle with EVERY 1.1.0 array, for the views' tests (the committed bundles lack the arrays
-// the export stage writes later: prefixes, tessellation, pruning, residual codes, spectra). A 16 x 16 grid in four
+// Test support: an in-memory bundle with EVERY array of case-bundle 2.0.0, for the views' tests (the fixtures of the provider
+// tree lack the arrays the export stage writes on larger cases: prefixes, tessellation, pruning, spectra). Its recovery is the
+// offsets mechanism of the engine, by the same formulas (K = floor(eps_q w_max / tau') + 1, codes = rint((u - p - o) / s)). A 16 x 16 grid in four
 // regions of 8 x 8, a uniform tessellation of 16 patches of 4 x 4, three prefixes whose measured errors are 0.3, 0.1 and
 // 0.03 by construction, a pruning record of five nodes, and two methods. The binary is packed here and read back through
 // the same loader the site uses (size and SHA-256 included).
@@ -7,11 +8,10 @@ import { createHash } from 'node:crypto';
 import type { BundleData } from '../api/artifacts';
 import { parseBinary } from '../lib/bundle';
 import type { ArrayDecl, CaseBundle, CaseManifest, MethodMatrix, RecoveryFixture } from '../lib/contract.types';
-import { projectK1, recoveryInputs } from '../engine/recovery';
+import { decodeOffsets, offsetCount, quantizeOffsets, regionErrors, tauPrime } from '../engine/offsets';
 
 export const N = 16;
 export const PREFIX_ERRORS = [0.3, 0.1, 0.03];
-export const BOX = 0.05;
 
 type Typed = Float64Array | Float32Array | Int32Array | Uint32Array | Uint16Array | Uint8Array;
 interface Spec {
@@ -61,14 +61,25 @@ export async function syntheticBundle(overrides: { without?: string[] } = {}): P
     }
   }
   const weights = new Float64Array(n).fill(1 / n);
-  const v0 = Float64Array.from(truth, (t, i) => t + 0.02 * pattern[i]);
-  const boxStored = new Uint8Array(n).fill(1);
-  const targets = new Float64Array(4);
-  for (let i = 0; i < n; i += 1) targets[labels[i]] += weights[i] * truth[i];
   const eps = 0.2;
-  const tau = 1e-4;
-  const base = { v0, box: Float64Array.from(boxStored, (b) => b * BOX), weights, labels, targets, nRegions: 4 };
-  const { v, lambda } = projectK1(base);
+  const delta = 1e-6;
+  const wMax = 0.25;
+  // one hundredth of what eps allows over a full region, the published tolerance
+  const tau = 0.01 * eps * wMax;
+  const epsQ = eps - delta - 1e-12;
+  const step = 2 * epsQ;
+  const prediction = Float64Array.from(truth, (t, i) => t - 0.3 * Math.sin(1.7 * i) - 0.13 * Math.cos(0.9 * i));
+  const tauP = tauPrime({ tau, delta, eps, vmin: 5, vmax: 15, nMax: 64, wMax });
+  const count = offsetCount(epsQ, wMax, tauP);
+  // the encoder's offset of each region: one that holds the integral, the last of the conserving ones
+  const offsets = Uint16Array.from({ length: 4 }, (_, region) => {
+    const indices = Array.from(labels.keys()).filter((i) => labels[i] === region);
+    const e = regionErrors({ truth, prediction, weights, indices }, step, count);
+    for (let j = count - 1; j >= 0; j -= 1) if (Math.abs(e[j]) <= tauP) return j;
+    throw new Error(`region ${region} has no conserving offset`);
+  });
+  const codes = quantizeOffsets({ truth, prediction, offsets, step, offsetCount: count, labels });
+  const v = decodeOffsets({ prediction, codes, offsets, step, offsetCount: count, labels });
   const specs: Spec[] = [
     { name: 'truth', data: truth, shape: [N, N] },
     { name: 'recovered', data: Float32Array.from(v), shape: [N, N] },
@@ -77,12 +88,11 @@ export async function syntheticBundle(overrides: { without?: string[] } = {}): P
     { name: 'axis.1', data: Float64Array.from({ length: N }, (_, i) => i * 0.25), shape: [N] },
     { name: 'error.certified', data: Uint8Array.from(v, (x, i) => Math.round((255 * Math.abs(x - truth[i])) / eps)), shape: [N, N], scale: eps / 255, origin: 0 },
     { name: 'error.lorenzo', data: Uint8Array.from(truth, (_, i) => Math.round((255 * 0.9 * (1 + pattern[i]) * 0.5) )), shape: [N, N], scale: eps / 255, origin: 0 },
-    { name: 'v0', data: v0, shape: [N, N] },
-    { name: 'box', data: boxStored, shape: [N, N], scale: BOX, origin: 0 },
+    { name: 'prediction', data: prediction, shape: [N, N] },
+    { name: 'residual.codes', data: codes, shape: [N, N] },
+    { name: 'offsets', data: offsets, shape: [4] },
     { name: 'weights', data: weights, shape: [N, N] },
-    { name: 'targets', data: targets, shape: [4, 1] },
     { name: 'expected_v', data: v, shape: [N, N] },
-    { name: 'expected_lambda', data: lambda, shape: [4, 1] },
   ];
   PREFIX_ERRORS.forEach((e, q) => specs.push({ name: `prefix.${q}`, data: Float32Array.from(truth, (t, i) => t + e * pattern[i]), shape: [n] }));
   const leaves = 16;
@@ -101,7 +111,6 @@ export async function syntheticBundle(overrides: { without?: string[] } = {}): P
     { name: 'prune.j_split', data: Float32Array.from([880, 300, 190, 300, 310]), shape: [5] },
     { name: 'prune.leaf', data: Uint8Array.from([0, 1, 0, 1, 1]), shape: [5] },
     { name: 'prune.rect', data: Int32Array.from([0, 0, 16, 16, 0, 0, 8, 8, 0, 8, 8, 8, 8, 0, 8, 8, 8, 8, 8, 8]), shape: [5, 4] },
-    { name: 'residual.codes', data: Int32Array.from(truth, (_, i) => (i % 7) - 3), shape: [n] },
   );
   const K = 8;
   const k = Float64Array.from({ length: K }, (_, i) => i + 1);
@@ -119,7 +128,7 @@ export async function syntheticBundle(overrides: { without?: string[] } = {}): P
     schema: 'tesela.bundle/v1',
     case_id: 'synth',
     sample_id: 'synthetic-0',
-    bound: { tag: 'e1e-2', bound_rel: 0.01, eps, eps_q: eps - BOX - 0.001, tau, delta: 0.001 },
+    bound: { tag: 'e1e-2', bound_rel: 0.01, eps, eps_q: epsQ, tau, delta },
     domain: { kind: 'grid', shape: [N, N], n_values: n, sha256: 'x'.repeat(64) },
     variable: { name: 'density', unit: 'code units', min: 5, max: 15 },
     binary: { path: 'synth/e1e-2/bundle.bin', bytes: buffer.byteLength, sha256: sha },
@@ -135,25 +144,26 @@ export async function syntheticBundle(overrides: { without?: string[] } = {}): P
       payload_bits: 1100,
       streams: [
         { name: 'base.residual', role: 'residual', bits: 700 },
-        { name: 'targets', role: 'side', bits: 100 },
-        { name: 'refine', role: 'side', bits: 300 },
+        { name: 'offsets', role: 'side', bits: 100 },
+        { name: 'base.anchor', role: 'side', bits: 300 },
       ],
     },
   };
   const fixture: RecoveryFixture = {
     schema: 'tesela.recovery/v1',
-    mechanism: 'projection',
+    mechanism: 'offset',
     case_id: 'synth',
     sample_id: 'synthetic-0',
-    bound: { tag: 'e1e-2', eps, eps_q: doc.bound.eps_q, delta: 0.001, tau },
+    bound: { tag: 'e1e-2', eps, eps_q: epsQ, delta, tau },
     n_values: n,
     n_regions: 4,
     functionals: 1,
-    solver: { method: 'closed-form', tol: 1e-12, max_iter: 1 },
+    step,
+    offset_count: count,
     binary: doc.binary,
-    arrays: arrays.filter((a) => ['labels', 'v0', 'box', 'weights', 'targets', 'expected_v', 'expected_lambda'].includes(a.name)),
-    expected: { max_err_over_eps: 0.95, integral_err_over_tau: 0.1, iterations: 1 },
-    tolerance: 0.001,
+    arrays: arrays.filter((a) => ['labels', 'prediction', 'residual.codes', 'offsets', 'weights', 'expected_v'].includes(a.name)),
+    expected: { max_err_over_eps: 0.99, integral_err_over_tau: 0.9 },
+    tolerance: 0,
   };
   const manifest = {
     schema: 'tesela.manifest/v1',
@@ -170,7 +180,6 @@ export async function syntheticBundle(overrides: { without?: string[] } = {}): P
   } as unknown as CaseManifest;
   const bundle = await parseBinary(doc.binary.path, doc.binary, doc.arrays, buffer);
   const matrix = syntheticMatrix();
-  void recoveryInputs;
   return { data: { manifest, tag: 'e1e-2', doc, bundle, fixture, fixtureReason: null }, matrix, truth, patchOf };
 }
 

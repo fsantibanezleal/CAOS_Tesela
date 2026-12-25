@@ -1,11 +1,11 @@
-// The consumer test of catalog row recovery-fixture 1.0.0: on every committed recovery fixture the browser's recovery
-// reproduces expected_v within the fixture's tolerance, the pointwise bound and the region integrals hold, the bisection
-// trace converges to the exact multiplier, and the bound survives every box share. Edge cases (single-value regions, a
-// target out of reach, zero boxes, float32 truth against float64 recovery) run on arrays built here.
+// The projection's consumer test, kept for the node runner of the browser decoder platform: on every committed projection
+// fixture it reproduces expected_v within the fixture's tolerance, the pointwise bound and the region integrals hold and the
+// bound survives every box share. Edge cases (single-value regions, a target out of reach, zero boxes, float32 truth against
+// float64 recovery) run on arrays built here.
 import { writeFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { BAKE, committedBundles, PROVIDER, readBundle } from '../lib/bundle.disk';
-import { bisectionTrace, checkRecovery, infeasibleRegions, projectK1, recoveryInputs, regionIndices, type RecoveryInputs } from './recovery';
+import { BAKE, committedBundles, readBundle } from '../lib/bundle.disk';
+import { checkRecovery, projectK1, recoveryInputs, regionIndices, type RecoveryInputs } from './recovery';
 
 const BOX_SHARES = [0.02, 0.1, 0.25, 0.5, 0.75, 0.9, 1];
 
@@ -18,7 +18,8 @@ function maxAbsDiff(a: ArrayLike<number>, b: ArrayLike<number>): number {
 /** The parity numbers of every fixture, printed once for the report. */
 const parity: Record<string, { maxDiff: number; tolerance: number; ratio: number }> = {};
 
-for (const [label, root] of [['the bake', BAKE], ['the provider tree', PROVIDER]] as const) {
+// the provider tree holds the offset mechanism (offsets.test.ts); the projection fixtures are the committed bake's
+for (const [label, root] of [['the bake', BAKE]] as const) {
   describe(`the browser recovery on every committed fixture of ${label}`, () => {
     for (const c of committedBundles(root)) {
       it(`${c.label}: reproduces expected_v within the tolerance, keeps the bound and the integrals`, async () => {
@@ -54,29 +55,10 @@ for (const [label, root] of [['the bake', BAKE], ['the provider tree', PROVIDER]
           const check = checkRecovery(v, truth, doc.bound.eps, inp.weights, inp.labels, inp.targets, doc.bound.tau);
           expect(check.maxErrOverEps).toBeLessThanOrEqual(1);
           expect(check.violatingValues).toBe(0);
-          const infeasible = new Set(infeasibleRegions(inp, share));
+          const infeasible = new Set(outOfReach(inp, share));
           // a region not marked infeasible reaches its target to rounding
           const residual = regionResidual(inp, v);
           for (let k = 0; k < inp.nRegions; k += 1) if (!infeasible.has(k)) expect(residual[k]).toBeLessThanOrEqual(1e-9 * Math.max(1, Math.abs(inp.targets[k])) + 1e-12);
-        }
-      });
-
-      it(`${c.label}: the bisection trace converges to the exact multiplier`, async () => {
-        const { fixture, bundle } = await readBundle(c);
-        const inp = recoveryInputs(bundle, fixture.n_regions);
-        const { lambda, v } = projectK1(inp);
-        const pick = [0, Math.floor(inp.nRegions / 2), inp.nRegions - 1];
-        for (const k of pick) {
-          const trace = bisectionTrace(inp, k, 70);
-          expect(trace.lambdas.length).toBe(71);
-          expect(trace.exact).toBe(lambda[k]);
-          expect(Math.abs(trace.lambdas[70] - lambda[k])).toBeLessThanOrEqual(fixture.tolerance);
-          const last = trace.values[70];
-          expect(last.length).toBe(trace.indices.length);
-          trace.indices.forEach((idx, j) => expect(Math.abs(last[j] - v[idx])).toBeLessThanOrEqual(fixture.tolerance));
-          // the bracket halves at every step
-          const widths = trace.lambdas.map((_, i) => trace.brackets[i][1] - trace.brackets[i][0]);
-          for (let i = 1; i < widths.length; i += 1) expect(widths[i]).toBeLessThanOrEqual(widths[i - 1] / 2 + 4e-16 * trace.brackets[0][1]);
         }
       });
     }
@@ -88,6 +70,15 @@ it('records the parity numbers of every fixture when TESELA_PARITY_OUT names a f
   if (!process.env.TESELA_PARITY_OUT) return;
   writeFileSync(process.env.TESELA_PARITY_OUT, JSON.stringify(parity, null, 1));
 });
+
+/** The regions whose target no value inside the boxes at this share can reach. */
+function outOfReach(inp: RecoveryInputs, share: number): number[] {
+  return Array.from({ length: inp.nRegions }, (_, k) => k).filter((k) => {
+    const idx = regionIndices(inp, k);
+    const r = idx.reduce((s, i) => s - inp.weights[i] * inp.v0[i], inp.targets[k]);
+    return Math.abs(r) > idx.reduce((s, i) => s + inp.weights[i] * inp.box[i] * share, 0) * (1 + 1e-12);
+  });
+}
 
 /** Per region |sum w v - target|. */
 function regionResidual(inp: RecoveryInputs, v: Float64Array): number[] {
@@ -107,7 +98,7 @@ function build(box: number[], weights: number[], v0: number[], labels: number[],
   };
 }
 
-/** Brute force: bisection of the monotone sum w clip(lam, -b, b) = r on [-max b, max b]. */
+/** Brute force: halving of the bracket of the monotone sum w clip(lam, -b, b) = r on [-max b, max b]. */
 function brute(inp: RecoveryInputs, k: number): number {
   const idx = regionIndices(inp, k);
   if (!idx.length) return 0;
@@ -144,7 +135,7 @@ describe('edge cases of the exact solver', () => {
     expect([...v]).toEqual([0.1, 0.1, -0.2, -0.2]);
     expect(lambda[0]).toBe(0.1);
     expect(lambda[1]).toBe(-0.2);
-    expect(infeasibleRegions(inp, 1)).toEqual([0, 1]);
+    expect(outOfReach(inp, 1)).toEqual([0, 1]);
   });
 
   it('zero boxes keep the exact base values and the multiplier is zero', () => {
@@ -156,7 +147,7 @@ describe('edge cases of the exact solver', () => {
     expect([...s.v]).toEqual([3, 4, 5]);
   });
 
-  it('a mixed region, with zero boxes among positive ones, matches the brute-force bisection', () => {
+  it('a mixed region, with zero boxes among positive ones, matches the brute-force search', () => {
     const inp = build([0, 0.3, 0.1, 0, 0.2], [1, 2, 1, 5, 0.5], [1, 1, 1, 1, 1], [0, 0, 0, 0, 0], [5 + 0.25]);
     const { lambda } = projectK1(inp);
     expect(lambda[0]).toBeCloseTo(brute(inp, 0), 12);
@@ -170,7 +161,7 @@ describe('edge cases of the exact solver', () => {
     expect(v[1]).toBeCloseTo(0.2, 12);
   });
 
-  it('random regions with random boxes agree with the brute-force bisection', () => {
+  it('random regions with random boxes agree with the brute-force search', () => {
     let seed = 12345;
     const rnd = () => ((seed = (seed * 1664525 + 1013904223) % 4294967296) / 4294967296);
     for (let trial = 0; trial < 40; trial += 1) {

@@ -3,7 +3,9 @@
 // decision table and its recommendation (V6), the spectrum ratios and the pruning record. Every number returned is read from
 // an array of the bundle or a cell of the matrix, or computed from them here; none is a constant.
 import type { BundleData } from '../api/artifacts';
+import { offsetTable } from '../engine/offsets';
 import { groupByRegion } from '../engine/recovery';
+import type { Live } from './case-state';
 import type { CaseBundle, MatrixCell, MatrixMethod, MethodMatrix, Text } from '../lib/contract.types';
 
 // ---------------------------------------------------------------------------------------------------------------- selection
@@ -48,7 +50,7 @@ export function availability(view: ViewNeed, data: BundleData): { ok: boolean; m
       need = { grid: (doc.domain.shape ?? []).map((_, d) => `axis.${d}`), latlon: ['lat', 'lon'], mesh2d: ['points', 'cells'], pointcloud: ['points'] }[doc.domain.kind];
       break;
     case 'patch':
-      need = ['truth', 'recovered', 'labels', 'v0', 'box', 'weights', 'targets'];
+      need = ['truth', 'recovered', 'labels', 'prediction', 'weights', 'residual.codes', 'offsets'];
       break;
   }
   const missing = bundle.missing(need);
@@ -78,12 +80,14 @@ export interface LayerNumber {
 }
 
 export interface Layer {
-  id: 'gain' | 'prefixes' | 'residual' | 'base' | 'projected' | 'integral';
+  id: 'gain' | 'prefixes' | 'prediction' | 'codes' | 'recovered' | 'integral';
   title: Text;
   /** The arrays this layer reads that the bundle lacks, by name; empty when it can be shown. */
   missing: string[];
   /** A note when the layer needs the selection to be of the other kind (a leaf for the gain). */
   needs?: 'leaf';
+  /** A sentence the layer says instead of, or besides, a drawn line (the Lorenzo base has no prediction). */
+  note?: Text;
   numbers: LayerNumber[];
 }
 
@@ -95,8 +99,13 @@ function maxAbs(a: ArrayLike<number>, b: ArrayLike<number>, idx: Uint32Array): n
   return m;
 }
 
-/** The layers of one patch, in the order of the recovery, each with the numbers of the patch. `live` is the live lane's recovered field. */
-export function patchLayers(data: BundleData, sel: Selection, live: Float64Array | null): Layer[] {
+/** True when the prediction is zero everywhere: a base that predicts its codes from their neighbours (Lorenzo). */
+export function noPrediction(data: BundleData): boolean {
+  return data.bundle.has('prediction') && data.bundle.values('prediction').every((v) => v === 0);
+}
+
+/** The layers of one patch, in the order of the recovery, each with the numbers of the patch. `live` is the live lane's answer. */
+export function patchLayers(data: BundleData, sel: Selection, live: Live | null): Layer[] {
   const { bundle, doc } = data;
   const { indices } = regionStats(data, sel);
   const truth = bundle.values('truth');
@@ -127,67 +136,63 @@ export function patchLayers(data: BundleData, sel: Selection, live: Float64Array
       : [],
   });
 
-  const rm = bundle.missing(['residual.codes']);
-  const codes = rm.length === 0 ? bundle.raw('residual.codes') : null;
-  let nonzero = 0;
-  let top = 0;
-  if (codes) for (const i of indices) {
-    if (codes[i] !== 0) nonzero += 1;
-    top = Math.max(top, Math.abs(codes[i]));
+  const predictionMissing = bundle.missing(['prediction']);
+  const prediction: Layer = { id: 'prediction', title: t('Prediction', 'Predicción'), missing: predictionMissing, numbers: [] };
+  if (predictionMissing.length === 0) {
+    if (noPrediction(data)) {
+      prediction.note = t(
+        'The Lorenzo base predicts each code from the codes of its neighbours, so there is no prediction of the values to draw.',
+        'La base de Lorenzo predice cada código desde los códigos de sus vecinos, así que no hay predicción de los valores que dibujar.',
+      );
+    } else prediction.numbers = [{ id: 'prediction-error', label: t('Max error of the prediction', 'Error máximo de la predicción'), value: maxAbs(bundle.values('prediction'), truth, indices), unit }];
   }
-  layers.push({
-    id: 'residual',
-    title: t('Residual codes', 'Códigos del residuo'),
-    missing: rm,
-    numbers: codes
-      ? [
-          { id: 'nonzero', label: t('Nonzero codes', 'Códigos no nulos'), value: nonzero },
-          { id: 'top', label: t('Largest code magnitude', 'Mayor magnitud de código'), value: top },
-        ]
-      : [],
-  });
+  layers.push(prediction);
 
-  const v0 = bundle.values('v0');
-  const box = bundle.values('box');
-  let boxTop = 0;
-  let v0Sum = 0;
-  for (const i of indices) {
-    boxTop = Math.max(boxTop, box[i]);
-    v0Sum += v0[i];
-  }
-  layers.push({
-    id: 'base',
-    title: t('Base decode and its box', 'Decodificación base y su caja'),
-    missing: [],
-    numbers: [
-      { id: 'v0mean', label: t('Mean of the base decode', 'Media de la decodificación base'), value: indices.length ? v0Sum / indices.length : null, unit },
-      { id: 'v0err', label: t('Max error of the base decode', 'Error máximo de la decodificación base'), value: maxAbs(v0, truth, indices), unit },
-      { id: 'box', label: t('Box half-width', 'Semiancho de la caja'), value: boxTop, unit },
-    ],
-  });
-
-  const recovered = live ?? bundle.values('recovered');
-  layers.push({
-    id: 'projected',
-    title: t('Projected value', 'Valor proyectado'),
-    missing: [],
-    numbers: [
-      { id: 'err', label: t('Max error of the projected value', 'Error máximo del valor proyectado'), value: maxAbs(recovered, truth, indices), unit },
-      { id: 'shift', label: t('Largest shift from the base decode', 'Mayor desplazamiento desde la base'), value: maxAbs(recovered, v0, indices), unit },
-    ],
-  });
-
-  // the region that holds the patch: its target integral against the achieved one
+  // the region that holds the patch
   const labels = bundle.raw('labels');
   const region = sel.kind === 'region' ? sel.id : indices.length ? labels[indices[0]] : null;
+
+  const liveCodes = live?.codes ?? null;
+  const codeMissing = liveCodes ? [] : bundle.missing(['residual.codes', 'offsets']);
+  const codes = codeMissing.length ? null : (liveCodes ?? bundle.raw('residual.codes'));
+  const codesLayer: Layer = { id: 'codes', title: t('Codes and offset', 'Códigos y desplazamiento'), missing: codeMissing, numbers: [] };
+  if (codes) {
+    let zero = 0;
+    for (const i of indices) if (codes[i] === 0) zero += 1;
+    codesLayer.numbers = [{ id: 'zero', label: t('Codes that are zero', 'Códigos que son cero'), value: zero }];
+    if (live?.k && live.step !== null && live.offsets && region !== null) {
+      const j = live.offsets[region];
+      codesLayer.numbers.push(
+        { id: 'offset', label: t(`Offset of region ${region}`, `Desplazamiento de la región ${region}`), value: offsetTable(live.step, live.k)[j], unit },
+        { id: 'offset-index', label: t(`Offset index j, of K = ${live.k}`, `Índice j del desplazamiento, de K = ${live.k}`), value: j },
+      );
+    }
+  }
+  layers.push(codesLayer);
+
+  const recovered = live?.v ?? bundle.values('recovered');
+  layers.push({
+    id: 'recovered',
+    title: t('Recovered value', 'Valor recuperado'),
+    missing: [],
+    numbers: [{ id: 'err', label: t('Max error of the recovered value', 'Error máximo del valor recuperado'), value: maxAbs(recovered, truth, indices), unit }],
+  });
+
+  // the integral of the region: of the source, of the recovery, and their difference over tau
   const integral: Layer = { id: 'integral', title: t('Region integral', 'Integral de la región'), missing: [], numbers: [] };
   if (region !== null) {
     const w = bundle.values('weights');
+    let source = 0;
     let achieved = 0;
-    for (let i = 0; i < labels.length; i += 1) if (labels[i] === region) achieved += w[i] * recovered[i];
+    for (let i = 0; i < labels.length; i += 1) if (labels[i] === region) {
+      source += w[i] * truth[i];
+      achieved += w[i] * recovered[i];
+    }
+    const tau = live?.tau ?? doc.bound.tau;
     integral.numbers = [
-      { id: 'target', label: t(`Target integral of region ${region}`, `Integral objetivo de la región ${region}`), value: bundle.values('targets')[region] ?? null, unit },
-      { id: 'achieved', label: t('Achieved integral', 'Integral alcanzada'), value: achieved, unit },
+      { id: 'source', label: t(`Integral of the source, region ${region}`, `Integral de la fuente, región ${region}`), value: source, unit },
+      { id: 'recovery', label: t('Integral of the recovery', 'Integral de la recuperación'), value: achieved, unit },
+      { id: 'difference', label: t('Difference over tau', 'Diferencia sobre tau'), value: tau > 0 ? (achieved - source) / tau : 0 },
     ];
   }
   layers.push(integral);
@@ -289,7 +294,7 @@ export function streamBreakdown(doc: CaseBundle): StreamBits[] {
 
 // -------------------------------------------------------------------------------------------------------- V3 and V6, the matrix
 
-export type DistortionMetric = 'max-err' | 'rel-l2';
+export type DistortionMetric = 'max-err' | 'rel-l2' | 'spectrum';
 
 export interface CurvePoint {
   tag: string;
@@ -297,6 +302,9 @@ export interface CurvePoint {
   y: number;
   ciLow: number;
   ciHigh: number;
+  /** The relative L2 errors of the cell, weighted by the quadrature and plain, for the hover line. */
+  relL2Weighted: number | null;
+  relL2: number | null;
 }
 
 export interface Curve {
@@ -304,6 +312,13 @@ export interface Curve {
   name: Text;
   family: MatrixMethod['family'];
   points: CurvePoint[];
+}
+
+/** The distortion of a cell on one measure; the L2 measure is the one with the quadrature weights (the plain one counts values, not area). */
+function distortion(c: MatrixCell, metric: DistortionMetric): number | null {
+  if (metric === 'max-err') return c.max_err_over_eps;
+  if (metric === 'rel-l2') return c.rel_l2_weighted?.median ?? null;
+  return c.spectrum_kept?.median ?? null;
 }
 
 /** One curve per method with measured cells in the case: bits per value against the distortion, loosest bound first. */
@@ -314,11 +329,29 @@ export function rdCurves(matrix: MethodMatrix, caseId: string, metric: Distortio
       .filter((c) => c.case_id === caseId && c.method_id === method.method_id && c.status === 'measured' && c.bpv !== null)
       .sort((a, b) => (order.get(a.bound) ?? 0) - (order.get(b.bound) ?? 0))
       .flatMap((c): CurvePoint[] => {
-        const y = metric === 'max-err' ? c.max_err_over_eps : (c.rel_l2?.median ?? null);
-        return y === null || c.bpv === null ? [] : [{ tag: c.bound, x: c.bpv.median, y, ciLow: c.bpv.ci_low, ciHigh: c.bpv.ci_high }];
+        const y = distortion(c, metric);
+        return y === null || c.bpv === null ? [] : [{ tag: c.bound, x: c.bpv.median, y, ciLow: c.bpv.ci_low, ciHigh: c.bpv.ci_high, relL2Weighted: c.rel_l2_weighted?.median ?? null, relL2: c.rel_l2?.median ?? null }];
       });
     return points.length ? [{ method_id: method.method_id, name: method.name, family: method.family, points }] : [];
   });
+}
+
+/** The band of the spectrum measure: a wavenumber is kept while the recovery's power is within this share of the source's (the pipeline's SPECTRUM_LIMIT). */
+export const SPECTRUM_BAND = 0.01;
+
+/** The last wavenumber up to which the recovery of a method keeps the source's power within the band, or null when the first already departs. */
+export function lastWavenumberKept(data: BundleData, methodId: string): number | null {
+  const { bundle } = data;
+  if (bundle.missing(['spectrum.k', 'spectrum.truth', `spectrum.${methodId}`]).length) return null;
+  const k = bundle.values('spectrum.k');
+  const truth = bundle.values('spectrum.truth');
+  const own = bundle.values(`spectrum.${methodId}`);
+  let last: number | null = null;
+  for (let i = 0; i < k.length; i += 1) {
+    if (Math.abs(own[i] - truth[i]) > SPECTRUM_BAND * truth[i]) break;
+    last = k[i];
+  }
+  return last;
 }
 
 export type Requirement = 'bound' | 'integrals' | 'prefixes';
@@ -363,8 +396,17 @@ export function sortRows(rows: DecisionRow[], by: 'bits' | 'name', lang: 'en' | 
   return out;
 }
 
+/** The number of integral regions of a bundle: one offset (or target) per region, or what the fixture says, or the labels. */
+export function nRegionsOf(data: BundleData): number {
+  const { bundle, fixture } = data;
+  if (bundle.has('offsets')) return bundle.decl('offsets').shape[0];
+  if (bundle.has('targets')) return bundle.decl('targets').shape[0];
+  if (fixture) return fixture.n_regions;
+  return Array.from(bundle.raw('labels')).reduce((m, x) => Math.max(m, x), 0) + 1;
+}
+
 /** The regions of a bundle grouped, for the views that walk them. */
-export const regionsOf = (data: BundleData) => groupByRegion(data.bundle.raw('labels'), data.bundle.decl('targets').shape[0]);
+export const regionsOf = (data: BundleData) => groupByRegion(data.bundle.raw('labels'), nRegionsOf(data));
 
 /** The integral region that holds a selection: itself for a region, the region of the leaf's first value for a leaf. */
 export function regionOf(data: BundleData, sel: Selection): number | null {

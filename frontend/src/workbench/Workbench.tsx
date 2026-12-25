@@ -1,22 +1,22 @@
 // The App route (ADR-0016 s9, ADR-0071): one CaseWorkbench on the ten cases of the matrix. The rail holds the case picker (a
-// metrics-only case is marked and states why), the bounds as variants, the box share of the live recovery, the prefix the
+// metrics-only case is marked and states why), the bounds as variants, the tolerance on the region integrals, the prefix the
 // reader is on and the live values; the instrument holds the question groups: describe (the field and a patch of it), recover
-// (error against bits and the field at the prefix), certify (the projection of a region, step by step), compare (every method
+// (error against bits and the field at the prefix), certify (the offset that holds a region's integral), compare (every method
 // on the rate-distortion plane), decide (which method to use) and the case's write-up. The live lane is the browser's own
-// recovery (engine/recovery.ts) re-run at the rail's box share; the replay lane is the matrix and the committed bundle.
+// recovery (engine/offsets.ts) re-run at the rail's tolerance; the replay lane is the matrix and the committed bundle.
 // Focus mode is on (`focus`): the open group opens in the full viewport with ?focus=1 beside ?case= and ?view=. The URL also
-// holds the bound (?bound=) and the patch (?patch=l12 or r3), so any state can be shared and reloaded.
-import { CaseWorkbench, Knob, Readout, formatNumber, pick, replaceQueryParam, useShellLang, useWorkbenchState, type CaseDef, type WorkbenchGroup } from '@fasl-work/caos-app-shell';
+// holds the bound (?bound=), the tolerance (?tol=) and the patch (?patch=l12 or r3), so any state can be shared and reloaded.
+import { CaseWorkbench, ChipGroup, Knob, Readout, formatNumber, pick, replaceQueryParam, useShellLang, useWorkbenchState, type CaseDef, type WorkbenchGroup } from '@fasl-work/caos-app-shell';
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { isMetricsOnly, loadIndex, useArtifact } from '../api/artifacts';
-import { CaseContext, defaultSelection, metricsNote, useCase, useCaseData, useLive, type CaseState } from './case-state';
+import { CaseContext, PUBLISHED_SHARE, TOLERANCE_SHARES, defaultSelection, metricsNote, parseTolerance, useCase, useCaseData, useLive, type CaseState } from './case-state';
 import { ContextView } from './ContextView';
 import { DecisionView } from './DecisionView';
 import { FieldView } from './FieldView';
 import { availability, formatSelection, parseSelection, type Selection } from './logic';
 import { PatchView } from './PatchView';
 import { PrefixUnavailable, PrefixView } from './PrefixView';
-import { ProjectionView } from './ProjectionView';
+import { OffsetView } from './OffsetView';
 import { RateDistortionView } from './RateDistortionView';
 import { ViewsRow } from '@fasl-work/caos-app-shell';
 import './workbench.css';
@@ -37,9 +37,58 @@ function LiveValues() {
       items={[
         { label: { en: 'Error over eps', es: 'Error sobre eps' }, value: ready ? ready.live.check.maxErrOverEps : null, unitless: true, format: { digits: 4 }, good: 1, bad: 1, better: 'lower' },
         { label: { en: 'Integral error over tau', es: 'Error integral sobre tau' }, value: ready ? ready.live.check.integralErrOverTau : null, unitless: true, format: { digits: 4 }, good: 1, bad: 1, better: 'lower' },
-        { label: { en: 'Bits per value', es: 'Bits por valor' }, value: bits, unit: { en: 'bits', es: 'bits' }, format: { digits: 4 } },
-        { label: { en: 'Regions out of reach', es: 'Regiones fuera de alcance' }, value: ready ? ready.live.infeasible.length : null, unitless: true, format: { decimals: 0 } },
+        { label: { en: 'Bits per value of the published description', es: 'Bits por valor de la descripción publicada' }, value: bits, unit: { en: 'bits', es: 'bits' }, format: { digits: 4 } },
+        { label: { en: 'Number of offsets K', es: 'Número de desplazamientos K' }, value: ready ? ready.live.k : null, unitless: true, format: { decimals: 0 } },
       ]}
+    />
+  );
+}
+
+/** What the live answer is at the tolerance of the rail: the engine's own at the published one, the browser's choice elsewhere. */
+export function EngineNote() {
+  const lang = useShellLang();
+  const c = useCase();
+  const live = c.data.state === 'ready' ? c.live : null;
+  if (!live) return null;
+  if (live.replayed) {
+    return <p className="wb-note" data-engine="replay">{lang === 'es' ? 'Se muestra el campo versionado (reproducción): este paquete no permite repetir la recuperación.' : 'The committed field is shown (replay): this bundle cannot re-run the recovery.'}</p>;
+  }
+  if (live.engine !== null) {
+    return (
+      <p className="wb-note" data-engine={live.engine ? 'reproduced' : 'differs'} role="status">
+        {live.engine
+          ? lang === 'es' ? 'A la tolerancia publicada el navegador reprodujo la respuesta del motor: diferencia 0.' : 'At the published tolerance the browser reproduced the engine’s answer: difference 0.'
+          : lang === 'es' ? 'El navegador NO reprodujo la respuesta del motor.' : 'The browser did NOT reproduce the engine’s answer.'}
+      </p>
+    );
+  }
+  return (
+    <p className="wb-note" data-engine="browser-choice">
+      {lang === 'es'
+        ? 'La elección de desplazamientos del navegador no es la más barata, así que no tiene cifra de bits; los bits salen del barrido de tolerancias y de la matriz.'
+        : 'The browser’s choice of offsets is not the cheapest one, so no bit figure belongs to it; bits come from the tolerance sweep and the matrix.'}
+    </p>
+  );
+}
+
+/** The five tolerances, the published one marked. */
+export function toleranceOptions(disabled = false) {
+  return TOLERANCE_SHARES.map((s) => ({
+    id: String(s),
+    label: { en: `${formatNumber(s, 'en', { digits: 3 })}${s === PUBLISHED_SHARE ? ' (published)' : ''}`, es: `${formatNumber(s, 'es', { digits: 3 })}${s === PUBLISHED_SHARE ? ' (publicada)' : ''}` },
+    disabled,
+  }));
+}
+
+/** The tolerance of the region integrals among the five shares, the published one marked. */
+export function ToleranceControl({ value, onChange, disabled }: { value: number; onChange: (share: number) => void; disabled: boolean }) {
+  return (
+    <ChipGroup
+      id="tolerance"
+      label={{ en: 'Tolerance on each region integral, share of eps times the region’s weight', es: 'Tolerancia en cada integral de región, fracción de eps por el peso de la región' }}
+      options={toleranceOptions(disabled)}
+      value={String(value)}
+      onChange={(id) => onChange(parseTolerance(id))}
     />
   );
 }
@@ -63,7 +112,7 @@ export function Workbench() {
   const [tagState, setTag] = useState<string | null>(() => param('bound'));
   const selected = caseId ?? (index.state === 'ready' ? index.data.default_case : null);
   const [selState, setSelState] = useState<Selection | null>(() => parseSelection(param('patch')));
-  const [share, setShare] = useState(1);
+  const [share, setShare] = useState(() => parseTolerance(param('tol')));
   const [prefix, setPrefix] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [group, setGroup] = useState<string>(() => param('view') ?? 'describe');
@@ -96,6 +145,10 @@ export function Workbench() {
     setPlaying(false);
     replaceQueryParam('case', id);
   }, []);
+  const pickShare = (next: number) => {
+    setShare(next);
+    replaceQueryParam('tol', String(next));
+  };
   const pickBound = (id: string) => {
     setTag(id);
     setPlaying(false);
@@ -116,18 +169,7 @@ export function Workbench() {
     <>{note && <p className="wb-note" data-flag="metrics-only" role="status">{pick(note, lang)}</p>}</>
   ) : (
     <>
-      <Knob
-        id="box-share"
-        label={{ en: 'Share of the box', es: 'Proporción de la caja' }}
-        hint={{ en: 'The part of each value box the live recovery may use; below 1 some regions stop reaching their integral.', es: 'La parte de la caja de cada valor que la recuperación en vivo puede usar; bajo 1 algunas regiones dejan de alcanzar su integral.' }}
-        value={share}
-        min={0.02}
-        max={1}
-        step={0.01}
-        format={{ percent: true, decimals: 0 }}
-        disabled={!ready || !ready.fixture}
-        onChange={setShare}
-      />
+      <ToleranceControl value={live?.replayed ? PUBLISHED_SHARE : share} onChange={pickShare} disabled={!ready || !live || live.replayed} />
       <Knob
         id="prefix"
         label={{ en: 'Prefix', es: 'Prefijo' }}
@@ -144,6 +186,7 @@ export function Workbench() {
         }}
       />
       <LiveValues />
+      <EngineNote />
     </>
   );
   const bounds = m?.bounds ?? [];
@@ -164,7 +207,7 @@ export function Workbench() {
   const allGroups: WorkbenchGroup[] = [
     { id: 'describe', label: { en: 'Describe', es: 'Describir' }, lane: 'live', provenance: 'real', content: <ViewsRow shares={[3, 2]}><FieldView /><PatchView /></ViewsRow> },
     { id: 'recover', label: { en: 'Recover', es: 'Recuperar' }, lane: 'live', provenance: 'real', content: recoverContent },
-    { id: 'certify', label: { en: 'Certify', es: 'Certificar' }, lane: 'live', provenance: 'real', content: <ProjectionView /> },
+    { id: 'certify', label: { en: 'Certify', es: 'Certificar' }, lane: 'live', provenance: 'real', content: <OffsetView /> },
     { id: 'decide', label: { en: 'Decide', es: 'Decidir' }, lane: 'replay', provenance: 'real', content: <DecisionView /> },
   ];
   // a metrics-only case has no field: only the group that works from the matrix alone is offered
@@ -175,7 +218,7 @@ export function Workbench() {
         caseId={selected ?? ''}
         source={m?.real_or_synthetic}
         cases={{ cases, selectedId: selected ?? '', onSelect: pickCase, layout: 'select', deepLink: true }}
-        controls={{ box: share, prefix: Math.min(prefix, Math.max(Q - 1, 0)), patch: selection ? formatSelection(selection) : null }}
+        controls={{ tol: share, prefix: Math.min(prefix, Math.max(Q - 1, 0)), patch: selection ? formatSelection(selection) : null }}
         variants={{
           variants: bounds.map((b) => ({ id: b.tag, label: { en: `Bound ${formatNumber(b.bound_rel * 100, 'en', { digits: 3 })} % of the range`, es: `Cota ${formatNumber(b.bound_rel * 100, 'es', { digits: 3 })} % del rango` }, note: { en: `eps ${formatNumber(b.eps, 'en', { digits: 4 })} ${m?.variable.unit ?? ''}; a tighter bound costs more bits per value.`, es: `eps ${formatNumber(b.eps, 'es', { digits: 4 })} ${m?.variable.unit ?? ''}; una cota más estricta cuesta más bits por valor.` }, lane: 'replay' as const })),
           activeId: tag ?? '',

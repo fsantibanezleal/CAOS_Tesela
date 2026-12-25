@@ -1,25 +1,56 @@
 // The state every view of a case reads: the manifest, the bundle of the selected bound, the method matrix, the live
-// recovery at the box share of the rail, the prefix the reader is on and the patch they picked. The workbench and the
+// recovery at the tolerance of the rail, the prefix the reader is on and the patch they picked. The workbench and the
 // story provide it; each view declares its own data-state from it (loading, unavailable with its reason, or the arrays it
 // lacks), never an empty drawing.
 import { pick, useShellLang, type BiText } from '@fasl-work/caos-app-shell';
 import { createContext, useContext, useMemo, type ReactNode } from 'react';
 import { ArtifactUnavailable, isMetricsOnly, loadBundle, loadManifest, loadMatrix, useArtifact, type BundleData, type Loaded } from '../api/artifacts';
-import { checkRecovery, infeasibleRegions, projectK1, recoveryInputs, type RecoveryCheck, type RecoveryInputs } from '../engine/recovery';
+import { decodeOffsets, nearestConserving, offsetCount, offsetTable, quantizeOffsets, regionErrors, tauPrime } from '../engine/offsets';
+import { checkRecovery, groupByRegion, type RecoveryCheck } from '../engine/recovery';
 import type { CaseManifest, MethodMatrix, Text } from '../lib/contract.types';
-import { parseSelection, type Selection } from './logic';
+import { nRegionsOf, parseSelection, type Selection } from './logic';
+
+/** The tolerances on the region integrals the reader can set, as shares of eps times the weight of a full region. */
+export const TOLERANCE_SHARES = [0.3, 0.1, 0.03, 0.01, 0.003];
+/** The share every bundle is published at. */
+export const PUBLISHED_SHARE = 0.01;
+
+/** The share a `?tol=` names; anything else is the published one. */
+export function parseTolerance(text: string | null | undefined): number {
+  const value = TOLERANCE_SHARES.find((s) => String(s) === text);
+  return value ?? PUBLISHED_SHARE;
+}
+
+export interface LiveInputs {
+  truth: Float64Array;
+  prediction: Float64Array;
+  weights: Float64Array;
+  labels: ArrayLike<number>;
+}
 
 export interface Live {
   share: number;
-  /** The recovered field: the live projection, or the committed one when the recovery fixture is absent. */
+  /** The tolerance on every region integral at this share, and the tolerance less the engine's margins the choice holds. */
+  tau: number;
+  tauP: number | null;
+  /** The recovered field: the live one, or the committed one when the recovery fixture is absent. */
   v: Float64Array;
-  lambda: Float64Array | null;
-  infeasible: number[];
+  /** K, the step, the offset index of every region and the codes; null on a replay. */
+  k: number | null;
+  step: number | null;
+  offsets: Int32Array | null;
+  codes: ArrayLike<number> | null;
+  /** The integral of the recovery less that of the source, per region. */
+  errors: Float64Array;
+  /** The regions that no offset conserves (none, by the theorem). */
+  failed: number[];
   check: RecoveryCheck;
+  /** At the published share: whether the values equal the engine's, with no difference. Null elsewhere. */
+  engine: boolean | null;
   /** True when the field is the precomputed one (no recovery fixture): the lane is the replay. */
   replayed: boolean;
   ms: number;
-  inputs: RecoveryInputs | null;
+  inputs: LiveInputs | null;
 }
 
 export interface CaseState {
@@ -28,6 +59,7 @@ export interface CaseState {
   manifest: Loaded<CaseManifest>;
   data: Loaded<BundleData>;
   matrix: Loaded<MethodMatrix>;
+  /** The tolerance share of the rail. */
   share: number;
   /** The prefix the reader is on, an index into the description's prefixes. */
   prefix: number;
@@ -50,22 +82,101 @@ export function useCase(): CaseState {
   return state;
 }
 
-/** The live lane at one box share: the engine's projection re-run in the browser, and the checks of its result. */
+function regionErrorsOf(v: ArrayLike<number>, truth: ArrayLike<number>, weights: ArrayLike<number>, labels: ArrayLike<number>, nRegions: number): Float64Array {
+  const sum = new Float64Array(nRegions);
+  const source = new Float64Array(nRegions);
+  for (let i = 0; i < v.length; i += 1) {
+    sum[labels[i]] += weights[i] * v[i];
+    source[labels[i]] += weights[i] * truth[i];
+  }
+  return sum.map((x, r) => x - source[r]);
+}
+
+/**
+ * The live lane at one tolerance share. At the published share the encoder's own offsets decode, and the values are compared
+ * with the engine's. At another share K follows from the tolerance and, in each region, the conserving offset nearest in value to
+ * the encoder's own is taken (the choice is not the cheapest one). Without the offsets of a recovery fixture it is a replay.
+ */
 export function computeLive(data: BundleData, share: number): Live {
   const { bundle, fixture, doc } = data;
   const truth = bundle.values('truth');
-  const nRegions = bundle.decl('targets').shape[0];
-  const inputs = recoveryInputs(bundle, nRegions);
-  const t0 = performance.now();
-  if (!fixture) {
+  const weights = bundle.values('weights');
+  const labels = bundle.raw('labels');
+  const nRegions = nRegionsOf(data);
+  const usable = fixture && fixture.mechanism === 'offset' && fixture.step !== undefined && fixture.offset_count !== undefined && bundle.missing(['prediction', 'residual.codes', 'offsets', 'expected_v']).length === 0;
+  if (!usable) {
     const v = bundle.values('recovered');
-    const check = checkRecovery(v, truth, doc.bound.eps, inputs.weights, inputs.labels, inputs.targets, doc.bound.tau);
-    return { share: 1, v, lambda: null, infeasible: [], check, replayed: true, ms: 0, inputs };
+    const tau = doc.bound.tau;
+    return {
+      share: PUBLISHED_SHARE, tau, tauP: null, v, k: null, step: null, offsets: null, codes: null,
+      errors: regionErrorsOf(v, truth, weights, labels, nRegions), failed: [],
+      check: checkRecovery(v, truth, doc.bound.eps, weights, labels, nRegions, tau), engine: null, replayed: true, ms: 0, inputs: null,
+    };
   }
-  const { v, lambda } = projectK1(inputs, share);
+  const step = fixture.step!;
+  const own = bundle.raw('offsets');
+  const prediction = bundle.values('prediction');
+  const inputs: LiveInputs = { truth, prediction, weights, labels };
+  const published = share === PUBLISHED_SHARE;
+  const tau = published ? doc.bound.tau : (doc.bound.tau * share) / PUBLISHED_SHARE;
+  const t0 = performance.now();
+  const { order, starts } = groupByRegion(labels, nRegions);
+  let wMax = 0;
+  let nMax = 0;
+  for (let r = 0; r < nRegions; r += 1) {
+    let w = 0;
+    for (let n = starts[r]; n < starts[r + 1]; n += 1) w += weights[order[n]];
+    wMax = Math.max(wMax, w);
+    nMax = Math.max(nMax, starts[r + 1] - starts[r]);
+  }
+  const tauP = tauPrime({ tau, delta: doc.bound.delta, eps: doc.bound.eps, vmin: doc.variable.min, vmax: doc.variable.max, nMax, wMax });
+  let k = fixture.offset_count!;
+  let offsets = Int32Array.from(own);
+  let codes: ArrayLike<number> = bundle.raw('residual.codes');
+  const failed: number[] = [];
+  if (!published) {
+    const ownTable = offsetTable(step, k);
+    k = offsetCount(doc.bound.eps_q, wMax, tauP);
+    offsets = new Int32Array(nRegions);
+    for (let r = 0; r < nRegions; r += 1) {
+      const choice = nearestConserving({ truth, prediction, weights, indices: order.subarray(starts[r], starts[r + 1]) }, step, k, tauP, ownTable[own[r]]);
+      offsets[r] = choice.j;
+      if (!choice.found) failed.push(r);
+    }
+    codes = quantizeOffsets({ truth, prediction, offsets, step, offsetCount: k, labels });
+  }
+  const v = decodeOffsets({ prediction, codes, offsets, step, offsetCount: k, labels });
   const ms = performance.now() - t0;
-  const check = checkRecovery(v, truth, doc.bound.eps, inputs.weights, inputs.labels, inputs.targets, doc.bound.tau);
-  return { share, v, lambda, infeasible: infeasibleRegions(inputs, share), check, replayed: false, ms, inputs };
+  const errors = regionErrorsOf(v, truth, weights, labels, nRegions);
+  if (published) errors.forEach((e, r) => { if (Math.abs(e) > tau) failed.push(r); });
+  let engine: boolean | null = null;
+  if (published) {
+    const expected = bundle.values('expected_v');
+    engine = v.every((x, i) => x === expected[i]);
+  }
+  return {
+    share, tau, tauP, v, k, step, offsets, codes, errors, failed,
+    check: checkRecovery(v, truth, doc.bound.eps, weights, labels, nRegions, tau), engine, replayed: false, ms, inputs,
+  };
+}
+
+const conserving = new WeakMap<Live, number[]>();
+
+/** How many of the K offsets conserve each region (all of them evaluated once per answer); null on a replay. */
+export function conservingCounts(live: Live): number[] | null {
+  const { inputs, k, step, tauP } = live;
+  if (!inputs || k === null || step === null || tauP === null) return null;
+  const hit = conserving.get(live);
+  if (hit) return hit;
+  const { order, starts } = groupByRegion(inputs.labels, live.errors.length);
+  const counts = Array.from({ length: live.errors.length }, (_, r) => {
+    const e = regionErrors({ ...inputs, indices: order.subarray(starts[r], starts[r + 1]) }, step, k);
+    let n = 0;
+    for (const x of e) if (Math.abs(x) <= tauP) n += 1;
+    return n;
+  });
+  conserving.set(live, counts);
+  return counts;
 }
 
 export function useLive(data: BundleData | null, share: number): Live | null {
@@ -92,7 +203,7 @@ export function useCaseData({ caseId, tag }: CaseInput): { manifest: Loaded<Case
 export function defaultSelection(data: BundleData, wanted: string | null): Selection {
   const parsed = parseSelection(wanted);
   const nLeaves = data.bundle.has('tess.leaf') ? data.doc.tessellation.n_leaves : 0;
-  const nRegions = data.bundle.decl('targets').shape[0];
+  const nRegions = nRegionsOf(data);
   if (parsed && parsed.kind === 'leaf' && parsed.id < nLeaves) return parsed;
   if (parsed && parsed.kind === 'region' && parsed.id < nRegions) return parsed;
   return nLeaves ? { kind: 'leaf', id: 0 } : { kind: 'region', id: 0 };

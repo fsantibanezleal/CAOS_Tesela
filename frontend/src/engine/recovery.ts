@@ -1,10 +1,8 @@
-// The live lane's recovery: a TypeScript port of the certified projection of the engine (teselado.certify `_solve_k1` and
-// `project`, one functional per region), reproducing the engine's reference within the fixture's decoder tolerance, and the
-// checks the browser makes of its own result. Per region r = target - sum w v0; for r >= 0 the multiplier mu solves
-// sum w min(mu, b) = |r|, a piecewise linear function whose breakpoints are the sorted boxes, found in one pass over the
-// values sorted by box within the region; it saturates at the largest box when the target is out of reach; the sign of r
-// gives the sign of lambda. Then v = v0 + clip(lambda, -b, b), in float64. Whatever lambda is, the clip keeps
-// |v - v0| <= b, so the bound |v - u| <= eps_q + b + delta <= eps holds at any box share b' <= b.
+// Grouping by region, the checks a recovered field must pass, and the certified projection of the engine (teselado.certify
+// `_solve_k1` and `project`, one functional per region), ported for the bases without a quantizer grid: no bundle holds it, and
+// the node runner of the browser decoder platform (scripts/browser-decoder.mjs) decodes its fixtures with it. Per region
+// r = target - sum w v0; the multiplier solves sum w min(mu, b) = |r|, found in one pass over the values sorted by box; then
+// v = v0 + clip(lambda, -b, b), in float64. Whatever lambda is, the clip keeps |v - v0| <= b.
 import type { LoadedBundle } from '../lib/bundle';
 
 export interface RecoveryInputs {
@@ -110,78 +108,6 @@ export function projectK1(inp: RecoveryInputs, boxShare = 1): Projection {
   return { v, lambda };
 }
 
-/** The regions whose target the projection cannot reach at this box share: |r| > sum w b' (the saturated ones). */
-export function infeasibleRegions(inp: RecoveryInputs, boxShare = 1): number[] {
-  const cap = new Float64Array(inp.nRegions);
-  const r = Float64Array.from(inp.targets);
-  for (let i = 0; i < inp.v0.length; i += 1) {
-    const k = inp.labels[i];
-    cap[k] += inp.weights[i] * scaled(inp.box[i], boxShare);
-    r[k] -= inp.weights[i] * inp.v0[i];
-  }
-  const out: number[] = [];
-  for (let k = 0; k < inp.nRegions; k += 1) if (Math.abs(r[k]) > cap[k] * (1 + 1e-12)) out.push(k);
-  return out;
-}
-
-export interface BisectionTrace {
-  region: number;
-  /** The values of the region, as indices into the field. */
-  indices: number[];
-  /** The iterate of every step, 0 to `steps`: the midpoint of the bracket before it is cut. */
-  lambdas: number[];
-  /** The bracket [lo, hi] at the start of every step; the last entry is the bracket after the final cut. */
-  brackets: [number, number][];
-  /** The values v of the region at each iterate. */
-  values: Float64Array[];
-  /** The exact multiplier of the solver the iterates converge to. */
-  exact: number;
-  /** r = target - sum w v0 of the region. */
-  residual: number;
-}
-
-/**
- * The teaching trace of the projection of one region: bisection on the monotone phi(lambda) = sum w clip(lambda, -b, b) - r
- * over [-max b, max b], and the values at each iterate. After `steps` cuts the iterate is within max b / 2^steps of the
- * exact lambda (a region out of reach converges to the box edge, which is the solver's saturation).
- */
-export function bisectionTrace(inp: RecoveryInputs, region: number, steps: number, boxShare = 1): BisectionTrace {
-  const indices = regionIndices(inp, region);
-  let r = inp.targets[region];
-  let top = 0;
-  for (const i of indices) {
-    r -= inp.weights[i] * inp.v0[i];
-    top = Math.max(top, scaled(inp.box[i], boxShare));
-  }
-  const phi = (lam: number) => {
-    let s = -r;
-    for (const i of indices) {
-      const b = scaled(inp.box[i], boxShare);
-      s += inp.weights[i] * Math.max(-b, Math.min(b, lam));
-    }
-    return s;
-  };
-  const at = (lam: number) => Float64Array.from(indices, (i) => {
-    const b = scaled(inp.box[i], boxShare);
-    return inp.v0[i] + Math.max(-b, Math.min(b, lam));
-  });
-  let lo = -top;
-  let hi = top;
-  const lambdas: number[] = [];
-  const brackets: [number, number][] = [];
-  const values: Float64Array[] = [];
-  for (let s = 0; s <= steps; s += 1) {
-    const mid = (lo + hi) / 2;
-    brackets.push([lo, hi]);
-    lambdas.push(mid);
-    values.push(at(mid));
-    if (phi(mid) < 0) lo = mid;
-    else hi = mid;
-  }
-  const { order, starts } = groupByRegion(inp.labels, inp.nRegions);
-  return { region, indices, lambdas, brackets, values, exact: solveRegion(inp, order.subarray(starts[region], starts[region + 1]), boxShare), residual: r };
-}
-
 export interface RecoveryCheck {
   /** max |v - truth| */
   maxErr: number;
@@ -189,23 +115,24 @@ export interface RecoveryCheck {
   /** max over regions of |sum w v - sum w truth|, and over tau. */
   maxIntErr: number;
   integralErrOverTau: number;
-  /** max over regions of |sum w v - target| over tau: how far the projection is from the encoded integrals. */
-  targetResidualOverTau: number;
   violatingValues: number;
   violatingRegions: number;
 }
 
-/** The checks of a recovered field: the pointwise bound against the truth and every region integral against tau. */
+/**
+ * The checks of a recovered field: the pointwise bound against the truth and every region integral against tau. `regions` is
+ * the number of regions, or an array with one entry per region.
+ */
 export function checkRecovery(
   v: ArrayLike<number>,
   truth: ArrayLike<number>,
   eps: number,
   weights: ArrayLike<number>,
   labels: ArrayLike<number>,
-  targets: ArrayLike<number>,
+  regions: ArrayLike<number> | number,
   tau: number,
 ): RecoveryCheck {
-  const nRegions = targets.length;
+  const nRegions = typeof regions === 'number' ? regions : regions.length;
   const sumV = new Float64Array(nRegions);
   const sumU = new Float64Array(nRegions);
   let maxErr = 0;
@@ -218,13 +145,11 @@ export function checkRecovery(
     sumU[labels[i]] += weights[i] * truth[i];
   }
   let maxInt = 0;
-  let maxTarget = 0;
   let violatingRegions = 0;
   for (let k = 0; k < nRegions; k += 1) {
     const e = Math.abs(sumV[k] - sumU[k]);
     if (e > maxInt) maxInt = e;
     if (e > tau) violatingRegions += 1;
-    maxTarget = Math.max(maxTarget, Math.abs(sumV[k] - targets[k]));
   }
-  return { maxErr, maxErrOverEps: maxErr / eps, maxIntErr: maxInt, integralErrOverTau: maxInt / tau, targetResidualOverTau: maxTarget / tau, violatingValues, violatingRegions };
+  return { maxErr, maxErrOverEps: maxErr / eps, maxIntErr: maxInt, integralErrOverTau: maxInt / tau, violatingValues, violatingRegions };
 }

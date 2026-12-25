@@ -4,13 +4,13 @@ import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'reac
 import { loadIndex, useArtifact, type BundleData } from '../api/artifacts';
 import { caseAbsent } from '../readiness/readiness';
 import { useReadiness } from '../readiness/useReadiness';
-import { CaseContext, LoadFailure, Loading, defaultSelection, metricsNote, useCaseData, useLive, type CaseState } from '../workbench/case-state';
+import { CaseContext, LoadFailure, Loading, PUBLISHED_SHARE, conservingCounts, defaultSelection, metricsNote, parseTolerance, useCaseData, useLive, type CaseState } from '../workbench/case-state';
 import { DecisionView } from '../workbench/DecisionView';
 import { FieldView } from '../workbench/FieldView';
 import { PatchView } from '../workbench/PatchView';
 import { PrefixView } from '../workbench/PrefixView';
-import { BISECTION_STEPS, ProjectionView } from '../workbench/ProjectionView';
-import { decisionRows, formatSelection, parseSelection, regionsOf, streamBreakdown, type Selection } from '../workbench/logic';
+import { OffsetView } from '../workbench/OffsetView';
+import { decisionRows, formatSelection, nRegionsOf, parseSelection, regionOf, regionsOf, streamBreakdown, type Selection } from '../workbench/logic';
 import './story.css';
 
 /**
@@ -72,13 +72,16 @@ export interface StoryNumbers {
   eps: number;
   tau: number;
   nRegions: number;
-  /** The largest integral target over the regions, from the bundle's targets array. */
+  /** The largest region integral of the source over the regions, from the truth, the weights and the labels. */
   largestIntegral: number;
   bitsPerValue: number;
   streams: { name: string; bitsPerValue: number }[];
   maxErrOverEps: number;
   integralErrOverTau: number;
-  nOutOfReach: number;
+  /** The regions with an offset that holds them; the offsets tried per region (K) and the median number that conserve a region. */
+  nCertified: number;
+  offsetsPerRegion: number | null;
+  medianConserving: number | null;
   replayed: boolean;
   recommended: { name: { en: string; es: string }; bpv: number } | null;
   nMeeting: number;
@@ -90,9 +93,16 @@ export function storyNumbers(state: Pick<CaseState, 'tag' | 'data' | 'manifest' 
   if (state.data.state !== 'ready' || state.manifest.state !== 'ready' || !state.live) return null;
   const { doc, bundle } = state.data.data;
   const m = state.manifest.data;
-  const targets = bundle.values('targets');
-  let largest = 0;
-  for (const t of targets) largest = Math.max(largest, Math.abs(t));
+  const nRegions = nRegionsOf(state.data.data);
+  const truth = bundle.values('truth');
+  const weights = bundle.values('weights');
+  const labels = bundle.raw('labels');
+  const integrals = new Float64Array(nRegions);
+  for (let i = 0; i < truth.length; i += 1) integrals[labels[i]] += weights[i] * truth[i];
+  const largest = integrals.reduce((m, x) => Math.max(m, Math.abs(x)), 0);
+  const counts = conservingCounts(state.live);
+  const sorted = counts ? [...counts].sort((a, b) => a - b) : null;
+  const median = sorted && sorted.length ? (sorted[(sorted.length - 1) >> 1] + sorted[sorted.length >> 1]) / 2 : null;
   const streams = streamBreakdown(doc);
   const rows = state.matrix.state === 'ready' ? decisionRows(state.matrix.data, m.case_id, state.tag, 'integrals') : { rows: [], recommended: null };
   const best = rows.rows.find((r) => r.method_id === rows.recommended);
@@ -101,13 +111,15 @@ export function storyNumbers(state: Pick<CaseState, 'tag' | 'data' | 'manifest' 
     nValues: doc.domain.n_values,
     eps: doc.bound.eps,
     tau: doc.bound.tau,
-    nRegions: targets.length,
+    nRegions,
     largestIntegral: largest,
     bitsPerValue: streams.reduce((s, x) => s + x.bitsPerValue, 0),
     streams: streams.map((s) => ({ name: s.name, bitsPerValue: s.bitsPerValue })),
     maxErrOverEps: state.live.check.maxErrOverEps,
     integralErrOverTau: state.live.check.integralErrOverTau,
-    nOutOfReach: state.live.infeasible.length,
+    nCertified: nRegions - state.live.failed.length,
+    offsetsPerRegion: state.live.k,
+    medianConserving: median,
     replayed: state.live.replayed,
     recommended: best ? { name: best.name, bpv: best.bpv.median } : null,
     nMeeting: rows.rows.filter((r) => r.meets).length,
@@ -119,6 +131,7 @@ export function Story() {
   const lang = useShellLang();
   const { step = 'measure' } = useParams();
   const [query] = useSearchParams();
+  const share = parseTolerance(query.get('tol'));
   const navigate = useNavigate();
   const [stageBand, setStageBand] = useState(0);
   const readiness = useReadiness();
@@ -129,7 +142,7 @@ export function Story() {
   const m = manifest.state === 'ready' && manifest.data.case_id === caseId ? manifest.data : null;
   const tag = m ? (m.bounds.some((b) => b.tag === query.get('bound')) ? query.get('bound')! : m.default_bound) : null;
   const ready = data.state === 'ready' && m && data.data.manifest.case_id === caseId && data.data.tag === tag ? data.data : null;
-  const live = useLive(ready, 1);
+  const live = useLive(ready, share);
   const selectedId = useLinkedView((state) => state.selectedId);
   const cursor = useLinkedCursor();
   const selection: Selection | null = useMemo(() => (ready ? defaultSelection(ready, selectedId ? formatSelection(parseSelection(selectedId) ?? { kind: 'region', id: 0 }) : null) : null), [ready, selectedId]);
@@ -143,7 +156,7 @@ export function Story() {
   const absent = m && indexEntry ? caseAbsent(readiness ?? null, m.case_id, indexEntry.manifest_path) : false;
   const note = metricsNote(m);
 
-  const state: CaseState = { caseId: caseId ?? '', tag: tag ?? '', manifest, data, matrix, share: 1, prefix, setPrefix, playing, setPlaying, selection, select: () => undefined, live };
+  const state: CaseState = { caseId: caseId ?? '', tag: tag ?? '', manifest, data, matrix, share, prefix, setPrefix, playing, setPlaying, selection, select: () => undefined, live };
   const nums = storyNumbers(state);
 
   if (!ready || !nums || !m || !tag || absent) {
@@ -179,9 +192,9 @@ export function Story() {
       { id: 'int', eyebrow: { en: 'REGION INTEGRAL OVER TAU', es: 'INTEGRAL DE REGIÓN SOBRE TAU' }, value: f(nums.integralErrOverTau), unit: { en: 'at most 1 holds every integral', es: 'a lo más 1 cumple cada integral' }, state: nums.integralErrOverTau <= 1 ? 'normal' : 'warning', anchor: { x: 0.65, y: 0.6 }, source },
     ],
     certify: [
-      { id: 'regions', eyebrow: { en: 'REGIONS CERTIFIED', es: 'REGIONES CERTIFICADAS' }, value: formatNumber(nums.nRegions - nums.nOutOfReach, lang, { decimals: 0 }), unit: { en: `of ${nums.nRegions}`, es: `de ${nums.nRegions}` }, state: 'selected', anchor: { x: 0.3, y: 0.5 }, source },
-      { id: 'reach', eyebrow: { en: 'REGIONS OUT OF REACH', es: 'REGIONES FUERA DE ALCANCE' }, value: formatNumber(nums.nOutOfReach, lang, { decimals: 0 }), unit: { en: 'regions', es: 'regiones' }, state: nums.nOutOfReach ? 'warning' : 'normal', anchor: { x: 0.7, y: 0.4 }, source },
-      { id: 'largest', eyebrow: { en: 'LARGEST REGION INTEGRAL', es: 'MAYOR INTEGRAL DE REGIÓN' }, value: f(nums.largestIntegral), unit: { en: `${unit} times weight`, es: `${unit} por peso` }, state: 'normal', anchor: { x: 0.5, y: 0.8 }, source },
+      { id: 'regions', eyebrow: { en: 'REGIONS CERTIFIED', es: 'REGIONES CERTIFICADAS' }, value: formatNumber(nums.nCertified, lang, { decimals: 0 }), unit: { en: `of ${nums.nRegions}`, es: `de ${nums.nRegions}` }, state: nums.nCertified === nums.nRegions ? 'selected' : 'warning', anchor: { x: 0.3, y: 0.5 }, source },
+      { id: 'offsets', eyebrow: { en: 'OFFSETS TRIED PER REGION', es: 'DESPLAZAMIENTOS PROBADOS POR REGIÓN' }, value: nums.offsetsPerRegion === null ? '-' : formatNumber(nums.offsetsPerRegion, lang, { decimals: 0 }), unit: { en: 'offsets (K)', es: 'desplazamientos (K)' }, state: 'normal', anchor: { x: 0.7, y: 0.4 }, source },
+      { id: 'conserving', eyebrow: { en: 'MEDIAN NUMBER THAT CONSERVE', es: 'MEDIANA DE LOS QUE CONSERVAN' }, value: nums.medianConserving === null ? '-' : f(nums.medianConserving), unit: { en: 'offsets per region', es: 'desplazamientos por región' }, state: 'normal', anchor: { x: 0.5, y: 0.8 }, source },
     ],
     decide: [
       { id: 'rec', eyebrow: { en: 'CHEAPEST METHOD THAT KEEPS THE INTEGRALS', es: 'MÉTODO MÁS BARATO QUE CUMPLE LAS INTEGRALES' }, value: nums.recommended ? pick(nums.recommended.name, lang) : '-', unit: nums.recommended ? { en: `${f(nums.recommended.bpv)} bits per value`, es: `${f(nums.recommended.bpv)} bits por valor` } : { en: 'none measured', es: 'ninguno medido' }, state: 'selected', anchor: { x: 0.3, y: 0.4 }, source: matrixSource },
@@ -193,7 +206,7 @@ export function Story() {
     measure: <FieldView />,
     describe: <PatchView />,
     recover: <PrefixView />,
-    certify: <ProjectionView />,
+    certify: <OffsetView />,
     decide: <DecisionView />,
   };
   const text: Record<StoryStepId, { verb: { en: string; es: string }; headline: { en: string; es: string }; summary: { en: string; es: string }; body: ReactNode }> = {
@@ -213,13 +226,15 @@ export function Story() {
       verb: { en: 'Recover it', es: 'Recuperarlo' },
       headline: { en: `Largest error is ${f(nums.maxErrOverEps)} of the bound`, es: `El error máximo es ${f(nums.maxErrOverEps)} de la cota` },
       summary: { en: 'The browser re-runs the recovery and measures its own result against the original.', es: 'El navegador repite la recuperación y mide su propio resultado contra el original.' },
-      body: <p>{nums.replayed ? t('The committed recovery is shown (no recovery fixture for this bound).', 'Se muestra la recuperación guardada (esta cota no tiene fixture de recuperación).') : t('Recomputed in this page from the decoded values and their boxes.', 'Recalculado en esta página desde los valores decodificados y sus cajas.')} {t('Largest error over eps:', 'Error máximo sobre eps:')} <strong>{f(nums.maxErrOverEps)}</strong>.</p>,
+      body: <p>{nums.replayed ? t('The committed recovery is shown (no recovery fixture for this bound).', 'Se muestra la recuperación guardada (esta cota no tiene fixture de recuperación).') : t('Recomputed in this page from the prediction, the codes and one offset per region.', 'Recalculado en esta página desde la predicción, los códigos y un desplazamiento por región.')} {t('Largest error over eps:', 'Error máximo sobre eps:')} <strong>{f(nums.maxErrOverEps)}</strong>.</p>,
     },
     certify: {
       verb: { en: 'Certify the integrals', es: 'Certificar las integrales' },
       headline: { en: `Largest region integral error is ${f(nums.integralErrOverTau)} of its tolerance`, es: `El mayor error integral de región es ${f(nums.integralErrOverTau)} de su tolerancia` },
-      summary: { en: 'One multiplier per region moves every value inside its box until the integral is right.', es: 'Un multiplicador por región mueve cada valor dentro de su caja hasta que la integral sea la correcta.' },
-      body: <p>{formatNumber(nums.nOutOfReach, lang, { decimals: 0 })} {t('of', 'de')} {formatNumber(nums.nRegions, lang, { decimals: 0 })} {t('regions are out of reach at this box.', 'regiones quedan fuera de alcance con esta caja.')}</p>,
+      summary: nums.offsetsPerRegion === null
+        ? { en: 'The committed recovery is shown: the offsets of this bound are not in the build.', es: 'Se muestra la recuperación guardada: los desplazamientos de esta cota no están en el build.' }
+        : { en: `One offset per region, taken among ${formatNumber(nums.offsetsPerRegion, 'en', { decimals: 0 })}, holds its integral; every value stays in its bound.`, es: `Un desplazamiento por región, tomado entre ${formatNumber(nums.offsetsPerRegion, 'es', { decimals: 0 })}, conserva su integral; cada valor queda dentro de su cota.` },
+      body: <p>{formatNumber(nums.nCertified, lang, { decimals: 0 })} {t('of', 'de')} {formatNumber(nums.nRegions, lang, { decimals: 0 })} {t('regions hold their integral within the tolerance.', 'regiones conservan su integral dentro de la tolerancia.')} {t('The integral of the', 'La integral de la')} {m.variable.name} {t('over the largest region is', 'sobre la mayor región es')} <strong>{f(nums.largestIntegral)}</strong>.</p>,
     },
     decide: {
       verb: { en: 'Decide', es: 'Decidir' },
@@ -229,8 +244,19 @@ export function Story() {
     },
   };
   const chips = storyRegions(ready);
+  const region = (selection ? regionOf(ready, selection) : null) ?? 0;
+  const taken = live?.offsets ? live.offsets[region] : 0;
+  const scrubs: Partial<Record<StoryStepId, { max: number; value: number; text: string; label: string }>> = {
+    recover: ready.doc.prefixes.length > 1
+      ? { max: ready.doc.prefixes.length - 1, value: prefix, text: t('Levels of the stream that have arrived', 'Niveles del flujo que han llegado'), label: t('Scrub the prefix level', 'Recorrer el nivel del prefijo') }
+      : undefined,
+    certify: live?.k && live.k > 1
+      ? { max: live.k - 1, value: Math.max(0, Math.min(live.k - 1, Math.round(cursor.cursor ?? taken))), text: t('Offset of the selected region', 'Desplazamiento de la región elegida'), label: t('Scrub the offsets of the selected region', 'Recorrer los desplazamientos de la región elegida') }
+      : undefined,
+  };
   const chipLabel = (c: { region: number; n: number }) => `${t('Region', 'Región')} ${c.region} (${formatNumber(c.n, lang, { decimals: 0 })})`;
   const params = new URLSearchParams({ case: m.case_id, bound: tag });
+  if (share !== PUBLISHED_SHARE) params.set('tol', String(share));
   if (safeFrom) params.set('from', safeFrom);
   const steps: StoryStep[] = STORY_STEPS.map((id, i) => ({
     id,
@@ -246,7 +272,7 @@ export function Story() {
         <h2>{pick(text[id].verb, lang)}</h2>
         {text[id].body}
         <div className="template-story-chips" role="group" aria-label={t('Select a region', 'Elegir una región')}>{chips.map((c) => <RegionChip key={c.id} id={c.id} side="panel" label={chipLabel(c)} />)}</div>
-        <label className="template-story-scrub"><span {...cursor.markerProps}>{t('Scrub the iteration and the level', 'Recorrer la iteración y el nivel')} {Math.round(cursor.cursor ?? 0)}</span><input type="range" min={0} max={BISECTION_STEPS} step={1} {...cursor.inputProps} aria-label={t('Scrub the bisection iteration and the prefix level', 'Recorrer la iteración de la bisección y el nivel del prefijo')} /></label>
+        {scrubs[id] && <label className="template-story-scrub"><span {...cursor.markerProps}>{scrubs[id]!.text}: {formatNumber(scrubs[id]!.value, lang, { decimals: 0 })}</span><input type="range" min={0} max={scrubs[id]!.max} step={1} {...cursor.inputProps} value={scrubs[id]!.value} aria-label={scrubs[id]!.label} /></label>}
         <p><strong>{pick(m.title, lang)}</strong> · {m.case_id} · {tag}</p>
         <span className="badge" data-provenance={m.real_or_synthetic}>{m.real_or_synthetic === 'real' ? t('Real data', 'Datos reales') : t('Synthetic data', 'Datos sintéticos')}</span>
       </section>
