@@ -21,7 +21,7 @@ from pipeline.model import learned
 from pipeline.stages import infer
 
 ROOT = Path(__file__).resolve().parents[2]
-PIN = "0.1.4"
+PIN = "0.1.5"
 BEFORE = {
     "lorenzo": {
         "streams": {
@@ -76,11 +76,13 @@ def fixture_inputs():
 
 
 def digest(desc) -> dict:
-    """The SHA-256 of every stream and of the header without ``crc32`` and the engine version."""
+    """The SHA-256 of every stream and of the header without ``crc32``, the engine version and the decoder precision (a header
+    key a learned description has since 0.1.5)."""
     parsed = Description.from_bytes(desc.to_bytes())
     header = json.loads(json.dumps(parsed.header))
     header.pop("crc32", None)
     header["codec"].pop("engine_version", None)
+    header["codec"].get("params", {}).pop("decoder_precision", None)
     return {"streams": {n: hashlib.sha256(x).hexdigest() for n, x in parsed.streams},
             "header": hashlib.sha256(json.dumps(header, sort_keys=True).encode()).hexdigest()}
 
@@ -123,5 +125,6 @@ def test_the_tessellation_with_plain_coding_writes_the_earlier_bytes_and_adaptiv
     field, domain, bound, vrange = fixture_inputs()
     plain = codec.variant(residual_coding="plain").encode(field, domain, bound.eps, value_range=vrange)
     adaptive = codec.variant(residual_coding="adaptive").encode(field, domain, bound.eps, value_range=vrange)
+    assert Description.from_bytes(plain.to_bytes()).header["codec"]["params"]["decoder_precision"] == "double"
     assert digest(plain) == TESSELLATION_BEFORE
     assert np.int64(adaptive.payload_bits) <= plain.payload_bits

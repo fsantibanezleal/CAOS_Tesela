@@ -152,15 +152,12 @@ verified on 2026-12-18 on its package index; `scripts/check_tech_matrix.py` fail
 
 | component | package | version | use | alternative considered |
 |---|---|---|---|---|
-| engine | teselado | 0.1.4 | the methods: domains, trees, quantizers, codecs, learned tokenizers, certified recovery, tessellation, metrics | an internal package, forbidden by the no-internal-packages rule |
+| engine | teselado | 0.1.5 | the methods: domains, trees, quantizers, codecs, learned tokenizers, certified recovery, tessellation, metrics | an internal package, forbidden by the no-internal-packages rule |
 | engine | numpy | 2.5.5 | arrays everywhere | none |
 | engine | scipy | 1.18.1 | cKDTree neighbourhoods on point sets, statistics, linear algebra | torch_geometric, rejected: its extensions have no Windows wheels for torch 2.16 |
 | data | h5py | 3.16.0 | reads The Well and PDEBench HDF5 files | none: the datasets are HDF5 |
 | data | hdf5plugin | 7.1.0 | SZ3, ZFP and SPERR filters (the SPERR arm) | standalone SPERR, rejected: no Python package |
-| data | zarr | 3.4.2 | reads the ERA5 Zarr store | xarray, rejected: a large dependency for reading one variable |
-| data | numcodecs | 0.17.1 | the Blosc codec of the Zarr chunks | none |
-| data | fsspec | 2026.9.0 | HTTP access to the Zarr store | gcsfs, rejected: credentials are not needed for a public bucket |
-| data | aiohttp | 3.14.5 | the HTTP backend of fsspec | none |
+| data | numcodecs | 0.17.1 | the Blosc codec of the Zarr chunks the ERA5 reader decodes (the chunks are downloaded as files; no Zarr library reads them) | none |
 | data | meshio | 5.3.5 | reads the AirfRANS VTK meshes | pyvista, rejected: a rendering stack for reading |
 | codecs | pysz | 1.1.0 | the SZ3 arm through its official binding | the SZ3 CLI, rejected: a subprocess per field |
 | codecs | zfpy | 1.0.1.post0 | the ZFP arm | none |

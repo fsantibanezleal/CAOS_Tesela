@@ -1,7 +1,7 @@
 """era5: the 2 m temperature of ERA5 on WeatherBench 2's 64 x 32 equiangular latitude-longitude grid (Copernicus licence, no poles,
 6-hourly). The domain weights each value by the cosine of its latitude. The split is by time: 1979-2015 train, 2016-2017
-validation, 2018-2022 test; 36 held-out fields are chosen by a step over the test steps. The Lorenzo predictor is defined on
-regular grids, so the sphere grid is measured with the three conserving methods."""
+validation, 2018-2022 test; 36 held-out fields are chosen by a step over the test steps. Which rows run on a sphere grid is
+stated by the domains of each row in ``methods.py``."""
 from __future__ import annotations
 
 from ..datasets.weatherbench2 import WeatherBench2Reader
