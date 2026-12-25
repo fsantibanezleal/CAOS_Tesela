@@ -52,11 +52,8 @@ export function regionIndices(inp: RecoveryInputs, region: number): number[] {
   return out;
 }
 
-/** Box at share `s` of its encoded half-width: b' = s * b, per value. */
-const scaled = (b: number, share: number): number => b * share;
-
 /** The exact multiplier of one region, `idx` its value indices; the port of `_solve_k1` on the values sorted by box. */
-function solveRegion(inp: RecoveryInputs, idx: ArrayLike<number>, share: number): number {
+function solveRegion(inp: RecoveryInputs, idx: ArrayLike<number>): number {
   const n = idx.length;
   if (n === 0) return 0;
   const { v0, weights, targets } = inp;
@@ -78,7 +75,7 @@ function solveRegion(inp: RecoveryInputs, idx: ArrayLike<number>, share: number)
   let wcPrev = 0;
   for (let j = 0; j < n; j += 1) {
     const i = sorted[j];
-    const b = scaled(inp.box[i], share);
+    const b = inp.box[i];
     cw += weights[i];
     cwb += weights[i] * b;
     const f = cwb + b * (wtot - cw); // f(mu) at the breakpoint b_j
@@ -91,17 +88,17 @@ function solveRegion(inp: RecoveryInputs, idx: ArrayLike<number>, share: number)
     bPrev = b;
     wcPrev = cw;
   }
-  return sign * scaled(inp.box[sorted[n - 1]], share); // out of reach: the largest box of the region
+  return sign * inp.box[sorted[n - 1]]; // out of reach: the largest box of the region
 }
 
-/** The recovery v = v0 + clip(lambda_k, -b', b') with the box at `boxShare` of its encoded half-width (1 is the engine's). */
-export function projectK1(inp: RecoveryInputs, boxShare = 1): Projection {
+/** The recovery v = v0 + clip(lambda_k, -b, b), b the encoded half-width of each value's box. */
+export function projectK1(inp: RecoveryInputs): Projection {
   const { order, starts } = groupByRegion(inp.labels, inp.nRegions);
   const lambda = new Float64Array(inp.nRegions);
-  for (let k = 0; k < inp.nRegions; k += 1) lambda[k] = solveRegion(inp, order.subarray(starts[k], starts[k + 1]), boxShare);
+  for (let k = 0; k < inp.nRegions; k += 1) lambda[k] = solveRegion(inp, order.subarray(starts[k], starts[k + 1]));
   const v = new Float64Array(inp.v0.length);
   for (let i = 0; i < v.length; i += 1) {
-    const b = scaled(inp.box[i], boxShare);
+    const b = inp.box[i];
     const lam = lambda[inp.labels[i]];
     v[i] = inp.v0[i] + Math.max(-b, Math.min(b, lam));
   }

@@ -1,13 +1,11 @@
 // The projection's consumer test, kept for the node runner of the browser decoder platform: on every committed projection
-// fixture it reproduces expected_v within the fixture's tolerance, the pointwise bound and the region integrals hold and the
-// bound survives every box share. Edge cases (single-value regions, a target out of reach, zero boxes, float32 truth against
-// float64 recovery) run on arrays built here.
+// fixture it reproduces expected_v within the fixture's tolerance, and the pointwise bound and the region integrals hold.
+// Edge cases (single-value regions, a target out of reach, zero boxes, float32 truth against float64 recovery) run on arrays
+// built here.
 import { writeFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { BAKE, committedBundles, readBundle } from '../lib/bundle.disk';
 import { checkRecovery, projectK1, recoveryInputs, regionIndices, type RecoveryInputs } from './recovery';
-
-const BOX_SHARES = [0.02, 0.1, 0.25, 0.5, 0.75, 0.9, 1];
 
 function maxAbsDiff(a: ArrayLike<number>, b: ArrayLike<number>): number {
   let m = 0;
@@ -45,22 +43,6 @@ for (const [label, root] of [['the bake', BAKE]] as const) {
         const wMax = wRegion.reduce((m, x) => Math.max(m, x), 0);
         expect(Math.abs(check.integralErrOverTau - fixture.expected.integral_err_over_tau)).toBeLessThan((f32 * wMax) / doc.bound.tau + 1e-6);
       });
-
-      it(`${c.label}: the bound holds at every box share and a region that cannot be reached is marked`, async () => {
-        const { doc, fixture, bundle } = await readBundle(c);
-        const inp = recoveryInputs(bundle, fixture.n_regions);
-        const truth = bundle.values('truth');
-        for (const share of BOX_SHARES) {
-          const { v } = projectK1(inp, share);
-          const check = checkRecovery(v, truth, doc.bound.eps, inp.weights, inp.labels, inp.targets, doc.bound.tau);
-          expect(check.maxErrOverEps).toBeLessThanOrEqual(1);
-          expect(check.violatingValues).toBe(0);
-          const infeasible = new Set(outOfReach(inp, share));
-          // a region not marked infeasible reaches its target to rounding
-          const residual = regionResidual(inp, v);
-          for (let k = 0; k < inp.nRegions; k += 1) if (!infeasible.has(k)) expect(residual[k]).toBeLessThanOrEqual(1e-9 * Math.max(1, Math.abs(inp.targets[k])) + 1e-12);
-        }
-      });
     }
   });
 }
@@ -70,22 +52,6 @@ it('records the parity numbers of every fixture when TESELA_PARITY_OUT names a f
   if (!process.env.TESELA_PARITY_OUT) return;
   writeFileSync(process.env.TESELA_PARITY_OUT, JSON.stringify(parity, null, 1));
 });
-
-/** The regions whose target no value inside the boxes at this share can reach. */
-function outOfReach(inp: RecoveryInputs, share: number): number[] {
-  return Array.from({ length: inp.nRegions }, (_, k) => k).filter((k) => {
-    const idx = regionIndices(inp, k);
-    const r = idx.reduce((s, i) => s - inp.weights[i] * inp.v0[i], inp.targets[k]);
-    return Math.abs(r) > idx.reduce((s, i) => s + inp.weights[i] * inp.box[i] * share, 0) * (1 + 1e-12);
-  });
-}
-
-/** Per region |sum w v - target|. */
-function regionResidual(inp: RecoveryInputs, v: Float64Array): number[] {
-  const sum = new Array<number>(inp.nRegions).fill(0);
-  for (let i = 0; i < v.length; i += 1) sum[inp.labels[i]] += inp.weights[i] * v[i];
-  return sum.map((s, k) => Math.abs(s - inp.targets[k]));
-}
 
 function build(box: number[], weights: number[], v0: number[], labels: number[], targets: number[]): RecoveryInputs {
   return {
@@ -135,7 +101,6 @@ describe('edge cases of the exact solver', () => {
     expect([...v]).toEqual([0.1, 0.1, -0.2, -0.2]);
     expect(lambda[0]).toBe(0.1);
     expect(lambda[1]).toBe(-0.2);
-    expect(outOfReach(inp, 1)).toEqual([0, 1]);
   });
 
   it('zero boxes keep the exact base values and the multiplier is zero', () => {
@@ -143,8 +108,6 @@ describe('edge cases of the exact solver', () => {
     const { v, lambda } = projectK1(inp);
     expect([...v]).toEqual([3, 4, 5]);
     expect(lambda[0]).toBe(0);
-    const s = projectK1(inp, 0.5);
-    expect([...s.v]).toEqual([3, 4, 5]);
   });
 
   it('a mixed region, with zero boxes among positive ones, matches the brute-force search', () => {
