@@ -1,7 +1,10 @@
 // The references of the documentation pages. Every entry carries a DOI (checked at doi.org: the handle record answers
 // responseCode 1) or a URL (checked with an HTTP request that answered 200), both checked on 2026-12-22, and is taken from
-// the Sources sections of the research dossiers of the product. The shell reports an entry without a DOI or URL. The
-// technical report of the product stays at its repository until its Zenodo DOI exists.
+// the Sources sections of the research dossiers of the product. The entries added or corrected on 2026-12-25 (quantity of
+// interest, shifted quantizers, controlled rounding, coding of the residual, progressive retrieval, predictor and dual
+// quantization) were read on that day at their registry record (Crossref, or doi.org for Zenodo) or at their URL. The
+// shell reports an entry without a DOI or URL. The technical report of the product stays at its repository until its
+// Zenodo DOI exists.
 import type { Citation } from '@fasl-work/caos-app-shell';
 
 const arxiv = (n: string) => `https://arxiv.org/abs/${n}`;
@@ -48,11 +51,24 @@ export const CITATIONS: Citation[] = [
     doi: '10.1109/76.499834',
   },
   {
-    id: 'ainsworth2018',
-    label: 'Ainsworth et al. 2018',
+    id: 'ainsworth2019',
+    label: 'Ainsworth et al. 2019',
     citation:
-      'Ainsworth, Tugluk, Whitney, Klasky (2018). Multilevel techniques for compression and reduction of scientific data: the univariate case. Computing and Visualization in Science, 19, 65-76.',
-    doi: '10.1007/s00791-018-00303-9',
+      'Ainsworth, Tugluk, Whitney, Klasky (2019). Multilevel techniques for compression and reduction of scientific data: quantitative control of accuracy in derived quantities. SIAM Journal on Scientific Computing, 41(4), A2146-A2171.',
+    doi: '10.1137/18M1208885',
+  },
+  {
+    id: 'ibarria2003',
+    label: 'Ibarria et al. 2003',
+    citation:
+      'Ibarria, Lindstrom, Rossignac, Szymczak (2003). Out-of-core compression and decompression of large n-dimensional scalar fields. Computer Graphics Forum, 22(3), 343-348.',
+    doi: '10.1111/1467-8659.00681',
+  },
+  {
+    id: 'tian2020',
+    label: 'Tian et al. 2020',
+    citation: 'Tian et al. (2020). cuSZ: an efficient GPU-based error-bounded lossy compression framework for scientific data. PACT 2020.',
+    doi: '10.1145/3410463.3414624',
   },
   {
     id: 'ballester2020',
@@ -154,10 +170,113 @@ export const CITATIONS: Citation[] = [
     url: arxiv('2302.11002'),
   },
   {
-    id: 'jiao2023',
-    label: 'Jiao et al. 2023',
-    citation: 'Jiao, Di, Guo, Zhao et al. (2023). Toward quantity-of-interest preserving lossy compression for scientific data. PVLDB, 16(4), 697.',
-    url: 'https://www.vldb.org/pvldb/vol16/p697-liang.pdf',
+    id: 'jiao2022',
+    label: 'Jiao et al. 2022',
+    citation: 'Jiao, Di, Guo, Zhao et al. (2022). Toward quantity-of-interest preserving lossy compression for scientific data. PVLDB, 16(4), 697-710.',
+    doi: '10.14778/3574245.3574255',
+  },
+  {
+    id: 'liu2025',
+    label: 'Liu et al. 2025',
+    citation:
+      'Liu, Jiao, Zhao, Liang, Di, Cappello (2025). QPET: a versatile and portable quantity-of-interest-preservation framework for error-bounded lossy compression. PVLDB, 18(8), 2440-2453. arXiv:2412.02799.',
+    doi: '10.14778/3742728.3742739',
+  },
+  // shifted quantizers and controlled rounding
+  {
+    id: 'chen2001',
+    label: 'Chen and Wornell 2001',
+    citation:
+      'Chen, Wornell (2001). Quantization index modulation: a class of provably good methods for digital watermarking and information embedding. IEEE Transactions on Information Theory, 47(4), 1423.',
+    url: 'https://dsp-group.mit.edu/wp-content/uploads/2024/11/QuantizationIndexMod.pdf',
+  },
+  {
+    id: 'bist2000',
+    label: 'Bist 2000',
+    citation: 'Bist (2000). Adaptive entropy coding in adaptive quantization framework for video signal coding systems and processes. US patent 6118822.',
+    url: 'https://patents.google.com/patent/US6118822/en',
+  },
+  {
+    id: 'cont2014',
+    label: 'Cont and Heidari 2014',
+    citation: 'Cont, Heidari (2014). Optimal rounding under integer constraints. arXiv:1501.00014.',
+    url: arxiv('1501.00014'),
+  },
+  {
+    id: 'doerr2006',
+    label: 'Doerr et al. 2006',
+    citation: 'Doerr, Friedrich, Klein, Osbild (2006). Unbiased matrix rounding. arXiv:cs/0604068.',
+    url: arxiv('cs/0604068'),
+  },
+  {
+    id: 'cox1987',
+    label: 'Cox et al. 1987',
+    citation:
+      'Cox, Fagan, Greenberg, Hemmig (1987). Research at the Census Bureau into disclosure avoidance technique for tabular data. US Census Bureau, SRD Research Report Census/SRD/RR-87/06.',
+    url: 'https://www.census.gov/content/dam/Census/library/working-papers/1987/adrm/rr87-06.pdf',
+  },
+  {
+    id: 'benedetto2006',
+    label: 'Benedetto, Powell and Yilmaz 2006',
+    citation: 'Benedetto, Powell, Yilmaz (2006). Sigma-delta quantization and finite frames. IEEE Transactions on Information Theory, 52(5).',
+    url: 'https://personal.math.ubc.ca/~oyilmaz/preprints/ffsd_BPY1.pdf',
+  },
+  {
+    id: 'lipshitz1992',
+    label: 'Lipshitz, Wannamaker and Vanderkooy 1992',
+    citation: 'Lipshitz, Wannamaker, Vanderkooy (1992). Quantization and dither: a theoretical survey. Journal of the Audio Engineering Society, 40(5), 355.',
+    url: 'https://hajim.rochester.edu/ece/sites/zduan/teaching/ece472/reading/Lipshitz_1992.pdf',
+  },
+  // coding of the residual
+  {
+    id: 'matsuda2005',
+    label: 'Matsuda et al. 2005',
+    citation: 'Matsuda, Ozaki, Umezu, Itoh (2005). Lossless coding using variable block-size adaptive prediction optimized for each image. EUSIPCO 2005.',
+    doi: '10.5281/zenodo.38993',
+  },
+  {
+    id: 'chou1989',
+    label: 'Chou, Lookabaugh and Gray 1989 (pruning)',
+    citation:
+      'Chou, Lookabaugh, Gray (1989). Optimal pruning with applications to tree-structured source coding and modeling. IEEE Transactions on Information Theory, 35(2), 299-315.',
+    doi: '10.1109/18.32124',
+  },
+  {
+    id: 'chou1989ecvq',
+    label: 'Chou, Lookabaugh and Gray 1989 (entropy-constrained VQ)',
+    citation: 'Chou, Lookabaugh, Gray (1989). Entropy-constrained vector quantization. IEEE Transactions on Acoustics, Speech, and Signal Processing, 37(1), 31-42.',
+    doi: '10.1109/29.17498',
+  },
+  {
+    id: 'jian2024',
+    label: 'Jian et al. 2024',
+    citation: 'Jian et al. (2024). CliZ: optimizing lossy compression for climate datasets with adaptive fine-tuned data prediction. IEEE IPDPS, 417-429.',
+    doi: '10.1109/IPDPS57955.2024.00044',
+  },
+  {
+    id: 'zhu2026',
+    label: 'Zhu, Ranka and Rangarajan 2026',
+    citation: 'Zhu, Ranka, Rangarajan (2026). Residual modeling for high-fidelity learned compression of scientific data. arXiv:2606.05389.',
+    url: arxiv('2606.05389'),
+  },
+  // progressive retrieval under an error bound
+  {
+    id: 'liang2021',
+    label: 'Liang et al. 2021',
+    citation: 'Liang et al. (2021). Error-controlled, progressive, and adaptable retrieval of scientific data with multilevel decomposition. SC21, 1-13.',
+    doi: '10.1145/3458817.3476179',
+  },
+  {
+    id: 'magri2023',
+    label: 'Magri and Lindstrom 2023',
+    citation: 'Magri, Lindstrom (2023). A general framework for progressive data compression and retrieval. IEEE Transactions on Visualization and Computer Graphics. arXiv:2308.11759.',
+    doi: '10.1109/TVCG.2023.3327186',
+  },
+  {
+    id: 'yang2025',
+    label: 'Yang et al. 2025',
+    citation: 'Yang et al. (2025). IPComp: interpolation based progressive lossy compression for scientific applications. HPDC 2025, 1-14.',
+    doi: '10.1145/3731545.3731578',
   },
   {
     id: 'lee2022qoi',
