@@ -20,9 +20,10 @@ information; the field is recovered as u_hat = R(D). The description is useful o
 4. Physical consistency: for every channel and every patch P_k, |sum_{i in P_k} w_i (u_hat_i - u_i)| <= tau, a declared
    tolerance, so mass and budgets are kept locally and globally.
 
-Established error-bounded codecs meet property 3 on regular grids but produce no discrete symbols shared across patches
-and keep no integrals exactly; learned tokenizers produce compact discrete symbols but take no error-bound target; the
-published ways to keep integrals either loosen the pointwise bound or tighten it at a large rate cost. Tesela's own
+Established error-bounded codecs meet property 3 on regular grids, and on a mesh by coding its values as a sequence, but
+they produce no discrete symbols shared across patches and keep no integrals exactly; learned tokenizers produce compact
+discrete symbols but take no error-bound target; the published ways to keep integrals either loosen the pointwise bound
+or tighten it at a large rate cost. Tesela's own
 methods close that gap (section Beyond the state of the art).
 
 Non-goals, each something a reader could reasonably assume:
