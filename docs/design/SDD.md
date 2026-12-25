@@ -342,11 +342,22 @@ Declared 2026-12-25, before the full bake, two criteria that say what the integr
 certified recovery is at most 1.10 times the same offsets chosen for rate alone, on the six grid and mesh cases at 1e-3 and
 1e-4 (`certified-price-of-integrals`). The limit comes from validation fields, where the largest median ratio in that scope
 was 1.031. The scope leaves out what exceeded ten percent on those fields, and those ratios are reported with no limit: 1.235
-on diffusion-reaction, 1.103 on the radiative layer and 1.101 on the cavity at 1e-2, and 1.243 and 2.175 on one Nyx block at
-1e-3 and 1e-4. The offsets code less than the projection over Lorenzo on at least nine of the ten cases at every bound
+on diffusion-reaction, 1.103 on the radiative layer and 1.101 on the cavity at 1e-2, 1.110 on one Isabel block at 1e-2, and
+1.243 and 2.175 on one Nyx block at 1e-3 and 1e-4. The offsets code less than the projection over Lorenzo on at least nine of the ten cases at every bound
 (`certified-offsets-below-projection`). It rests on Darcy's validation fields and on the first bake of 2026-12-18, which
 measured the projection on the held-out fields of the ten cases and Lorenzo on eight of them, where the projection cost 1.30 to
-2.83 times Lorenzo at 1e-2.
+2.83 times Lorenzo at 1e-2 and up to 1.42 and 5.26 times at 1e-3 and 1e-4.
+
+Held-out fields read before the full bake (stated 2026-12-25): that first bake; up to twelve fields of the radiative layer while
+the anchor, the grid offsets and the shares of the projection were designed; four fields each of four cases with the first
+set-field networks; the fields of the radiative layer and of the cavity with Lorenzo, SZ3 and ZFP, for the unit of evidence; and
+the methods implemented at the time on all 36 fields of the radiative layer, four times between 2026-12-21 and 2026-12-24, and
+on the 36 new fields of the cavity once, to test the code. In the last ones the projection cost 1.21 times Lorenzo before the
+grid offsets (median over the bounds) and 1.05 with them at 1e-3 on the radiative layer, and 1.07 at 1e-3 on the cavity, above
+the limit. No limit moved after any of these readings.
+
+A criterion is not met when a cell it reads, among the cases and bounds it counts, failed or was not measured. A gap outside that
+scope does not decide it.
 
 **BS-2 Bound-targeted tessellation with certified prefixes.** Hypothesis: choosing the tessellation and the number of
 symbol levels per patch by the total coded bits under the pointwise bound, rather than by a fixed patch size, lowers the

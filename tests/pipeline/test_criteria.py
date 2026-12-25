@@ -616,6 +616,52 @@ def test_the_four_criteria_say_what_is_missing_when_their_rows_are_absent() -> N
         assert crit[cid]["met"] is False and crit[cid]["measured"]["en"].startswith("No ") and crit[cid]["measured"]["es"], cid
 
 
+def with_a_failed_cell(w: Planted, case: str, method: str, tag: str) -> dict[str, dict]:
+    """The criteria when only three of the ten fields of one cell were recorded: the cell is failed and its comparisons still exist."""
+    kept = w.results[(case, method, tag)][:3]
+    w.results[(case, method, tag)] = kept
+    cells, comparisons = w.build()
+    at = next(i for i, c in enumerate(cells) if (c["case_id"], c["method_id"], c["bound"]) == (case, method, tag))
+    cells[at] = export.build_cell(case, method, tag, kept, N, None)
+    assert cells[at]["status"] == "failed"
+    assert any(c["case_id"] == case and c["bound"] == tag and method in (c["method_a"], c["method_b"]) for c in comparisons)
+    return {c["id"]: c for c in export.criteria(cells, comparisons)}
+
+
+@pytest.mark.parametrize(("cid", "world", "method"), [
+    ("tessellation-rate", full_world, "tessellation"), ("tessellation-rate", full_world, "set-field"),
+    ("residual-coding-share", shares, "tessellation"), ("residual-coding-share", shares, "lorenzo-classes"),
+    ("residual-coding-share", shares, "lorenzo"), ("regional-classes-rate", regional, "lorenzo-classes"),
+    ("certified-price-of-integrals", shares, "lorenzo-offsets")])
+def test_a_failed_cell_in_the_scope_of_a_criterion_leaves_it_unmet_and_is_counted(cid, world, method) -> None:
+    assert world().criteria()[cid]["met"] is True, "the other five cases meet it, so only the failed cell can decide"
+    crit = with_a_failed_cell(world(), "swe", method, "e1e-3")[cid]
+    assert crit["met"] is False, crit["measured"]["en"]
+    assert "1 failed" in crit["measured"]["en"] and "Celdas 1 " in crit["measured"]["es"], crit["measured"]
+
+
+@pytest.mark.parametrize(("cid", "world", "case", "method", "tag"), [
+    ("certified-price-of-integrals", shares, "nyx", "certified", "e1e-3"),  # a case that is not counted
+    ("certified-price-of-integrals", shares, "swe", "certified", "e1e-2"),  # a bound with no limit
+    ("residual-coding-share", shares, "swe", "tessellation", "e1e-2"),
+    ("residual-coding-share", shares, "nyx", "lorenzo-classes", "e1e-3"),
+    ("regional-classes-rate", regional, "era5", "lorenzo-classes", "e1e-3"),
+    ("tessellation-rate", full_world, "era5", "tessellation", "e1e-3")])
+def test_a_failed_cell_outside_the_scope_of_a_criterion_does_not_decide_it(cid, world, case, method, tag) -> None:
+    crit = with_a_failed_cell(world(), case, method, tag)[cid]
+    assert crit["met"] is True, crit["measured"]["en"]
+
+
+@pytest.mark.parametrize(("cid", "world", "method"), [
+    ("tessellation-rate", full_world, "set-field"), ("residual-coding-share", shares, "lorenzo-classes"),
+    ("regional-classes-rate", regional, "lorenzo-classes")])
+def test_a_counted_case_that_was_not_compared_leaves_the_criterion_unmet(cid, world, method) -> None:
+    w = world()
+    del w.results[("swe", method, "e1e-3")]
+    crit = w.criteria()[cid]
+    assert crit["met"] is False and "swe not compared" in crit["measured"]["en"], crit["measured"]["en"]
+
+
 def test_every_row_of_the_attribution_is_compared_with_the_lorenzo_predictor() -> None:
     declared = set(export.pairs_of_comparison())
     assert {(m, "lorenzo") for m in ("tessellation", "tessellation-plain-residual", "tessellation-no-symbols", "set-field",

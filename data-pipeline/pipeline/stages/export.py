@@ -427,7 +427,7 @@ def _rate_limit(cells: list[dict], comparisons: list[dict], cid: str, other: str
             "met": within == len(mine) and not any(gaps.values())}
 
 
-def _tessellation_rate(comparisons: list[dict], bounds: list[str]) -> dict:
+def _tessellation_rate(cells: list[dict], comparisons: list[dict], bounds: list[str]) -> dict:
     statement = say("The tessellation codes at most {r} of the set-field tokenizer's bits and the paired Wilcoxon p is below {p}, "
                     "on at least {k} of the six counted cases at every bound.",
                     "La teselación codifica a lo más {r} de los bits del tokenizador de campos por conjuntos y el p de Wilcoxon "
@@ -438,7 +438,8 @@ def _tessellation_rate(comparisons: list[dict], bounds: list[str]) -> dict:
         return {"id": "tessellation-rate", "method_id": "tessellation", "statement": statement, "met": False,
                 "measured": say("No comparison of the tessellation with the set-field tokenizer: one of the rows is absent, so the rate is not checked.",
                                 "Sin comparación de la teselación con el tokenizador de campos por conjuntos: falta una de las filas, así que la tasa no se comprueba.")}
-    en_parts, es_parts, ok = [], [], True
+    gaps = _gaps_of(cells, ("tessellation", SET_FIELD), bounds)
+    en_parts, es_parts, ok = [], [], not any(gaps.values())
     for tag in bounds:
         at = {c["case_id"]: c for c in mine if c["bound"] == tag}
         meets = 0
@@ -455,10 +456,11 @@ def _tessellation_rate(comparisons: list[dict], bounds: list[str]) -> dict:
             ps = say("p {p}", "p {p}", p=float(p)) if p is not None else {"en": "p undefined", "es": "p indefinido"}
             en_c.append(f"{case}{tail_en} {num(c['median_ratio'])} {ps['en']}")
             es_c.append(f"{case}{tail_es} {num(c['median_ratio'], True)} {ps['es']}")
-        ok = ok and meets >= TESSELLATION_CASES
+        ok = ok and meets >= TESSELLATION_CASES and set(COUNTED) <= set(at)
         en_parts.append(f"{tag}: {meets} of 6 ({', '.join(en_c)})")
         es_parts.append(f"{tag}: {meets} de 6 ({', '.join(es_c)})")
-    measured = {"en": "; ".join(en_parts), "es": "; ".join(es_parts)}
+    tail = _cells_tail(gaps)
+    measured = {"en": "; ".join(en_parts) + tail[0], "es": "; ".join(es_parts) + tail[1]}
     for other in ("set-field-classes", CLASSES):  # how much of the gain is the coding of the residual: stated, never judged
         ratios = sorted(((c["case_id"], c["median_ratio"]) for c in comparisons
                          if c["method_a"] == "tessellation" and c["method_b"] == other and c["bound"] == methods_mod.ABLATION_BOUND))
@@ -492,12 +494,19 @@ def _classes_never_longer(cells: list[dict], comparisons: list[dict]) -> dict:
             "met": longer == 0 and not any(gaps.values())}
 
 
-def _gaps_of(cells: list[dict], ids: tuple[str, ...]) -> dict[str, int]:
+def _gaps_of(cells: list[dict], ids: tuple[str, ...], tags: tuple[str, ...] | list[str] | None = None) -> dict[str, int]:
+    """The failed and not-measured cells of the rows; with ``tags``, only those of the counted cases at those bounds, the scope of a
+    criterion on the counted cases. A comparison may exist over the fields a failed cell did record, so the cells are read too."""
+    scope = cells if tags is None else [c for c in cells if c["case_id"] in COUNTED and c["bound"] in tags]
     gaps = {"failed": 0, "not measured": 0}
     for mid in ids:
-        for kind, n in _cells_of(cells, mid)[1].items():
+        for kind, n in _cells_of(scope, mid)[1].items():
             gaps[kind] += n
     return gaps
+
+
+def _cells_tail(gaps: dict[str, int]) -> tuple[str, str]:
+    return (f". Cells {_gaps(gaps)}", f". Celdas {_gaps(gaps)}") if any(gaps.values()) else ("", "")
 
 
 def _classes_rate(cells: list[dict], comparisons: list[dict], bounds: list[str]) -> dict:
@@ -506,7 +515,7 @@ def _classes_rate(cells: list[dict], comparisons: list[dict], bounds: list[str])
                     "En cada cota, la razón mediana de Lorenzo codificado por regiones sobre el predictor de Lorenzo "
                     "es a lo más {r} en al menos {k} de los seis casos contados.", r=CLASSES_RATE, k=str(CLASSES_CASES))
     mine = [c for c in comparisons if c["method_a"] == CLASSES and c["method_b"] == "lorenzo"]
-    gaps = _gaps_of(cells, (CLASSES, "lorenzo"))
+    gaps = _gaps_of(cells, (CLASSES, "lorenzo"), bounds)
     if not mine:
         return {"id": "regional-classes-rate", "method_id": CLASSES, "statement": statement, "met": False,
                 "measured": say("No comparison with the Lorenzo predictor: a row is absent.",
@@ -515,7 +524,7 @@ def _classes_rate(cells: list[dict], comparisons: list[dict], bounds: list[str])
     for tag in bounds:
         at = {c["case_id"]: c["median_ratio"] for c in mine if c["bound"] == tag}
         meets = sum(at.get(case, math.inf) <= CLASSES_RATE for case in COUNTED)
-        ok = ok and meets >= CLASSES_CASES
+        ok = ok and meets >= CLASSES_CASES and set(COUNTED) <= set(at)
         names = COUNTED + tuple(sorted(set(at) - set(COUNTED)))
         def tail(case: str, es: bool) -> str:
             return "" if case in COUNTED else (" (no contado)" if es else " (not counted)")
@@ -524,8 +533,9 @@ def _classes_rate(cells: list[dict], comparisons: list[dict], bounds: list[str])
             listed = ", ".join(f"{case}{tail(case, es)} " + (num(at[case], es) if case in at else ("sin comparar" if es else "not compared"))
                                for case in names)
             parts.append(f"{tag}: {meets} {of} 6 ({listed})")
+    tail = _cells_tail(gaps)
     return {"id": "regional-classes-rate", "method_id": CLASSES, "statement": statement, "met": ok,
-            "measured": {"en": "; ".join(en_parts), "es": "; ".join(es_parts)}}
+            "measured": {"en": "; ".join(en_parts) + tail[0], "es": "; ".join(es_parts) + tail[1]}}
 
 
 def _certified_classes_rate(cells: list[dict], comparisons: list[dict], bounds: list[str]) -> dict:
@@ -587,7 +597,7 @@ def _integrals_price(cells: list[dict], comparisons: list[dict], bounds: list[st
         return {"id": cid, "method_id": CERTIFIED, "statement": statement, "met": False,
                 "measured": say("No comparison with the offsets chosen for rate alone: a row is absent.",
                                 "Sin comparación con los desplazamientos elegidos solo por tasa: falta una fila.")}
-    gaps = _gaps_of(cells, (CERTIFIED, OFFSETS_FOR_RATE))
+    gaps = _gaps_of(cells, (CERTIFIED, OFFSETS_FOR_RATE), PRICE_BOUNDS)
     en_parts, es_parts, ok = [], [], not any(gaps.values()) and set(PRICE_BOUNDS) <= set(bounds)
     for tag in bounds:
         at = {c["case_id"]: c["median_ratio"] for c in mine if c["bound"] == tag}
@@ -601,7 +611,7 @@ def _integrals_price(cells: list[dict], comparisons: list[dict], bounds: list[st
         else:
             en_parts.append(f"{tag} (no limit): {_listed(at, COUNTED, False)}{rest[0]}")
             es_parts.append(f"{tag} (sin límite): {_listed(at, COUNTED, True)}{rest[1]}")
-    tail = (f". Cells {_gaps(gaps)}", f". Celdas {_gaps(gaps)}") if any(gaps.values()) else ("", "")
+    tail = _cells_tail(gaps)
     return {"id": cid, "method_id": CERTIFIED, "statement": statement, "met": ok,
             "measured": {"en": f"{'; '.join(en_parts)}{tail[0]}.", "es": f"{'; '.join(es_parts)}{tail[1]}."}}
 
@@ -628,12 +638,12 @@ def _offsets_below_projection(cells: list[dict], comparisons: list[dict], bounds
         above = [f" (not below: {_listed(at, rest, False)})", f" (no menos: {_listed(at, rest, True)})"] if rest else ["", ""]
         en_parts.append(f"{tag}: {below} of {len(at)} cases below 1{above[0]}")
         es_parts.append(f"{tag}: {below} de {len(at)} casos bajo 1{above[1]}")
-    tail = (f". Cells {_gaps(gaps)}", f". Celdas {_gaps(gaps)}") if any(gaps.values()) else ("", "")
+    tail = _cells_tail(gaps)
     return {"id": cid, "method_id": CERTIFIED, "statement": statement, "met": ok,
             "measured": {"en": f"{'; '.join(en_parts)}{tail[0]}.", "es": f"{'; '.join(es_parts)}{tail[1]}."}}
 
 
-def _residual_coding_share(comparisons: list[dict], bounds: list[str]) -> dict:
+def _residual_coding_share(cells: list[dict], comparisons: list[dict], bounds: list[str]) -> dict:
     cid = "residual-coding-share"
     statement = say("Of what the tessellation saves over the Lorenzo predictor, the coding of the residual by regions gives at least {g} with "
                     "no learned part, on at least {k} of the six counted cases at {tags}.",
@@ -645,12 +655,14 @@ def _residual_coding_share(comparisons: list[dict], bounds: list[str]) -> dict:
         return {"id": cid, "method_id": "tessellation", "statement": statement, "met": False,
                 "measured": say("No comparison of the tessellation or of the coding by regions with the Lorenzo predictor: a row is absent.",
                                 "Sin comparación de la teselación o de la codificación por regiones con el predictor de Lorenzo: falta una fila.")}
-    en_parts, es_parts, ok = [], [], set(GAIN_BOUNDS) <= set(bounds)
+    gaps = _gaps_of(cells, ("tessellation", CLASSES, "lorenzo"), GAIN_BOUNDS)
+    en_parts, es_parts, ok = [], [], not any(gaps.values()) and set(GAIN_BOUNDS) <= set(bounds)
     for tag in (t for t in bounds if t in GAIN_BOUNDS):
         en_c, es_c, meets = [], [], 0
         for case in COUNTED:
             whole, coding = ratio.get(("tessellation", case, tag)), ratio.get((CLASSES, case, tag))
             if whole is None or coding is None:
+                ok = False
                 en_c.append(f"{case} not compared")
                 es_c.append(f"{case} sin comparar")
             elif whole >= 1.0:
@@ -664,9 +676,10 @@ def _residual_coding_share(comparisons: list[dict], bounds: list[str]) -> dict:
         ok = ok and meets >= GAIN_CASES
         en_parts.append(f"{tag}: {meets} of {len(COUNTED)} ({', '.join(en_c)})")
         es_parts.append(f"{tag}: {meets} de {len(COUNTED)} ({', '.join(es_c)})")
+    tail = _cells_tail(gaps)
     return {"id": cid, "method_id": "tessellation", "statement": statement, "met": ok,
-            "measured": {"en": f"{'; '.join(en_parts)}. Above 1, the learned part gives some of the gain back.",
-                         "es": f"{'; '.join(es_parts)}. Sobre 1, la parte aprendida devuelve algo de la ganancia."}}
+            "measured": {"en": f"{'; '.join(en_parts)}{tail[0]}. Above 1, the learned part gives some of the gain back.",
+                         "es": f"{'; '.join(es_parts)}{tail[1]}. Sobre 1, la parte aprendida devuelve algo de la ganancia."}}
 
 
 def _symbols_rare(cells: list[dict], bounds: list[str]) -> dict:
@@ -897,10 +910,10 @@ def criteria(cells: list[dict], comparisons: list[dict], bounds: list[str] | Non
     out.append(_certified_classes_rate(cells, comparisons, bounds))
     out.append(_integrals_price(cells, comparisons, bounds))
     out.append(_offsets_below_projection(cells, comparisons, bounds))
-    out.append(_tessellation_rate(comparisons, bounds))
+    out.append(_tessellation_rate(cells, comparisons, bounds))
     out.append(_prefix_bounds(cells))
     out.append(_tightness(cells))
-    out.append(_residual_coding_share(comparisons, bounds))
+    out.append(_residual_coding_share(cells, comparisons, bounds))
     out.append(_symbols_rare(cells, bounds))
     out.append(_recovery_over_base(
         cells, comparisons, "tesela", "tessellation", "tesela-recovery", "the tessellation", "la teselación",
