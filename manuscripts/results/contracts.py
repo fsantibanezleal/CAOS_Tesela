@@ -302,10 +302,10 @@ def fields(cid: str) -> list[Field]:
 def table(cid: str) -> str:
     version = next(v for i, v, _ in catalog() if i == cid)
     ragged = r">{\raggedright\arraybackslash}"
-    caption = (rf"Every field of the {TITLES[cid]}, version {version}: its type, its unit, the values the schema accepts and whether a "
+    caption = (rf"Every field of the {TITLES[cid]}, schema {version}: its type, its unit, the values the schema accepts and whether a "
                r"document must carry it. A dot enters a block and brackets enter the items of an array.")
     if cid == "api":
-        caption = (rf"The routes of the {TITLES[cid]}, version {version}, with the status codes and the body of each, and the fields of the "
+        caption = (rf"The routes of the {TITLES[cid]}, schema {version}, with the status codes and the body of each, and the fields of the "
                    r"bodies that its document defines itself.")
     head = r"Field & Type & Unit & Accepted values & Required \\"
     lines = [

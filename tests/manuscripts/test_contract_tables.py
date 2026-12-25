@@ -37,7 +37,7 @@ def test_there_is_one_table_per_contract_of_the_catalog() -> None:
     assert {i for i, _, _ in contracts.catalog()} == set(contracts.TITLES)
     for cid, version, _ in contracts.catalog():
         assert LOCK[cid]["version"] == version, cid
-        assert f"version {version}" in contracts.table(cid)
+        assert f"schema {version}" in contracts.table(cid)
 
 
 @pytest.mark.parametrize("cid", [i for i, _, p in contracts.catalog() if p.endswith(".schema.json")])
