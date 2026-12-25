@@ -5,8 +5,8 @@
 // time, and `satisfies` ties each descriptor to its generated type (a key added to or removed from a schema and not here
 // fails `tsc`). contract.test.ts reads the committed artifacts and the provider tree against the descriptors in both
 // directions, types included, so the pipeline cannot ship a shape the web does not read, and the web cannot read a key
-// the pipeline does not write (T11). Consumed: case-index 3.0.0, case-manifest 5.2.0, case-bundle 2.0.0,
-// recovery-fixture 2.0.0, method-matrix 3.0.0, tolerance-sweep 1.0.0, readiness 2.0.0.
+// the pipeline does not write (T11). Consumed: case-index 3.0.0, case-manifest 5.2.0, case-bundle 2.1.0,
+// recovery-fixture 2.0.0, method-matrix 4.0.0, tolerance-sweep 1.0.0, readiness 2.0.0.
 import type { components } from './contract.gen';
 
 type Schemas = components['schemas'];
@@ -215,6 +215,18 @@ export const BUNDLE = {
       streams: { array: { object: { name: 'string', role: 'string', bits: 'number' } } },
     } satisfies Record<keyof CaseBundle['description'], Kind>,
   },
+  classes: {
+    optional: {
+      object: {
+        n_classes: 'integer',
+        differences: 'boolean',
+        n_leaves: 'integer',
+        map_bits: 'integer',
+        symbol_bits: 'integer',
+        bits: { array: 'number' },
+      } satisfies Record<keyof NonNullable<CaseBundle['classes']>, Kind>,
+    },
+  },
 } satisfies Record<keyof CaseBundle, Kind>;
 
 export const RECOVERY = {
@@ -271,6 +283,14 @@ export const MATRIX = {
         bpv: interval,
         max_err_over_eps: { nullable: 'number' },
         rel_l2: interval,
+        rel_l2_weighted: interval,
+        spectrum_kept: interval,
+        residual_classes: {
+          optional: {
+            object: { share_with_classes: 'number', differences_share: 'number', n_classes: { object: { min: 'integer', max: 'integer' } }, n_leaves: 'number', map_share: 'number' },
+          },
+        },
+        cuda_difference: { optional: { nullable: 'number' } },
         psnr: interval,
         integral_err_over_tau: { nullable: 'number' },
         bound_violations: { nullable: 'integer' },
@@ -305,7 +325,7 @@ export const MATRIX = {
   },
   comparisons: {
     array: {
-      object: { case_id: 'string', bound: 'string', method_a: 'string', method_b: 'string', n: 'integer', n_runs: 'integer', median_ratio: 'number', wilcoxon_p: { nullable: 'number' }, reason: { optional: { nullable: 'text' } } } satisfies Record<keyof MethodMatrix['comparisons'][number], Kind>,
+      object: { case_id: 'string', bound: 'string', method_a: 'string', method_b: 'string', n: 'integer', n_runs: 'integer', median_ratio: 'number', max_ratio: { optional: { nullable: 'number' } }, wilcoxon_p: { nullable: 'number' }, reason: { optional: { nullable: 'text' } } } satisfies Record<keyof MethodMatrix['comparisons'][number], Kind>,
     },
   },
   ablation: {
@@ -314,7 +334,7 @@ export const MATRIX = {
         object: {
           case_id: 'string',
           bound: 'string',
-          group: { enum: ['tessellation', 'set-field', 'certified', 'projection'] },
+          group: { enum: ['tessellation', 'set-field', 'certified', 'projection', 'residual'] },
           rows: {
             array: {
               object: { method_id: 'string', n: 'integer', n_runs: 'integer', bits: interval, refine_share: { nullable: 'number' } },
@@ -382,6 +402,22 @@ export const READINESS = {
     },
   },
 } satisfies Record<keyof Readiness, Kind>;
+
+/** What the schema cannot state of the class map: the `classes` block and the array `residual.class` come together, the array
+ * covers every value, its indices are below n_classes and the symbol counts are one per class. */
+export function classErrors(bundle: CaseBundle, bin: Uint8Array): string[] {
+  const array = bundle.arrays.find((a) => a.name === 'residual.class');
+  const classes = bundle.classes;
+  if (!classes) return array ? ['residual.class without classes'] : [];
+  if (!array) return ['classes without residual.class'];
+  const errors: string[] = [];
+  const values = array.shape.reduce((a, b) => a * b, 1);
+  if (values !== bundle.domain.n_values) errors.push(`residual.class: ${values} values for ${bundle.domain.n_values}`);
+  const top = bin.subarray(array.offset, array.offset + array.bytes).reduce((a, b) => Math.max(a, b), 0);
+  if (top >= classes.n_classes) errors.push(`residual.class: class ${top} of ${classes.n_classes}`);
+  if (classes.bits.length !== classes.n_classes) errors.push(`classes: ${classes.bits.length} symbol counts for ${classes.n_classes} classes`);
+  return errors;
+}
 
 const isOptional = (k: Kind): boolean => typeof k === 'object' && 'optional' in k;
 

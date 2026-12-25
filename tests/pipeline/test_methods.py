@@ -15,17 +15,17 @@ from pipeline.cases.base import declared
 from pipeline.model import learned
 from pipeline.stages import evaluate
 
-LADDER = ("zstd", "lorenzo", "sz3", "zfp", "sperr", "patch-pca", "shape-gain-vq", "legendre", "vqvae", "fsq", "rfsq",
-          "ae-predictor", "set-field", "certified", "certified-projection", "lsq-projection", "tightened-bound", "running-budget",
-          "restore", "certified-sz3", "certified-set-field",
+LADDER = ("zstd", "lorenzo", "lorenzo-classes", "sz3", "zfp", "sperr", "patch-pca", "shape-gain-vq", "legendre", "vqvae", "fsq", "rfsq",
+          "ae-predictor", "set-field", "certified", "certified-classes", "certified-projection", "lsq-projection", "tightened-bound", "running-budget",
+          "restore", "certified-sz3", "certified-sperr", "certified-set-field",
           "tessellation", "tesela")
 ABLATIONS = ("tessellation-fixed-tree", "tessellation-fixed-levels", "tessellation-no-bounds", "tessellation-no-guard",
-             "set-field-p8", "set-field-p16", "set-field-p32", "set-field-l64", "set-field-l256", "set-field-l1024", "certified-beta-fixed", "certified-anchor-none",
+             "tessellation-plain-residual", "tessellation-no-symbols", "set-field-p8", "set-field-p16", "set-field-p32", "set-field-l64", "set-field-l256", "set-field-l1024", "set-field-classes", "certified-beta-fixed", "certified-anchor-none",
              "certified-anchor-means", "certified-offsets-none", "certified-smallest-error", "lorenzo-offsets")
 THREE_BOUNDS = ("certified-smallest-error", "lorenzo-offsets")
 IDS = LADDER + ABLATIONS
-STATELESS = ("zstd", "lorenzo", "sz3", "zfp", "sperr", "certified", "certified-projection", "lsq-projection", "tightened-bound",
-             "running-budget", "restore", "certified-sz3", "certified-beta-fixed", "certified-anchor-none", "certified-anchor-means",
+STATELESS = ("zstd", "lorenzo", "lorenzo-classes", "sz3", "zfp", "sperr", "certified", "certified-classes", "certified-projection", "lsq-projection", "tightened-bound",
+             "running-budget", "restore", "certified-sz3", "certified-sperr", "certified-beta-fixed", "certified-anchor-none", "certified-anchor-means",
              "certified-offsets-none", "certified-smallest-error", "lorenzo-offsets")
 RANKING = re.compile(r"\b(best|better|worse|worst|optimal|superior|state of the art|sota|classical|beyond|bs-\d)\b", re.I)
 BOUND = bounds_mod.Bound.make("e1e-3", 1e-3, span=10.0, spacing=(1.0, 1.0))
@@ -53,10 +53,16 @@ def test_the_names_of_the_first_rows_describe_the_methods() -> None:
     assert {i: methods.get(i).name["en"] for i in ("lorenzo", "certified", "lsq-projection", "tightened-bound")} == {
         "lorenzo": "Lorenzo predictor", "certified": "Certified conservative recovery",
         "lsq-projection": "Least-squares integral projection", "tightened-bound": "Tightened pointwise bound"}
+    assert {i: tuple(methods.get(i).name.values()) for i in ("lorenzo-classes", "certified-classes", "set-field-classes")} == {
+        "lorenzo-classes": ("Lorenzo coded by regions", "Lorenzo codificado por regiones"),
+        "certified-classes": ("Certified recovery over Lorenzo coded by regions",
+                              "Recuperación certificada sobre Lorenzo codificado por regiones"),
+        "set-field-classes": ("Set-field tokenizer coded by regions", "Tokenizador de campos por conjuntos codificado por regiones")}
 
 
 def test_the_rows_of_this_product_point_to_its_repository_and_the_others_to_a_source() -> None:
-    for mid in ("certified", "certified-projection", "tightened-bound", "certified-sz3", "certified-set-field", "tesela",
+    for mid in ("certified", "certified-classes", "certified-projection", "tightened-bound", "certified-sz3", "certified-sperr",
+                "certified-set-field", "tesela",
                 "certified-beta-fixed", "certified-smallest-error", "lorenzo-offsets"):
         assert methods.get(mid).reference["url"] == methods.TECHNICAL_REPORT, mid
     assert methods.get("sz3").reference["url"] == "https://arxiv.org/abs/2111.02925"
@@ -69,23 +75,26 @@ def test_the_rows_of_this_product_point_to_its_repository_and_the_others_to_a_so
 
 def test_families_and_flags() -> None:
     fam = {i: methods.get(i).family for i in IDS}
-    assert fam["zstd"] == "lossless" and fam["lorenzo"] == "predictive" and fam["sz3"] == "predictive"
+    assert fam["zstd"] == "lossless" and fam["lorenzo"] == fam["lorenzo-classes"] == "predictive" and fam["sz3"] == "predictive"
     assert fam["zfp"] == fam["sperr"] == fam["legendre"] == "transform"
     assert fam["patch-pca"] == fam["shape-gain-vq"] == "patch"
-    assert {fam[k] for k in ("vqvae", "fsq", "rfsq", "ae-predictor", "set-field", "set-field-p8", "set-field-l64")} == {"learned"}
+    assert {fam[k] for k in ("vqvae", "fsq", "rfsq", "ae-predictor", "set-field", "set-field-p8", "set-field-l64", "set-field-classes")} == {"learned"}
     assert fam["lsq-projection"] == fam["tightened-bound"] == fam["running-budget"] == fam["restore"] == "constraint"
     assert fam["certified-projection"] == fam["certified-smallest-error"] == "certified" and fam["lorenzo-offsets"] == "predictive"
-    assert {fam[k] for k in ("certified", "certified-sz3", "certified-set-field", "certified-beta-fixed")} == {"certified"}
+    assert {fam[k] for k in ("certified", "certified-classes", "certified-sz3", "certified-sperr", "certified-set-field", "certified-beta-fixed")} == {"certified"}
     assert fam["tessellation"] == fam["tesela"] == fam["tessellation-fixed-tree"] == "tessellation"
+    assert fam["tessellation-plain-residual"] == fam["tessellation-no-symbols"] == "tessellation"
     conserving = {i for i in IDS if methods.get(i).conservation}
     assert conserving == {"certified", "certified-projection", "lsq-projection", "tightened-bound", "running-budget", "restore",
-                          "certified-sz3", "certified-set-field", "tesela", "certified-beta-fixed", "certified-anchor-none",
-                          "certified-anchor-means", "certified-offsets-none", "certified-smallest-error"}
+                          "certified-sz3", "certified-set-field", "tesela", "certified-classes", "certified-sperr", "certified-beta-fixed",
+                          "certified-anchor-none", "certified-anchor-means", "certified-offsets-none", "certified-smallest-error"}
     # the projection is the one row whose pointwise bound is not guaranteed: a violation is counted, not fatal
     assert [i for i in IDS if not methods.get(i).bound_guaranteed] == ["lsq-projection"]
-    assert {i for i in IDS if methods.get(i).integral_guaranteed} == conserving - {"lsq-projection"}
-    assert {i for i in IDS if methods.get(i).cuda} == {"certified", "certified-projection", "certified-sz3", "certified-set-field",
-                                                      "tesela"}
+    assert {i for i in IDS if methods.get(i).integral_guaranteed} == conserving  # every conserving row holds its integrals
+    certified = {"certified", "certified-classes", "certified-projection", "certified-sz3", "certified-sperr",
+                 "certified-set-field", "tesela"}
+    learned = {i for i in IDS if methods.get(i).learned}
+    assert {i for i in IDS if methods.get(i).cuda} == certified | learned  # every learned row decodes on CUDA too
     assert {i for i in IDS if methods.get(i).only_bounds} == set(ABLATIONS)
     assert all(methods.get(i).only_bounds == ("e1e-3",) for i in ABLATIONS if i not in THREE_BOUNDS)
     assert all(methods.get(i).only_bounds == ("e1e-2", "e1e-3", "e1e-4") for i in THREE_BOUNDS)
@@ -94,9 +103,10 @@ def test_families_and_flags() -> None:
 def test_the_domains_of_the_rows_follow_the_ladder() -> None:
     everywhere = ("grid", "latlon", "mesh2d", "pointcloud")
     assert methods.get("lorenzo").domains == methods.get("sz3").domains == methods.get("zfp").domains == everywhere
-    assert methods.get("sperr").domains == ("grid", "latlon") and methods.get("certified-sz3").domains == ("grid",)
+    assert methods.get("sperr").domains == ("grid", "latlon") == methods.get("certified-sperr").domains and methods.get("certified-sz3").domains == ("grid",)
     assert methods.get("running-budget").domains == methods.get("restore").domains == everywhere
-    assert methods.get("sperr").dims == (2, 3)
+    assert methods.get("sperr").dims == (2, 3) == methods.get("certified-sperr").dims
+    assert methods.get("lorenzo-classes").domains == everywhere == methods.get("certified-classes").domains
     assert methods.get("patch-pca").domains == ("grid", "latlon") == methods.get("shape-gain-vq").domains
     assert set(methods.get("legendre").domains) == {"grid", "latlon", "mesh2d"}
     assert methods.get("vqvae").domains == ("grid", "latlon")
@@ -104,13 +114,13 @@ def test_the_domains_of_the_rows_follow_the_ladder() -> None:
     assert {i for i in IDS if methods.get(i).learned} == {
         "vqvae", "fsq", "rfsq", "ae-predictor", "set-field", "certified-set-field", "tessellation", "tesela",
         "tessellation-fixed-tree", "tessellation-fixed-levels", "tessellation-no-bounds", "tessellation-no-guard",
-        "set-field-p8", "set-field-p16", "set-field-p32", "set-field-l64", "set-field-l256", "set-field-l1024"}
+        "tessellation-plain-residual", "tessellation-no-symbols", "set-field-classes", "set-field-p8", "set-field-p16", "set-field-p32", "set-field-l64", "set-field-l256", "set-field-l1024"}
 
 
 def test_a_case_lists_the_rows_of_its_domain_kind_and_the_criterion_cases_add_the_ablations() -> None:
     for cid in ("trl2d", "darcy", "swe", "diffreact", "cavity"):
         c = registry.get_case(cid)
-        assert c.methods == declared("grid", criterion=True) and len(c.methods) == 36, cid
+        assert c.methods == declared("grid", criterion=True) and len(c.methods) == 42, cid
         assert not set(methods.MESH_ONLY) & set(c.methods)
     af = registry.get_case("airfrans")
     assert af.methods == declared("mesh2d", criterion=True) and not set(methods.GRID_ONLY) & set(af.methods)
@@ -135,7 +145,8 @@ def test_the_three_dimensional_cases_run_no_learned_row_and_say_why() -> None:
         c = registry.get_case(cid)
         assert c.ndim == 3
         runs = {m for m in c.methods if evaluate.applicability(c, m) is None}
-        assert runs == {"zstd", "lorenzo", "sz3", "zfp", "sperr", "certified", "certified-projection", "certified-sz3",
+        assert runs == {"zstd", "lorenzo", "lorenzo-classes", "sz3", "zfp", "sperr", "certified", "certified-classes",
+                        "certified-projection", "certified-sz3", "certified-sperr",
                         "lsq-projection", "tightened-bound", "running-budget", "restore"}, cid
         for mid in c.methods:
             why = evaluate.applicability(c, mid)
@@ -161,12 +172,13 @@ def test_a_row_on_a_domain_it_does_not_run_on_names_the_domains_it_does() -> Non
 
 def test_the_certified_factories_name_their_mechanism_so_a_default_cannot_move_a_row() -> None:
     for mid, base, mechanism in (("certified", "lorenzo", "offset"), ("certified-projection", "lorenzo", "projection"),
-                                 ("certified-sz3", "sz3", "projection")):
+                                 ("certified-sz3", "sz3", "projection"), ("certified-classes", "lorenzo", "offset"),
+                                 ("certified-sperr", "sperr", "projection")):
         codec, kwargs = methods.get(mid).build(BOUND)
         assert codec.id == "certified" and codec.params["base"] == base and codec.params["mechanism"] == mechanism, mid
         assert (codec.params["regions"], codec.params["block"], codec.params["functionals"]) == ("blocks", 16, 1)
         assert kwargs == {"tau": BOUND.tau, "delta": BOUND.delta}
-    rows = (ROOT_METHODS := Path(methods.__file__).read_text(encoding="utf-8"))
+    rows = Path(methods.__file__).read_text(encoding="utf-8")
     assert not re.search(r'beta="auto"|mechanism="auto"', rows)
 
 
@@ -176,6 +188,36 @@ def test_conserving_factories_pass_tau_and_the_declared_delta(mid) -> None:
     codec, kwargs = methods.get(mid).build(BOUND)
     assert kwargs["tau"] == BOUND.tau and kwargs["delta"] == BOUND.delta
     assert codec.params["base"] == "lorenzo"
+
+
+def test_the_rows_of_the_classed_residual_name_their_residual_coding() -> None:
+    plain, _ = methods.get("lorenzo").build(BOUND)
+    assert plain.params.get("residual_coding", "plain") == "plain"
+    classes, kwargs = methods.get("lorenzo-classes").build(BOUND)
+    assert classes.id == "lorenzo" and classes.params["residual_coding"] == "adaptive" and kwargs == {}
+    certified, _ = methods.get("certified-classes").build(BOUND)
+    assert certified.params["base_params"]["residual_coding"] == "adaptive" and certified.params["mechanism"] == "offset"
+    assert methods.LEGACY == ("lorenzo", "lorenzo-classes", "certified", "certified-classes", "certified-projection",
+                              "lsq-projection", "tightened-bound")
+    text = methods.get("lorenzo").reference["text"]
+    order = [text.index(x) for x in ("Ibarria", "Tao", "Tian")]
+    assert order == sorted(order) and "10.1111/1467-8659.00681" in text and "10.1145/3410463.3414624" in text
+    assert methods.get("lorenzo").reference["url"] == "https://arxiv.org/abs/1706.03791"
+    credits = methods.get("lorenzo-classes").reference["text"]
+    assert "Matsuda" in credits and "Lookabaugh" in credits and "error-bounded residual" in credits
+
+
+@pytest.mark.parametrize("mid, expected", [
+    ("tessellation-plain-residual", {"residual_coding": "plain"}),
+    ("tessellation-no-symbols", {"residual_coding": "adaptive", "adapt_levels": False, "fixed_levels": 0}),
+    ("set-field-classes", {"residual_coding": "adaptive"})])
+def test_the_ablations_of_the_residual_coding_change_the_stated_switches(mid, expected) -> None:
+    class Model:
+        def variant(self, **changes):
+            return changes
+
+    codec, kwargs = methods.get(mid).build(BOUND, methods.Build({}, Model()))
+    assert codec == expected and kwargs == {}
 
 
 def test_the_published_methods_run_at_their_stated_settings() -> None:

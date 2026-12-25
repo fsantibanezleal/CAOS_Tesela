@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "case-bundle.schema.json",
   "title": "CaseBundle",
-  "description": "Contract case-bundle 2.0.0 (boundary B8, export stage to the web): what the web needs to show and recover one held-out field of a case at one bound, written by data-pipeline/pipeline/stages/export.py to data/derived/<case_id>/<tag>/bundle.json with its arrays in the binary file it names. Rules the schema cannot state, checked by the producer and consumer tests: the binary file's size and SHA-256 match; arrays do not overlap and lie inside the file, offsets are multiples of 8; arrays truth, recovered and labels exist with domain.n_values entries; every name a method, a prefix or the tessellation refers to is an array; prefixes are as in the description contract. Named arrays (1.1.0), each in the binary file: the domain geometry of the bundle's kind (grid `axis.<d>` float64 coordinates along each axis; latlon `lat` and `lon` float64 degrees; mesh2d `points` float32 N x 2 and `cells` uint32 M x 3 display triangles over the value points; pointcloud `points`); `prefix.<q>` float32, the prefix decode a prefix's `array` names; for a tessellation description `tess.leaf` int32 per value (the array `tessellation.leaves` names), `tess.levels` uint8, `tess.mean` and `tess.gain` float64, `tess.bits` float32, `tess.bounds` float64 n_leaves x Q, `tess.rect` int32 n_leaves x 4 on grid and latlon; the pruning record `prune.parent` int32, `prune.depth` uint8, `prune.j_leaf` and `prune.j_split` float32, `prune.leaf` uint8, `prune.rect` int32 n_nodes x 4 on grid and latlon; the recovery by offsets of the main description: `prediction` float64 per value (the prediction before the residual), `residual.codes` int32 per value (stored once, the recovery fixture names it too), `offsets` uint16 per region (the offset index), `weights` (float64 per value, or a uint8 mask of ones with its `scale` when one weight holds everywhere) and `expected_v` float64 per value; on grid and latlon `spectrum.k`, `spectrum.truth` and `spectrum.<method_id>` float64 radial power spectra. The geometry arrays of the domain kind are required; the others are present when the bundle's description and methods produce them, and a view whose arrays are absent states which. Version 2.0.0: prediction, residual.codes and offsets replace v0, box, targets and expected_lambda.",
+  "description": "Contract case-bundle 2.1.0 (boundary B8, export stage to the web): what the web needs to show and recover one held-out field of a case at one bound, written by data-pipeline/pipeline/stages/export.py to data/derived/<case_id>/<tag>/bundle.json with its arrays in the binary file it names. Rules the schema cannot state, checked by the producer and consumer tests: the binary file's size and SHA-256 match; arrays do not overlap and lie inside the file, offsets are multiples of 8; arrays truth, recovered and labels exist with domain.n_values entries; every name a method, a prefix or the tessellation refers to is an array; prefixes are as in the description contract. Named arrays (1.1.0), each in the binary file: the domain geometry of the bundle's kind (grid `axis.<d>` float64 coordinates along each axis; latlon `lat` and `lon` float64 degrees; mesh2d `points` float32 N x 2 and `cells` uint32 M x 3 display triangles over the value points; pointcloud `points`); `prefix.<q>` float32, the prefix decode a prefix's `array` names; for a tessellation description `tess.leaf` int32 per value (the array `tessellation.leaves` names), `tess.levels` uint8, `tess.mean` and `tess.gain` float64, `tess.bits` float32, `tess.bounds` float64 n_leaves x Q, `tess.rect` int32 n_leaves x 4 on grid and latlon; the pruning record `prune.parent` int32, `prune.depth` uint8, `prune.j_leaf` and `prune.j_split` float32, `prune.leaf` uint8, `prune.rect` int32 n_nodes x 4 on grid and latlon; the recovery by offsets of the main description: `prediction` float64 per value (the prediction before the residual), `residual.codes` int32 per value (stored once, the recovery fixture names it too), `offsets` uint16 per region (the offset index), `weights` (float64 per value, or a uint8 mask of ones with its `scale` when one weight holds everywhere) and `expected_v` float64 per value; on grid and latlon `spectrum.k`, `spectrum.truth` and `spectrum.<method_id>` float64 radial power spectra. The geometry arrays of the domain kind are required; the others are present when the bundle's description and methods produce them, and a view whose arrays are absent states which. Version 2.0.0: prediction, residual.codes and offsets replace v0, box, targets and expected_lambda. Version 2.1.0: optional classes (the residual classes of the main description) together with the array residual.class (the class of every value); each is present exactly when the other is.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -244,6 +244,46 @@
           }
         }
       }
+    },
+    "classes": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "n_classes",
+        "differences",
+        "n_leaves",
+        "map_bits",
+        "symbol_bits",
+        "bits"
+      ],
+      "properties": {
+        "n_classes": {
+          "type": "integer",
+          "minimum": 2
+        },
+        "differences": {
+          "type": "boolean"
+        },
+        "n_leaves": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "map_bits": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "symbol_bits": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "bits": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "minimum": 0
+          }
+        }
+      }
     }
   },
   "$defs": {
@@ -392,5 +432,50 @@
         }
       }
     }
-  }
+  },
+  "allOf": [
+    {
+      "if": {
+        "required": [
+          "classes"
+        ]
+      },
+      "then": {
+        "properties": {
+          "arrays": {
+            "contains": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "const": "residual.class"
+                }
+              },
+              "required": [
+                "name"
+              ]
+            }
+          }
+        }
+      },
+      "else": {
+        "not": {
+          "properties": {
+            "arrays": {
+              "contains": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "const": "residual.class"
+                  }
+                },
+                "required": [
+                  "name"
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
 }

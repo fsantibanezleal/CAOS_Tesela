@@ -82,6 +82,15 @@ class Method:
         return bool(self.tuned or self.fits or self.release or self.derived_from)
 
 
+def _lorenzo(coding: str) -> Callable[[Bound], tuple[Any, dict]]:
+    """The Lorenzo codec with its residual coding stated, so a change of the engine's default cannot move the row."""
+
+    def build(bound: Bound) -> tuple[Any, dict]:
+        return codecs.get("lorenzo", residual_coding=coding), {}
+
+    return build
+
+
 def _plain(codec_id: str) -> Callable[[Bound], tuple[Any, dict]]:
     def build(bound: Bound) -> tuple[Any, dict]:
         return codecs.get(codec_id), {}
@@ -137,15 +146,22 @@ def _over_released(wrapper: str) -> Callable[[Bound, Build], tuple[Any, dict]]:
     return build
 
 
+def _set_field_classes(bound: Bound, ctx: Build) -> tuple[Any, dict]:
+    """The released set-field tokenizer with its residual coded by classes where that is shorter."""
+    if ctx.codec is None:
+        raise ValueError("this row needs its released model")
+    return ctx.codec.variant(residual_coding=RESIDUAL_CODING), {}
+
+
 def _variant(**changes: Any) -> Callable[[Bound, Build], tuple[Any, dict]]:
-    """The released tessellation with the residual coding stated and encode-time switches changed; ``$patch`` and ``$levels``
-    take the selection's values."""
+    """The released tessellation with the residual coding stated (``adaptive`` unless ``changes`` says ``plain``) and
+    encode-time switches changed; ``$patch`` and ``$levels`` take the selection's values."""
 
     def build(bound: Bound, ctx: Build) -> tuple[Any, dict]:
         if ctx.codec is None:
             raise ValueError("this row needs the released tessellation")
         use = {k: (ctx.params[v[1:]] if isinstance(v, str) and v.startswith("$") else v) for k, v in changes.items()}
-        return ctx.codec.variant(residual_coding=RESIDUAL_CODING, **use), {}
+        return ctx.codec.variant(**{"residual_coding": RESIDUAL_CODING, **use}), {}
 
     return build
 
@@ -197,16 +213,28 @@ _TESSELLATION_REF = _ref(
 _CERT_ABLATION = ("the certified recovery by projection on the Lorenzo base with one parameter fixed, to measure what the "
                   "automatic choice of that parameter contributes.")
 
-METHODS: dict[str, Method] = {m.id: m for m in (
+_ROWS = (
     Method("zstd", _name("Lossless reference", "Referencia sin pérdida"), "lossless",
            _ref("Zstandard lossless coding of the raw values through the python-zstandard package, the reference for the rate "
                 "scale (level 19).", None, "https://pypi.org/project/zstandard/"),
            False, True, _GRIDS, _plain("zstd")),
     Method("lorenzo", _name("Lorenzo predictor", "Predictor de Lorenzo"), "predictive",
-           _ref("Tao, Di, Chen and Cappello (2017). Significantly improving lossy compression for scientific data "
-                "sets based on multidimensional prediction and error-controlled quantization. IEEE IPDPS. "
-                "arXiv:1706.03791.", None, "https://arxiv.org/abs/1706.03791"),
-           False, True, _GRIDS, _plain("lorenzo")),
+           _ref("The predictor: Ibarria, Lindstrom, Rossignac and Szymczak (2003). Out-of-core compression and decompression "
+                "of large n-dimensional scalar fields. Computer Graphics Forum 22(3), 343-348, doi:10.1111/1467-8659.00681. "
+                "Its use with an error-bounded quantizer: Tao, Di, Chen and Cappello (2017). Significantly improving lossy "
+                "compression for scientific data sets based on multidimensional prediction and error-controlled quantization. "
+                "IEEE IPDPS. arXiv:1706.03791. Quantizing before predicting (dual quantization): Tian et al. (2020). cuSZ. "
+                "PACT 2020, doi:10.1145/3410463.3414624.", None, "https://arxiv.org/abs/1706.03791"),
+           False, True, _GRIDS, _lorenzo("plain")),
+    Method("lorenzo-classes", _name("Lorenzo coded by regions", "Lorenzo codificado por regiones"), "predictive",
+           _ref("The Lorenzo predictor with its residual's integers or their differences coded with up to eight entropy "
+                "tables, one table named by every leaf of a tree over the array, whichever form takes the fewest bytes. "
+                "Choosing the class of each quadtree leaf on coded bits, with alternating re-fitting, is in Matsuda's minimum "
+                "rate predictors for lossless images (https://www.rs.tus.ac.jp/matsuda-lab/matsuda/mrp/index.html); pruning a "
+                "tree and clustering under a rate cost are due to Chou, Lookabaugh and Gray (doi:10.1109/18.32124, "
+                "doi:10.1109/29.17498). Here both are applied to an error-bounded residual. Implemented by the teselado engine.",
+                "10.1109/18.32124", "https://www.rs.tus.ac.jp/matsuda-lab/matsuda/mrp/index.html"),
+           False, True, _GRIDS, _lorenzo("adaptive")),
     Method("sz3", _name("Interpolation and Lorenzo prediction (SZ3)", "Predicción por interpolación y Lorenzo (SZ3)"),
            "predictive",
            _ref("Liang et al. (2022). SZ3: a modular framework for composing prediction-based error-bounded lossy compressors. "
@@ -264,6 +292,14 @@ METHODS: dict[str, Method] = {m.id: m for m in (
                 "of the K offsets does it whenever K is at least s W / (2 T), so no projection, transmitted integral or tighter "
                 "bound is needed; the encoder takes the offset that codes cheapest."),
            True, True, _GRIDS, _certified_over("lorenzo", "offset"), cuda=True, integral_guaranteed=True),
+    Method("certified-classes", _name("Certified recovery over Lorenzo coded by regions",
+                                      "Recuperación certificada sobre Lorenzo codificado por regiones"), "certified",
+           _own("the certified recovery by offsets on the Lorenzo description whose residual is coded with up to eight entropy "
+                "tables named by the leaves of a tree over the array, a coding applied to error-bounded residuals; the choice of a "
+                "table per quadtree leaf on coded bits is in Matsuda's minimum rate predictors and the pruning is due to Chou, "
+                "Lookabaugh and Gray (doi:10.1109/18.32124)."),
+           True, True, _GRIDS, _certified_over("lorenzo", "offset", base_params={"residual_coding": "adaptive"}), cuda=True,
+           integral_guaranteed=True),
     Method("certified-projection", _name("Certified recovery by projection", "Recuperación certificada por proyección"), "certified",
            _own("the Lorenzo description at a tightened pointwise bound, quantized region integrals, and a closed-form projection "
                 "that restores every integral within its tolerance without leaving the pointwise bound."),
@@ -273,7 +309,7 @@ METHODS: dict[str, Method] = {m.id: m for m in (
            _ref("Hansen, Maddix, Alizadeh, Gupta and Mahoney (2023). Learning physical models that can respect "
                 "conservation laws (ProbConserv). ICML. arXiv:2302.11002. Equality-constrained least-squares "
                 "correction in closed form.", None, "https://arxiv.org/abs/2302.11002"),
-           True, False, _GRIDS, _conserving("lsq-projection")),
+           True, False, _GRIDS, _conserving("lsq-projection"), integral_guaranteed=True),
     Method("tightened-bound", _name("Tightened pointwise bound", "Cota puntual ajustada"), "constraint",
            _own("the base codec at the pointwise bound that makes every region integral fall within its tolerance, with no "
                 "side stream."),
@@ -303,6 +339,11 @@ METHODS: dict[str, Method] = {m.id: m for m in (
            _own("the certified recovery over the interpolation and Lorenzo codec SZ3 (Liang et al. 2022, arXiv:2111.02925), the "
                 "same recovery on another error-bounded base."),
            True, True, ("grid",), _certified_over("sz3", "projection"), cuda=True, integral_guaranteed=True),
+    Method("certified-sperr", _name("Certified recovery over SPERR", "Recuperación certificada sobre SPERR"), "certified",
+           _own("the certified recovery by projection over the wavelet codec SPERR (Li, Lindstrom and Clyne 2023, "
+                "doi:10.1109/IPDPS54959.2023.00104), the same recovery on another error-bounded base."),
+           True, True, ("grid", "latlon"), _certified_over("sperr", "projection"), dims=(2, 3), cuda=True,
+           integral_guaranteed=True),
     Method("certified-set-field", _name("Certified recovery over the set-field tokenizer",
                                         "Recuperación certificada sobre el tokenizador de campos por conjuntos"), "certified",
            _own("the certified recovery over the released set-field tokenizer, the same recovery on a learned base."),
@@ -328,12 +369,23 @@ METHODS: dict[str, Method] = {m.id: m for m in (
     Method("tessellation-no-guard", _ablation_name("Tessellation without the tree guard", "Teselación sin la guarda del árbol"),
            "tessellation", _TESSELLATION_REF, False, True, _FIELD2D, _variant(tree_guard=False), dims=DIMS_2D, learned=True,
            release="tessellation", only_bounds=(ABLATION_BOUND,)),
+    Method("tessellation-plain-residual", _ablation_name("Tessellation with one entropy table for the residual",
+                                                         "Teselación con una sola tabla de entropía para el residuo"),
+           "tessellation", _TESSELLATION_REF, False, True, _FIELD2D, _variant(residual_coding="plain"), dims=DIMS_2D, learned=True,
+           release="tessellation", only_bounds=(ABLATION_BOUND,)),
+    Method("tessellation-no-symbols", _ablation_name("Tessellation without learned symbols", "Teselación sin símbolos aprendidos"),
+           "tessellation", _TESSELLATION_REF, False, True, _FIELD2D, _variant(adapt_levels=False, fixed_levels=0), dims=DIMS_2D,
+           learned=True, release="tessellation", only_bounds=(ABLATION_BOUND,)),
     _set_field_variant("set-field-p8", "Set-field tokenizer, patches of 8", "Tokenizador de campos por conjuntos, parches de 8", _PATCHES),
     _set_field_variant("set-field-p16", "Set-field tokenizer, patches of 16", "Tokenizador de campos por conjuntos, parches de 16", _PATCHES),
     _set_field_variant("set-field-p32", "Set-field tokenizer, patches of 32", "Tokenizador de campos por conjuntos, parches de 32", _PATCHES),
     _set_field_variant("set-field-l64", "Set-field tokenizer, leaves of 64", "Tokenizador de campos por conjuntos, hojas de 64", ("mesh2d",)),
     _set_field_variant("set-field-l256", "Set-field tokenizer, leaves of 256", "Tokenizador de campos por conjuntos, hojas de 256", ("mesh2d",)),
     _set_field_variant("set-field-l1024", "Set-field tokenizer, leaves of 1024", "Tokenizador de campos por conjuntos, hojas de 1024", ("mesh2d",)),
+    Method("set-field-classes", _ablation_name("Set-field tokenizer coded by regions",
+                                               "Tokenizador de campos por conjuntos codificado por regiones"), "learned",
+           _SET_FIELD_REF, False, True, _FIELD2D, _set_field_classes, dims=DIMS_2D, learned=True, tuned=SET_FIELD,
+           release=SET_FIELD, only_bounds=(ABLATION_BOUND,)),
     Method("certified-beta-fixed", _ablation_name("Certified recovery by projection with a fixed share", "Recuperación certificada por proyección con participación fija"),
            "certified", _own(f"{_CERT_ABLATION[:-1]}: the share of the bound left to the projection fixed at 0.05, one of the six the "
                              "automatic choice tries (0.02 to 0.16)."),
@@ -361,14 +413,17 @@ METHODS: dict[str, Method] = {m.id: m for m in (
                               "reference that isolates the price of conservation. It holds the pointwise bound and no region "
                               "integral."),
            False, True, _GRIDS, _conserving("offset-grid"), only_bounds=EVERY_BOUND),
-)}
+)
+# a learned row is decoded on a graphics card too, where the whole network runs
+METHODS: dict[str, Method] = {m.id: (m.replace(cuda=True) if m.learned else m) for m in _ROWS}
 
 # the rows of the ladder every case lists (a case where one does not apply shows it as not applicable) and the ablation rows
 LADDER = tuple(m for m, row in METHODS.items() if row.only_bounds is None)
 ABLATIONS = tuple(m for m, row in METHODS.items() if row.only_bounds is not None)
 MESH_ONLY = ("set-field-l64", "set-field-l256", "set-field-l1024")
 GRID_ONLY = ("set-field-p8", "set-field-p16", "set-field-p32")
-LEGACY = ("lorenzo", "certified", "certified-projection", "lsq-projection", "tightened-bound")
+LEGACY = ("lorenzo", "lorenzo-classes", "certified", "certified-classes", "certified-projection", "lsq-projection",
+          "tightened-bound")
 
 
 def all_ids() -> list[str]:

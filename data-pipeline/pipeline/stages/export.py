@@ -9,8 +9,8 @@ records become the documents the site reads.
   missing, and a decoder platform that was not measured is never met.
 * A case bundle and a recovery fixture per bound, for the one field whose Lorenzo rate is the median at the case's
   default bound: the truth, the certified decode, the regions, the error of every method, the prefix decodes, the
-  tessellation and its pruning record, the radial spectra and the inputs of the projection, in one binary file of
-  8-byte aligned arrays.
+  tessellation and its pruning record, the radial spectra, the class of every value where the main description's residual
+  has more than one table and the inputs of the recovery, in one binary file of 8-byte aligned arrays.
 * The case manifest and the index.
 
 The bundle of a case that publishes fields carries the geometry of its domain as named arrays (case-bundle 1.1.0): grid
@@ -42,11 +42,20 @@ from ..roots import Tesela
 from ..stats import BOOTSTRAP_SEED, N_RESAMPLES, ONE_FIELD, ONE_RUN, bootstrap_ci, compare, n_runs, num, say, sig3, text  # noqa: F401 (re-exported)
 from ..stats import ci as _ci
 from . import evaluate, preprocess
+from .evaluate import radial_spectrum
 from .split import sample_ids
 
 MATRIX_SCHEMA = "tesela.matrix/v1"
 ALIGN = 8
 CERTIFIED = "certified"
+CLASSES = "lorenzo-classes"
+CERTIFIED_CLASSES = "certified-classes"
+SPERR_RECOVERY = "certified-sperr"
+RESIDUAL_ABLATIONS = ("lorenzo", CLASSES, methods_mod.SET_FIELD, "set-field-classes", "tessellation-plain-residual", "tessellation")
+CASES_OF_THE_PRODUCT = 10      # every case of the product: the certified classes are held to eight of them
+CLASSES_RATE = 0.90            # the Lorenzo predictor with classes over without, at most this ...
+CLASSES_CASES = 3              # ... on at least this many of the counted cases, at every bound
+CERTIFIED_CASES = 8
 PROJECTION = "certified-projection"
 PROJECTION_ABLATIONS = ("certified-beta-fixed", "certified-anchor-none", "certified-anchor-means", "certified-offsets-none")
 SET_FIELD = methods_mod.SET_FIELD
@@ -78,6 +87,12 @@ def pairs_of_comparison() -> list[tuple[str, str]]:
                                            "tessellation-no-guard")]
     out += [(m, PROJECTION) for m in PROJECTION_ABLATIONS]
     out += [("certified-smallest-error", CERTIFIED)]
+    out += [(CLASSES, "lorenzo"), (CLASSES, "sz3")]
+    out += [(CERTIFIED_CLASSES, other) for other in ("lorenzo", CLASSES, CERTIFIED, "lsq-projection", "tightened-bound",
+                                                     "running-budget", "restore")]
+    out += [(SPERR_RECOVERY, "sperr"), (SPERR_RECOVERY, "lorenzo"), (SPERR_RECOVERY, CERTIFIED_CLASSES)]
+    out += [("tessellation", CLASSES), ("tesela", CERTIFIED_CLASSES), ("tessellation", "set-field-classes")]
+    out += [(m, "tessellation") for m in ("tessellation-plain-residual", "tessellation-no-symbols")]
     return out
 
 
@@ -89,6 +104,8 @@ def build_comparisons(case_id: str, tag: str, results: dict[str, list[dict]]) ->
         if results.get(a) and results.get(b):
             cmp = compare(case_id, tag, a, results[a], b, results[b])
             if cmp is not None:
+                bits = {r["sample_id"]: r["payload_bits"] for r in results[b]}
+                cmp["max_ratio"] = max(r["payload_bits"] / bits[r["sample_id"]] for r in results[a] if r["sample_id"] in bits)
                 out.append(cmp)
     return out
 
@@ -142,6 +159,30 @@ def _conservation(rows: list[dict]) -> dict | None:
             "conserving_share": float(np.median([c["conserving_share"] for _, c in have]))}
 
 
+def _residual_classes(rows: list[dict]) -> dict | None:
+    """How the residual of the fields of a cell was coded: the share of fields with more than one class and of fields coded by
+    differences, the range of the class counts, the median leaves and the median share of the payload the map takes;
+    None for a row that never asks for the adaptive coding."""
+    blocks = [r["residual_classes"] for r in rows if r.get("residual_classes")]
+    if not blocks:
+        return None
+    counts = [b["n_classes"] for b in blocks]
+    return {"share_with_classes": sum(c > 1 for c in counts) / len(blocks),
+            "differences_share": sum(b["differences"] for b in blocks) / len(blocks),
+            "n_classes": {"min": min(counts), "max": max(counts)},
+            "n_leaves": float(np.median([b["n_leaves"] for b in blocks])),
+            "map_share": float(np.median([b["map_bits"] / r["payload_bits"]
+                                          for r, b in ((r, r["residual_classes"]) for r in rows if r.get("residual_classes"))]))}
+
+
+def _cuda_difference(rows: list[dict]) -> float | None:
+    """The largest difference between the CUDA and the CPU value of max error over eps over the fields; None unless every field
+    was decoded on CUDA."""
+    if any(r["decoders"].get("cuda") is None for r in rows):
+        return None
+    return max(abs(r["decoders"]["cuda"] - r["decoders"]["cpu"]) for r in rows)
+
+
 def build_cell(case_id: str, method_id: str, tag: str, rows: list[dict], n_expected: int, failure: dict | None) -> dict:
     base = {"case_id": case_id, "method_id": method_id, "bound": tag, "n": len(rows), "n_runs": n_runs(rows)}
     empty = _empty_cell_fields()
@@ -159,11 +200,14 @@ def build_cell(case_id: str, method_id: str, tag: str, rows: list[dict], n_expec
         interval_reason = dict(ONE_FIELD)
     else:
         interval_reason = dict(ONE_RUN) if base["n_runs"] == 1 else None
-    return {
+    kept = [r["spectrum_kept"] for r in rows if "spectrum_kept" in r]
+    cell = {
         **base, "status": "measured", "reason": None,
         "bpv": _ci([r["bpv"] for r in rows], runs),
         "max_err_over_eps": max(r["max_err_over_eps"] for r in rows),
         "rel_l2": _ci([r["rel_l2"] for r in rows], runs),
+        "rel_l2_weighted": _ci([r["rel_l2_weighted"] for r in rows], runs),
+        "spectrum_kept": None if any(k is None for k in kept) else _ci(kept, runs),
         "psnr": None if any(p is None for p in psnr) else _ci(psnr, runs),
         "integral_err_over_tau": max(r["integral_err_over_tau"] for r in rows),
         "bound_violations": sum(1 for r in rows if r["max_err_over_eps"] > 1.0),
@@ -181,10 +225,16 @@ def build_cell(case_id: str, method_id: str, tag: str, rows: list[dict], n_expec
         "conservation": _conservation(rows),
         "interval_reason": interval_reason,
     }
+    classes = _residual_classes(rows)
+    if classes is not None:
+        cell["residual_classes"] = classes
+    if methods_mod.METHODS[method_id].learned:
+        cell["cuda_difference"] = _cuda_difference(rows)
+    return cell
 
 
 def _empty_cell_fields() -> dict:
-    return {"bpv": None, "max_err_over_eps": None, "rel_l2": None, "psnr": None, "integral_err_over_tau": None,
+    return {"bpv": None, "max_err_over_eps": None, "rel_l2": None, "rel_l2_weighted": None, "spectrum_kept": None, "psnr": None, "integral_err_over_tau": None,
             "bound_violations": None, "encode_ms": None, "decode_ms": None, "model": None,
             "units_violations": {"out_of_range": 0, "constant": 0}, "decoders": dict.fromkeys(PLATFORMS),
             "decoders_integral": dict.fromkeys(PLATFORMS), "prefixes": [], "learned_stats": None, "conservation": None, "interval_reason": None}
@@ -382,8 +432,146 @@ def _tessellation_rate(comparisons: list[dict], bounds: list[str]) -> dict:
         ok = ok and meets >= TESSELLATION_CASES
         en_parts.append(f"{tag}: {meets} of 6 ({', '.join(en_c)})")
         es_parts.append(f"{tag}: {meets} de 6 ({', '.join(es_c)})")
-    return {"id": "tessellation-rate", "method_id": "tessellation", "statement": statement, "met": ok,
+    measured = {"en": "; ".join(en_parts), "es": "; ".join(es_parts)}
+    for other in ("set-field-classes", CLASSES):  # how much of the gain is the coding of the residual: stated, never judged
+        ratios = sorted(((c["case_id"], c["median_ratio"]) for c in comparisons
+                         if c["method_a"] == "tessellation" and c["method_b"] == other and c["bound"] == methods_mod.ABLATION_BOUND))
+        if ratios:
+            measured["en"] += (f". At {methods_mod.ABLATION_BOUND}, the tessellation over {other}: "
+                               + ", ".join(f"{c} {num(r)}" for c, r in ratios))
+            measured["es"] += (f". En {methods_mod.ABLATION_BOUND}, la teselación sobre {other}: "
+                               + ", ".join(f"{c} {num(r, True)}" for c, r in ratios))
+    return {"id": "tessellation-rate", "method_id": "tessellation", "statement": statement, "met": ok, "measured": measured}
+
+
+def _classes_never_longer(cells: list[dict], comparisons: list[dict]) -> dict:
+    statement = text("On every held-out field and bound, Lorenzo coded by regions codes at most the bits of the "
+                     "Lorenzo predictor.",
+                     "En cada campo reservado y cota, Lorenzo codificado por regiones codifica a lo más los bits "
+                     "del predictor de Lorenzo.")
+    mine = [c for c in comparisons if c["method_a"] == CLASSES and c["method_b"] == "lorenzo"]
+    gaps = _gaps_of(cells, (CLASSES, "lorenzo"))
+    if not mine:
+        return {"id": "regional-classes-never-longer", "method_id": CLASSES, "statement": statement, "met": False,
+                "measured": say("No comparison with the Lorenzo predictor: a row is absent.",
+                                "Sin comparación con el predictor de Lorenzo: falta una fila.")}
+    worst = max(mine, key=lambda c: (c["max_ratio"], c["case_id"], c["bound"]))
+    longer = sum(c["max_ratio"] > 1.0 for c in mine)
+    sent = say("{k} of {n} comparisons with a field that codes more bits; largest ratio of a field {w} ({case} at {tag}).",
+               "{k} de {n} comparaciones con un campo que codifica más bits; mayor razón de un campo {w} ({case} en {tag}).",
+               k=str(longer), n=str(len(mine)), w=float(worst["max_ratio"]), case=worst["case_id"], tag=worst["bound"])
+    if any(gaps.values()):
+        sent = {"en": f"{sent['en']} Cells {_gaps(gaps)}.", "es": f"{sent['es']} Celdas {_gaps(gaps)}."}
+    return {"id": "regional-classes-never-longer", "method_id": CLASSES, "statement": statement, "measured": sent,
+            "met": longer == 0 and not any(gaps.values())}
+
+
+def _gaps_of(cells: list[dict], ids: tuple[str, ...]) -> dict[str, int]:
+    gaps = {"failed": 0, "not measured": 0}
+    for mid in ids:
+        for kind, n in _cells_of(cells, mid)[1].items():
+            gaps[kind] += n
+    return gaps
+
+
+def _classes_rate(cells: list[dict], comparisons: list[dict], bounds: list[str]) -> dict:
+    statement = say("At every bound, the median ratio of Lorenzo coded by regions to the Lorenzo predictor is at "
+                    "most {r} on at least {k} of the six counted cases.",
+                    "En cada cota, la razón mediana de Lorenzo codificado por regiones sobre el predictor de Lorenzo "
+                    "es a lo más {r} en al menos {k} de los seis casos contados.", r=CLASSES_RATE, k=str(CLASSES_CASES))
+    mine = [c for c in comparisons if c["method_a"] == CLASSES and c["method_b"] == "lorenzo"]
+    gaps = _gaps_of(cells, (CLASSES, "lorenzo"))
+    if not mine:
+        return {"id": "regional-classes-rate", "method_id": CLASSES, "statement": statement, "met": False,
+                "measured": say("No comparison with the Lorenzo predictor: a row is absent.",
+                                "Sin comparación con el predictor de Lorenzo: falta una fila.")}
+    en_parts, es_parts, ok = [], [], not any(gaps.values())
+    for tag in bounds:
+        at = {c["case_id"]: c["median_ratio"] for c in mine if c["bound"] == tag}
+        meets = sum(at.get(case, math.inf) <= CLASSES_RATE for case in COUNTED)
+        ok = ok and meets >= CLASSES_CASES
+        names = COUNTED + tuple(sorted(set(at) - set(COUNTED)))
+        def tail(case: str, es: bool) -> str:
+            return "" if case in COUNTED else (" (no contado)" if es else " (not counted)")
+
+        for es, parts, of in ((False, en_parts, "of"), (True, es_parts, "de")):
+            listed = ", ".join(f"{case}{tail(case, es)} " + (num(at[case], es) if case in at else ("sin comparar" if es else "not compared"))
+                               for case in names)
+            parts.append(f"{tag}: {meets} {of} 6 ({listed})")
+    return {"id": "regional-classes-rate", "method_id": CLASSES, "statement": statement, "met": ok,
             "measured": {"en": "; ".join(en_parts), "es": "; ".join(es_parts)}}
+
+
+def _certified_classes_rate(cells: list[dict], comparisons: list[dict], bounds: list[str]) -> dict:
+    statement = say("With both guarantees held on every platform measured, the median ratio of the certified recovery over Lorenzo coded "
+                    "by regions to the Lorenzo predictor is at most 1 on at least {k} of the {n} cases at every bound.",
+                    "Con las dos garantías cumplidas en cada plataforma medida, la razón mediana de la recuperación certificada sobre "
+                    "Lorenzo codificado por regiones sobre el predictor de Lorenzo es a lo más 1 en al menos {k} de los {n} casos en cada cota.",
+                    k=str(CERTIFIED_CASES), n=str(CASES_OF_THE_PRODUCT))
+    measured, _ = _cells_of(cells, CERTIFIED_CLASSES)
+    mine = [c for c in comparisons if c["method_a"] == CERTIFIED_CLASSES and c["method_b"] == "lorenzo"]
+    if not measured or not mine:
+        return _absent("certified-classes-below-lorenzo", CERTIFIED_CLASSES, statement, "the rate")
+    gaps = _gaps_of(cells, (CERTIFIED_CLASSES, "lorenzo"))
+    bound = _platforms(measured, "decoders")
+    integral = _platforms(measured, "decoders_integral")
+    ok = not any(gaps.values())
+    for plat in (bound, integral):
+        ok = ok and plat["cpu"][0] is not None and plat["cpu"][1] == 0
+        ok = ok and all(plat[p][0] is None or plat[p][0] <= 1.0 for p in PLATFORMS)
+    bpv = {(c["case_id"], c["bound"], c["method_id"]): c["bpv"]["median"] for c in cells if c["status"] == "measured"}
+    en_parts, es_parts = [], []
+    for tag in bounds:
+        at = sorted((c["case_id"], c["median_ratio"]) for c in mine if c["bound"] == tag)
+        within = sum(r <= 1.0 for _, r in at)
+        ok = ok and within >= CERTIFIED_CASES
+        above_en, above_es = [], []
+        for case, r in at:
+            if r <= 1.0:
+                continue
+            diff = float(sig3(bpv[(case, tag, CERTIFIED_CLASSES)] - bpv[(case, tag, "lorenzo")]))
+            above_en.append(f"{case} {num(r)}, {num(diff)} bits per value")
+            above_es.append(f"{case} {num(r, True)}, {num(diff, True)} bits por valor")
+        en_parts.append(f"{tag}: {within} of {len(at)} cases at most 1" + (f" (above: {'; '.join(above_en)})" if above_en else ""))
+        es_parts.append(f"{tag}: {within} de {len(at)} casos a lo más 1" + (f" (sobre 1: {'; '.join(above_es)})" if above_es else ""))
+    n = len(measured)
+    b, i = _platform_sentence(bound, n, "eps"), _platform_sentence(integral, n, "tau")
+    sent = {"en": f"{'; '.join(en_parts)}. Bound: {b['en']}. Integrals: {i['en']}.",
+            "es": f"{'; '.join(es_parts)}. Cota: {b['es']}. Integrales: {i['es']}."}
+    if any(gaps.values()):
+        sent = {"en": f"{sent['en']} Cells {_gaps(gaps)}.", "es": f"{sent['es']} Celdas {_gaps(gaps)}."}
+    return {"id": "certified-classes-below-lorenzo", "method_id": CERTIFIED_CLASSES, "statement": statement, "measured": sent,
+            "met": ok}
+
+
+def _learned_decoders_agree(cells: list[dict]) -> dict:
+    statement = text("On every held-out field decoded there, every learned description stays within the pointwise bound on the CUDA "
+                     "decoder.",
+                     "En cada campo reservado decodificado allí, cada descripción aprendida se mantiene dentro de la cota puntual en "
+                     "el decodificador CUDA.")
+    learned = [c for c in cells if methods_mod.METHODS[c["method_id"]].learned and not methods_mod.METHODS[c["method_id"]].derived_from]
+    measured = [c for c in learned if c["status"] == "measured"]
+    gaps = {"failed": sum(c["status"] == "failed" for c in learned), "not measured": sum(c["status"] == "not-measured" for c in learned)}
+    cid, mid = "learned-decoders-agree", "tessellation"
+    if not measured:
+        return _absent(cid, mid, statement, "the agreement of the decoders")
+    have = [c for c in measured if (c.get("decoders") or {}).get("cuda") is not None]
+    missing = len(measured) - len(have)
+    if not have:
+        sent = say("CUDA not measured on {m} of {n} cells.", "CUDA sin medir en {m} de {n} celdas.", m=str(missing), n=str(len(measured)))
+        return {"id": cid, "method_id": mid, "statement": statement, "measured": sent, "met": False}
+    worst = float(max(c["decoders"]["cuda"] for c in have))
+    diff = float(max(c.get("cuda_difference") or 0.0 for c in have))
+    sent = say("Largest error over the bound on CUDA {w} over {d} descriptions; largest difference between the CPU and CUDA values {x}.",
+               "Mayor error sobre la cota en CUDA {w} en {d} descripciones; mayor diferencia entre los valores de CPU y CUDA {x}.",
+               w=worst, d=str(sum(c["n"] for c in have)), x=float(sig3(diff)))
+    if missing:
+        add = say(" CUDA not measured on {m} of {n} cells.", " CUDA sin medir en {m} de {n} celdas.", m=str(missing), n=str(len(measured)))
+        sent = {k: sent[k] + add[k] for k in sent}
+    if any(gaps.values()):
+        sent = {"en": f"{sent['en']} Cells {_gaps(gaps)}.", "es": f"{sent['es']} Celdas {_gaps(gaps)}."}
+    return {"id": cid, "method_id": mid, "statement": statement, "measured": sent,
+            "met": worst <= 1.0 and missing == 0 and not any(gaps.values())}
 
 
 def _prefix_cells(cells: list[dict]) -> tuple[list[dict], dict[str, int], int]:
@@ -438,7 +626,7 @@ def _tightness(cells: list[dict]) -> dict:
 
 
 # the ladder rows with an acceptance criterion of their own: (method id, id of the criterion, kind)
-LADDER_BOUND_ROWS = ("lorenzo", "sz3", "zfp", "sperr", "patch-pca", "shape-gain-vq", "legendre", "vqvae", "fsq", "rfsq",
+LADDER_BOUND_ROWS = ("lorenzo", "lorenzo-classes", "sz3", "zfp", "sperr", "patch-pca", "shape-gain-vq", "legendre", "vqvae", "fsq", "rfsq",
                      "ae-predictor", SET_FIELD, "tightened-bound", "running-budget", "restore", "tessellation")
 
 
@@ -550,6 +738,14 @@ def criteria(cells: list[dict], comparisons: list[dict], bounds: list[str] | Non
         text("The certified recovery over the set-field tokenizer keeps the pointwise bound and every region integral on every platform measured.",
              "La recuperación certificada sobre el tokenizador de campos por conjuntos mantiene la cota puntual y cada integral por región en cada plataforma medida."),
         every_platform=False))
+    out.append(_recovery_over_base(
+        cells, comparisons, SPERR_RECOVERY, "sperr", "certified-sperr-recovery", "SPERR", "SPERR",
+        text("The certified recovery over SPERR keeps the pointwise bound and every region integral on every platform measured.",
+             "La recuperación certificada sobre SPERR mantiene la cota puntual y cada integral por región en cada plataforma medida."),
+        every_platform=False))
+    out.append(_classes_never_longer(cells, comparisons))
+    out.append(_classes_rate(cells, comparisons, bounds))
+    out.append(_certified_classes_rate(cells, comparisons, bounds))
     out.append(_tessellation_rate(comparisons, bounds))
     out.append(_prefix_bounds(cells))
     out.append(_tightness(cells))
@@ -557,6 +753,7 @@ def criteria(cells: list[dict], comparisons: list[dict], bounds: list[str] | Non
         cells, comparisons, "tesela", "tessellation", "tesela-recovery", "the tessellation", "la teselación",
         text("The full codec keeps the pointwise bound and every region integral on every decoder platform.",
              "El códec completo mantiene la cota puntual y cada integral por región en cada plataforma de decodificación."), every_platform=True))
+    out.append(_learned_decoders_agree(cells))
     out += _ladder_criteria(cells)
     return out
 
@@ -565,10 +762,11 @@ def criteria(cells: list[dict], comparisons: list[dict], bounds: list[str] | Non
 
 ABLATION_GROUPS = (
     ("tessellation", ("tessellation", "tessellation-fixed-tree", "tessellation-fixed-levels", "tessellation-no-bounds",
-                      "tessellation-no-guard")),
+                      "tessellation-no-guard", "tessellation-plain-residual", "tessellation-no-symbols")),
     ("set-field", (SET_FIELD,) + tuple(m for m in methods_mod.ABLATIONS if m.startswith("set-field-"))),
     ("certified", (CERTIFIED, "certified-smallest-error", "lorenzo-offsets")),
     ("projection", (PROJECTION,) + PROJECTION_ABLATIONS),
+    ("residual", RESIDUAL_ABLATIONS),
 )
 
 
@@ -801,20 +999,6 @@ def _build_codec(resolver: Resolver | None, method_id: str, bound: bounds_mod.Bo
     return None if method.needs_source else method.build(bound)
 
 
-def radial_spectrum(field: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
-    """The radial power spectrum of a field on its index grid: the integer wavenumber bins 0..n/2 (n the shortest side) and the
-    mean of |FFT|^2 over the frequencies whose radius rounds to each bin."""
-    x = np.asarray(field, dtype=np.float64)
-    power = np.abs(np.fft.fftn(x - x.mean())) ** 2
-    freqs = np.meshgrid(*[np.fft.fftfreq(n) * n for n in x.shape], indexing="ij")
-    radius = np.rint(np.sqrt(sum(f * f for f in freqs))).astype(np.int64)
-    top = min(x.shape) // 2
-    keep = radius <= top
-    sums = np.bincount(radius[keep], weights=power[keep], minlength=top + 1)
-    counts = np.bincount(radius[keep], minlength=top + 1)
-    return np.arange(top + 1, dtype=np.float64), sums / np.maximum(counts, 1)
-
-
 def quad_rects(levels: np.ndarray, keys: np.ndarray, shape: tuple[int, ...]) -> np.ndarray:
     """The rectangles (row origin, column origin, rows, columns) of quadtree cells given as (level, Morton key), clipped to the
     shape: a cell of level l has the side 2^(root - l) with root the bit length of (longest side - 1)."""
@@ -961,13 +1145,28 @@ def write_platform_input(directory: Path, bound: bounds_mod.Bound, inputs: dict,
     return directory / f"{sample}.json"
 
 
+def add_class_arrays(binary: Binary, desc: Description, domain: Domain, shape: tuple[int, ...]) -> dict | None:
+    """The array ``residual.class`` (the entropy class of every value, in value order) and the bundle's ``classes`` block of the
+    main description, when its residual has more than one class; otherwise neither, and None."""
+    found = evaluate.class_values(desc, domain)
+    if found is None:
+        return None
+    values, info = found
+    measured = evaluate.residual_classes_of(desc, domain)
+    if values.size and int(values.max()) >= measured["n_classes"]:
+        raise evaluate.EvaluationError("a class index is at or above the number of classes")
+    binary.add("residual.class", values.reshape(shape))
+    return {"n_classes": measured["n_classes"], "differences": measured["differences"], "n_leaves": measured["n_leaves"],
+            "map_bits": measured["map_bits"], "symbol_bits": measured["symbol_bits"], "bits": info["bits"]}
+
+
 def build_bound_documents(case: Case, tree: Tesela, derived_root: Path, bound: bounds_mod.Bound, sample_id: str,
                           domain: Domain, rows_by_method: dict[str, dict], record: preprocess.Record, run_ms: list[float],
                           geometry: list[tuple[str, np.ndarray]] | None = None, resolver: Resolver | None = None) -> dict:
     """Write bundle.json, bundle.bin and recovery.json of one bound; return their sizes and the gate verdicts.
 
     The main description is the full codec ``tesela`` when its row is measured and its model resolves, else the certified recovery
-    on the Lorenzo base, both holding the integrals by offsets; the prefix decodes, the tessellation, the pruning record, the
+    with entropy classes (the plain certified recovery on a case that does not list it), each holding the integrals by offsets; the prefix decodes, the tessellation, the pruning record, the
     prediction, the codes and the offsets come from it, the radial
     spectra and the error arrays from every measured row."""
     tag = bound.tag
@@ -977,13 +1176,13 @@ def build_bound_documents(case: Case, tree: Tesela, derived_root: Path, bound: b
     def description_of(mid: str) -> Description:
         return Description.from_bytes((tree.descriptions_dir(case.id, mid, tag) / f"{sample_id}.tsd").read_bytes())
 
-    main_id, main_codec = CERTIFIED, None
+    main_id, main_codec = (CERTIFIED_CLASSES if CERTIFIED_CLASSES in rows_by_method else CERTIFIED), None
     if "tesela" in rows_by_method:
         made = _build_codec(resolver, "tesela", bound)
         if made is not None:
             main_id, main_codec = "tesela", made[0]
     if main_codec is None:
-        main_codec = methods_mod.get(CERTIFIED).build(bound)[0]
+        main_codec = methods_mod.get(main_id).build(bound)[0]
     main_desc = description_of(main_id)
     recovered = np.asarray(main_codec.decode(main_desc, domain), dtype=np.float32)
     inputs = certify.recovery_inputs(main_desc, domain, codec=main_codec)
@@ -1032,12 +1231,13 @@ def build_bound_documents(case: Case, tree: Tesela, derived_root: Path, bound: b
     for name, power in spectra.items():
         binary.add(f"spectrum.{name}", power)
     add_recovery_arrays(binary, inputs, truth.shape)
+    classes = add_class_arrays(binary, main_desc, domain, truth.shape)
     bin_path = out_dir / "bundle.bin"
     meta = binary.write(bin_path)
     if meta["bytes"] > BUNDLE_BYTES_LIMIT:
         bin_path.unlink()
         raise evaluate.EvaluationError(f"{case.id} {tag}: the bundle is {meta['bytes']} bytes, over the {BUNDLE_BYTES_LIMIT} budget: "
-                                       "move the geometry to one file per case (case-bundle 2.1.0)")
+                                       "move the geometry to one file per case (case-bundle 2.2.0)")
     binary_doc = {"path": bin_path.relative_to(derived_root).as_posix(), **meta}
     arrays = binary.entries
     main_row = rows_by_method[main_id]
@@ -1059,6 +1259,8 @@ def build_bound_documents(case: Case, tree: Tesela, derived_root: Path, bound: b
                         "streams": [{"name": s["name"], "role": s["role"], "bits": 8 * int(s["bytes"])}
                                     for s in main_desc.header["streams"]]},
     }
+    if classes is not None:
+        bundle["classes"] = classes
     contract.require(bundle, "case-bundle", f"{case.id} {tag}")
     bundle_bytes = formats.write_json(out_dir / "bundle.json", bundle)
     wanted = set(RECOVERY_ARRAYS[mechanism])

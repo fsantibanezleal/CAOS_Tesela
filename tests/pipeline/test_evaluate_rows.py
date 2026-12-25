@@ -109,7 +109,8 @@ def test_every_row_of_the_case_has_a_result_a_marker_or_a_reason(rig, ev) -> Non
             "certified-sz3", "certified-set-field", "tessellation", "tesela", "tessellation-fixed-tree", "tessellation-fixed-levels",
             "tessellation-no-bounds", "tessellation-no-guard", "set-field-p8", "set-field-p16", "certified-beta-fixed",
             "certified-anchor-none", "certified-anchor-means", "certified-offsets-none", "certified-projection", "running-budget",
-            "restore", "certified-smallest-error", "lorenzo-offsets"} <= measured
+            "restore", "certified-smallest-error", "lorenzo-offsets", "lorenzo-classes", "certified-classes", "certified-sperr",
+            "set-field-classes", "tessellation-plain-residual", "tessellation-no-symbols"} <= measured
 
 
 def test_every_record_is_valid_and_holds_what_its_row_guarantees(rig, ev) -> None:
@@ -198,8 +199,13 @@ def test_the_tessellation_ablations_run_the_same_model_with_one_switch_changed(r
     guard = ev.results[("tessellation-fixed-levels", TAG)][0]["guard"]
     assert lv["adapt_tree"] is (guard["kept"] == "pruned")  # the tree guard may keep a fixed tree
     base_sha = ev.results[("tessellation", TAG)][0]["model"]
-    for mid in ("tessellation-fixed-tree", "tessellation-fixed-levels", "tessellation-no-bounds", "tessellation-no-guard"):
+    for mid in ("tessellation-fixed-tree", "tessellation-fixed-levels", "tessellation-no-bounds", "tessellation-no-guard",
+                "tessellation-plain-residual", "tessellation-no-symbols"):
         assert ev.results[(mid, TAG)][0]["model"] == base_sha
+    assert "residual_coding" not in desc_of(rig, "tessellation-plain-residual").header["codec"]["params"]
+    bare = desc_of(rig, "tessellation-no-symbols").header["codec"]["params"]
+    assert bare["residual_coding"] == "adaptive" and bare["adapt_levels"] is False and bare["fixed_levels"] == 0
+    assert ev.results[("set-field-classes", TAG)][0]["model"] == ev.results[("set-field", TAG)][0]["model"]
     off = desc_of(rig, "tessellation-no-guard").header["codec"]["params"]
     assert off["adapt_tree"] is True and off["adapt_levels"] is True and off.get("tree_guard", False) is False
 
@@ -216,6 +222,26 @@ def test_no_bounds_counts_the_rate_without_the_prefix_bound_stream_and_keeps_the
         assert sum(r["stream_bits"].values()) == r["payload_bits"]
         assert contract.validate(r, "result-record") == []
     assert not rig.tree.descriptions_dir(rig.case.id, "tessellation-no-bounds", TAG).exists()  # no second encode, no second file
+
+
+def test_the_rows_that_ask_for_the_adaptive_residual_say_how_it_was_coded(rig, ev) -> None:
+    asked = ("lorenzo-classes", "certified-classes", "tessellation", "tesela", "set-field-classes", "tessellation-no-symbols")
+    for mid in asked:
+        for r in ev.results[(mid, TAG)]:
+            block = r["residual_classes"]
+            stream = "base.residual" if "base.residual" in r["stream_bits"] else "residual"
+            assert block["map_bits"] + block["symbol_bits"] == r["stream_bits"][stream], mid
+            assert block["n_classes"] >= 1
+    for mid in ("lorenzo", "certified", "certified-sperr", "set-field", "tessellation-plain-residual", "sz3"):
+        assert all("residual_classes" not in r for r in ev.results[(mid, TAG)]), mid
+
+
+def test_every_record_carries_the_two_measures(rig, ev) -> None:
+    for (mid, tag), rows in ev.results.items():
+        for r in rows:
+            assert r["rel_l2_weighted"] == pytest.approx(r["rel_l2"], abs=1e-12), mid  # equal cells on this grid
+            assert 0.0 <= r["spectrum_kept"] <= 1.0, mid
+    assert all(r["spectrum_kept"] == 1.0 for r in ev.results[("zstd", TAG)])
 
 
 def test_the_certified_ablations_hold_the_bound_and_the_integrals_and_record_their_fixed_parameter(rig, ev) -> None:
@@ -456,7 +482,7 @@ def test_a_non_finite_decode_is_still_a_failure_of_the_bake(rig, monkeypatch) ->
 GIB = 2 ** 30
 
 
-def test_the_cuda_decode_is_recorded_for_the_certified_rows_and_for_no_other(rig, monkeypatch) -> None:
+def test_the_cuda_decode_is_recorded_for_the_certified_and_learned_rows_and_for_no_other(rig, monkeypatch) -> None:
     calls: list[str] = []
 
     def free() -> int:
@@ -468,15 +494,20 @@ def test_the_cuda_decode_is_recorded_for_the_certified_rows_and_for_no_other(rig
 
     monkeypatch.setattr(evaluate, "_cuda_free_bytes", free)
     monkeypatch.setattr(evaluate, "_decode_cuda", decode)
-    out = rig.run(["certified", "certified-sz3", "certified-set-field", "tesela", "tightened-bound", "zstd", "tessellation"], cuda=True)
+    out = rig.run(["certified", "certified-sz3", "certified-set-field", "tesela", "tightened-bound", "zstd", "tessellation",
+                   "set-field"], cuda=True)
     for mid in ("certified", "certified-sz3", "certified-set-field", "tesela"):
         for r in out.results[(mid, TAG)]:
             assert r["decoders"]["cuda"] == pytest.approx(r["decoders"]["cpu"]) and r["decoders_integral"]["cuda"] == pytest.approx(
                 r["integral_err_over_tau"]), mid
             assert contract.validate(r, "result-record") == []
-    for mid in ("tightened-bound", "zstd", "tessellation"):
+    for mid in ("tessellation", "set-field"):  # learned rows: the bound is checked, the integral is measured and not held
+        for r in out.results[(mid, TAG)]:
+            assert r["decoders"]["cuda"] == pytest.approx(r["decoders"]["cpu"]) and r["decoders"]["cuda"] <= 1.0, mid
+            assert r["decoders_integral"]["cuda"] == pytest.approx(r["decoders_integral"]["cpu"]), mid
+    for mid in ("tightened-bound", "zstd"):
         assert all(r["decoders"]["cuda"] is None and r["decoders_integral"]["cuda"] is None for r in out.results[(mid, TAG)]), mid
-    assert len(calls) == 16 and set(calls) == {"certified", "tesela"}
+    assert len(calls) == 24 and set(calls) == {"certified", "tesela", "tessellation", "set-field"}
     cells, _ = export.case_cells(dataclasses.replace(rig.case, methods=("certified",)), out, 4)
     cell = next(c for c in cells if c["bound"] == TAG)
     assert cell["decoders"]["cuda"] == pytest.approx(cell["decoders"]["cpu"]) and cell["decoders"]["browser"] is None
@@ -516,6 +547,17 @@ def test_a_cuda_decode_outside_the_bound_or_an_integral_outside_tau_fails_the_ba
     monkeypatch.setattr(evaluate, "_decode_cuda", tilted)
     with pytest.raises((evaluate.EvaluationError,)):
         rig.run(["certified"], cuda=True)
+
+
+def test_a_learned_row_outside_its_bound_on_cuda_stops_the_evaluation(rig, monkeypatch) -> None:
+    monkeypatch.setattr(evaluate, "_cuda_free_bytes", lambda: 4 * GIB)
+
+    def shifted(codec, parsed, domain):
+        return np.asarray(codec.decode(parsed, domain)) + np.float32(2.0 * parsed.header["bound"]["eps"])
+
+    monkeypatch.setattr(evaluate, "_decode_cuda", shifted)
+    with pytest.raises(evaluate.EvaluationError, match=r"toy-darcy set-field e1e-3 test-\d+: the CUDA decode leaves the bound"):
+        rig.run(["set-field"], cuda=True)
 
 
 def test_a_cuda_nonfinite_decode_fails_the_bake(rig, monkeypatch) -> None:

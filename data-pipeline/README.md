@@ -12,6 +12,7 @@ from the `teselado` package; this folder decides what is measured, with what, an
 | `run.py splits <case>` | build `data/splits/<case>.json` from the case's `split_spec`, scanning every sample and leaving non-finite ones out |
 | `run.py preprocess <case>` | stream the training statistics and write one field record per held-out field |
 | `run.py <case>` or `run.py all` | the bake: check the split, preprocess if needed, fit the baseline tokenizer, evaluate every method at every bound, export the matrix, bundles, recovery fixtures, manifest and index, write the readiness document |
+| `run.py platforms <case\|all> [--decoder browser\|cuda]` | decode the stored descriptions again and record the decoder platform in the result records, then rebuild the exports: `browser` (the default) runs the site's decoder, `cuda` decodes on the graphics card, writes nothing unless every row decodes and exits 2 without a free device |
 | `run.py readiness` | recompute `data/derived/readiness.json` from the catalog and the repository |
 | `run.py fixtures` | regenerate the provider tree `docs/contracts/fixtures/` from the synthetic case `fx-grid` |
 | `run.py pack-models --output <path.zip> [--manifests-dir <dir>]` | write one zip of every weights file the checkpoint manifests name, read from the models root, with their listing and the dataset licences; a missing or different file stops it and no archive is written; the same weights give the same bytes with the same Python and zlib |

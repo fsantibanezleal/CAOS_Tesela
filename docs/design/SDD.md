@@ -106,7 +106,9 @@ catalog row with one schema file, an example, a test on each side, its missing-d
 - Checkpoint manifest (`tesela.checkpoint/v1`): model id, method, training data hash, hyperparameters, metrics on
   validation, file hash, licence of the training data.
 - Result record (`tesela.result/v1`): method x case x eps x field: bits per value by stream, max error over eps, relative
-  L2, PSNR, spectral error, worst patch integral error over tau, encode and decode time, platform.
+  L2, the relative L2 error under the cell weights (`rel_l2_weighted`), the share of the radial spectrum kept within 1
+  percent (`spectrum_kept`), PSNR, worst patch integral error over tau, encode and decode time, platform and, where the
+  row codes a classed residual, the classes and the bits of their map and symbols (`residual_classes`).
 - Method matrix (`tesela.matrix/v1`): the complete method x case x eps summary with medians, bootstrap intervals and the
   paired tests of the declared criteria. Statistics (decided 2026-12-24, before the full bake, because several evaluated
   fields of the cavity and trl2d cases come from one simulation and resemble each other): the unit of evidence is the
@@ -119,7 +121,8 @@ catalog row with one schema file, an example, a test on each side, its missing-d
   fields.
 - Case bundle (`tesela.case-bundle/v1`): what the web needs for one published case: the field, the tessellation, the
   decoded prefixes, the prediction, the residual codes and the certified bounds, with one offset per region (offset
-  mechanism) or the patch integrals (projection).
+  mechanism) or the patch integrals (projection); where the main description splits its residual into classes, the class
+  of every value (`residual.class`) with the block `classes`.
 - Recovery fixture (`tesela.recovery-fixture/v1`): inputs and the Python reference outputs of the recovery, for the
   TypeScript parity test. Since 2026-12-24 it names its mechanism (`offset` or `projection`), and both mechanisms go
   through the same runner.
@@ -244,8 +247,9 @@ by its measurement when the stage first runs on real data, with the command and 
 | S-7 | sota | Integral preservation by a pointwise bound tightened until the patch integrals are within tau | Patch integrals within tau and max error within the tightened bound | `tests/methods/test_conservation.py::test_tightened_bound_keeps_integrals` |
 | S-8 | sota | Running budget of the region error: each value takes its bound from the error budget its region has left, over the Lorenzo prediction (Jiao et al. 2022), at its best measured setting | Max error over eps at most 1 and every region integral within tau on every held-out field of every case and bound where it runs | `tests/methods/test_conservation.py::test_running_budget_keeps_bound_and_integrals` |
 | S-9 | sota | Exact restore: the Lorenzo description, then source values stored exactly in every region out of tolerance (QPET, Liu et al. 2025) | Max error over eps at most 1 and every region integral within tau on every held-out field of every case and bound where it runs | `tests/methods/test_conservation.py::test_restore_keeps_bound_and_integrals` |
-| BS-1 | beyond | Certified conservative recovery: in every region one of K offsets of the base quantizer keeps the region integral within tau, with no projection at decode (box-constrained projection for a base without a residual grid) | On every held-out case and eps: max error over eps at most 1 for 100% of values on the CPU, CUDA and browser decoders; every patch integral within tau; median rate overhead over the base codec at most 5%; median rate at least 30% below S-7; the projection keeps both guarantees on every platform measured, with its median rate over Lorenzo stated | `tests/methods/test_certified.py::test_bound_and_integrals_hold_under_decoder_perturbation` |
-| BS-2 | beyond | Bound-targeted tessellation with certified prefixes: tree and symbol levels chosen by bottom-up pruning of the total coded bits under the pointwise bound, with a certified bound per patch and prefix | At the same eps, median total bits at least 10% below S-5 at its best fixed patch size with paired Wilcoxon p below 0.01 (one pair per run, decided 2026-12-24 before the full bake) on at least 4 of the 6 grid and mesh cases; zero violated prefix bounds; median certified over measured bound at most 1.25 | `tests/methods/test_tessellation.py::test_pruning_minimizes_coded_bits_and_prefix_bounds_hold` |
+| S-10 | sota | Lorenzo coded by regions: a quadtree over the residual whose leaves each take one entropy table, chosen on coded bits (the minimum rate predictor idea of Matsuda et al., pruned as in Chou, Lookabaugh and Gray), applied here to error-bounded residuals | Max error over eps at most 1 on every held-out field of every case and bound; on every field and bound at most the bits of C-1; at every bound a median ratio to C-1 of at most 0.90 on at least three of the six counted cases | `tests/methods/test_established.py::test_classed_residual_bound_holds` |
+| BS-1 | beyond | Certified conservative recovery: in every region one of K offsets of the base quantizer keeps the region integral within tau, with no projection at decode (box-constrained projection for a base without a residual grid); also measured over Lorenzo coded by regions (certified-classes) and, by projection, over SPERR (certified-sperr) | On every held-out case and eps: max error over eps at most 1 for 100% of values on the CPU, CUDA and browser decoders; every patch integral within tau; median rate overhead over the base codec at most 5%; median rate at least 30% below S-7; the projection keeps both guarantees on every platform measured, with its median rate over Lorenzo stated | `tests/methods/test_certified.py::test_bound_and_integrals_hold_under_decoder_perturbation` |
+| BS-2 | beyond | Bound-targeted tessellation with certified prefixes: tree and symbol levels chosen by bottom-up pruning of the total coded bits under the pointwise bound, with a certified bound per patch and prefix; ablated with a plain residual (tessellation-plain-residual) and with no learned symbol (tessellation-no-symbols) | At the same eps, median total bits at least 10% below S-5 at its best fixed patch size with paired Wilcoxon p below 0.01 (one pair per run, decided 2026-12-24 before the full bake) on at least 4 of the 6 grid and mesh cases; zero violated prefix bounds; median certified over measured bound at most 1.25 | `tests/methods/test_tessellation.py::test_pruning_minimizes_coded_bits_and_prefix_bounds_hold` |
 
 ## Cases
 
@@ -319,6 +323,12 @@ J_split(n) is the sum of the children's J* plus one bit, J*(n) = min(J_leaf, J_s
 coded costs; per patch and prefix the encoder stores max_i |u_i - u_hat^(l)_i| + delta rounded up on a logarithmic grid.
 Evaluation: the declared criterion of its ladder row against S-5 at its best validated fixed patch size; it is refuted
 if the median saving is under 10% or a prefix bound is violated.
+
+Revised 2026-12-24, before the full bake, on validation fields: at these bounds the learned symbols rarely pay their
+bits. The tree the guard keeps is in most fields a uniform tiling that carries patch statistics and the classes of the
+residual, with no symbol. The ablations of this row separate the two effects. The class tree, its pruning on coded bits
+and the use of several tables are credited to the minimum rate predictors of Matsuda et al. and to Chou, Lookabaugh and
+Gray; none of them is a proposal of this product.
 
 Each proposal is covered by a level 4 notebook in each language and has a manuscript of its own; the full Tesela codec
 (BS-2 with BS-1 as its recovery) is reported as its own row of the matrix.

@@ -346,6 +346,12 @@
   {
    "file": "data-pipeline/pipeline/stages/evaluate.py",
    "scope": "<module>",
+   "value": "0.01",
+   "justification": "largest relative change of the radial power of a wavenumber still counted as kept (dimensionless, Jin et al. 2020)"
+  },
+  {
+   "file": "data-pipeline/pipeline/stages/evaluate.py",
+   "scope": "<module>",
    "value": "1e-12",
    "justification": "float64 rounding allowance on a ratio of an error to its bound (dimensionless, relative to eps or tau)"
   },
@@ -429,9 +435,21 @@
   },
   {
    "file": "data-pipeline/pipeline/stages/export.py",
+   "scope": "_certified_classes_rate",
+   "value": "1.0",
+   "justification": "limit of a ratio of bits, and of an error over its bound (dimensionless)"
+  },
+  {
+   "file": "data-pipeline/pipeline/stages/export.py",
    "scope": "_certified_guarantee",
    "value": "1.0",
    "justification": "the pointwise bound or the integral tolerance itself in the units of the ratio error over eps or over tau, and the share one, for tests and the clip of the error image (dimensionless)"
+  },
+  {
+   "file": "data-pipeline/pipeline/stages/export.py",
+   "scope": "_classes_never_longer",
+   "value": "1.0",
+   "justification": "limit of a ratio of bits of one field under two codings (dimensionless)"
   },
   {
    "file": "data-pipeline/pipeline/stages/export.py",
@@ -444,6 +462,18 @@
    "scope": "_ladder_criteria",
    "value": "1.0",
    "justification": "the pointwise bound or the integral tolerance itself in the units of the ratio error over eps or over tau, and the share one, for tests and the clip of the error image (dimensionless)"
+  },
+  {
+   "file": "data-pipeline/pipeline/stages/export.py",
+   "scope": "_learned_decoders_agree",
+   "value": "0.0",
+   "justification": "start of a maximum over differences of errors divided by eps (dimensionless)"
+  },
+  {
+   "file": "data-pipeline/pipeline/stages/export.py",
+   "scope": "_learned_decoders_agree",
+   "value": "1.0",
+   "justification": "the pointwise bound in units of eps (dimensionless)"
   },
   {
    "file": "data-pipeline/pipeline/stages/export.py",

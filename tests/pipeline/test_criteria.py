@@ -27,7 +27,7 @@ def rec(case, method, i, bits, *, tag="e1e-3", err=0.9, itau=0.5, cuda=0.9, brow
            "decoders_integral": {"cpu": itau, "cuda": icuda, "browser": ibrowser},
            "units": {"non_finite": False, "out_of_range": False, "constant": False}, "model": None,
            "stream_bits": streams or {"codes": bits}, "description_sha256": "0" * 64, "engine_version": "0.1.0", "seed": 0,
-           "conservation": None}
+           "conservation": None, "rel_l2_weighted": 1e-3, "spectrum_kept": 0.5}
     if prefixes is not None:
         row["prefixes"] = copy.deepcopy(prefixes)
     if learned is not None:
@@ -316,7 +316,9 @@ def test_every_criterion_has_a_unique_id_a_method_and_validates_in_a_matrix() ->
     assert all(c["method_id"] in methods.METHODS for c in crit)
     assert {"certified-bound-cpu", "certified-bound-cuda", "certified-bound-browser", "certified-integrals", "certified-overhead",
             "certified-rate-vs-tightened", "certified-sz3-recovery", "certified-set-field-recovery", "tessellation-rate",
-            "tessellation-prefix-bounds", "tessellation-bound-tightness", "tesela-recovery", "certified-projection-recovery"} <= set(ids)
+            "tessellation-prefix-bounds", "tessellation-bound-tightness", "tesela-recovery", "certified-projection-recovery",
+            "certified-sperr-recovery", "regional-classes-never-longer", "regional-classes-rate", "certified-classes-below-lorenzo",
+            "learned-decoders-agree", "lorenzo-classes-bound-holds"} <= set(ids)
     doc = {"schema": "tesela.matrix/v1", "engine_version": "0.1.0", "teselado_version": "0.1.1", "bounds": [{"tag": "e1e-3", "bound_rel": 1e-3}],
            "methods": [], "cases": [], "cells": [], "comparisons": [], "criteria": crit}
     errs = contract.validate(doc, "method-matrix")
@@ -365,7 +367,7 @@ def test_the_ablation_tables_give_median_bits_with_intervals_and_the_refine_shar
         results[m] = [rec("trl2d", m, i, bits + 10 * i, streams=streams(bits + 10 * i, share)) for i in range(N)]
     tables = export.ablation_tables("trl2d", methods.ABLATION_BOUND, results)
     by = {t["group"]: t for t in tables}
-    assert set(by) == {"certified", "projection", "tessellation", "set-field"}
+    assert set(by) == {"certified", "projection", "tessellation", "set-field", "residual"}
     assert [r["method_id"] for r in by["certified"]["rows"]] == ["certified", "certified-smallest-error", "lorenzo-offsets"]
     assert all(r["refine_share"] is None for r in by["certified"]["rows"])
     assert "certified-offsets-none" in [r["method_id"] for r in by["projection"]["rows"]]
@@ -396,3 +398,134 @@ def test_equal_bits_in_every_pair_give_p_one_with_the_reason_and_never_an_except
     cmp = export.compare("c", "e1e-3", "tessellation", a, "set-field", b)
     assert cmp["wilcoxon_p"] == 1.0 and cmp["median_ratio"] == 1.0 and "equal" in cmp["reason"]["en"]
     assert export.compare("c", "e1e-3", "tessellation", a, "set-field", [rec("c", "set-field", 99, 5)]) is None
+
+
+# ---- the residual coded by regions of like statistics -----------------------------------------------------------------------------
+
+TEN = COUNTED + ("era5", "isabel", "miranda", "nyx")
+
+
+def regional(*, classes_ratio=0.8, ratio_cases=COUNTED, certified_above=(), sperr_bits=80, cuda=0.9, browser=0.9,
+             itau_browser=0.5) -> Planted:
+    w = Planted()
+    for case in TEN:
+        for tag in TAGS:
+            def put(method, bits, **kw):
+                w.put(case, method, tag, [rec(case, method, i, bits, tag=tag, **kw) for i in range(N)])
+
+            classes = int(1000 * (classes_ratio if case in ratio_cases else 0.99))
+            put("lorenzo", 1000)
+            put("lorenzo-classes", classes)
+            put("certified-classes", 1100 if case in certified_above else 900, cuda=cuda, browser=browser, ibrowser=itau_browser)
+            put("sperr", 2000)
+            put("certified-sperr", sperr_bits, cuda=cuda, browser=browser)
+    return w
+
+
+def test_the_classes_never_longer_criterion_looks_at_every_field() -> None:
+    w = regional()
+    crit = w.criteria()["regional-classes-never-longer"]
+    assert crit["met"] is True and crit["method_id"] == "lorenzo-classes"
+    w.results[("swe", "lorenzo-classes", "e1e-3")][4]["payload_bits"] = 1001  # one field, one bit longer
+    crit = w.criteria()["regional-classes-never-longer"]
+    assert crit["met"] is False and "swe" in crit["measured"]["en"] and "1.001" in crit["measured"]["en"]
+    assert "1,001" in crit["measured"]["es"]
+
+
+def test_the_classes_rate_needs_three_counted_cases_at_every_bound() -> None:
+    crit = regional(ratio_cases=COUNTED[:3]).criteria()["regional-classes-rate"]
+    assert crit["met"] is True, crit["measured"]["en"]
+    assert "trl2d 0.8" in crit["measured"]["en"] and "cavity 0.99" in crit["measured"]["en"] and "0,8" in crit["measured"]["es"]
+    crit = regional(ratio_cases=COUNTED[:2]).criteria()["regional-classes-rate"]
+    assert crit["met"] is False and "2 of 6" in crit["measured"]["en"]
+
+
+def test_certified_classes_below_lorenzo_counts_the_ten_cases_and_names_the_ones_above() -> None:
+    crit = regional(certified_above=("era5", "nyx")).criteria()["certified-classes-below-lorenzo"]
+    assert crit["met"] is True, crit["measured"]["en"]
+    assert "8 of 10" in crit["measured"]["en"] and "era5 1.1" in crit["measured"]["en"] and "nyx" in crit["measured"]["en"]
+    assert "0.1 bits per value" in crit["measured"]["en"] and "0,1 bits por valor" in crit["measured"]["es"]
+    assert regional(certified_above=("era5", "nyx", "swe")).criteria()["certified-classes-below-lorenzo"]["met"] is False
+    broken = regional(itau_browser=1.2).criteria()["certified-classes-below-lorenzo"]
+    assert broken["met"] is False and "1.2" in broken["measured"]["en"]
+
+
+def test_certified_over_sperr_has_the_recovery_criterion_and_no_limit() -> None:
+    crit = regional(sperr_bits=5000).criteria()["certified-sperr-recovery"]
+    assert crit["met"] is True and "2.5" in crit["measured"]["en"] and "SPERR" in crit["measured"]["en"]
+    assert regional(cuda=1.5).criteria()["certified-sperr-recovery"]["met"] is False
+
+
+def test_the_tessellation_sentence_states_how_much_of_the_gain_is_the_residual_coding() -> None:
+    w = full_world(tess_ratio=0.8)
+    before = w.criteria()["tessellation-rate"]["met"]
+    for case in COUNTED:
+        w.put(case, "set-field-classes", "e1e-3", [rec(case, "set-field-classes", i, 500 + 3 * i) for i in range(N)])
+        w.put(case, "lorenzo-classes", "e1e-3", [rec(case, "lorenzo-classes", i, 1600 + 3 * i) for i in range(N)])
+    crit = w.criteria()["tessellation-rate"]
+    assert crit["met"] is before is True, "the two ratios are reported, never judged"
+    assert "set-field-classes" in crit["measured"]["en"] and "lorenzo-classes" in crit["measured"]["en"]
+    assert "1.584" in crit["measured"]["en"] and "0.5042" in crit["measured"]["en"] and "1,584" in crit["measured"]["es"]
+
+
+def test_the_learned_decoders_agree_criterion_needs_the_cuda_decoder_on_every_cell() -> None:
+    w = full_world()
+    crit = w.criteria()["learned-decoders-agree"]
+    assert crit["met"] is True, crit["measured"]["en"]
+    assert "0.9" in crit["measured"]["en"] and "840 descriptions" in crit["measured"]["en"]  # set-field, over it, tessellation and tesela
+    rows = w.results[("swe", "tessellation", "e1e-3")]
+    rows[0]["decoders"].update(cpu=0.9, cuda=0.95)
+    crit = w.criteria()["learned-decoders-agree"]
+    assert crit["met"] is True and "0.05" in crit["measured"]["en"] and "0,05" in crit["measured"]["es"]
+    rows[0]["decoders"]["cuda"] = 1.02
+    crit = w.criteria()["learned-decoders-agree"]
+    assert crit["met"] is False and "1.02" in crit["measured"]["en"]
+    crit = full_world(cuda=None).criteria()["learned-decoders-agree"]
+    assert crit["met"] is False and "not measured" in crit["measured"]["en"] and "sin medir" in crit["measured"]["es"]
+
+
+def test_the_pairs_of_the_residual_coding_are_declared_and_carry_the_largest_ratio() -> None:
+    declared = set(export.pairs_of_comparison())
+    certified = ("lorenzo", "lorenzo-classes", "certified", "lsq-projection", "tightened-bound", "running-budget", "restore")
+    assert {("lorenzo-classes", "lorenzo"), ("lorenzo-classes", "sz3"), ("certified-sperr", "sperr"), ("certified-sperr", "lorenzo"),
+            ("certified-sperr", "certified-classes"), ("tessellation", "lorenzo-classes"), ("tesela", "certified-classes"),
+            ("set-field-classes", "set-field"), ("tessellation-plain-residual", "tessellation"),
+            ("tessellation-no-symbols", "tessellation"), ("tessellation", "set-field-classes")} <= declared
+    assert {("certified-classes", o) for o in certified} <= declared
+    w = regional()
+    w.results[("swe", "lorenzo-classes", "e1e-3")][4]["payload_bits"] = 1100
+    cmp = next(c for c in w.build()[1] if (c["case_id"], c["bound"], c["method_a"], c["method_b"]) == ("swe", "e1e-3", "lorenzo-classes", "lorenzo"))
+    assert cmp["max_ratio"] == pytest.approx(1.1) and cmp["median_ratio"] == pytest.approx(0.8)
+
+
+def test_the_residual_ablation_group_and_the_two_tessellation_rows() -> None:
+    results = {m: [rec("trl2d", m, i, 800 + 3 * i) for i in range(N)]
+               for m in ("lorenzo", "lorenzo-classes", "set-field", "set-field-classes", "tessellation", "tessellation-plain-residual",
+                         "tessellation-no-symbols")}
+    by = {t["group"]: [r["method_id"] for r in t["rows"]] for t in export.ablation_tables("trl2d", methods.ABLATION_BOUND, results)}
+    assert by["residual"] == ["lorenzo", "lorenzo-classes", "set-field", "set-field-classes", "tessellation-plain-residual",
+                              "tessellation"]
+    assert {"tessellation-plain-residual", "tessellation-no-symbols"} <= set(by["tessellation"])
+    assert "set-field-classes" in by["set-field"]
+
+
+def test_the_cell_summarizes_the_classes_of_its_fields() -> None:
+    blocks = [{"differences": True, "n_classes": 4, "n_leaves": 10, "map_bits": 80, "symbol_bits": 720},
+              {"differences": False, "n_classes": 1, "n_leaves": 0, "map_bits": 0, "symbol_bits": 800},
+              {"differences": True, "n_classes": 2, "n_leaves": 6, "map_bits": 40, "symbol_bits": 760}]
+    rows = [dict(rec("swe", "lorenzo-classes", i, 800), residual_classes=b) for i, b in enumerate(blocks)]
+    cell = export.build_cell("swe", "lorenzo-classes", "e1e-3", rows, 3, None)
+    assert cell["residual_classes"] == {"share_with_classes": pytest.approx(2 / 3), "differences_share": pytest.approx(2 / 3),
+                                        "n_classes": {"min": 1, "max": 4}, "n_leaves": 6.0, "map_share": pytest.approx(0.05)}
+    plain = export.build_cell("swe", "lorenzo", "e1e-3", [rec("swe", "lorenzo", i, 800) for i in range(3)], 3, None)
+    assert "residual_classes" not in plain
+
+
+def test_the_cell_has_the_two_measures_with_their_intervals() -> None:
+    rows = [dict(rec("swe", "lorenzo", i, 800), rel_l2_weighted=1e-3 * (i + 1), spectrum_kept=0.5) for i in range(3)]
+    cell = export.build_cell("swe", "lorenzo", "e1e-3", rows, 3, None)
+    assert cell["rel_l2_weighted"]["median"] == pytest.approx(2e-3) and cell["spectrum_kept"]["median"] == 0.5
+    mesh = export.build_cell("airfrans", "lorenzo", "e1e-3", [dict(r, spectrum_kept=None) for r in rows], 3, None)
+    assert mesh["spectrum_kept"] is None
+    empty = export.not_measured_cell("swe", "lorenzo", "e1e-3", {"en": "a", "es": "b"})
+    assert empty["rel_l2_weighted"] is None and empty["spectrum_kept"] is None

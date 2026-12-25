@@ -10,8 +10,13 @@ resolved by ``selection.plan_row``; a row whose model is absent or stale, or tha
 cell with the reason, never filled by another model. The samples of a (row, bound) are spread over ``workers`` processes; the
 records are the same whatever the number of workers, the timings apart.
 
-The certified rows are decoded again with the torch backend on CUDA when a device with enough free memory exists; the decode
-must hold the bound and the integrals like the CPU one, and without a device the value stays null (not measured).
+The certified and the learned rows are decoded again on CUDA when a device with enough free memory exists (the recovery with the
+torch backend, a network on the device); the decode must hold the bound like the CPU one, and the integrals where the row
+guarantees them, and without a device the value stays null (not measured).
+
+Every record carries the relative L2 error weighted by the domain's quadrature (``rel_l2_weighted``) and the share of the
+wavenumbers whose radial power the recovery keeps within one percent (``spectrum_kept``). A row whose codec asked for the
+adaptive residual coding also says how its residual was coded (``residual_classes``).
 
 The rows that describe a field in prefixes (the residual quantizer, the tessellation, the full codec and the tessellation
 ablations) are also measured prefix by prefix: each header prefix is decoded and compared with the field (``measure_prefixes``), and
@@ -34,7 +39,9 @@ from teselado import __version__ as TESELADO_VERSION
 from teselado import certify, metrics
 from teselado.description import Description
 from teselado.domain import Domain
+from teselado.entropy import get_varint
 from teselado.offsets import region_errors
+from teselado.residual_coding import class_map, scan_layout
 
 from .. import bounds as bounds_mod
 from .. import methods as methods_mod
@@ -51,7 +58,9 @@ RESULT_SCHEMA = "tesela.result/v1"
 EPS_SLACK = 1e-12  # float64 rounding in the ratio only; the engines' own slacks are inside the codecs
 BOUND_OF_THE_ABLATIONS = methods_mod.ABLATION_BOUND
 PREFIX_SLACK = 1e-9  # float64 rounding of a prefix decode against its certified bound, relative to eps
-PREFIX_ROWS = ("rfsq", "tessellation", "tesela", "tessellation-fixed-tree", "tessellation-fixed-levels", "tessellation-no-guard")
+PREFIX_ROWS = ("rfsq", "tessellation", "tesela", "tessellation-fixed-tree", "tessellation-fixed-levels", "tessellation-no-guard",
+               "tessellation-plain-residual")
+SPECTRUM_LIMIT = 0.01  # a wavenumber is kept while the recovery's power is within one percent of the source's (Jin et al. 2020)
 
 
 class EvaluationError(RuntimeError):
@@ -106,6 +115,113 @@ def units_gate(truth: np.ndarray, decoded: np.ndarray) -> dict[str, bool]:
     return {"non_finite": not finite, "out_of_range": out_of_range, "constant": constant}
 
 
+# ---- the two measures of the recovery ---------------------------------------------------------------------------------------
+
+def radial_spectrum(field: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """The radial power spectrum of a field on its index grid: the integer wavenumber bins 0..n/2 (n the shortest side) and the
+    mean of |FFT|^2 over the frequencies whose radius rounds to each bin."""
+    x = np.asarray(field, dtype=np.float64)
+    power = np.abs(np.fft.fftn(x - x.mean())) ** 2
+    freqs = np.meshgrid(*[np.fft.fftfreq(n) * n for n in x.shape], indexing="ij")
+    radius = np.rint(np.sqrt(sum(f * f for f in freqs))).astype(np.int64)
+    top = min(x.shape) // 2
+    keep = radius <= top
+    sums = np.bincount(radius[keep], weights=power[keep], minlength=top + 1)
+    counts = np.bincount(radius[keep], minlength=top + 1)
+    return np.arange(top + 1, dtype=np.float64), sums / np.maximum(counts, 1)
+
+
+def rel_l2_weighted(truth: np.ndarray, decoded: np.ndarray, weights: np.ndarray) -> float:
+    """The relative L2 error weighted by the quadrature weights of the domain, one per value."""
+    return metrics.rel_l2(truth, decoded, np.asarray(weights, dtype=np.float64).reshape(np.shape(truth)))
+
+
+def spectrum_kept(truth: np.ndarray, decoded: np.ndarray, domain: Domain) -> float | None:
+    """The largest wavenumber v such that the radial power of the recovery is within one percent of the source's at every
+    wavenumber from 1 to v, over the last bin (half the shortest side): 0 when wavenumber 1 already departs, 1 when every
+    bin holds, and a bin with no power in the source holds only where the recovery has none. None on a domain without an
+    index grid (mesh, points) or with a side under two."""
+    if domain.kind not in ("grid", "latlon"):
+        return None
+    _, source = radial_spectrum(np.asarray(truth, dtype=np.float64).reshape(domain.shape))
+    _, recovery = radial_spectrum(np.asarray(decoded, dtype=np.float64).reshape(domain.shape))
+    last = len(source) - 1
+    if last < 1:
+        return None
+    holds = np.abs(recovery[1:] - source[1:]) <= SPECTRUM_LIMIT * source[1:]
+    return float((last if holds.all() else int(np.argmin(holds))) / last)
+
+
+# ---- how the residual was coded ---------------------------------------------------------------------------------------------
+
+def _residual_of(parsed: Description) -> tuple[dict, bytes, str] | None:
+    """The residual stream of a description whose codec was asked for the adaptive coding: (its header entry, its bytes, the id
+    of the codec that wrote it); None when the codec never asked."""
+    codec = parsed.header["codec"]
+    params = codec["params"]
+    base = params.get("base_params") or {}
+    if "adaptive" not in (params.get("residual_coding"), base.get("residual_coding")):
+        return None
+    entry = next((e for e in parsed.header["streams"] if e["name"] in ("residual", "base.residual")), None)
+    if entry is None:
+        return None
+    return entry, dict(parsed.streams)[entry["name"]], params.get("base") or codec["id"]
+
+
+def _class_blocks(data: bytes, n_classes: int) -> list[int]:
+    """The bytes of the symbols of each class of a classed payload: the length-prefixed blocks after the head, the split flags
+    and the leaf classes; with one class, everything after the head."""
+    _, pos = get_varint(data, 2)
+    if n_classes == 1:
+        return [len(data) - pos]
+    sizes = []
+    for _ in range(2 + n_classes):
+        size, pos = get_varint(data, pos)
+        sizes.append(size)
+        pos += size
+    return sizes[2:]
+
+
+def residual_classes_of(parsed: Description, domain: Domain) -> dict | None:
+    """``{differences, n_classes, n_leaves, map_bits, symbol_bits}`` of a row asked for the adaptive residual coding, None for
+    a row that never asks. ``symbol_bits`` are the bytes of the class symbols, ``map_bits`` the rest of the payload (marker,
+    split flags, leaf classes and lengths). The plain form has one class and no map."""
+    found = _residual_of(parsed)
+    if found is None:
+        return None
+    entry, data, codec_id = found
+    if entry["coder"] != "ans-classes":  # the plain form codes the codec's natural symbols
+        return {"differences": codec_id == "lorenzo", "n_classes": 1, "n_leaves": 0, "map_bits": 0, "symbol_bits": 8 * len(data)}
+    info = class_map(data, scan_layout(domain))
+    symbols = sum(_class_blocks(data, info["n_classes"]))
+    return {"differences": bool(info["differences"]), "n_classes": int(info["n_classes"]),
+            "n_leaves": int(len(info["leaves"])) if info["n_classes"] > 1 else 0, "map_bits": 8 * (len(data) - symbols),
+            "symbol_bits": 8 * symbols}
+
+
+def class_values(parsed: Description, domain: Domain) -> tuple[np.ndarray, dict] | None:
+    """The entropy class of every value (uint8, in value order) and ``{differences, bits}`` (the symbol bits of each class) of
+    a description whose residual has more than one class, else None."""
+    found = _residual_of(parsed)
+    if found is None or found[0]["coder"] != "ans-classes":
+        return None
+    data = found[1]
+    layout = scan_layout(domain)
+    info = class_map(data, layout)
+    if info["n_classes"] < 2:
+        return None
+    shape, perm = layout
+    label = np.zeros(shape, dtype=np.uint8)
+    for row in info["leaves"]:  # the start of the cell along each axis, its side (a box may reach past the array), its class
+        start, side = row[:len(shape)], int(row[len(shape)])
+        label[tuple(slice(int(a), int(a) + side) for a in start)] = row[-1]
+    scanned = label.reshape(-1)
+    values = scanned if perm is None else np.empty_like(scanned)
+    if perm is not None:
+        values[perm] = scanned
+    return values, {"differences": bool(info["differences"]), "bits": [8 * n for n in _class_blocks(data, info["n_classes"])]}
+
+
 def _measure(where: str, method, bound: bounds_mod.Bound, truth: np.ndarray, decoded: np.ndarray, domain: Domain,
              labels: np.ndarray, n_regions: int, weights: np.ndarray, span: float) -> dict:
     if decoded.shape != truth.shape or not np.isfinite(decoded).all():
@@ -120,6 +236,7 @@ def _measure(where: str, method, bound: bounds_mod.Bound, truth: np.ndarray, dec
         "max_err_over_eps": err, "rel_l2": l2, "psnr": _finite(metrics.psnr(truth, decoded, span)),
         "integral_err_over_tau": metrics.integral_error_over_tau(truth, decoded, weights, labels, n_regions, bound.tau),
         "units": units_gate(truth, decoded),
+        "rel_l2_weighted": rel_l2_weighted(truth, decoded, weights), "spectrum_kept": spectrum_kept(truth, decoded, domain),
     }
 
 
@@ -359,6 +476,9 @@ def _sample_job(job: dict) -> dict:
         "model": plan.model, "guard": guard or _wrapped_guard(codec, parsed), "prefixes": prefixes, "learned_stats": vq_stats(parsed) if method_id == "vqvae" else None,
         "description_sha256": hashlib.sha256(blob).hexdigest(), "engine_version": TESELADO_VERSION, "seed": job["seed"],
     }
+    classes = residual_classes_of(parsed, domain)
+    if classes is not None:
+        row["residual_classes"] = classes
     contract.require(row, "result-record", where)
     return {"row": row}
 
@@ -377,21 +497,39 @@ def _cuda_free_bytes() -> int | None:
         return None
 
 
+def _is_wrapper(codec: Any) -> bool:
+    return isinstance(codec, certify.CertifiedCodec)
+
+
+def _is_learned(codec: Any) -> bool:
+    return type(codec).__module__.startswith("teselado.learned")
+
+
 def _decode_cuda(codec: Any, parsed: Description, domain: Domain) -> np.ndarray:
-    """The projection of the parsed description computed by torch in float64 on CUDA (the base decode stays on the CPU)."""
-    return np.asarray(codec.decode(parsed, domain, backend="torch", device="cuda"))
+    """The parsed description decoded on CUDA: a recovery computes its projection or offsets with torch in float64, a network
+    runs on the card, and a recovery over a learned base decodes its base there too (``base_device``), so the whole description
+    decodes on the graphics card. A base without a network has nothing to move."""
+    if _is_wrapper(codec):
+        kwargs = {"backend": "torch", "device": "cuda"}
+        if _is_learned(codec.base):
+            kwargs["base_device"] = "cuda"
+    else:
+        kwargs = {"device": "cuda"}
+    return np.asarray(codec.decode(parsed, domain, **kwargs))
 
 
 def _cuda_pass(case: Case, method, plan, rows: list[dict], samples_by_id: dict, base: str, tag: str, span: float,
-               log: Callable[[str], None] | None) -> None:
-    """Decode the descriptions of a certified (row, bound) again on CUDA and record the worst errors; a decode outside the bound or
-    an integral outside tau fails the bake. Without a device, or under the free-memory floor read before the cell, nothing is
-    recorded: the values stay null."""
+               log: Callable[[str], None] | None) -> bool:
+    """Decode the descriptions of a certified or learned (row, bound) again on CUDA and record the worst
+    errors; a decode outside the bound, or an integral outside tau of a row that guarantees it, fails the
+    bake. Without a device, or under the free-memory floor read before the cell, nothing is recorded: the
+    values stay null and the answer is False. The bake and ``run.py platforms --decoder cuda`` both call
+    this."""
     free = _cuda_free_bytes()
     if free is None or free < selection_mod.MIN_GPU_BYTES or not rows:
         if log and rows:
             log(f"evaluate {case.id} {method.id} {tag}: no CUDA decode ({'no device' if free is None else f'{free / 2 ** 30:.1f} GiB free'})")
-        return
+        return False
     tree = Tesela(base)
     for row in rows:
         s = samples_by_id[row["sample_id"]]
@@ -408,11 +546,12 @@ def _cuda_pass(case: Case, method, plan, rows: list[dict], samples_by_id: dict, 
         integral = metrics.integral_error_over_tau(truth, decoded, ctx.weights, ctx.labels, ctx.n_regions, bound.tau)
         if err > 1.0 + EPS_SLACK:
             raise EvaluationError(f"{where}: the CUDA decode leaves the bound, max error {err:.6g} eps")
-        if integral > 1.0 + EPS_SLACK:
+        if method.integral_guaranteed and integral > 1.0 + EPS_SLACK:
             raise EvaluationError(f"{where}: the CUDA decode leaves the integral tolerance, {integral:.6g} tau")
         row["decoders"]["cuda"] = err
         row["decoders_integral"]["cuda"] = integral
         contract.require(row, "result-record", where)
+    return True
 
 
 # ---- the derived row --------------------------------------------------------------------------------------------------------

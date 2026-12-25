@@ -42,5 +42,7 @@
     "constant": false,
     "non_finite": false,
     "out_of_range": false
-  }
+  },
+  "rel_l2_weighted": 0.0008043281131253154,
+  "spectrum_kept": null
 }

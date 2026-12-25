@@ -18,7 +18,8 @@ def result(sample: str, method: str, bits: int, *, tag="e1e-3", n_values=1024, e
            "tau": 0.5, "payload_bits": bits, "n_values": n_values, "bpv": bits / n_values, "max_err_over_eps": err,
            "rel_l2": 1e-3, "psnr": 60.0, "integral_err_over_tau": itau, "encode_ms": 12.3456, "decode_ms": 7.0,
            "decoders": {"cpu": err, "cuda": None, "browser": None}, "description_sha256": "0" * 64,
-           "engine_version": "0.1.0", "seed": 0}
+           "engine_version": "0.1.0", "seed": 0,
+           "rel_l2_weighted": 1e-3, "spectrum_kept": 0.5}
     row.update(over)
     return row
 
@@ -102,7 +103,9 @@ def test_the_matrix_of_the_world_validates_and_lists_every_cell(world) -> None:
     assert all(c["status"] == "measured" and c["n"] == world.case_counts["evaluate"] for c in m["cells"])
     assert {(c["method_a"], c["method_b"]) for c in m["comparisons"]} == {
         ("certified", "lsq-projection"), ("certified", "tightened-bound"), ("certified", "lorenzo"),
-        ("certified", "certified-projection"), ("certified-projection", "lorenzo")}
+        ("certified", "certified-projection"), ("certified-projection", "lorenzo"), ("lorenzo-classes", "lorenzo"),
+        ("certified-classes", "lorenzo"), ("certified-classes", "lorenzo-classes"), ("certified-classes", "certified"),
+        ("certified-classes", "lsq-projection"), ("certified-classes", "tightened-bound")}
     assert m["cases"][0]["case_id"] == world.case.id and m["cases"][0]["publish"] == "fields"
     assert [x["method_id"] for x in m["methods"]] == list(world.case.methods)
 
@@ -118,7 +121,7 @@ def test_the_criteria_of_the_certified_recovery_each_with_a_measured_value(world
         c = crit[f"certified-bound-{platform}"]
         assert c["met"] is False and "not measured on" in c["measured"]["en"] and "sin medir en" in c["measured"]["es"]
     assert all(c["method_id"] == "certified" and c["statement"]["en"] and c["measured"]["en"]
-               for k, c in crit.items() if k.startswith("certified-") and k.count("-") <= 2 and k not in ("certified-sz3-recovery", "certified-projection-recovery"))
+               for k, c in crit.items() if k.startswith("certified-") and k.count("-") <= 2 and k not in ("certified-sz3-recovery", "certified-projection-recovery", "certified-sperr-recovery"))
 
 
 def test_the_matrix_is_deterministic_apart_from_the_timings(world, tmp_path) -> None:
@@ -186,7 +189,11 @@ def test_the_bundle_arrays_are_the_field_the_certified_decode_and_the_errors(wor
     for m in bundle["methods"]:
         err = read_array(world.derived, bundle, m["error_array"]).astype(np.float64) / 255.0
         assert err.max() == pytest.approx(min(m["max_err_over_eps"], 1.0), abs=1 / 255 + 1e-9)
-    assert bundle["description"]["codec_id"] == "certified" and bundle["prefixes"] == []
+    assert bundle["description"]["codec_id"] == "certified-classes" and bundle["prefixes"] == []
+    row = next(m for m in bundle["methods"] if m["method_id"] == "certified-classes")
+    assert bundle["description"]["payload_bits"] == row["payload_bits"], "the main description is certified-classes"
+    main = formats.read_json(world.derived / world.case.id / tag / "bundle.json")
+    assert ("classes" in main) == ("residual.class" in array_index(main))
 
 
 def preprocess_values(world, sample_id: str) -> np.ndarray:

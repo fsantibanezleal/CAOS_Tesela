@@ -43,6 +43,19 @@ def test_lorenzo_bound_holds(gate, domain, truth) -> None:
     gate("lorenzo", within_bound, ("lorenzo-bound-holds",))
 
 
+def live_classed_residual_bound_holds(domain, truth) -> None:
+    params = methods.get("lorenzo-classes").params
+    assert params == {"residual_coding": "adaptive"}
+    classed = codecs.get("lorenzo", **params)
+    assert err_over_eps(truth, _round_trip(classed, truth, domain)) <= 1.0 + SLACK
+    assert classed.encode(truth, domain, EPS).payload_bits <= codecs.get("lorenzo").encode(truth, domain, EPS).payload_bits
+
+
+def test_classed_residual_bound_holds(gate, domain, truth) -> None:
+    live_classed_residual_bound_holds(domain, truth)
+    gate("lorenzo-classes", within_bound, ("regional-classes-never-longer", "regional-classes-rate"))
+
+
 def live_sz3_bound_holds(domain, truth) -> None:
     assert err_over_eps(truth, _round_trip(codecs.get("sz3"), truth, domain)) <= 1.0 + SLACK
 
@@ -111,7 +124,7 @@ def test_legendre_exact_on_polynomials(gate, domain) -> None:
     gate("legendre", within_bound, ("legendre-bound-holds",))
 
 
-LIVE = [live_lossless_reference_is_exact, live_lorenzo_bound_holds, live_sz3_bound_holds, live_zfp_bound_holds, live_sperr_bound_holds,
+LIVE = [live_lossless_reference_is_exact, live_lorenzo_bound_holds, live_classed_residual_bound_holds, live_sz3_bound_holds, live_zfp_bound_holds, live_sperr_bound_holds,
         live_patch_pca_bound_holds, live_shape_gain_vq_bound_holds, live_legendre_exact_on_polynomials]
 
 
@@ -122,7 +135,7 @@ def test_the_engine_check_of_the_gate_passes_on_its_own(live, request) -> None:
 
 
 def test_the_established_rows_are_the_ones_the_gates_cover() -> None:
-    covered = {"zstd", "lorenzo", "sz3", "zfp", "sperr", "patch-pca", "shape-gain-vq", "legendre"}
+    covered = {"zstd", "lorenzo", "lorenzo-classes", "sz3", "zfp", "sperr", "patch-pca", "shape-gain-vq", "legendre"}
     assert covered <= set(methods.all_ids())
 
 

@@ -37,6 +37,7 @@ import numpy as np
 from teselado import certify
 from teselado.description import Description
 
+from . import methods as methods_mod
 from . import models_archive, registry, roots
 from . import selection as selection_mod
 from . import tolerance as tolerance_mod
@@ -306,9 +307,10 @@ def _cmd_calibrate(case_id: str, device: str, keys: list[str] | None, cap_minute
     return 1 if bad else 0
 
 
-# ---- the browser decoder platform -----------------------------------------------------------------------------------------------
+# ---- the decoder platforms ------------------------------------------------------------------------------------------------------
 
-PLATFORM_ROWS = ("certified", "certified-projection", "certified-sz3", "certified-set-field", "tesela")
+PLATFORM_ROWS = ("certified", "certified-classes", "certified-projection", "certified-sz3", "certified-sperr",
+                 "certified-set-field", "tesela")
 BROWSER_RUNNER = REPO_ROOT / "frontend" / "scripts" / "browser-decoder.mjs"
 TEMP_ENV = "CAOS_TEMP_ROOT"
 
@@ -400,9 +402,116 @@ def run_platforms(case: Case, source: dict, spl: dict, tree: Tesela, temp_root: 
                                               "max_err_over_eps": max((x["max_err_over_eps"] for x in out["results"]), default=None),
                                               "max_integral_err_over_tau": max((x["integral_err_over_tau"] for x in out["results"]), default=None)}
     for path, rows in loaded.items():
-        path.write_text("".join(json.dumps(r, sort_keys=True, ensure_ascii=False, allow_nan=False) + "\n" for r in rows), encoding="utf-8")
+        _write_records(path, rows)
     shutil.rmtree(root, ignore_errors=True)
     return report
+
+
+def record_line(row: dict) -> str:
+    """A result record as a platform pass writes it, so two passes give the same bytes."""
+    return json.dumps(row, sort_keys=True, ensure_ascii=False, allow_nan=False) + "\n"
+
+
+def _write_records(path: Path, rows: list[dict]) -> None:
+    path.write_text("".join(record_line(r) for r in rows), encoding="utf-8")
+
+
+def cuda_available() -> bool:
+    """A graphics card with the free memory a decode needs."""
+    free = evaluate._cuda_free_bytes()
+    return free is not None and free >= selection_mod.MIN_GPU_BYTES
+
+
+def run_cuda_platforms(case: Case, source: dict, spl: dict, tree: Tesela, *, seed: int = 42, bounds: list[str] | None = None,
+                       selection: dict | None = None, manifests_dir: str | Path | None = None,
+                       models_root: str | Path | None = None, splits_dir: str | Path | None = None, log=_log) -> dict:
+    """Decode on CUDA the stored descriptions of every row that decodes there, with the evaluation's own pass
+    (``evaluate._cuda_pass``: the same checks and errors), and write ``decoders.cuda`` and ``decoders_integral.cuda`` into the
+    result records; a derived row takes the values of the row it recounts. Nothing is written unless every row decodes. Raises
+    ``PlatformError`` without a device. Returns ``{"fields", "rows"}``."""
+    if not cuda_available():
+        raise PlatformError("CUDA: no device with the free memory a decode needs")
+    stats = preprocess.ensure_statistics(case, source, spl, tree)
+    span = preprocess.value_range(stats)
+    samples = {s.sample_id: s for s in split.sample_ids(spl, source)["evaluate"]}
+    resolver = export.Resolver(case, source, spl, tree, selection=selection, manifests_dir=manifests_dir, models_root=models_root,
+                               splits_dir=splits_dir, seed=seed)
+    base = str(tree.base)
+    done: dict[tuple[str, str], list[dict]] = {}
+    paths: dict[tuple[str, str], Path] = {}
+    report: dict = {"fields": 0, "rows": {}}
+    wanted = [methods_mod.get(m) for m in case.methods if methods_mod.get(m).cuda]
+    for method in sorted(wanted, key=lambda m: bool(m.derived_from)):  # a recount after the row it recounts
+        for tag, _ in case.bounds:
+            if bounds is not None and tag not in bounds:
+                continue
+            path = tree.results_path(case.id, method.id, tag)
+            rows = formats.read_jsonl(path) if path.is_file() else []
+            if not rows:
+                continue
+            if method.derived_from:
+                key = (method.derived_from, tag)
+                src = done.get(key)
+                if src is None:
+                    other = tree.results_path(case.id, *key)
+                    src = formats.read_jsonl(other) if other.is_file() else []
+                of = {r["sample_id"]: r for r in src}
+                for r in rows:
+                    if r["sample_id"] in of:
+                        r["decoders"] = dict(of[r["sample_id"]]["decoders"], browser=r["decoders"]["browser"])
+                        r["decoders_integral"] = dict(of[r["sample_id"]]["decoders_integral"],
+                                                      browser=r["decoders_integral"]["browser"])
+                        contract.require(r, "result-record", f"{case.id} {method.id} {tag} {r['sample_id']}")
+            else:
+                plan = selection_mod.plan_row(case, method, resolver.sel_case, resolver.env)
+                if not evaluate._cuda_pass(case, method, plan, rows, samples, base, tag, span, log):
+                    raise PlatformError(f"CUDA: the device lost the free memory a decode needs at {case.id} {method.id} {tag}")
+            done[(method.id, tag)] = rows
+            paths[(method.id, tag)] = path
+            worst = [r["decoders"]["cuda"] for r in rows if r["decoders"]["cuda"] is not None]
+            integral = [r["decoders_integral"]["cuda"] for r in rows if r["decoders_integral"]["cuda"] is not None]
+            report["rows"][f"{method.id}/{tag}"] = {"fields": len(worst), "max_err_over_eps": max(worst, default=None),
+                                                    "max_integral_err_over_tau": max(integral, default=None)}
+            report["fields"] += len(worst)
+    for key, rows in done.items():
+        _write_records(paths[key], rows)
+    return report
+
+
+def _cmd_cuda_platforms(case_arg: str, output: Path | None, selection_path: Path | None, manifests_dir: Path | None,
+                        bounds: list[str] | None, seed: int, no_train: bool) -> int:
+    if not cuda_available():
+        print("platforms: --decoder cuda needs a graphics card with the free memory a decode needs; there is none, so nothing was "
+              "written", file=sys.stderr)
+        return 2
+    paths = PipelinePaths.from_output(output)
+    ids = [c.id for c in registry.list_cases()] if case_arg == "all" else [case_arg]
+    selection = _platform_selection(output, selection_path)
+    for cid in ids:
+        case = registry.get_case(cid)
+        source, spl, tree = split.load_source(case.dataset_id), split.load(case.id), Tesela(roots.tesela_root())
+        try:
+            rep = run_cuda_platforms(case, source, spl, tree, seed=seed, bounds=bounds, selection=selection,
+                                     manifests_dir=manifests_dir or MODELS / "tokenizer")
+        except PlatformError as exc:
+            print(f"platforms {cid}: {exc}", file=sys.stderr)
+            return 2
+        for key, v in sorted(rep["rows"].items()):
+            print(f"platforms {cid} {key}: {v['fields']} fields, CUDA max error {v['max_err_over_eps']:.6g} eps, "
+                  f"integral {v['max_integral_err_over_tau']:.6g} tau")
+        print(f"platforms {cid}: {rep['fields']} fields decoded on CUDA")
+        rebuild_case(case, source, spl, tree, paths.root, seed=seed, bounds=bounds,
+                     baseline_dir=None if no_train else roots.baseline_dir(), selection=selection,
+                     manifests_dir=manifests_dir or MODELS / "tokenizer")
+        write_readiness(paths)
+    return 0
+
+
+def _platform_selection(output: Path | None, selection_path: Path | None) -> dict:
+    chosen = selection_file(output, selection_path)
+    if output is not None and not selection_path and not chosen.is_file():
+        chosen = selection_mod.CONFIG_PATH
+    return selection_mod.load(chosen)
 
 
 def _cmd_platforms(case_arg: str, output: Path | None, selection_path: Path | None, manifests_dir: Path | None, temp_root: Path | None,
@@ -414,10 +523,7 @@ def _cmd_platforms(case_arg: str, output: Path | None, selection_path: Path | No
         return 2
     paths = PipelinePaths.from_output(output)
     ids = [c.id for c in registry.list_cases()] if case_arg == "all" else [case_arg]
-    chosen = selection_file(output, selection_path)
-    if output is not None and not selection_path and not chosen.is_file():
-        chosen = selection_mod.CONFIG_PATH
-    selection = selection_mod.load(chosen)
+    selection = _platform_selection(output, selection_path)
     failed = 0
     for cid in ids:
         case = registry.get_case(cid)
@@ -514,7 +620,9 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--manifests-dir", type=Path, help="train, calibrate: where the checkpoint manifests are written; select and the bake: "
                     "where they are read; pack-models, fetch-models: the manifests of the weights (default models/tokenizer)")
     ap.add_argument("--workers", type=int, default=1, help="select and the bake: processes the fields of a row are spread over (the records do not depend on it)")
-    ap.add_argument("--no-cuda", action="store_true", help="the bake: skip the CUDA decode of the certified rows (the values stay null)")
+    ap.add_argument("--decoder", choices=("browser", "cuda"), default="browser",
+                    help="platforms: the decoder that reads the stored descriptions again (cuda: exit 2 without a free device)")
+    ap.add_argument("--no-cuda", action="store_true", help="the bake: skip the CUDA decode of the certified and learned rows (the values stay null)")
     ap.add_argument("--selection", type=Path, help="select: the selection document to write; the bake: the one to read "
                     "(default <output>/selection.json when --output is given and holds one, else data-pipeline/config/selection.json)")
     ap.add_argument("--temp-root", type=Path, help=f"platforms: where the recovery inputs are written; fetch-models: where a download is kept (default ${TEMP_ENV})")
@@ -562,6 +670,9 @@ def main(argv: list[str] | None = None) -> int:
         print(f"exported {case.id} from its result records -> {paths.root}")
         return 0
     if args.command == "platforms":
+        if args.decoder == "cuda":
+            return _cmd_cuda_platforms(args.case or registry.default_case(), args.output, args.selection, args.manifests_dir,
+                                       None if not args.bounds else args.bounds.split(","), args.seed, args.no_train)
         return _cmd_platforms(args.case or registry.default_case(), args.output, args.selection, args.manifests_dir, args.temp_root,
                               bounds, args.seed, args.no_train)
     if args.command == "tolerance":

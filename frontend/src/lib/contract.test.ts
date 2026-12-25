@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import {
   BUNDLE,
+  classErrors,
   conform,
   INDEX,
   MANIFEST,
@@ -69,9 +70,9 @@ describe('CONTRACT 2: the versions the web consumes are the catalog rows', () =>
   it.each([
     ['case-index', '3.0.0'],
     ['case-manifest', '5.2.0'],
-    ['case-bundle', '2.0.0'],
+    ['case-bundle', '2.1.0'],
     ['recovery-fixture', '2.0.0'],
-    ['method-matrix', '3.0.0'],
+    ['method-matrix', '4.0.0'],
     ['tolerance-sweep', '1.0.0'],
     ['readiness', '2.0.0'],
   ])('%s is %s', (id, version) => {
@@ -169,6 +170,7 @@ for (const [label, root] of Object.entries(roots)) {
           expect(new Set(names).size).toBe(names.length);
           for (const required of ['truth', 'recovered', 'labels', 'prediction', 'residual.codes', 'offsets', 'weights', 'expected_v']) expect(names).toContain(required);
           for (const gone of ['v0', 'box', 'targets', 'expected_lambda']) expect(names).not.toContain(gone);
+          expect(classErrors(bundle, bin)).toEqual([]);
           const fixture = read(`${m.case_id}/${b.tag}/recovery.json`) as RecoveryFixture;
           expect(conform(fixture, { object: RECOVERY })).toEqual([]);
           expect(fixture.schema).toBe(SCHEMAS.recovery);
@@ -273,5 +275,29 @@ describe('CONTRACT 2: the checker', () => {
       'source-manifest', 'split-manifest', 'field-record', 'description-container', 'tokenizer', 'result-record', 'method-matrix',
       'case-index', 'case-manifest', 'case-bundle', 'recovery-fixture', 'tolerance-sweep', 'readiness', 'api',
     ]);
+  });
+});
+
+describe('the class map of a bundle: the block and its array come together', () => {
+  const bin = Buffer.from(Uint8Array.from([0, 1, 2, 3, 0, 1, 2, 3]));
+  const array = { name: 'residual.class', dtype: 'uint8', shape: [8], offset: 0, bytes: 8, scale: null, origin: null } as const;
+  const classes = { n_classes: 4, differences: true, n_leaves: 4, map_bits: 16, symbol_bits: 64, bits: [16, 16, 16, 16] };
+  const bundle = { domain: { n_values: 8 }, arrays: [array], classes } as unknown as CaseBundle;
+
+  it('a bundle with both or with neither is accepted', () => {
+    expect(classErrors(bundle, bin)).toEqual([]);
+    expect(classErrors({ ...bundle, classes: undefined, arrays: [] } as unknown as CaseBundle, bin)).toEqual([]);
+  });
+  it('one half of the pair is refused', () => {
+    expect(classErrors({ ...bundle, classes: undefined } as unknown as CaseBundle, bin).join('')).toMatch(/residual\.class without classes/);
+    expect(classErrors({ ...bundle, arrays: [] } as unknown as CaseBundle, bin).join('')).toMatch(/classes without residual\.class/);
+  });
+  it('a class index at or above n_classes is refused, and so is an array that does not cover every value', () => {
+    const three = { ...bundle, classes: { ...classes, n_classes: 3, bits: [16, 16, 16] } } as unknown as CaseBundle;
+    expect(classErrors(three, bin).join('')).toMatch(/class 3 of 3/);
+    const short = { ...bundle, arrays: [{ ...array, shape: [4], bytes: 4 }] } as unknown as CaseBundle;
+    expect(classErrors(short, bin).join('')).toMatch(/4 values for 8/);
+    const few = { ...bundle, classes: { ...classes, bits: [64] } } as unknown as CaseBundle;
+    expect(classErrors(few, bin).join('')).toMatch(/1 symbol counts for 4 classes/);
   });
 });
