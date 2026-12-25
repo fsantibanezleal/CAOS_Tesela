@@ -40,6 +40,7 @@ TABLES = ("tab-cases", "tab-contracts", "tab-ladder", "tab-rate-e1e-3", "tab-rat
           "tab-residual")
 FIGURES = ("fig-fields", "fig-rd-fx-grid", "fig-pareto", "fig-spectrum", "fig-cert-overhead", "fig-lsq-excess",
            "fig-tess-tree", "fig-prefix-tightness", "fig-tess-ratio", "fig-streams", "fig-classes", "fig-training")
+LEAF_TIGHTNESS = (1.1, 1.2, 1.3)
 FACTORS = {"lorenzo": 1.0, "lorenzo-classes": 0.93, "certified": 1.02, "set-field": 1.4, "tessellation": 1.1}
 
 
@@ -75,6 +76,17 @@ def extend_bundle(derived: Path, bound: str) -> None:
     for method in ("sz3", "sperr", "tessellation"):
         add_array(bundle, blob, f"spectrum.{method}", spectrum * 1.001)
     add_array(bundle, blob, "tess.rect", np.array([[0, 0, 16, 16], [0, 16, 16, 16], [16, 0, 16, 32]], dtype=np.int32))
+    held = next(a for a in bundle["arrays"] if a["name"] == "truth")
+    field = np.frombuffer(bytes(blob), dtype="<f4", count=1024, offset=held["offset"]).reshape(32, 32)
+    leaf = np.full((32, 32), 2, dtype=np.int32)
+    leaf[:16, :16], leaf[:16, 16:] = 0, 1
+    add_array(bundle, blob, "tess.leaf", leaf)
+    error = np.array([[0.01 * (k + 1) / q for q in (1, 2)] for k in range(3)])
+    add_array(bundle, blob, "tess.bounds", error * np.array(LEAF_TIGHTNESS)[:, None])
+    bundle["prefixes"] = []
+    for q in (1, 2):
+        add_array(bundle, blob, f"prefix.{q}", (field + error[:, q - 1][leaf]).astype(np.float32))
+        bundle["prefixes"].append({"level": q, "bits": 100 * q, "bound": float(error[:, q - 1].max()), "array": f"prefix.{q}"})
     add_array(bundle, blob, "residual.class", (np.arange(1024) % 3).astype(np.uint8).reshape(32, 32))
     bundle["classes"] = {"n_classes": 3, "differences": False, "n_leaves": 4, "map_bits": 8, "symbol_bits": 100,
                          "bits": [1.0, 2.0, 3.0]}
@@ -498,6 +510,22 @@ def test_the_plain_fixture_matrix_writes_the_matrix_outputs(tmp_path, monkeypatc
     assert (folder / "numbers.tex").is_file() and (folder / "tables" / "tab-criteria.tex").is_file()
     check_numbers((folder / "numbers.tex").read_text(encoding="utf-8"), json.loads(matrix.read_text(encoding="utf-8")))
     assert "data root: CAOS_DATA_ROOT is not set" in capsys.readouterr().out
+
+
+def test_prefix_tightness_is_drawn_for_every_leaf_and_prefix(src):
+    fig = report.fig_prefix_tightness(src)
+    (ax,) = [a for a in fig.axes if "one point a leaf" in a.get_xlabel()]
+    drawn = sorted(y for line in ax.lines if not str(line.get_label()).startswith("_") for y in line.get_ydata())
+    assert drawn == pytest.approx(sorted(LEAF_TIGHTNESS * 2), rel=1e-3)
+    assert sum("one point a field" in a.get_xlabel() for a in fig.axes) == 2  # the records' panels stay
+    matplotlib.pyplot.close(fig)
+
+
+def test_a_bundle_without_the_leaf_arrays_is_named_as_missing(src, monkeypatch):
+    plain = Sources(FIXTURES / "data" / "derived" / "matrix.json").bundle(CASE, "e1e-3")
+    monkeypatch.setattr(src, "bundle", lambda case, bound: plain)
+    with pytest.raises(Missing, match="tess.leaf"):
+        report.fig_prefix_tightness(src)
 
 
 # ---- series without colour ------------------------------------------------------------------------------------------------

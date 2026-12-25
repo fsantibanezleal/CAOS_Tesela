@@ -36,6 +36,9 @@ Under `<slug>/generated/`:
 - `numbers.tex`: one `\newcommand` per quoted number (names start with `tsl`, letters only, digits spelled), each
   preceded by a comment with its matrix path and form.
 
+`fig-prefix-tightness` shows every leaf and prefix of the one field a case bundle holds, then the median over leaves of
+every held-out field from the result records.
+
 Result records are read only when they agree with the matrix (same count and median bits per value), so records of
 another bake are never drawn beside it. The interval of the ratio in `tab-residual` is the pipeline's bootstrap over the
 independent runs of the paired records, because the matrix stores the median ratio only.

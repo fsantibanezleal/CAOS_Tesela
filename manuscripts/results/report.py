@@ -441,7 +441,31 @@ def fig_tess_tree(src: Sources):
     return fig
 
 
+def _leaf_values(src: Sources, bound: str) -> list[tuple[str, dict[str, list[float]]]]:
+    """Per case, the certified bound over the largest measured error of every leaf at every prefix of its bundle's field
+    (leaves with no error excluded, as the evaluate stage does for its medians)."""
+    series = []
+    for case in src.matrix["cases"]:
+        cid = case["case_id"]
+        if case["publish"] != "fields" or not (src.measured(cid, "tessellation", bound) or src.measured(cid, "tesela", bound)):
+            continue
+        bundle = src.bundle(cid, bound)
+        leaf = bundle.array("tess.leaf").reshape(-1)
+        certified = bundle.array("tess.bounds")  # leaves by prefixes
+        truth = bundle.array("truth").astype(np.float64).reshape(-1)
+        values: dict[str, list[float]] = {}
+        for column, entry in enumerate(bundle.doc["prefixes"]):
+            worst = np.zeros(len(certified))
+            np.maximum.at(worst, leaf, np.abs(truth - bundle.array(entry["array"]).reshape(-1)))
+            values[str(entry["level"])] = list(certified[worst > 0, column] / worst[worst > 0])
+        if not values:
+            raise Missing(f"prefixes in the case bundle of {cid} at {bound}")
+        series.append((figures.case_label(cid), values))
+    return series
+
+
 def fig_prefix_tightness(src: Sources):
+    """Every leaf of each case's bundled field, then the result records' median over leaves of every held-out field."""
     bound = src.main_bound
     panels = []
     for method in ("tessellation", "tesela"):
@@ -458,14 +482,17 @@ def fig_prefix_tightness(src: Sources):
                 series.append((figures.case_label(case), values))
                 levels |= set(values)
         if series:
-            panels.append((method, sorted(levels, key=int), series))
+            panels.append((f"{src.name(method)} at {bound}: prefix level (median over leaves, one point a field)",
+                           sorted(levels, key=int), series))
     if not panels:
         raise Missing("prefix tightness in the records of the tessellation")
+    leaves = _leaf_values(src, bound)
+    levels = sorted({level for _, values in leaves for level in values}, key=int)
+    panels.insert(0, (f"tessellation of one held-out field a case at {bound}: prefix level (one point a leaf)", levels, leaves))
     fig, axes = figures.new(6.5, 3.0 * len(panels), len(panels), 1)
-    for ax, (method, levels, series) in zip(axes.flat, panels):
-        figures.paired_distribution(ax, levels, series, "certified over measured error",
-                                    f"{src.name(method)} at {bound}: prefix level (median over leaves, one point a field)",
-                                    line=1.0, group_labels=levels)
+    for ax, (xlabel, levels, series) in zip(axes.flat, panels):
+        figures.paired_distribution(ax, levels, series, "certified over measured error", xlabel, line=1.0,
+                                    group_labels=levels)
     return fig
 
 
