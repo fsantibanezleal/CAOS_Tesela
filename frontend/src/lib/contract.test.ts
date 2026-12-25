@@ -70,9 +70,9 @@ describe('CONTRACT 2: the versions the web consumes are the catalog rows', () =>
   it.each([
     ['case-index', '3.0.0'],
     ['case-manifest', '5.2.0'],
-    ['case-bundle', '2.1.0'],
+    ['case-bundle', '2.2.0'],
     ['recovery-fixture', '2.0.0'],
-    ['method-matrix', '4.0.0'],
+    ['method-matrix', '4.1.0'],
     ['tolerance-sweep', '1.0.0'],
     ['readiness', '2.0.0'],
   ])('%s is %s', (id, version) => {
@@ -299,5 +299,24 @@ describe('the class map of a bundle: the block and its array come together', () 
     expect(classErrors(short, bin).join('')).toMatch(/4 values for 8/);
     const few = { ...bundle, classes: { ...classes, bits: [64] } } as unknown as CaseBundle;
     expect(classErrors(few, bin).join('')).toMatch(/1 symbol counts for 4 classes/);
+  });
+});
+
+describe('case-bundle 2.2.0: the optional tree guard of the tessellation block', () => {
+  const candidates = [{ tree: 'pruned', patch: null, priced_on: 'codes', payload_bits: 3416 }, { tree: 'fixed', patch: 16, payload_bits: 2728 }];
+  const tessellation = (guard?: unknown) => ({ kind: 'quadtree', n_leaves: 4, leaves: 'tess.leaf', ...(guard === undefined ? {} : { guard }) });
+  const check = (guard?: unknown) => conform(tessellation(guard), BUNDLE.tessellation);
+
+  it('takes kept pruned, kept fixed with and without candidates, and no block at all', () => {
+    expect(check()).toEqual([]);
+    expect(check({ kept: 'pruned', patch: null, candidates })).toEqual([]);
+    expect(check({ kept: 'fixed', patch: 16, candidates })).toEqual([]);
+    expect(check({ kept: 'fixed', patch: 16, candidates: null })).toEqual([]);
+  });
+  it('refuses an unknown kept, an unknown key and a missing candidates', () => {
+    expect(check({ kept: 'both', patch: 16, candidates: null }).join('')).toMatch(/kept/);
+    expect(check({ kept: 'fixed', patch: 16, candidates: null, other: 1 }).join('')).toMatch(/other/);
+    expect(check({ kept: 'fixed', patch: 16 }).join('')).toMatch(/candidates/);
+    expect(check({ kept: 'fixed', patch: 16, candidates: [{ tree: 'fixed', patch: 16, payload_bits: 1, other: 1 }] }).join('')).toMatch(/other/);
   });
 });

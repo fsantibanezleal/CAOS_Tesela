@@ -5,7 +5,7 @@
 // time, and `satisfies` ties each descriptor to its generated type (a key added to or removed from a schema and not here
 // fails `tsc`). contract.test.ts reads the committed artifacts and the provider tree against the descriptors in both
 // directions, types included, so the pipeline cannot ship a shape the web does not read, and the web cannot read a key
-// the pipeline does not write (T11). Consumed: case-index 3.0.0, case-manifest 5.2.0, case-bundle 2.1.0,
+// the pipeline does not write (T11). Consumed: case-index 3.0.0, case-manifest 5.2.0, case-bundle 2.2.0,
 // recovery-fixture 2.0.0, method-matrix 4.1.0, tolerance-sweep 1.0.0, readiness 2.0.0.
 import type { components } from './contract.gen';
 
@@ -195,7 +195,33 @@ export const BUNDLE = {
   variable: { object: { name: 'string', unit: 'string', min: 'number', max: 'number' } satisfies Record<keyof CaseBundle['variable'], Kind> },
   binary: BINARY,
   arrays: { array: ARRAY_DECL },
-  tessellation: { object: { kind: { enum: ['uniform', 'quadtree', 'octree', 'kdtree'] }, n_leaves: 'integer', leaves: 'string' } satisfies Record<keyof CaseBundle['tessellation'], Kind> },
+  tessellation: {
+    object: {
+      kind: { enum: ['uniform', 'quadtree', 'octree', 'kdtree'] },
+      n_leaves: 'integer',
+      leaves: 'string',
+      guard: {
+        optional: {
+          object: {
+            kept: { enum: ['pruned', 'fixed'] },
+            patch: { nullable: 'integer' },
+            candidates: {
+              nullable: {
+                array: {
+                  object: {
+                    tree: { enum: ['pruned', 'fixed'] },
+                    patch: { nullable: 'integer' },
+                    payload_bits: 'integer',
+                    priced_on: { optional: { enum: ['codes', 'differences'] } },
+                  },
+                },
+              },
+            },
+          } satisfies Record<keyof NonNullable<CaseBundle['tessellation']['guard']>, Kind>,
+        },
+      },
+    } satisfies Record<keyof CaseBundle['tessellation'], Kind>,
+  },
   prefixes: { array: { object: { level: 'integer', bits: 'number', bound: 'number', array: 'string' } satisfies Record<keyof CaseBundle['prefixes'][number], Kind> } },
   methods: {
     array: {

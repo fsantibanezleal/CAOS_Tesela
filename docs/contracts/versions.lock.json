@@ -45,9 +45,9 @@
     "sha256": "048e1c5b066aca0c0bfe883f8b80f56b8c6a029926c460fba74d40f90bd90f40"
   },
   "case-bundle": {
-    "version": "2.1.0",
+    "version": "2.2.0",
     "schema": "docs/contracts/schemas/case-bundle.schema.json",
-    "sha256": "e2c5533cffbbda78fa30bd7d83cbae9d966e963b7d9118cbf8af5bcc81a2f88c"
+    "sha256": "396d9693925a1059a6557719d7f0843fc4982f46b7bb78a2eb995698be4999bc"
   },
   "recovery-fixture": {
     "version": "2.0.0",
