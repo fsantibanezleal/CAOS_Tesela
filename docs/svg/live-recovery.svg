@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 570" role="img">
+<title>The live recovery of a baked field in the browser</title>
+<desc>Three committed files feed the browser. The reader sets one of five tolerance shares. At a share other than 0.01 the browser counts the offsets and takes a conserving offset for every region; at 0.01 it uses the published offsets and codes. It then decodes, checks the bound and the region integrals, and shows the result, a refusal or a replay. Encoding and learned decoders never run in the browser.</desc>
+<style>text{font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif;font-size:13px}.h{font-size:15px;font-weight:600}.sm{font-size:12px}.none{fill:none}.f-bg{fill:#ffffff}.s-bg{stroke:#ffffff}.f-panel{fill:#f6f8fa}.s-panel{stroke:#f6f8fa}.f-line{fill:#d0d7de}.s-line{stroke:#d0d7de}.f-txt{fill:#1f2328}.s-txt{stroke:#1f2328}.f-muted{fill:#59636e}.s-muted{stroke:#59636e}.f-blue{fill:#0969da}.s-blue{stroke:#0969da}.f-green{fill:#1a7f37}.s-green{stroke:#1a7f37}.f-yellow{fill:#9a6700}.s-yellow{stroke:#9a6700}.f-red{fill:#cf222e}.s-red{stroke:#cf222e}@media (prefers-color-scheme: dark){.f-bg{fill:#0d1117}.s-bg{stroke:#0d1117}.f-panel{fill:#161b22}.s-panel{stroke:#161b22}.f-line{fill:#30363d}.s-line{stroke:#30363d}.f-txt{fill:#c9d1d9}.s-txt{stroke:#c9d1d9}.f-muted{fill:#8b949e}.s-muted{stroke:#8b949e}.f-blue{fill:#58a6ff}.s-blue{stroke:#58a6ff}.f-green{fill:#3fb950}.s-green{stroke:#3fb950}.f-yellow{fill:#d29922}.s-yellow{stroke:#d29922}.f-red{fill:#f85149}.s-red{stroke:#f85149}}</style>
+<rect class="f-bg" x="0" y="0" width="900" height="570"/>
+<text class="f-txt h" x="30" y="30" text-anchor="start">The live recovery in the browser</text>
+<text class="f-muted" x="150" y="62" text-anchor="middle">From the committed files</text>
+<text class="f-muted" x="450" y="62" text-anchor="middle">Computed in the browser</text>
+<text class="f-muted" x="750" y="62" text-anchor="middle">Shown</text>
+<rect class="f-panel s-line" x="30" y="76" width="240" height="62" rx="6" stroke-width="1.5"/>
+<text class="f-txt" x="150.0" y="102.0" text-anchor="middle">bundle.json</text>
+<text class="f-muted sm" x="150.0" y="120.0" text-anchor="middle">eps, eps_q, delta, tau, range</text>
+<rect class="f-panel s-line" x="30" y="150" width="240" height="62" rx="6" stroke-width="1.5"/>
+<text class="f-txt" x="150.0" y="176.0" text-anchor="middle">recovery.json</text>
+<text class="f-muted sm" x="150.0" y="194.0" text-anchor="middle">mechanism, step, offset_count</text>
+<rect class="f-panel s-line" x="30" y="224" width="240" height="80" rx="6" stroke-width="1.5"/>
+<text class="f-txt" x="150.0" y="250.0" text-anchor="middle">bundle.bin</text>
+<text class="f-muted sm" x="150.0" y="268.0" text-anchor="middle">truth, prediction, residual.codes,</text>
+<text class="f-muted sm" x="150.0" y="286.0" text-anchor="middle">offsets, weights, labels, expected_v</text>
+<rect class="f-panel s-blue" x="320" y="76" width="260" height="50" rx="6" stroke-width="1.5"/>
+<text class="f-txt" x="450.0" y="96.0" text-anchor="middle">Tolerance share</text>
+<text class="f-muted sm" x="450.0" y="114.0" text-anchor="middle">one of five, set in the rail or ?tol=</text>
+<line class="s-muted" x1="450" y1="128" x2="450" y2="150" stroke-width="1.5"/>
+<polygon class="f-muted" points="450,150 446,142 454,142"/>
+<rect class="f-panel s-yellow" x="320" y="152" width="260" height="62" rx="6" stroke-width="1.5"/>
+<text class="f-txt" x="450.0" y="178.0" text-anchor="middle">At another share than 0.01</text>
+<text class="f-muted sm" x="450.0" y="196.0" text-anchor="middle">tauPrime, then offsetCount (K)</text>
+<line class="s-muted" x1="450" y1="216" x2="450" y2="238" stroke-width="1.5"/>
+<polygon class="f-muted" points="450,238 446,230 454,230"/>
+<rect class="f-panel s-yellow" x="320" y="240" width="260" height="62" rx="6" stroke-width="1.5"/>
+<text class="f-txt" x="450.0" y="266.0" text-anchor="middle">nearestConserving, per region</text>
+<text class="f-muted sm" x="450.0" y="284.0" text-anchor="middle">then quantizeOffsets for the codes</text>
+<line class="s-muted" x1="450" y1="304" x2="450" y2="326" stroke-width="1.5"/>
+<polygon class="f-muted" points="450,326 446,318 454,318"/>
+<rect class="f-panel s-blue" x="320" y="328" width="260" height="50" rx="6" stroke-width="1.5"/>
+<text class="f-txt" x="450.0" y="348.0" text-anchor="middle">decodeOffsets</text>
+<text class="f-muted sm" x="450.0" y="366.0" text-anchor="middle">v = p + (s q + o), float64</text>
+<line class="s-muted" x1="450" y1="380" x2="450" y2="402" stroke-width="1.5"/>
+<polygon class="f-muted" points="450,402 446,394 454,394"/>
+<rect class="f-panel s-blue" x="320" y="404" width="260" height="50" rx="6" stroke-width="1.5"/>
+<text class="f-txt" x="450.0" y="424.0" text-anchor="middle">checkRecovery</text>
+<text class="f-muted sm" x="450.0" y="442.0" text-anchor="middle">bound eps and region integrals tau</text>
+<polyline class="none s-muted" points="580,101 596,101 596,353 582,353" stroke-width="1.5" stroke-dasharray="5 4"/>
+<polygon class="f-muted" points="580,353 588,349 588,357"/>
+<text class="f-muted sm" x="606" y="96" text-anchor="start">0.01: the published</text>
+<text class="f-muted sm" x="606" y="114" text-anchor="start">offsets and codes</text>
+<path class="none s-muted" d="M270,107 H296 M270,181 H296 M270,264 H296 M296,107 V353" stroke-width="1.5"/>
+<line class="s-muted" x1="296" y1="183" x2="318" y2="183" stroke-width="1.5"/>
+<polygon class="f-muted" points="318,183 310,179 310,187"/>
+<line class="s-muted" x1="296" y1="271" x2="318" y2="271" stroke-width="1.5"/>
+<polygon class="f-muted" points="318,271 310,267 310,275"/>
+<line class="s-muted" x1="296" y1="353" x2="318" y2="353" stroke-width="1.5"/>
+<polygon class="f-muted" points="318,353 310,349 310,357"/>
+<rect class="f-panel s-line" x="636" y="152" width="244" height="62" rx="6" stroke-width="1.5"/>
+<text class="f-txt" x="758.0" y="178.0" text-anchor="middle">Offsets view</text>
+<text class="f-muted sm" x="758.0" y="196.0" text-anchor="middle">error of each offset, one region</text>
+<rect class="f-panel s-line" x="636" y="240" width="244" height="62" rx="6" stroke-width="1.5"/>
+<text class="f-txt" x="758.0" y="266.0" text-anchor="middle">Field and patch views</text>
+<text class="f-muted sm" x="758.0" y="284.0" text-anchor="middle">the recovered values</text>
+<rect class="f-panel s-line" x="636" y="328" width="244" height="62" rx="6" stroke-width="1.5"/>
+<text class="f-txt" x="758.0" y="354.0" text-anchor="middle">Live values and engine note</text>
+<text class="f-muted sm" x="758.0" y="372.0" text-anchor="middle">errors over eps and tau, K</text>
+<rect class="f-panel s-red" x="636" y="404" width="244" height="50" rx="6" stroke-width="1.5"/>
+<text class="f-txt" x="758.0" y="424.0" text-anchor="middle">Refusal or replay</text>
+<text class="f-muted sm" x="758.0" y="442.0" text-anchor="middle">stated in words, never silent</text>
+<path class="none s-muted" d="M580,429 H616 M616,429 V183" stroke-width="1.5"/>
+<line class="s-muted" x1="616" y1="183" x2="634" y2="183" stroke-width="1.5"/>
+<polygon class="f-muted" points="634,183 626,179 626,187"/>
+<line class="s-muted" x1="616" y1="271" x2="634" y2="271" stroke-width="1.5"/>
+<polygon class="f-muted" points="634,271 626,267 626,275"/>
+<line class="s-muted" x1="616" y1="359" x2="634" y2="359" stroke-width="1.5"/>
+<polygon class="f-muted" points="634,359 626,355 626,363"/>
+<line class="s-muted" x1="616" y1="429" x2="634" y2="429" stroke-width="1.5"/>
+<polygon class="f-muted" points="634,429 626,425 626,433"/>
+<rect class="f-panel s-red" x="30" y="484" width="850" height="62" rx="6" stroke-width="1.5"/>
+<text class="f-txt" x="455.0" y="510.0" text-anchor="middle">Never in the browser</text>
+<text class="f-muted sm" x="455.0" y="528.0" text-anchor="middle">encoding, the learned decoders, the tessellation search: their results arrive as arrays in the committed files</text>
+</svg>

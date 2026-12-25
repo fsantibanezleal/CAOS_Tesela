@@ -27,6 +27,15 @@ tessellation) need a workstation, its data root and sometimes its GPU, so nothin
 visitor's machine. Second, the numbers on the site have to be traceable to a bake, so the site reads documents and does
 not invent values. The rule that says which artifact may be labelled live is [the lane gate](03_the-gate.md).
 
+## What the browser computes
+
+One thing is computed again in the browser: the certified recovery of the baked field, at the tolerance on the regional
+integrals that the reader picks among five. The browser takes the prediction, the residual codes, the offset of every region,
+the weights, the labels and the source field from the case bundle and the step and number of offsets from the recovery
+fixture. At another tolerance than the published one it chooses a conserving offset for every region, decodes, and checks the
+pointwise bound and every region integral before anything is drawn. It encodes nothing and runs no learned decoder: those
+results arrive as arrays of the bake ([the live lane](04_live-lane.md)).
+
 ## The flow of data
 
 The pipeline reads a dataset's own files, listed by URL, size, hash and licence in `data/sources/`. A split manifest in

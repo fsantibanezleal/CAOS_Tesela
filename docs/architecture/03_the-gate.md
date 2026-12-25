@@ -40,6 +40,14 @@ recovery needs, not about the learned models, which are never run by the recover
 when the byte sizes of the artifacts differ from those the manifest records. That check runs in CI without installing
 the pipeline, so it holds on every push to `main` and `develop`.
 
+## What the browser computes
+
+In the web app the computation that is live is the recovery by the conserving offsets: for the tolerance of the rail, the
+number of offsets, a conserving offset per region, the codes, the decoded field and the two checks. The encoders, the learned
+decoders, the tessellation search and the errors of the other methods stay baked, and the port of the projection is used only
+to measure the browser platform below. The function the gate times (`recovery_run`) is the Python counterpart of the decode
+and of the region errors over all offsets; it does not include the choice of an offset at another tolerance.
+
 ## What this gate does not say
 
 Passing the gate means the computation is small enough to run interactively under these budgets on the machine that
