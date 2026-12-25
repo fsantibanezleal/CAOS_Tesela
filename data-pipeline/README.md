@@ -33,8 +33,9 @@ A URL is downloaded into the temp root (`--temp-root` or `CAOS_TEMP_ROOT`) and d
 - `pipeline/pipeline.py`: the orchestrator and the CLI
 - `pipeline/roots.py`: the data root and the models root, from `CAOS_DATA_ROOT` and `CAOS_MODELS_ROOT`
 - `pipeline/registry.py`, `pipeline/cases/`: the cases and their declarations (ten cases are registered: `trl2d`, `darcy`, `swe`, `diffreact`, `cavity`, `era5`, `airfrans`, `nyx`, `miranda`, `isabel`; `fx_grid` is the fixture)
-- `pipeline/methods.py`, `pipeline/bounds.py`: the four methods (Lorenzo predictor, certified conservative recovery, least-squares
-  integral projection, tightened pointwise bound) and the bounds `eps`, `tau`, `delta`
+- `pipeline/methods.py`, `pipeline/bounds.py`: the 45 method rows (26 that every case lists and 19 ablation rows) in eight
+  families (lossless, predictive, transform, patch, learned, certified recovery, other integral constraints, tessellation) and the
+  bounds `eps`, `tau`, `delta`
 - `pipeline/datasets/`: readers of the dataset formats (`the_well.py`, `pdebench.py`, `cfdbench.py`, `weatherbench2.py`, `airfrans.py`, `sdrbench.py`); each answers `n_samples`, `group_sizes`, `read`, `domain` (and `domain_at` for per-sample meshes)
 - `pipeline/stages/`: `ingest`, `split`, `preprocess`, `train`, `infer`, `evaluate`, `export`
 - `pipeline/model/baseline.py`: the baseline tokenizer
@@ -48,19 +49,21 @@ A URL is downloaded into the temp root (`--temp-root` or `CAOS_TEMP_ROOT`) and d
 
 | Case | Dataset | Domain | Methods | Split |
 |---|---|---|---|---|
-| `trl2d` | The Well, turbulent radiative layer | grid 128 x 384 | all four | official |
-| `darcy` | PDEBench Darcy flow (beta 1.0) | grid 128 x 128 | all four | contiguous 8000, 1000, 1000 |
-| `swe` | PDEBench shallow water | grid 128 x 128 | all four | contiguous |
-| `diffreact` | PDEBench diffusion-reaction | grid 128 x 128 | all four | contiguous |
-| `cavity` | CFDBench lid-driven cavity | grid 64 x 64, variable time steps | all four | interleaved: whole runs of the three kinds |
-| `era5` | WeatherBench 2 ERA5, 2 m temperature | latitude-longitude 32 x 64, cosine-latitude weights | certified, projection, tightened bound | temporal: 1979-2016, 2016-2018, 2018-2023 |
-| `airfrans` | AirfRANS | per-sample triangle mesh, lumped-area weights | certified, projection, tightened bound | official, validation 10 % of train |
+| `trl2d` | The Well, turbulent radiative layer | grid 128 x 384 | every row that applies | official |
+| `darcy` | PDEBench Darcy flow (beta 1.0) | grid 128 x 128 | every row that applies | contiguous 8000, 1000, 1000 |
+| `swe` | PDEBench shallow water | grid 128 x 128 | every row that applies | contiguous |
+| `diffreact` | PDEBench diffusion-reaction | grid 128 x 128 | every row that applies | contiguous |
+| `cavity` | CFDBench lid-driven cavity | grid 64 x 64, variable time steps | every row that applies | interleaved: whole runs of the three kinds |
+| `era5` | WeatherBench 2 ERA5, 2 m temperature | latitude-longitude 32 x 64, cosine-latitude weights | every row that applies | temporal: 1979-2016, 2016-2018, 2018-2023 |
+| `airfrans` | AirfRANS | per-sample triangle mesh, lumped-area weights | every row that applies | official, validation 10 % of train |
 | `nyx` | SDRBench Nyx baryon density | 3D blocks of 128^3 | metrics only | spatial, by blocks |
 | `miranda` | SDRBench Miranda density | 3D blocks of 128 x 128 x 128 (float64) | metrics only | spatial, by blocks |
 | `isabel` | SDRBench Hurricane Isabel pressure | 3D blocks of 100 x 125 x 125 | metrics only | spatial, by blocks |
 
 A case with `metrics-only` export writes its method matrix and manifest but no bundle, binary or recovery fixture: a 3D block is
-not drawn by the viewer. The Lorenzo predictor is defined on grids only, so the latitude-longitude and mesh cases omit it. A
+not drawn by the viewer. Which rows run on which domain is stated in [../docs/cases/README.md](../docs/cases/README.md): the
+Lorenzo predictor, SZ3 and ZFP run on every case (on a mesh they code the values as a one-dimensional array in Morton order),
+and SPERR runs on every 2-D or 3-D array, latitude-longitude included, but not on a mesh. A
 case with `per_sample` set (AirfRANS) builds its domain, labels and weights for every held-out field.
 
 ## What a bake guarantees

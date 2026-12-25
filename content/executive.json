@@ -159,16 +159,16 @@
       },
       {
         "heading": {
-          "en": "Erroneous files downloaded",
-          "es": "Archivos erróneos descargados"
+          "en": "Files with invalid metadata, downloaded",
+          "es": "Archivos con metadatos no válidos, descargados"
         },
         "value": {
           "en": "1,000",
           "es": "1.000"
         },
         "unit": {
-          "en": "terabytes of files later found erroneous that users downloaded from the same climate archive",
-          "es": "terabytes de archivos que luego resultaron erróneos y que los usuarios descargaron del mismo archivo climático"
+          "en": "terabytes of files whose metadata did not follow the archive's controlled vocabularies, downloaded by users of the same climate archive",
+          "es": "terabytes de archivos cuyos metadatos no seguían los vocabularios controlados del archivo, descargados por usuarios del mismo archivo climático"
         },
         "source": "cmip6-usage"
       },
@@ -464,8 +464,8 @@
         "es": "1.200"
       },
       "unit": {
-        "en": "petabytes held by the whole archive system of one weather centre, above 600 petabytes of primary data",
-        "es": "petabytes que guarda el sistema de archivo completo de un centro meteorológico, sobre 600 petabytes de datos primarios"
+        "en": "petabytes, at least, held by the whole archive system of one weather centre, close to 600 petabytes of them primary data of its main archive",
+        "es": "petabytes, al menos, que guarda el sistema de archivo completo de un centro meteorológico, de los cuales cerca de 600 son datos primarios de su archivo principal"
       },
       "date": {
         "en": "2025",
@@ -817,8 +817,8 @@
       },
       "url": "https://gmd.copernicus.org/articles/19/8977/2026/gmd-19-8977-2026.html",
       "note": {
-        "en": "Distinct, replicated, downloaded and erroneous volumes of the sixth intercomparison.",
-        "es": "Volúmenes distintos, replicados, descargados y erróneos de la sexta intercomparación."
+        "en": "Distinct, replicated and downloaded volumes of the sixth intercomparison, and the volume downloaded with invalid metadata.",
+        "es": "Volúmenes distintos, replicados y descargados de la sexta intercomparación, y el volumen descargado con metadatos no válidos."
       }
     },
     {
