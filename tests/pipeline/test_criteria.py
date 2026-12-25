@@ -318,7 +318,8 @@ def test_every_criterion_has_a_unique_id_a_method_and_validates_in_a_matrix() ->
             "certified-rate-vs-tightened", "certified-sz3-recovery", "certified-set-field-recovery", "tessellation-rate",
             "tessellation-prefix-bounds", "tessellation-bound-tightness", "tesela-recovery", "certified-projection-recovery",
             "certified-sperr-recovery", "regional-classes-never-longer", "regional-classes-rate", "certified-classes-below-lorenzo",
-            "learned-decoders-agree", "lorenzo-classes-bound-holds"} <= set(ids)
+            "learned-decoders-agree", "lorenzo-classes-bound-holds", "certified-price-of-integrals",
+            "certified-offsets-below-projection", "residual-coding-share", "learned-symbols-rare"} <= set(ids)
     doc = {"schema": "tesela.matrix/v1", "engine_version": "0.1.0", "teselado_version": "0.1.1", "bounds": [{"tag": "e1e-3", "bound_rel": 1e-3}],
            "methods": [], "cases": [], "cells": [], "comparisons": [], "criteria": crit}
     errs = contract.validate(doc, "method-matrix")
@@ -529,3 +530,94 @@ def test_the_cell_has_the_two_measures_with_their_intervals() -> None:
     assert mesh["spectrum_kept"] is None
     empty = export.not_measured_cell("swe", "lorenzo", "e1e-3", {"en": "a", "es": "b"})
     assert empty["rel_l2_weighted"] is None and empty["spectrum_kept"] is None
+
+
+# ---- the four criteria on where the bits come from --------------------------------------------------------------------------------
+
+def shares(*, price=1.03, price_above=(), projection=1100, projection_below=(), classes=850, tessellation=800, gain_cases=COUNTED,
+           symbols=2) -> Planted:
+    """Ten cases with the certified recovery, the same offsets for rate alone, the projection, the coding by regions and the
+    tessellation, ``symbols`` of whose ten descriptions hold a learned symbol."""
+    w = Planted()
+    for case in TEN:
+        for tag in TAGS:
+            def put(method, bits, **kw):
+                w.put(case, method, tag, [rec(case, method, i, bits, tag=tag, **kw) for i in range(N)])
+
+            put("lorenzo", 1000)
+            put("certified", int(1000 * (1.2 if (case, tag) in price_above else price)))
+            put("certified-projection", 900 if case in projection_below else projection + 100)
+            put("lorenzo-classes", classes)
+            put("lorenzo-offsets", 1000)
+            if case in COUNTED:
+                bits = tessellation if case in gain_cases else 1010
+                w.put(case, "tessellation", tag, [
+                    rec(case, "tessellation", i, bits, tag=tag, prefixes=[prefix(0)],
+                        streams={"tree": 8, "symbols.q0": 240 if i < symbols else 8, "symbols.q1": 8, "residual": bits - 256})
+                    for i in range(N)])
+    return w
+
+
+def test_the_price_of_the_integrals_is_judged_at_the_two_tighter_bounds_and_stated_at_the_third() -> None:
+    crit = shares(price_above=(("darcy", "e1e-2"),)).criteria()["certified-price-of-integrals"]
+    assert crit["met"] is True and crit["method_id"] == "certified", crit["measured"]["en"]
+    assert "e1e-2 (no limit): " in crit["measured"]["en"] and "darcy 1.2" in crit["measured"]["en"] and "darcy 1,2" in crit["measured"]["es"]
+    crit = shares(price_above=(("nyx", "e1e-4"),)).criteria()["certified-price-of-integrals"]  # a case that is not counted
+    assert crit["met"] is True and "; not counted: era5 1.03, isabel 1.03, miranda 1.03, nyx 1.2" in crit["measured"]["en"], crit["measured"]["en"]
+    assert "; no contados: era5 1,03, isabel 1,03, miranda 1,03, nyx 1,2" in crit["measured"]["es"]
+    crit = shares(price_above=(("darcy", "e1e-3"),)).criteria()["certified-price-of-integrals"]
+    assert crit["met"] is False and "e1e-3: 5 of 6" in crit["measured"]["en"] and "e1e-3: 5 de 6" in crit["measured"]["es"]
+    w = shares()
+    del w.results[("swe", "lorenzo-offsets", "e1e-4")]
+    crit = w.criteria()["certified-price-of-integrals"]
+    assert crit["met"] is False and "swe not compared" in crit["measured"]["en"] and "swe sin comparar" in crit["measured"]["es"]
+
+
+def test_the_offsets_are_below_the_projection_on_nine_cases_at_every_bound() -> None:
+    crit = shares(projection_below=("era5",)).criteria()["certified-offsets-below-projection"]
+    assert crit["met"] is True and "9 of 10" in crit["measured"]["en"] and "era5 1.144" in crit["measured"]["en"], crit["measured"]["en"]
+    crit = shares(projection_below=("era5", "nyx")).criteria()["certified-offsets-below-projection"]
+    assert crit["met"] is False and "8 de 10" in crit["measured"]["es"] and "nyx 1,144" in crit["measured"]["es"]
+
+
+def test_the_share_of_the_gain_that_the_residual_coding_gives() -> None:
+    crit = shares(gain_cases=COUNTED[:4]).criteria()["residual-coding-share"]  # (1 - 0.85) / (1 - 0.8) = 0.75
+    assert crit["met"] is True and crit["method_id"] == "tessellation", crit["measured"]["en"]
+    assert "trl2d 0.75" in crit["measured"]["en"] and "trl2d 0,75" in crit["measured"]["es"]
+    assert "airfrans no gain" in crit["measured"]["en"] and "airfrans sin ganancia" in crit["measured"]["es"]
+    assert shares(gain_cases=COUNTED[:3]).criteria()["residual-coding-share"]["met"] is False, "a case without a gain counts against it"
+    assert shares(classes=950).criteria()["residual-coding-share"]["met"] is False, "a quarter of the gain is not half"
+
+
+def test_fewer_than_half_of_the_descriptions_keep_a_learned_symbol() -> None:
+    w = shares(symbols=4)
+    crit = w.criteria()["learned-symbols-rare"]
+    assert crit["met"] is True and "24 of 60" in crit["measured"]["en"] and "24 de 60" in crit["measured"]["es"], crit["measured"]["en"]
+    assert shares(symbols=5).criteria()["learned-symbols-rare"]["met"] is False, "half is not fewer than half"
+    cells, _ = w.build()
+    by = {(c["case_id"], c["method_id"], c["bound"]): c for c in cells}
+    assert by[("trl2d", "tessellation", "e1e-3")]["symbols_share"] == pytest.approx(0.4)
+    assert "symbols_share" not in by[("trl2d", "lorenzo", "e1e-3")]
+
+
+def test_a_symbol_of_the_base_counts_in_the_full_codec_and_fixed_patches_have_no_share() -> None:
+    streams = ({"base.tree": 8, "base.symbols.q0": 96, "offsets": 80}, {"base.tree": 8, "base.symbols.q0": 8, "offsets": 80})
+    rows = [rec("swe", "tesela", i, 800, streams=s) for i, s in enumerate(streams)]
+    assert export.build_cell("swe", "tesela", "e1e-3", rows, 2, None)["symbols_share"] == 0.5
+    fixed = [rec("swe", "set-field", i, 800, streams={"symbols.q0": 400, "residual": 400}) for i in range(2)]
+    assert "symbols_share" not in export.build_cell("swe", "set-field", "e1e-3", fixed, 2, None)
+
+
+def test_the_four_criteria_say_what_is_missing_when_their_rows_are_absent() -> None:
+    w = Planted()
+    w.put("trl2d", "lorenzo", "e1e-3", [rec("trl2d", "lorenzo", i, 100) for i in range(N)])
+    crit = w.criteria()
+    for cid in ("certified-price-of-integrals", "certified-offsets-below-projection", "residual-coding-share", "learned-symbols-rare"):
+        assert crit[cid]["met"] is False and crit[cid]["measured"]["en"].startswith("No ") and crit[cid]["measured"]["es"], cid
+
+
+def test_every_row_of_the_attribution_is_compared_with_the_lorenzo_predictor() -> None:
+    declared = set(export.pairs_of_comparison())
+    assert {(m, "lorenzo") for m in ("tessellation", "tessellation-plain-residual", "tessellation-no-symbols", "set-field",
+                                     "set-field-classes", "lorenzo-classes")} <= declared
+    assert len(export.pairs_of_comparison()) == len(declared)

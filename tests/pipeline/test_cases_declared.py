@@ -61,7 +61,7 @@ def test_every_method_of_the_case_runs_on_its_domain_and_is_expected(case) -> No
 
 def test_the_domains_weights_and_per_sample_flags() -> None:
     by = {c.id: c for c in CASES}
-    assert by["era5"].domain_kind == "latlon" and by["era5"].weights == "cos-latitude" and "lorenzo" not in by["era5"].methods
+    assert by["era5"].domain_kind == "latlon" and by["era5"].weights == "cos-latitude" and "lorenzo" in by["era5"].methods
     assert by["airfrans"].domain_kind == "mesh2d" and by["airfrans"].weights == "lumped-area" and by["airfrans"].per_sample
     assert not any(c.per_sample for c in CASES if c.id != "airfrans")
     assert all(c.weights == "cell-volume" for c in CASES if c.domain_kind == "grid")

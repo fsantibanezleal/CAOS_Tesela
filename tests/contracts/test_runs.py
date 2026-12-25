@@ -42,6 +42,8 @@ def test_the_matrix_states_the_runs_of_every_cell_comparison_and_ablation_row() 
 @pytest.mark.parametrize("contract,version", [("field-record", "2.0.0"), ("result-record", "3.0.0"), ("method-matrix", "3.0.0")])
 def test_the_catalog_and_the_schema_name_the_version(contract: str, version: str) -> None:
     catalog = (CONTRACTS / "catalog.md").read_text(encoding="utf-8")
-    assert f"| {contract} | {version} |" in catalog and f"| {contract} | {version} | 2026-12-24 |" in catalog
+    assert f"| {contract} | {version} | 2026-12-24 |" in catalog, "the step that made the run required is in the history"
+    current = load_json(CONTRACTS / "versions.lock.json")[contract]["version"]
+    assert f"| {contract} | {current} |" in catalog and tuple(map(int, current.split("."))) >= tuple(map(int, version.split(".")))
     schema = load_json(CONTRACTS / "schemas" / f"{contract}.schema.json")
-    assert f"Contract {contract} {version}" in schema["description"]
+    assert f"Contract {contract} {current}" in schema["description"]

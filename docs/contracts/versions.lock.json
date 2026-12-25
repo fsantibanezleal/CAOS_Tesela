@@ -30,9 +30,9 @@
     "sha256": "29cb978f9d3b766e7cfca5ad531ac85e0990bd188e2b200b10fc1fdb8dfb5e0c"
   },
   "method-matrix": {
-    "version": "4.0.0",
+    "version": "4.1.0",
     "schema": "docs/contracts/schemas/method-matrix.schema.json",
-    "sha256": "09ce5125a0f989f25c30c31c9ecba7ca67a02ab98865749b69c80f6a49ca3a44"
+    "sha256": "baa3144ea05f27a15ae437c4890a2e11ad9d0e9abd9e47386852a97d19c5e1fa"
   },
   "case-index": {
     "version": "3.0.0",

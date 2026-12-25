@@ -90,15 +90,23 @@ With fewer than two paired runs there is no $`p`$ value, and when every pair is 
 
 ## 5. Acceptance criteria
 
-Limits are fixed before any held-out field is coded; measurements used to design the methods were made on validation fields. Parameters that depend on a case are chosen on at most 16 validation fields at the bound $`10^{-3}`$.
+The limits of the certified recovery against Lorenzo and the tightened bound, and those of the tessellation's rate and prefixes, were set after a trial on synthetic fields and before any field of the cases was coded. The criteria on the coding by regions, on the price of the integrals, on the offsets against the projection and on the source of the gain were written later, from measurements on validation fields, and before the full run. No limit moved after a measurement.
+
+**What was read before the full run.** Some held-out fields were coded earlier, and a reader should weigh the criteria with that. An earlier recovery, by projection, was measured on every held-out field of the ten cases together with the least-squares projection and the tightened bound, and Lorenzo on eight of the cases; its rate broke the 1.05 limit at $`10^{-2}`$, and the offsets were designed after that. The projection's parameters were designed while reading up to twelve held-out fields of the radiative layer, and an earlier tessellation was measured on the same twelve. The first set-field networks were run on four held-out fields of each of four cases, which led to a change of how their inputs are scaled and to a new training. The held-out fields of the radiative layer and of the cavity were coded with Lorenzo, SZ3 and ZFP to see how alike the fields of one run are, which made the run the unit of evidence. Checks of the code and the notebooks have applied the final methods to some held-out fields, and nothing was changed because of them.
+
+Parameters that depend on a case are chosen on at most 16 validation fields at the bound $`10^{-3}`$.
 
 | Subject | Criterion |
 |---|---|
 | Certified recovery | pointwise bound and integrals held on the CPU decoder, the graphics card and in the browser |
 | Certified recovery | median rate ratio over Lorenzo at most 1.05, and at most 0.70 over the tightened bound, on every case and bound |
+| Certified recovery | ratio at most 1.10 over the same offsets chosen for rate alone, on each of the 6 counted cases at $`10^{-3}`$ and $`10^{-4}`$; stated with no limit elsewhere |
+| Certified recovery | ratio below 1 over the recovery by projection on at least 9 of 10 cases at each bound |
 | Recovery over Lorenzo coded by regions | both guarantees, and ratio at most 1 over plain Lorenzo on at least 8 of 10 cases at each bound |
 | Lorenzo coded by regions | never longer than plain Lorenzo, and at most 0.90 of it on at least 3 of 6 counted cases at each bound |
 | Tessellation | ratio at most 0.90 over the set-field tokenizer with $`p \lt 0.01`$, on at least 4 of 6 counted cases at each bound |
+| Tessellation | at least half of its gain over Lorenzo given by the coding by regions with no learned part, on at least 4 of 6 counted cases at $`10^{-3}`$ and $`10^{-4}`$ |
+| Tessellation | less than half of its descriptions of the counted cases keep a learned symbol, at each bound |
 | Tessellation and its recovery | no prefix value above its bound; median tightness at most 1.25 |
 | Methods that state a bound | every value within $`\varepsilon`$ on every cell |
 

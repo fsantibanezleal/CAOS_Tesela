@@ -126,10 +126,11 @@ def test_a_case_lists_the_rows_of_its_domain_kind_and_the_criterion_cases_add_th
     assert af.methods == declared("mesh2d", criterion=True) and not set(methods.GRID_ONLY) & set(af.methods)
     assert {"vqvae", "sperr", "patch-pca"}.isdisjoint(af.methods) and {"lorenzo", "sz3", "zfp"} <= set(af.methods)
     era = registry.get_case("era5")
-    assert era.methods == declared("latlon") and {"lorenzo", "sz3", "zfp", "sperr"} <= set(era.methods) and not set(methods.ABLATIONS) & set(era.methods)
+    assert methods.EVERY_CASE == THREE_BOUNDS  # what the integrals cost is measured on every case
+    assert era.methods == declared("latlon") and {"lorenzo", "sz3", "zfp", "sperr"} <= set(era.methods) and set(methods.ABLATIONS) & set(era.methods) == set(THREE_BOUNDS)
     for cid in ("nyx", "miranda", "isabel"):
         c = registry.get_case(cid)
-        assert c.methods == declared("grid") and "tesela" in c.methods and not set(methods.ABLATIONS) & set(c.methods), cid
+        assert c.methods == declared("grid") and "tesela" in c.methods and set(methods.ABLATIONS) & set(c.methods) == set(THREE_BOUNDS), cid
     for c in registry.list_cases():
         for mid in c.methods:
             assert c.domain_kind in methods.get(mid).domains
@@ -147,7 +148,7 @@ def test_the_three_dimensional_cases_run_no_learned_row_and_say_why() -> None:
         runs = {m for m in c.methods if evaluate.applicability(c, m) is None}
         assert runs == {"zstd", "lorenzo", "lorenzo-classes", "sz3", "zfp", "sperr", "certified", "certified-classes",
                         "certified-projection", "certified-sz3", "certified-sperr",
-                        "lsq-projection", "tightened-bound", "running-budget", "restore"}, cid
+                        "lsq-projection", "tightened-bound", "running-budget", "restore", *THREE_BOUNDS}, cid
         for mid in c.methods:
             why = evaluate.applicability(c, mid)
             if why is None:

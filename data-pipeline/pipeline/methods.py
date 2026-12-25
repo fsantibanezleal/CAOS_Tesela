@@ -420,6 +420,7 @@ METHODS: dict[str, Method] = {m.id: (m.replace(cuda=True) if m.learned else m) f
 # the rows of the ladder every case lists (a case where one does not apply shows it as not applicable) and the ablation rows
 LADDER = tuple(m for m, row in METHODS.items() if row.only_bounds is None)
 ABLATIONS = tuple(m for m, row in METHODS.items() if row.only_bounds is not None)
+EVERY_CASE = tuple(m for m, row in METHODS.items() if row.only_bounds == EVERY_BOUND)  # the ablations every case lists
 MESH_ONLY = ("set-field-l64", "set-field-l256", "set-field-l1024")
 GRID_ONLY = ("set-field-p8", "set-field-p16", "set-field-p32")
 LEGACY = ("lorenzo", "lorenzo-classes", "certified", "certified-classes", "certified-projection", "lsq-projection",

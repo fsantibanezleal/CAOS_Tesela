@@ -391,5 +391,7 @@ def test_the_catalog_and_the_schemas_name_the_contract_versions() -> None:
                                        ("case-bundle", "case-bundle", "2.0.0", "2026-12-24"),
                                        ("tolerance-sweep", "tolerance-sweep", "1.0.0", "2026-12-24"),
                                        ("tokenizer", "checkpoint-manifest", "1.2.0", "2026-12-24")):
-        assert f"| {cid} | {version} |" in catalog and f"| {cid} | {version} | {date} |" in catalog
-        assert f"Contract {schema} {version}" in cs.load_json(cs.SCHEMAS / f"{schema}.schema.json")["description"]
+        assert f"| {cid} | {version} | {date} |" in catalog, "the step is in the history"
+        current = cs.load_json(cs.CONTRACTS / "versions.lock.json")[cid]["version"]
+        assert f"| {cid} | {current} |" in catalog and tuple(map(int, current.split("."))) >= tuple(map(int, version.split(".")))
+        assert f"Contract {schema} {current}" in cs.load_json(cs.SCHEMAS / f"{schema}.schema.json")["description"]

@@ -1,4 +1,4 @@
-"""Catalog row result-record 3.0.0 (boundary B6, evaluate to the matrix and the manuscripts): evaluate writes valid records,
+"""Catalog row result-record (boundary B6, evaluate to the matrix and the manuscripts): evaluate writes valid records,
 the matrix aggregates any valid records, and the example is swappable for what evaluate writes."""
 from __future__ import annotations
 

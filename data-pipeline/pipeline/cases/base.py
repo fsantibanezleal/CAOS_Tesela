@@ -18,11 +18,12 @@ NO_PREDICTOR = ("certified", "lsq-projection", "tightened-bound")  # the toy lat
 
 def declared(kind: str, *, criterion: bool = False) -> tuple[str, ...]:
     """The rows a case of domain ``kind`` lists, in the order of the ladder: every row that runs on the domain (a row that runs on
-    the domain but not on the case's dimension is listed, and its cell says so). The six criterion cases add the ablation rows,
-    each measured at one bound: the variants of the set-field of their domain (patches on grids, leaves on meshes), the
-    tessellation ablations and the certified-recovery ablations."""
+    the domain but not on the case's dimension is listed, and its cell says so). The two ablations of the region offsets
+    are listed by every case and measured at every bound, since what the integrals cost changes with both. The six criterion cases
+    add the other ablation rows, each measured at one bound: the variants of the set-field of their domain (patches on grids, leaves
+    on meshes), the tessellation ablations and the ablations of the recovery by projection."""
     skip = methods_mod.GRID_ONLY if kind == "mesh2d" else methods_mod.MESH_ONLY
-    rows = methods_mod.LADDER + (tuple(m for m in methods_mod.ABLATIONS if m not in skip) if criterion else ())
+    rows = methods_mod.LADDER + (tuple(m for m in methods_mod.ABLATIONS if m not in skip) if criterion else methods_mod.EVERY_CASE)
     return tuple(m for m in rows if kind in methods_mod.get(m).domains)
 
 

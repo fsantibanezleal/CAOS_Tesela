@@ -887,6 +887,32 @@
       }
     },
     {
+      "id": "certified-price-of-integrals",
+      "measured": {
+        "en": "No comparison with the offsets chosen for rate alone: a row is absent.",
+        "es": "Sin comparación con los desplazamientos elegidos solo por tasa: falta una fila."
+      },
+      "met": false,
+      "method_id": "certified",
+      "statement": {
+        "en": "On each of the six counted cases, the median ratio of the certified recovery to the same offsets chosen for rate alone, with no integral held, is at most 1.1 at e1e-3, e1e-4.",
+        "es": "En cada uno de los seis casos contados, la razón mediana de la recuperación certificada sobre los mismos desplazamientos elegidos solo por tasa, sin mantener integrales, es a lo más 1,1 en e1e-3, e1e-4."
+      }
+    },
+    {
+      "id": "certified-offsets-below-projection",
+      "measured": {
+        "en": "e1e-3: 1 of 1 cases below 1.",
+        "es": "e1e-3: 1 de 1 casos bajo 1."
+      },
+      "met": false,
+      "method_id": "certified",
+      "statement": {
+        "en": "At every bound, the certified recovery by offsets codes less than the recovery by projection over the same Lorenzo predictor, in the median, on at least 9 of the 10 cases.",
+        "es": "En cada cota, la recuperación certificada por desplazamientos codifica menos que la recuperación por proyección sobre el mismo predictor de Lorenzo, en la mediana, en al menos 9 de los 10 casos."
+      }
+    },
+    {
       "id": "tessellation-rate",
       "measured": {
         "en": "No comparison of the tessellation with the set-field tokenizer: one of the rows is absent, so the rate is not checked.",
@@ -923,6 +949,32 @@
       "statement": {
         "en": "The median of the certified bound over the measured error of the leaves is at most 1.25.",
         "es": "La mediana de la cota certificada sobre el error medido de las hojas es a lo más 1,25."
+      }
+    },
+    {
+      "id": "residual-coding-share",
+      "measured": {
+        "en": "No comparison of the tessellation or of the coding by regions with the Lorenzo predictor: a row is absent.",
+        "es": "Sin comparación de la teselación o de la codificación por regiones con el predictor de Lorenzo: falta una fila."
+      },
+      "met": false,
+      "method_id": "tessellation",
+      "statement": {
+        "en": "Of what the tessellation saves over the Lorenzo predictor, the coding of the residual by regions gives at least 0.5 with no learned part, on at least 4 of the six counted cases at e1e-3, e1e-4.",
+        "es": "De lo que la teselación ahorra sobre el predictor de Lorenzo, la codificación del residuo por regiones da al menos 0,5 sin ninguna parte aprendida, en al menos 4 de los seis casos contados en e1e-3, e1e-4."
+      }
+    },
+    {
+      "id": "learned-symbols-rare",
+      "measured": {
+        "en": "No measured cell of the tessellation on a counted case: the symbols are not counted.",
+        "es": "Ninguna celda medida de la teselación en un caso contado: los símbolos no se cuentan."
+      },
+      "met": false,
+      "method_id": "tessellation",
+      "statement": {
+        "en": "At every bound, less than 0.5 of the tessellation's descriptions of the six counted cases keep a learned symbol.",
+        "es": "En cada cota, menos de 0,5 de las descripciones de la teselación de los seis casos contados conservan un símbolo aprendido."
       }
     },
     {

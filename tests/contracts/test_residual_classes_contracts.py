@@ -1,4 +1,4 @@
-"""Contracts result-record 4.0.0, method-matrix 4.0.0 and case-bundle 2.1.0: the optional ``residual_classes`` block of a record
+"""Contracts result-record 4.0.0, method-matrix 4.1.0 and case-bundle 2.1.0: the optional ``residual_classes`` block of a record
 and of a cell, the two required measures, and the class map of a bundle, whose block and array come together."""
 from __future__ import annotations
 
@@ -59,6 +59,13 @@ def test_a_cell_is_valid_with_and_without_the_block(world) -> None:
     assert matrix_with(world, {**c, "residual_classes": CELL_BLOCK}) == []
     for bad in ({**CELL_BLOCK, "share_with_classes": 2}, {k: v for k, v in CELL_BLOCK.items() if k != "map_share"}):
         assert matrix_with(world, {**c, "residual_classes": bad}), bad
+
+
+def test_a_cell_is_valid_with_and_without_the_share_of_descriptions_with_symbols(world) -> None:
+    c = cell(world)
+    assert "symbols_share" not in c and matrix_with(world, {**c, "symbols_share": 0.25}) == []
+    for bad in (1.5, -0.1, None, "0.5"):
+        assert matrix_with(world, {**c, "symbols_share": bad}), bad
 
 
 def test_a_bundle_holds_the_block_and_the_array_together(world) -> None:

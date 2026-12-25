@@ -23,7 +23,8 @@ def singletons(n: int) -> list[str]:
 def rec(i: int, bits: int, run: str, *, method: str = "lorenzo", learned: dict | None = None) -> dict:
     row = {"sample_id": f"s{i:03d}", "run": run, "method_id": method, "payload_bits": bits, "n_values": 1000, "bpv": bits / 1000,
            "max_err_over_eps": 0.5, "rel_l2": 1e-3 + i * 1e-6, "psnr": 60.0 + i, "integral_err_over_tau": 0.4,
-           "encode_ms": 1.0 + i, "decode_ms": 2.0 + i, "decoders": {"cpu": 0.5, "cuda": None, "browser": None}}
+           "encode_ms": 1.0 + i, "decode_ms": 2.0 + i, "decoders": {"cpu": 0.5, "cuda": None, "browser": None},
+           "rel_l2_weighted": 2e-3 + i * 1e-6, "spectrum_kept": 0.5 + i * 0.01, "stream_bits": {"residual": bits}}
     if learned is not None:
         row["learned_stats"] = learned
     return row
@@ -225,6 +226,7 @@ def test_a_cell_counts_its_runs_and_resamples_them() -> None:
     runs = [r["run"] for r in rows]
     assert cell["n"] == 10 and cell["n_runs"] == 4 and cell["interval_reason"] is None
     for key, field, digits3 in (("bpv", "bpv", False), ("rel_l2", "rel_l2", False), ("psnr", "psnr", False),
+                                ("rel_l2_weighted", "rel_l2_weighted", False), ("spectrum_kept", "spectrum_kept", False),
                                 ("encode_ms", "encode_ms", True), ("decode_ms", "decode_ms", True)):
         lo, hi = reference_ci([r[field] for r in rows], runs)
         if digits3:

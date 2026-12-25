@@ -248,8 +248,8 @@ by its measurement when the stage first runs on real data, with the command and 
 | S-8 | sota | Running budget of the region error: each value takes its bound from the error budget its region has left, over the Lorenzo prediction (Jiao et al. 2022), at its best measured setting | Max error over eps at most 1 and every region integral within tau on every held-out field of every case and bound where it runs | `tests/methods/test_conservation.py::test_running_budget_keeps_bound_and_integrals` |
 | S-9 | sota | Exact restore: the Lorenzo description, then source values stored exactly in every region out of tolerance (QPET, Liu et al. 2025) | Max error over eps at most 1 and every region integral within tau on every held-out field of every case and bound where it runs | `tests/methods/test_conservation.py::test_restore_keeps_bound_and_integrals` |
 | S-10 | sota | Lorenzo coded by regions: a quadtree over the residual whose leaves each take one entropy table, chosen on coded bits (the minimum rate predictor idea of Matsuda et al., pruned as in Chou, Lookabaugh and Gray), applied here to error-bounded residuals | Max error over eps at most 1 on every held-out field of every case and bound; on every field and bound at most the bits of C-1; at every bound a median ratio to C-1 of at most 0.90 on at least three of the six counted cases | `tests/methods/test_established.py::test_classed_residual_bound_holds` |
-| BS-1 | beyond | Certified conservative recovery: in every region one of K offsets of the base quantizer keeps the region integral within tau, with no projection at decode (box-constrained projection for a base without a residual grid); also measured over Lorenzo coded by regions (certified-classes) and, by projection, over SPERR (certified-sperr) | On every held-out case and eps: max error over eps at most 1 for 100% of values on the CPU, CUDA and browser decoders; every patch integral within tau; median rate overhead over the base codec at most 5%; median rate at least 30% below S-7; the projection keeps both guarantees on every platform measured, with its median rate over Lorenzo stated | `tests/methods/test_certified.py::test_bound_and_integrals_hold_under_decoder_perturbation` |
-| BS-2 | beyond | Bound-targeted tessellation with certified prefixes: tree and symbol levels chosen by bottom-up pruning of the total coded bits under the pointwise bound, with a certified bound per patch and prefix; ablated with a plain residual (tessellation-plain-residual) and with no learned symbol (tessellation-no-symbols) | At the same eps, median total bits at least 10% below S-5 at its best fixed patch size with paired Wilcoxon p below 0.01 (one pair per run, decided 2026-12-24 before the full bake) on at least 4 of the 6 grid and mesh cases; zero violated prefix bounds; median certified over measured bound at most 1.25 | `tests/methods/test_tessellation.py::test_pruning_minimizes_coded_bits_and_prefix_bounds_hold` |
+| BS-1 | beyond | Certified conservative recovery: in every region one of K offsets of the base quantizer keeps the region integral within tau, with no projection at decode (box-constrained projection for a base without a residual grid); also measured over Lorenzo coded by regions (certified-classes) and, by projection, over SPERR (certified-sperr) | On every held-out case and eps: max error over eps at most 1 for 100% of values on the CPU, CUDA and browser decoders; every patch integral within tau; median rate overhead over the base codec at most 5%; median rate at least 30% below S-7; the projection keeps both guarantees on every platform measured, with its median rate over Lorenzo stated; median rate at most 1.10 times that of the same offsets chosen for rate alone on the six grid and mesh cases at 1e-3 and 1e-4; median rate below the projection over Lorenzo on at least 9 of the 10 cases at every bound | `tests/methods/test_certified.py::test_bound_and_integrals_hold_under_decoder_perturbation` |
+| BS-2 | beyond | Bound-targeted tessellation with certified prefixes: tree and symbol levels chosen by bottom-up pruning of the total coded bits under the pointwise bound, with a certified bound per patch and prefix; ablated with a plain residual (tessellation-plain-residual) and with no learned symbol (tessellation-no-symbols) | At the same eps, median total bits at least 10% below S-5 at its best fixed patch size with paired Wilcoxon p below 0.01 (one pair per run, decided 2026-12-24 before the full bake) on at least 4 of the 6 grid and mesh cases; zero violated prefix bounds; median certified over measured bound at most 1.25; the coding of the residual by regions gives at least half of the gain over Lorenzo on at least 4 of the 6 cases at 1e-3 and 1e-4; less than half of the descriptions of the 6 cases keep a learned symbol, at every bound | `tests/methods/test_tessellation.py::test_pruning_minimizes_coded_bits_and_prefix_bounds_hold` |
 
 ## Cases
 
@@ -314,6 +314,16 @@ Revised 2026-12-24, before the full bake, on validation fields: the projection a
 at 0.947, 0.957 and 0.980. The projection stays as a measured row of its own, the criterion's limits do not change, and
 the criterion is read on every case and bound, not as one median over all of them.
 
+Declared 2026-12-25, before the full bake, two criteria that say what the integrals cost and which mechanism to use. The
+certified recovery is at most 1.10 times the same offsets chosen for rate alone, on the six grid and mesh cases at 1e-3 and
+1e-4 (`certified-price-of-integrals`). The limit comes from validation fields, where the largest median ratio in that scope
+was 1.031. The scope leaves out what exceeded ten percent on those fields, and those ratios are reported with no limit: 1.235
+on diffusion-reaction, 1.103 on the radiative layer and 1.101 on the cavity at 1e-2, and 1.243 and 2.175 on one Nyx block at
+1e-3 and 1e-4. The offsets code less than the projection over Lorenzo on at least nine of the ten cases at every bound
+(`certified-offsets-below-projection`). It rests on Darcy's validation fields and on the first bake of 2026-12-18, which
+measured the projection on the held-out fields of the ten cases and Lorenzo on eight of them, where the projection cost 1.30 to
+2.83 times Lorenzo at 1e-2.
+
 **BS-2 Bound-targeted tessellation with certified prefixes.** Hypothesis: choosing the tessellation and the number of
 symbol levels per patch by the total coded bits under the pointwise bound, rather than by a fixed patch size, lowers the
 rate of a learned description on fields whose detail is uneven, and a certified bound per patch and prefix lets a
@@ -329,6 +339,13 @@ bits. The tree the guard keeps is in most fields a uniform tiling that carries p
 residual, with no symbol. The ablations of this row separate the two effects. The class tree, its pruning on coded bits
 and the use of several tables are credited to the minimum rate predictors of Matsuda et al. and to Chou, Lookabaugh and
 Gray; none of them is a proposal of this product.
+
+Declared 2026-12-25, before the full bake, two criteria that say where the gain comes from, with sizes taken from validation
+fields. Of what the tessellation saves over Lorenzo, the residual coded by regions gives at least half with no learned part, on
+at least four of the six counted cases at 1e-3 and 1e-4 (`residual-coding-share`: one minus the median ratio of Lorenzo coded
+by regions, over one minus the median ratio of the tessellation; a case with no gain counts against it, and a value above one
+means that the learned part gives some of the gain back). At every bound, less than half of the tessellation's descriptions of
+the six cases keep a learned symbol (`learned-symbols-rare`).
 
 Each proposal is covered by a level 4 notebook in each language and has a manuscript of its own; the full Tesela codec
 (BS-2 with BS-1 as its recovery) is reported as its own row of the matrix.

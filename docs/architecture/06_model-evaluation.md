@@ -71,6 +71,11 @@ measured is never counted as passing.
 - **Rate limits.** The median rate is at most 1.05 times that of the Lorenzo predictor and at most 0.70 times that of the
   tightened bound. Both limits are held on every case and bound comparison, not on the median of the comparisons, and a failed
   or missing cell of either method counts as a comparison not made.
+- **Price of the integrals.** On the six counted cases, the certified recovery codes at most 1.10 times the bits of the same offsets
+  chosen for rate alone at `e1e-3` and `e1e-4`. The ratio at `e1e-2` and on the other four cases is stated with no limit: on the
+  validation fields it exceeded 1.10 on three cases at `e1e-2` and on one Nyx block.
+- **Offsets against the projection.** At every bound the recovery by offsets codes less than the recovery by projection over the same
+  Lorenzo predictor, in the median, on at least nine of the ten cases.
 - **Lorenzo coded by regions.** On every held-out field and bound it codes at most the bits of the Lorenzo predictor, and at every
   bound its median ratio to that predictor is at most 0.90 on at least three of the six counted cases.
 - **Recovery over Lorenzo coded by regions.** With both guarantees held on every platform measured, its median ratio to the Lorenzo
@@ -82,6 +87,9 @@ measured is never counted as passing.
 - **Tessellation rate.** The tessellation codes at most 0.90 of the bits of the set-field tokenizer with a paired Wilcoxon p
   below 0.01, on at least four of the six counted cases (`trl2d`, `darcy`, `swe`, `diffreact`, `cavity`, `airfrans`) at every
   bound. Other cases are listed as not counted.
+- **Where the tessellation's gain comes from.** On at least four of the six counted cases at `e1e-3` and `e1e-4`, coding the residual by
+  regions with no learned part gives at least half of what the tessellation saves over the Lorenzo predictor. At every bound, less
+  than half of the tessellation's descriptions of those cases keep a learned symbol.
 - **Prefix bounds.** No value of a prefix decode of the tessellation or of the full codec has an error above its certified
   bound.
 - **Tightness.** The median over prefix levels of the certified bound over the measured error of the leaves is at most 1.25.
@@ -97,8 +105,8 @@ The methods of the software design document, with their criteria and the tests t
 Ablation rows remove one component: the free tree, the free symbol levels, the prefix-bound stream, the tree guard, the coding of the
 residual by regions or the learned symbols of the tessellation, and one parameter of the recovery by projection (a fixed share, no anchor, a region-mean anchor, no grid
 offsets), plus an offset chosen for the smallest region error and Lorenzo with offsets chosen for rate that holds no
-integral. Most run at the bound `e1e-3`; the offset ablations run at all three bounds, because the price of conservation
-changes with the bound. The full methods are their references. A last group puts the coding of the residual by regions beside the plain
+integral. Most run at the bound `e1e-3` on six cases; the two offset ablations run on every case at all three bounds, because
+the price of conservation changes with both. The full methods are their references. A last group puts the coding of the residual by regions beside the plain
 one on three bases (Lorenzo, the set-field tokenizer and the tessellation), which separates its gain from that of the tree and the
 symbols.
 

@@ -1,4 +1,5 @@
 - teselado 0.1.5; the learned rows are decoded on the graphics card too, and `run.py platforms --decoder cuda` does that decode as a pass of its own.
 - New rows: Lorenzo coded by regions, certified recovery over Lorenzo coded by regions and over SPERR, the set-field tokenizer coded by regions, and ablations of the residual coding. The least-squares integral projection is held to its integrals.
 - result-record and method-matrix 4.0.0: the weighted relative L2 error, the share of the radial spectrum kept and the residual classes; case-bundle 2.1.0: the class of every value of the main description.
+- Four more criteria, declared before the full held-out run: what holding the integrals costs, the offsets against the projection, how much of the gain the residual coding gives, and how often a learned symbol is kept (method-matrix 4.1.0, `symbols_share`). The two ablations of the region offsets now run on all ten cases.
 - Three unused pins removed: zarr, fsspec and aiohttp.

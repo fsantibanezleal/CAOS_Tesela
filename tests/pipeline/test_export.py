@@ -19,7 +19,7 @@ def result(sample: str, method: str, bits: int, *, tag="e1e-3", n_values=1024, e
            "rel_l2": 1e-3, "psnr": 60.0, "integral_err_over_tau": itau, "encode_ms": 12.3456, "decode_ms": 7.0,
            "decoders": {"cpu": err, "cuda": None, "browser": None}, "description_sha256": "0" * 64,
            "engine_version": "0.1.0", "seed": 0,
-           "rel_l2_weighted": 1e-3, "spectrum_kept": 0.5}
+           "rel_l2_weighted": 1e-3, "spectrum_kept": 0.5, "stream_bits": {"residual": bits}}
     row.update(over)
     return row
 

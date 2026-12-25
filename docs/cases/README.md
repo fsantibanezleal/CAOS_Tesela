@@ -44,7 +44,7 @@ Why some do not run:
 - Learned methods, Legendre fits and patch methods are declared for two-dimensional cases only, so the three volumes compare the methods that work on 3D grids.
 - A row that needs a fitted state or a released model whose file is absent is a not-measured cell with its reason, not a different model.
 
-The six cases whose methods include ablation rows (the five regular-grid cases and airfrans) measure those rows at the bound 1e-3, except the two ablations of the region offsets (the certified recovery choosing the offset of the smallest region error, and the Lorenzo predictor with offsets chosen for rate with no integral held), which are measured at all three bounds.
+Every case measures the two ablations of the region offsets at all three bounds: the certified recovery choosing the offset of the smallest region error, and the Lorenzo predictor with offsets chosen for rate with no integral held. What the integrals cost is the ratio of the certified recovery to the second, and it changes with the case and the bound. The other ablation rows are measured on six cases (the five regular-grid cases and airfrans), at the bound 1e-3.
 
 ## How to add a case
 

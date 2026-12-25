@@ -406,6 +406,12 @@
   {
    "file": "data-pipeline/pipeline/stages/export.py",
    "scope": "<module>",
+   "value": "0.5",
+   "justification": "the share of the tessellation's gain that the coding of the residual must give, and the share of descriptions with a learned symbol to stay under (dimensionless shares)"
+  },
+  {
+   "file": "data-pipeline/pipeline/stages/export.py",
+   "scope": "<module>",
    "value": "0.7",
    "justification": "limit on the certified rate over the tightened bound's rate: at least 30 percent lower (dimensionless ratio of bits)"
   },
@@ -420,6 +426,12 @@
    "scope": "<module>",
    "value": "1.05",
    "justification": "limit on the certified rate over its base's rate: at most 5 percent overhead (dimensionless ratio of bits)"
+  },
+  {
+   "file": "data-pipeline/pipeline/stages/export.py",
+   "scope": "<module>",
+   "value": "1.1",
+   "justification": "limit on the certified rate over the same offsets chosen for rate alone: at most 10 percent for the integrals (dimensionless ratio of bits)"
   },
   {
    "file": "data-pipeline/pipeline/stages/export.py",
@@ -483,9 +495,21 @@
   },
   {
    "file": "data-pipeline/pipeline/stages/export.py",
+   "scope": "_offsets_below_projection",
+   "value": "1.0",
+   "justification": "limit of a ratio of bits: the offsets below the projection (dimensionless)"
+  },
+  {
+   "file": "data-pipeline/pipeline/stages/export.py",
    "scope": "_recovery_over_base",
    "value": "1.0",
    "justification": "the pointwise bound or the integral tolerance itself in the units of the ratio error over eps or over tau, and the share one, for tests and the clip of the error image (dimensionless)"
+  },
+  {
+   "file": "data-pipeline/pipeline/stages/export.py",
+   "scope": "_residual_coding_share",
+   "value": "1.0",
+   "justification": "no gain over the Lorenzo predictor: a ratio of bits of one (dimensionless)"
   },
   {
    "file": "data-pipeline/pipeline/stages/export.py",

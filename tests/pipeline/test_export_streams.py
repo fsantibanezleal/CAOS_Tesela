@@ -132,7 +132,8 @@ def _minimal_record() -> dict:
             "integral_err_over_tau": 0.1, "encode_ms": 1.0, "decode_ms": 1.0, "decoders": {"cpu": 0.5, "cuda": None, "browser": None},
             "decoders_integral": {"cpu": 0.1, "cuda": None, "browser": None}, "model": None,
             "units": {"non_finite": False, "out_of_range": False, "constant": False}, "stream_bits": {"symbols": 100},
-            "description_sha256": "0" * 64, "engine_version": "0.1.0", "seed": 0, "conservation": None}
+            "description_sha256": "0" * 64, "engine_version": "0.1.0", "seed": 0, "conservation": None,
+            "rel_l2_weighted": 0.1, "spectrum_kept": 0.5}
 
 
 # ---- the streams of a case bundle ---------------------------------------------------------------------------------------------
