@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 462" role="img">
+<title>The three lanes of Tesela</title>
+<desc>Offline, the pipeline downloads public datasets, runs the engine and exports documents. The committed documents are replayed by the site. In the browser, the recovery of one baked field is computed live from its recovery fixture and checked.</desc>
+<style>text{font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif;font-size:13px}.h{font-size:15px;font-weight:600}.sm{font-size:12px}.none{fill:none}.f-bg{fill:#ffffff}.s-bg{stroke:#ffffff}.f-panel{fill:#f6f8fa}.s-panel{stroke:#f6f8fa}.f-line{fill:#d0d7de}.s-line{stroke:#d0d7de}.f-txt{fill:#1f2328}.s-txt{stroke:#1f2328}.f-muted{fill:#59636e}.s-muted{stroke:#59636e}.f-blue{fill:#0969da}.s-blue{stroke:#0969da}.f-green{fill:#1a7f37}.s-green{stroke:#1a7f37}.f-yellow{fill:#9a6700}.s-yellow{stroke:#9a6700}.f-red{fill:#cf222e}.s-red{stroke:#cf222e}@media (prefers-color-scheme: dark){.f-bg{fill:#0d1117}.s-bg{stroke:#0d1117}.f-panel{fill:#161b22}.s-panel{stroke:#161b22}.f-line{fill:#30363d}.s-line{stroke:#30363d}.f-txt{fill:#c9d1d9}.s-txt{stroke:#c9d1d9}.f-muted{fill:#8b949e}.s-muted{stroke:#8b949e}.f-blue{fill:#58a6ff}.s-blue{stroke:#58a6ff}.f-green{fill:#3fb950}.s-green{stroke:#3fb950}.f-yellow{fill:#d29922}.s-yellow{stroke:#d29922}.f-red{fill:#f85149}.s-red{stroke:#f85149}}</style>
+<rect class="f-bg" x="0" y="0" width="900" height="462"/>
+<text class="f-txt h" x="30" y="30" text-anchor="start">Three lanes: what runs where</text>
+<rect class="none s-blue" x="20" y="50" width="860" height="112" rx="8" stroke-width="1.5"/>
+<text class="f-txt h" x="36" y="74" text-anchor="start">Offline: a workstation, never in continuous integration</text>
+<rect class="f-panel s-line" x="36" y="88" width="250" height="58" rx="6" stroke-width="1.5"/>
+<text class="f-txt" x="161" y="112" text-anchor="middle">Public datasets</text>
+<text class="f-muted sm" x="161" y="132" text-anchor="middle">downloaded, size and hash checked</text>
+<line class="s-muted" x1="288" y1="117" x2="324" y2="117" stroke-width="1.5"/>
+<polygon class="f-muted" points="324,117 316,113 316,121"/>
+<rect class="f-panel s-line" x="326" y="88" width="250" height="58" rx="6" stroke-width="1.5"/>
+<text class="f-txt" x="451" y="112" text-anchor="middle">Pipeline and engine</text>
+<text class="f-muted sm" x="451" y="132" text-anchor="middle">train, encode, decode, measure</text>
+<line class="s-muted" x1="578" y1="117" x2="614" y2="117" stroke-width="1.5"/>
+<polygon class="f-muted" points="614,117 606,113 606,121"/>
+<rect class="f-panel s-line" x="616" y="88" width="250" height="58" rx="6" stroke-width="1.5"/>
+<text class="f-txt" x="741" y="112" text-anchor="middle">Export</text>
+<text class="f-muted sm" x="741" y="132" text-anchor="middle">matrix, manifests, bundles</text>
+<rect class="none s-green" x="20" y="190" width="860" height="112" rx="8" stroke-width="1.5"/>
+<text class="f-txt h" x="36" y="214" text-anchor="start">Replay: the committed artifacts</text>
+<rect class="f-panel s-line" x="36" y="228" width="250" height="58" rx="6" stroke-width="1.5"/>
+<text class="f-txt" x="161" y="252" text-anchor="middle">data/derived/</text>
+<text class="f-muted sm" x="161" y="272" text-anchor="middle">reviewed and committed</text>
+<line class="s-muted" x1="288" y1="257" x2="324" y2="257" stroke-width="1.5"/>
+<polygon class="f-muted" points="324,257 316,253 316,261"/>
+<rect class="f-panel s-line" x="326" y="228" width="250" height="58" rx="6" stroke-width="1.5"/>
+<text class="f-txt" x="451" y="252" text-anchor="middle">Copy into the site</text>
+<text class="f-muted sm" x="451" y="272" text-anchor="middle">at build time</text>
+<line class="s-muted" x1="578" y1="257" x2="614" y2="257" stroke-width="1.5"/>
+<polygon class="f-muted" points="614,257 606,253 606,261"/>
+<rect class="f-panel s-line" x="616" y="228" width="250" height="58" rx="6" stroke-width="1.5"/>
+<text class="f-txt" x="741" y="252" text-anchor="middle">Views</text>
+<text class="f-muted sm" x="741" y="272" text-anchor="middle">fetched with the release version</text>
+<rect class="none s-yellow" x="20" y="330" width="860" height="112" rx="8" stroke-width="1.5"/>
+<text class="f-txt h" x="36" y="354" text-anchor="start">Live: the browser</text>
+<rect class="f-panel s-line" x="36" y="368" width="250" height="58" rx="6" stroke-width="1.5"/>
+<text class="f-txt" x="161" y="392" text-anchor="middle">Recovery fixture</text>
+<text class="f-muted sm" x="161" y="412" text-anchor="middle">inputs of one baked field</text>
+<line class="s-muted" x1="288" y1="397" x2="324" y2="397" stroke-width="1.5"/>
+<polygon class="f-muted" points="324,397 316,393 316,401"/>
+<rect class="f-panel s-line" x="326" y="368" width="250" height="58" rx="6" stroke-width="1.5"/>
+<text class="f-txt" x="451" y="392" text-anchor="middle">Browser engine</text>
+<text class="f-muted sm" x="451" y="412" text-anchor="middle">recovers the description</text>
+<line class="s-muted" x1="578" y1="397" x2="614" y2="397" stroke-width="1.5"/>
+<polygon class="f-muted" points="614,397 606,393 606,401"/>
+<rect class="f-panel s-line" x="616" y="368" width="250" height="58" rx="6" stroke-width="1.5"/>
+<text class="f-txt" x="741" y="392" text-anchor="middle">Check</text>
+<text class="f-muted sm" x="741" y="412" text-anchor="middle">bound and region integrals</text>
+<line class="s-muted" x1="741" y1="146" x2="741" y2="188" stroke-width="1.5"/>
+<polygon class="f-muted" points="741,188 737,180 745,180"/>
+<line class="s-muted" x1="741" y1="286" x2="741" y2="328" stroke-width="1.5"/>
+<polygon class="f-muted" points="741,328 737,320 745,320"/>
+</svg>

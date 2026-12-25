@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 520" role="img">
+<title>The seven stages of the precompute pipeline</title>
+<desc>Seven stages in order, ingest, split, preprocess, train, infer, evaluate and export, each with what it reads on the left and what it writes on the right.</desc>
+<style>text{font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif;font-size:13px}.h{font-size:15px;font-weight:600}.sm{font-size:12px}.none{fill:none}.f-bg{fill:#ffffff}.s-bg{stroke:#ffffff}.f-panel{fill:#f6f8fa}.s-panel{stroke:#f6f8fa}.f-line{fill:#d0d7de}.s-line{stroke:#d0d7de}.f-txt{fill:#1f2328}.s-txt{stroke:#1f2328}.f-muted{fill:#59636e}.s-muted{stroke:#59636e}.f-blue{fill:#0969da}.s-blue{stroke:#0969da}.f-green{fill:#1a7f37}.s-green{stroke:#1a7f37}.f-yellow{fill:#9a6700}.s-yellow{stroke:#9a6700}.f-red{fill:#cf222e}.s-red{stroke:#cf222e}@media (prefers-color-scheme: dark){.f-bg{fill:#0d1117}.s-bg{stroke:#0d1117}.f-panel{fill:#161b22}.s-panel{stroke:#161b22}.f-line{fill:#30363d}.s-line{stroke:#30363d}.f-txt{fill:#c9d1d9}.s-txt{stroke:#c9d1d9}.f-muted{fill:#8b949e}.s-muted{stroke:#8b949e}.f-blue{fill:#58a6ff}.s-blue{stroke:#58a6ff}.f-green{fill:#3fb950}.s-green{stroke:#3fb950}.f-yellow{fill:#d29922}.s-yellow{stroke:#d29922}.f-red{fill:#f85149}.s-red{stroke:#f85149}}</style>
+<rect class="f-bg" x="0" y="0" width="900" height="520"/>
+<text class="f-txt h" x="30" y="30" text-anchor="start">The stages of the pipeline</text>
+<text class="f-muted" x="185" y="60" text-anchor="middle">Reads</text>
+<text class="f-muted" x="450" y="60" text-anchor="middle">Stage</text>
+<text class="f-muted" x="715" y="60" text-anchor="middle">Writes</text>
+<rect class="f-panel s-line" x="30" y="74" width="310" height="40" rx="6" stroke-width="1.5"/>
+<text class="f-txt sm" x="185" y="99" text-anchor="middle">source and split manifests, dataset host</text>
+<rect class="f-panel s-blue" x="385" y="74" width="130" height="40" rx="6" stroke-width="1.5"/>
+<text class="f-txt" x="450" y="99" text-anchor="middle">ingest</text>
+<rect class="f-panel s-line" x="560" y="74" width="310" height="40" rx="6" stroke-width="1.5"/>
+<text class="f-txt sm" x="715" y="99" text-anchor="middle">raw files in the data root</text>
+<line class="s-muted" x1="342" y1="94" x2="383" y2="94" stroke-width="1.5"/>
+<polygon class="f-muted" points="383,94 375,90 375,98"/>
+<line class="s-muted" x1="517" y1="94" x2="558" y2="94" stroke-width="1.5"/>
+<polygon class="f-muted" points="558,94 550,90 550,98"/>
+<rect class="f-panel s-line" x="30" y="132" width="310" height="40" rx="6" stroke-width="1.5"/>
+<text class="f-txt sm" x="185" y="157" text-anchor="middle">split manifest, source manifest</text>
+<rect class="f-panel s-blue" x="385" y="132" width="130" height="40" rx="6" stroke-width="1.5"/>
+<text class="f-txt" x="450" y="157" text-anchor="middle">split</text>
+<rect class="f-panel s-line" x="560" y="132" width="310" height="40" rx="6" stroke-width="1.5"/>
+<text class="f-txt sm" x="715" y="157" text-anchor="middle">checked sample identifiers</text>
+<line class="s-muted" x1="342" y1="152" x2="383" y2="152" stroke-width="1.5"/>
+<polygon class="f-muted" points="383,152 375,148 375,156"/>
+<line class="s-muted" x1="517" y1="152" x2="558" y2="152" stroke-width="1.5"/>
+<polygon class="f-muted" points="558,152 550,148 550,156"/>
+<rect class="f-panel s-line" x="30" y="190" width="310" height="40" rx="6" stroke-width="1.5"/>
+<text class="f-txt sm" x="185" y="215" text-anchor="middle">raw files</text>
+<rect class="f-panel s-blue" x="385" y="190" width="130" height="40" rx="6" stroke-width="1.5"/>
+<text class="f-txt" x="450" y="215" text-anchor="middle">preprocess</text>
+<rect class="f-panel s-line" x="560" y="190" width="310" height="40" rx="6" stroke-width="1.5"/>
+<text class="f-txt sm" x="715" y="215" text-anchor="middle">statistics and field records</text>
+<line class="s-muted" x1="342" y1="210" x2="383" y2="210" stroke-width="1.5"/>
+<polygon class="f-muted" points="383,210 375,206 375,214"/>
+<line class="s-muted" x1="517" y1="210" x2="558" y2="210" stroke-width="1.5"/>
+<polygon class="f-muted" points="558,210 550,206 550,214"/>
+<rect class="f-panel s-line" x="30" y="248" width="310" height="40" rx="6" stroke-width="1.5"/>
+<text class="f-txt sm" x="185" y="273" text-anchor="middle">training and validation fields</text>
+<rect class="f-panel s-blue" x="385" y="248" width="130" height="40" rx="6" stroke-width="1.5"/>
+<text class="f-txt" x="450" y="273" text-anchor="middle">train</text>
+<rect class="f-panel s-line" x="560" y="248" width="310" height="40" rx="6" stroke-width="1.5"/>
+<text class="f-txt sm" x="715" y="273" text-anchor="middle">weights and checkpoint manifests</text>
+<line class="s-muted" x1="342" y1="268" x2="383" y2="268" stroke-width="1.5"/>
+<polygon class="f-muted" points="383,268 375,264 375,272"/>
+<line class="s-muted" x1="517" y1="268" x2="558" y2="268" stroke-width="1.5"/>
+<polygon class="f-muted" points="558,268 550,264 550,272"/>
+<rect class="f-panel s-line" x="30" y="306" width="310" height="40" rx="6" stroke-width="1.5"/>
+<text class="f-txt sm" x="185" y="331" text-anchor="middle">checkpoint manifests and weights</text>
+<rect class="f-panel s-blue" x="385" y="306" width="130" height="40" rx="6" stroke-width="1.5"/>
+<text class="f-txt" x="450" y="331" text-anchor="middle">infer</text>
+<rect class="f-panel s-line" x="560" y="306" width="310" height="40" rx="6" stroke-width="1.5"/>
+<text class="f-txt sm" x="715" y="331" text-anchor="middle">the model that answers a case</text>
+<line class="s-muted" x1="342" y1="326" x2="383" y2="326" stroke-width="1.5"/>
+<polygon class="f-muted" points="383,326 375,322 375,330"/>
+<line class="s-muted" x1="517" y1="326" x2="558" y2="326" stroke-width="1.5"/>
+<polygon class="f-muted" points="558,326 550,322 550,330"/>
+<rect class="f-panel s-line" x="30" y="364" width="310" height="40" rx="6" stroke-width="1.5"/>
+<text class="f-txt sm" x="185" y="389" text-anchor="middle">field records, selection, models</text>
+<rect class="f-panel s-blue" x="385" y="364" width="130" height="40" rx="6" stroke-width="1.5"/>
+<text class="f-txt" x="450" y="389" text-anchor="middle">evaluate</text>
+<rect class="f-panel s-line" x="560" y="364" width="310" height="40" rx="6" stroke-width="1.5"/>
+<text class="f-txt sm" x="715" y="389" text-anchor="middle">descriptions and result records</text>
+<line class="s-muted" x1="342" y1="384" x2="383" y2="384" stroke-width="1.5"/>
+<polygon class="f-muted" points="383,384 375,380 375,388"/>
+<line class="s-muted" x1="517" y1="384" x2="558" y2="384" stroke-width="1.5"/>
+<polygon class="f-muted" points="558,384 550,380 550,388"/>
+<rect class="f-panel s-line" x="30" y="422" width="310" height="40" rx="6" stroke-width="1.5"/>
+<text class="f-txt sm" x="185" y="447" text-anchor="middle">result records</text>
+<rect class="f-panel s-blue" x="385" y="422" width="130" height="40" rx="6" stroke-width="1.5"/>
+<text class="f-txt" x="450" y="447" text-anchor="middle">export</text>
+<rect class="f-panel s-line" x="560" y="422" width="310" height="40" rx="6" stroke-width="1.5"/>
+<text class="f-txt sm" x="715" y="447" text-anchor="middle">matrix, manifests, bundles, fixtures</text>
+<line class="s-muted" x1="342" y1="442" x2="383" y2="442" stroke-width="1.5"/>
+<polygon class="f-muted" points="383,442 375,438 375,446"/>
+<line class="s-muted" x1="517" y1="442" x2="558" y2="442" stroke-width="1.5"/>
+<polygon class="f-muted" points="558,442 550,438 550,446"/>
+<text class="f-muted sm" x="450" y="498" text-anchor="middle">More commands: select fixes parameters on validation fields, platforms checks the other decoders, tolerance sweeps the tolerance.</text>
+</svg>

@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 400" role="img">
+<title>From one held-out field to a row of the matrix and its interval</title>
+<desc>A held-out field is encoded and decoded; the record holds bits per value and error ratios. The fields of each independent run are resampled together to give the median and its 95 percent interval.</desc>
+<style>text{font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif;font-size:13px}.h{font-size:15px;font-weight:600}.sm{font-size:12px}.none{fill:none}.f-bg{fill:#ffffff}.s-bg{stroke:#ffffff}.f-panel{fill:#f6f8fa}.s-panel{stroke:#f6f8fa}.f-line{fill:#d0d7de}.s-line{stroke:#d0d7de}.f-txt{fill:#1f2328}.s-txt{stroke:#1f2328}.f-muted{fill:#59636e}.s-muted{stroke:#59636e}.f-blue{fill:#0969da}.s-blue{stroke:#0969da}.f-green{fill:#1a7f37}.s-green{stroke:#1a7f37}.f-yellow{fill:#9a6700}.s-yellow{stroke:#9a6700}.f-red{fill:#cf222e}.s-red{stroke:#cf222e}@media (prefers-color-scheme: dark){.f-bg{fill:#0d1117}.s-bg{stroke:#0d1117}.f-panel{fill:#161b22}.s-panel{stroke:#161b22}.f-line{fill:#30363d}.s-line{stroke:#30363d}.f-txt{fill:#c9d1d9}.s-txt{stroke:#c9d1d9}.f-muted{fill:#8b949e}.s-muted{stroke:#8b949e}.f-blue{fill:#58a6ff}.s-blue{stroke:#58a6ff}.f-green{fill:#3fb950}.s-green{stroke:#3fb950}.f-yellow{fill:#d29922}.s-yellow{stroke:#d29922}.f-red{fill:#f85149}.s-red{stroke:#f85149}}</style>
+<rect class="f-bg" x="0" y="0" width="900" height="400"/>
+<text class="f-txt h" x="20" y="26" text-anchor="start">1. One held-out field</text>
+<rect class="f-panel s-blue" x="20" y="45" width="140" height="55" rx="4" stroke-width="1.4" fill-opacity="1"/>
+<text class="f-txt " x="90" y="68.5" text-anchor="middle">source field u</text>
+<text class="f-muted " x="90" y="85.5" text-anchor="middle">and domain</text>
+<line class="s-muted" x1="162" y1="72" x2="185.6" y2="72" stroke-width="1.6"/>
+<polygon class="f-muted" points="192.00,72.00 184.80,68.52 184.80,75.48"/>
+<rect class="f-panel s-line" x="196" y="45" width="150" height="55" rx="4" stroke-width="1.4" fill-opacity="1"/>
+<text class="f-txt " x="271" y="68.5" text-anchor="middle">encode, bytes,</text>
+<text class="f-muted " x="271" y="85.5" text-anchor="middle">parse, decode</text>
+<line class="s-muted" x1="348" y1="72" x2="371.6" y2="72" stroke-width="1.6"/>
+<polygon class="f-muted" points="378.00,72.00 370.80,68.52 370.80,75.48"/>
+<rect class="f-panel s-green" x="382" y="45" width="230" height="55" rx="4" stroke-width="1.4" fill-opacity="1"/>
+<text class="f-txt " x="497" y="68.5" text-anchor="middle">record: bpv, max error / eps,</text>
+<text class="f-muted " x="497" y="85.5" text-anchor="middle">region error / tau, rel. L2, PSNR</text>
+<text class="f-txt h" x="20" y="135" text-anchor="start">2. Resample whole runs (illustrative values)</text>
+<text class="f-muted sm" x="20" y="164" text-anchor="start">run 1</text>
+<line class="s-line" x1="90" y1="160" x2="650" y2="160" stroke-width="1"/>
+<circle class="f-blue" cx="300" cy="160" r="4"/>
+<circle class="f-blue" cx="328" cy="160" r="4"/>
+<circle class="f-blue" cx="286" cy="160" r="4"/>
+<text class="f-muted sm" x="20" y="188" text-anchor="start">run 2</text>
+<line class="s-line" x1="90" y1="184" x2="650" y2="184" stroke-width="1"/>
+<circle class="f-blue" cx="475" cy="184" r="4"/>
+<circle class="f-blue" cx="440" cy="184" r="4"/>
+<circle class="f-blue" cx="517" cy="184" r="4"/>
+<text class="f-muted sm" x="20" y="212" text-anchor="start">run 3</text>
+<line class="s-line" x1="90" y1="208" x2="650" y2="208" stroke-width="1"/>
+<circle class="f-blue" cx="174" cy="208" r="4"/>
+<circle class="f-blue" cx="195" cy="208" r="4"/>
+<circle class="f-blue" cx="160" cy="208" r="4"/>
+<text class="f-muted sm" x="20" y="236" text-anchor="start">run 4</text>
+<line class="s-line" x1="90" y1="232" x2="650" y2="232" stroke-width="1"/>
+<circle class="f-blue" cx="384" cy="232" r="4"/>
+<circle class="f-blue" cx="356" cy="232" r="4"/>
+<circle class="f-blue" cx="405" cy="232" r="4"/>
+<text class="f-muted sm" x="20" y="260" text-anchor="start">run 5</text>
+<line class="s-line" x1="90" y1="256" x2="650" y2="256" stroke-width="1"/>
+<circle class="f-blue" cx="265" cy="256" r="4"/>
+<circle class="f-blue" cx="244" cy="256" r="4"/>
+<circle class="f-blue" cx="279" cy="256" r="4"/>
+<text class="f-muted sm" x="20" y="284" text-anchor="start">run 6</text>
+<line class="s-line" x1="90" y1="280" x2="650" y2="280" stroke-width="1"/>
+<circle class="f-blue" cx="566" cy="280" r="4"/>
+<circle class="f-blue" cx="594" cy="280" r="4"/>
+<circle class="f-blue" cx="545" cy="280" r="4"/>
+<text class="f-muted sm" x="90" y="320" text-anchor="middle">0.8</text>
+<text class="f-muted sm" x="230" y="320" text-anchor="middle">1</text>
+<text class="f-muted sm" x="370" y="320" text-anchor="middle">1.2</text>
+<text class="f-muted sm" x="510" y="320" text-anchor="middle">1.4</text>
+<text class="f-muted sm" x="650" y="320" text-anchor="middle">1.6</text>
+<text class="f-muted sm" x="370" y="340" text-anchor="middle">bits per value</text>
+<line class="s-green" x1="219.5" y1="355" x2="531" y2="355" stroke-width="6"/>
+<line class="s-txt" x1="342" y1="346" x2="342" y2="364" stroke-width="2.5"/>
+<text class="f-txt sm" x="342" y="385" text-anchor="middle">median 1.16, interval 0.98 to 1.43</text>
+<line class="s-muted" x1="660" y1="355" x2="683.6" y2="355" stroke-width="1.6"/>
+<polygon class="f-muted" points="690.00,355.00 682.80,351.52 682.80,358.48"/>
+<rect class="f-panel s-yellow" x="695" y="280" width="190" height="110" rx="4" stroke-width="1.4" fill-opacity="1"/>
+<text class="f-txt " x="790" y="322.5" text-anchor="middle">cell of the matrix</text>
+<text class="f-muted " x="790" y="339.5" text-anchor="middle">median and interval</text>
+<text class="f-muted " x="790" y="356.5" text-anchor="middle">largest error ratios</text>
+<text class="f-muted sm" x="690" y="160" text-anchor="start">2000 resamples,</text>
+<text class="f-muted sm" x="690" y="178" text-anchor="start">seed 0: draw 6 runs</text>
+<text class="f-muted sm" x="690" y="196" text-anchor="start">with replacement,</text>
+<text class="f-muted sm" x="690" y="214" text-anchor="start">pool their fields,</text>
+<text class="f-muted sm" x="690" y="232" text-anchor="start">take the median</text>
+</svg>

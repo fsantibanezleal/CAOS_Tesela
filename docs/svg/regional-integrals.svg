@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 420" role="img">
+<title>One region under four mechanisms that keep its integral</title>
+<desc>Errors of eight values of one region after each mechanism, with the pointwise bound and the region sum. Projection keeps the sum and loses the bound on one value; the other three keep both. The permitted error of the running budget starts as small as the tightened bound and widens along the region.</desc>
+<style>text{font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif;font-size:13px}.h{font-size:15px;font-weight:600}.sm{font-size:12px}.none{fill:none}.f-bg{fill:#ffffff}.s-bg{stroke:#ffffff}.f-panel{fill:#f6f8fa}.s-panel{stroke:#f6f8fa}.f-line{fill:#d0d7de}.s-line{stroke:#d0d7de}.f-txt{fill:#1f2328}.s-txt{stroke:#1f2328}.f-muted{fill:#59636e}.s-muted{stroke:#59636e}.f-blue{fill:#0969da}.s-blue{stroke:#0969da}.f-green{fill:#1a7f37}.s-green{stroke:#1a7f37}.f-yellow{fill:#9a6700}.s-yellow{stroke:#9a6700}.f-red{fill:#cf222e}.s-red{stroke:#cf222e}@media (prefers-color-scheme: dark){.f-bg{fill:#0d1117}.s-bg{stroke:#0d1117}.f-panel{fill:#161b22}.s-panel{stroke:#161b22}.f-line{fill:#30363d}.s-line{stroke:#30363d}.f-txt{fill:#c9d1d9}.s-txt{stroke:#c9d1d9}.f-muted{fill:#8b949e}.s-muted{stroke:#8b949e}.f-blue{fill:#58a6ff}.s-blue{stroke:#58a6ff}.f-green{fill:#3fb950}.s-green{stroke:#3fb950}.f-yellow{fill:#d29922}.s-yellow{stroke:#d29922}.f-red{fill:#f85149}.s-red{stroke:#f85149}}</style>
+<rect class="f-bg" x="0" y="0" width="900" height="420"/>
+<text class="f-txt h" x="20" y="26">Errors of 8 values of weight 1; bound eps = 1 (dashed); region tolerance tau = 2 (illustrative)</text>
+<text class="f-muted sm" x="20" y="46">Before any mechanism: seven errors of +0.55 to +0.92 and one of -0.62; their sum 4.66 is outside tau</text>
+<rect class="f-panel s-line" x="20" y="60" width="205" height="314" rx="4" stroke-width="1"/>
+<text class="f-txt" x="122" y="82" text-anchor="middle">Projection after decoding</text>
+<rect class="f-blue" x="36" y="183.9" width="15" height="16.05" rx="1"/>
+<rect class="f-blue" x="58.5" y="193" width="15" height="7.05" rx="1"/>
+<rect class="f-blue" x="81" y="179.8" width="15" height="20.25" rx="1"/>
+<rect class="f-blue" x="103.5" y="198.9" width="15" height="1.05" rx="1"/>
+<rect class="f-blue" x="126" y="188.2" width="15" height="11.85" rx="1"/>
+<rect class="f-blue" x="148.5" y="200" width="15" height="1.95" rx="1"/>
+<rect class="f-blue" x="171" y="182.2" width="15" height="17.85" rx="1"/>
+<rect class="f-red" x="193.5" y="200" width="15" height="72.15" rx="1"/>
+<line class="s-muted" x1="30" y1="200" x2="215" y2="200" stroke-width="1"/>
+<line class="s-red" x1="30" y1="140" x2="215" y2="140" stroke-width="1" stroke-dasharray="4 3"/>
+<line class="s-red" x1="30" y1="260" x2="215" y2="260" stroke-width="1" stroke-dasharray="4 3"/>
+<text class="f-red" x="122" y="312" text-anchor="middle">largest error 1.20</text>
+<text class="f-green" x="122" y="334" text-anchor="middle">region sum 0.00</text>
+<text class="f-red" x="122" y="358" text-anchor="middle">bound lost</text>
+<rect class="f-panel s-line" x="240" y="60" width="205" height="314" rx="4" stroke-width="1"/>
+<text class="f-txt" x="342" y="82" text-anchor="middle">Tightened bound</text>
+<rect class="f-green" x="252.25" y="185" width="22.5" height="30" fill-opacity="0.18"/>
+<rect class="f-blue" x="256" y="200" width="15" height="9" rx="1"/>
+<rect class="f-green" x="274.75" y="185" width="22.5" height="30" fill-opacity="0.18"/>
+<rect class="f-blue" x="278.5" y="188" width="15" height="12" rx="1"/>
+<rect class="f-green" x="297.25" y="185" width="22.5" height="30" fill-opacity="0.18"/>
+<rect class="f-blue" x="301" y="200" width="15" height="4.8" rx="1"/>
+<rect class="f-green" x="319.75" y="185" width="22.5" height="30" fill-opacity="0.18"/>
+<rect class="f-blue" x="323.5" y="194" width="15" height="6" rx="1"/>
+<rect class="f-green" x="342.25" y="185" width="22.5" height="30" fill-opacity="0.18"/>
+<rect class="f-blue" x="346" y="200" width="15" height="13.2" rx="1"/>
+<rect class="f-green" x="364.75" y="185" width="22.5" height="30" fill-opacity="0.18"/>
+<rect class="f-blue" x="368.5" y="197" width="15" height="3" rx="1"/>
+<rect class="f-green" x="387.25" y="185" width="22.5" height="30" fill-opacity="0.18"/>
+<rect class="f-blue" x="391" y="200" width="15" height="7.2" rx="1"/>
+<rect class="f-green" x="409.75" y="185" width="22.5" height="30" fill-opacity="0.18"/>
+<rect class="f-blue" x="413.5" y="200" width="15" height="7.2" rx="1"/>
+<line class="s-muted" x1="250" y1="200" x2="435" y2="200" stroke-width="1"/>
+<line class="s-red" x1="250" y1="140" x2="435" y2="140" stroke-width="1" stroke-dasharray="4 3"/>
+<line class="s-red" x1="250" y1="260" x2="435" y2="260" stroke-width="1" stroke-dasharray="4 3"/>
+<text class="f-green" x="342" y="312" text-anchor="middle">largest error 0.22</text>
+<text class="f-green" x="342" y="334" text-anchor="middle">region sum -0.34</text>
+<text class="f-green" x="342" y="358" text-anchor="middle">bound kept</text>
+<rect class="f-panel s-line" x="460" y="60" width="205" height="314" rx="4" stroke-width="1"/>
+<text class="f-txt" x="562" y="82" text-anchor="middle">Running budget</text>
+<rect class="f-green" x="472.25" y="185" width="22.5" height="30" fill-opacity="0.18"/>
+<rect class="f-blue" x="476" y="200" width="15" height="9" rx="1"/>
+<rect class="f-green" x="494.75" y="185" width="22.5" height="30" fill-opacity="0.18"/>
+<rect class="f-blue" x="498.5" y="188" width="15" height="12" rx="1"/>
+<rect class="f-green" x="517.25" y="185" width="22.5" height="30" fill-opacity="0.18"/>
+<rect class="f-blue" x="521" y="200" width="15" height="4.8" rx="1"/>
+<rect class="f-green" x="539.75" y="185" width="22.5" height="30" fill-opacity="0.18"/>
+<rect class="f-blue" x="543.5" y="194" width="15" height="6" rx="1"/>
+<rect class="f-green" x="562.25" y="185" width="22.5" height="30" fill-opacity="0.18"/>
+<rect class="f-blue" x="566" y="200" width="15" height="13.2" rx="1"/>
+<rect class="f-green" x="584.75" y="170" width="22.5" height="60" fill-opacity="0.18"/>
+<rect class="f-blue" x="588.5" y="200" width="15" height="27" rx="1"/>
+<rect class="f-green" x="607.25" y="170" width="22.5" height="60" fill-opacity="0.18"/>
+<rect class="f-blue" x="611" y="200" width="15" height="7.2" rx="1"/>
+<rect class="f-green" x="629.75" y="140" width="22.5" height="120" fill-opacity="0.18"/>
+<rect class="f-blue" x="633.5" y="200" width="15" height="37.2" rx="1"/>
+<line class="s-muted" x1="470" y1="200" x2="655" y2="200" stroke-width="1"/>
+<line class="s-red" x1="470" y1="140" x2="655" y2="140" stroke-width="1" stroke-dasharray="4 3"/>
+<line class="s-red" x1="470" y1="260" x2="655" y2="260" stroke-width="1" stroke-dasharray="4 3"/>
+<text class="f-green" x="562" y="312" text-anchor="middle">largest error 0.62</text>
+<text class="f-green" x="562" y="334" text-anchor="middle">region sum -1.34</text>
+<text class="f-green" x="562" y="358" text-anchor="middle">bound kept</text>
+<rect class="f-panel s-line" x="680" y="60" width="205" height="314" rx="4" stroke-width="1"/>
+<text class="f-txt" x="782" y="82" text-anchor="middle">Validate and restore</text>
+<circle class="f-green" cx="703.5" cy="200" r="4"/>
+<rect class="f-blue" x="718.5" y="158" width="15" height="42" rx="1"/>
+<circle class="f-green" cx="748.5" cy="200" r="4"/>
+<rect class="f-blue" x="763.5" y="164" width="15" height="36" rx="1"/>
+<circle class="f-green" cx="793.5" cy="200" r="4"/>
+<rect class="f-blue" x="808.5" y="167" width="15" height="33" rx="1"/>
+<circle class="f-green" cx="838.5" cy="200" r="4"/>
+<rect class="f-blue" x="853.5" y="200" width="15" height="37.2" rx="1"/>
+<line class="s-muted" x1="690" y1="200" x2="875" y2="200" stroke-width="1"/>
+<line class="s-red" x1="690" y1="140" x2="875" y2="140" stroke-width="1" stroke-dasharray="4 3"/>
+<line class="s-red" x1="690" y1="260" x2="875" y2="260" stroke-width="1" stroke-dasharray="4 3"/>
+<text class="f-green" x="782" y="312" text-anchor="middle">largest error 0.70</text>
+<text class="f-green" x="782" y="334" text-anchor="middle">region sum 1.23</text>
+<text class="f-green" x="782" y="358" text-anchor="middle">bound kept</text>
+<text class="f-muted sm" x="20" y="402">green band: error permitted to each value; green dot: value stored exactly; red bar: error beyond eps</text>
+</svg>

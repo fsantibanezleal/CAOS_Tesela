@@ -1,19 +1,125 @@
-# The staged precompute pipeline
+# 05. Precompute pipeline
 
-`data-pipeline/pipeline/pipeline.py` orchestrates the **named stages** (frozen names/signatures, rework bodies):
+The pipeline is the offline half of Tesela. It turns public datasets into measured records and into the artifacts that the
+web application and the API read. It runs from the source tree (`data-pipeline/run.py`, which calls
+`data-pipeline/pipeline/pipeline.py`); it is build tooling of this repository and is not published as a package. The
+coding methods it runs come from the engine `teselado` and from `data-pipeline/pipeline/methods.py`.
 
-| Stage | Module | Does |
+![The stages of the pipeline, what each reads and what each writes](../svg/pipeline-stages.svg)
+
+## Where things live
+
+Three places hold data, and each command names them in the same way. The data root (`CAOS_DATA_ROOT`) holds the raw
+downloads, the derived field records, the descriptions and the result records, under a `tesela/` tree. The models root
+(`CAOS_MODELS_ROOT`) holds the fitted weights. The repository holds the small documents that are reviewed and committed:
+source manifests in `data/sources/`, split manifests in `data/splits/`, checkpoint manifests in `models/tokenizer/`, the
+selection and training settings in `data-pipeline/config/`, and the exported artifacts in `data/derived/`. When a root
+variable is not set, the command stops with an error that names it
+(`data-pipeline/pipeline/roots.py`).
+
+## The stages
+
+The code names seven stages: `ingest`, `preprocess`, `split`, `train`, `infer`, `evaluate` and `export`. Each is a module
+under `data-pipeline/pipeline/stages/`.
+
+### Ingest
+
+`ingest` plans the files a split needs against the raw directory of the data root and downloads them from the host of the
+dataset. A download goes to `<name>.part` and is renamed only when its size and hash match the source manifest; a mismatch
+stops that dataset with the reason and leaves no partial file. The hash is the one the host publishes (SHA-256 or MD5); a
+host that publishes none gets the SHA-256 of the first download whose size matches the announced length, and every later
+download is checked against it. A failing request is tried twice. A dataset read in place over Zarr has nothing to
+download, and archives are unpacked. The command refuses to start when the download would leave less than 20 GB free on the
+drive of the data root.
+
+### Split
+
+A split manifest lists, per case, selectors over the sample indices of each source file for four selections: `train`,
+`val`, `test` and `evaluate`. The stage checks the manifest against its source manifest and its own declared counts,
+requires that the three training-time selections share no sample, requires the evaluate selection to be a subset of the
+test selection, and expands the selectors into sample identifiers. The policy of a split (official, contiguous,
+interleaved, temporal or spatial) is recorded in the manifest, and each evaluate field belongs to an independent run
+that the statistics later use as their unit.
+
+### Preprocess
+
+`preprocess` computes the statistics of the training selection (minimum, maximum, mean, standard deviation) in a streamed
+pass, so that thousands of fields are never held in memory together, and writes one field record per held-out field: a
+JSON header and a raw little-endian array. A case without a training selection takes its range from the evaluate fields and
+records that it did. A record whose array fails the size, hash or finiteness check is rejected with the reason and derived
+again from the raw file. A non-finite value in a source field raises an error; nothing is filled in.
+
+### Train and infer
+
+`train` has two parts. The baseline tokenizer is a set of patch principal components fitted on training patches; it needs
+no accelerator. The learned models of the method ladder are fitted per case with the engine's `learned.fit`, with settings
+from `data-pipeline/config/training.json`: the step count of each model is measured once by the `calibrate` command and
+written into that file. A fit whose validation error stays above the configured fraction of its first value is fitted again
+from a new seed, a limited number of times, and is logged as `stuck` with nothing written if none recovers.
+
+`infer` decides which tokenizer answers a case. A released checkpoint is loaded only when its committed manifest is valid,
+its weights exist in the models root, their hash matches and the engine still trains as it did when they were made.
+Otherwise the baseline answers, and the loader records why.
+
+### Evaluate
+
+`evaluate` runs every row of the method ladder at every bound on every held-out field. A field is encoded, serialised into
+the description container, parsed back and decoded from the parsed bytes, which is the path a reader of a description
+takes. It then measures the rate and its streams, the largest pointwise error over the bound $`\varepsilon`$, the relative
+L2 error (with equal and with quadrature weights), the share of the spectrum kept, the PSNR, the largest region-integral error over the
+tolerance $`\tau`$ and a units check, and appends a result record. A method that guarantees the bound and leaves it, a non-finite value or a description that does not parse fails
+the whole bake, naming case, method, bound and sample. A codec that raises an error marks only its own cell as failed. A
+row whose model is absent or stale, or that has no validated parameters, is recorded as not measured with its reason.
+
+### Export
+
+`export` turns the records into the documents the site reads: the method matrix (`data/derived/matrix.json`), one manifest
+per case, the case index, and, for the cases that may publish fields, a bundle and a recovery fixture per bound. A case
+that publishes metrics only gets neither bundle nor fixture.
+
+## Commands
+
+`run.py` takes a command and a case identifier or `all`. Without a command it bakes, and without a case it takes `trl2d`.
+
+| Command | Reads | Writes |
 |---|---|---|
-| preprocess | `stages/preprocess.py` | read raw → apply **CONTRACT 1** (validate + outlier policy) |
-| feature_extraction | `stages/feature_extraction.py` | validated params → feature rows |
-| train | `stages/train.py` | fit the model → `models/` (OFFLINE; skippable; EXAMPLE = numpy lstsq surrogate) |
-| infer | `stages/infer.py` | run the engine → trace (EXAMPLE = SIR) |
-| evaluate | `stages/evaluate.py` | held-out, leakage-safe metrics (R²/RMSE) |
-| export | `stages/export.py` | **CONTRACT 2**, compact artifact + manifest |
+| `ingest <case>` | source manifest, split manifest | raw files in the data root |
+| `splits <case>` | split specification | the split manifest; scans for non-finite values |
+| `preprocess <case>` | raw files | statistics and field records |
+| `calibrate <case> --device cuda` | training fields | step counts in the training settings |
+| `train <case>` | training and validation fields | weights, checkpoint manifests, training log |
+| `select <case>` | training and validation fields only | `data-pipeline/config/selection.json` |
+| `<case>` or `all` | field records, models, selection | records, descriptions, `data/derived/` |
+| `export <case>` | records of an earlier bake | `data/derived/`, with nothing encoded again |
+| `platforms <case> [--decoder browser\|cuda]` | records and descriptions of an earlier bake | platform results, then a new export and readiness |
+| `tolerance <case>` | held-out fields of the two-dimensional cases | `data/derived/tolerance.json` |
+| `readiness` | derived documents | the readiness record |
 
-Run: `python data-pipeline/run.py [all|<case_id>] [--seed N]` (or `scripts/precompute.{sh,ps1}`). It writes
-`data/derived/<case>/trace.json` + `data/derived/manifests/<case>.json` + `index.json`.
+The flags include `--seed` (42 by default), `--output` (a sandbox tree; the committed `data/derived/` is written only when it
+is absent), `--bounds`, `--workers`, `--no-train` and `--no-cuda`. The other commands (`fixtures`, `pack-models`,
+`fetch-models`) produce the provider fixtures of the contracts and move released weights between roots. Guide 01 shows the
+order of a complete run.
 
-To instantiate a real product: keep the stage names, replace the bodies, `infer`/`train` call the
-research-chosen SOTA engine (pinned in `data-pipeline/requirements.txt`, documented in
-[../frameworks/](../frameworks/)). No hand-rolled toy substitute for an engine the research prescribed.
+## Selection, platforms and tolerance
+
+**Selection** fixes the parameters of the rows that need them (patch sizes, codebook sizes). It reads train and validation
+fields only, takes the bound `e1e-3` on 16 validation fields, and keeps the choice with the smallest median number of bits;
+within 0.5 percent a tie goes to the smaller model and then the smaller patch. Test fields are never read
+(`data-pipeline/pipeline/selection.py`).
+
+**Platforms** decodes the stored descriptions again on another decoder and checks that the bound and the region integrals
+hold there as they did on the CPU. `--decoder browser`, the default, runs the site's own decoder over the certified rows and needs a
+temporary root (`CAOS_TEMP_ROOT` or `--temp-root`); `--decoder cuda` decodes the certified and the learned rows on the graphics card, so a
+bake can run with `--no-cuda` and hold the card for minutes only. A platform that was not
+measured stays empty in the matrix and is never counted as passing.
+
+**Tolerance** sweeps the integral tolerance at the bound `e1e-3` over five shares of $`\varepsilon W`$ (0.3, 0.1, 0.03, 0.01
+and 0.003, where $`W`$ is the measure of a region) on up to 12 held-out fields of the two-dimensional cases. A method that
+refuses a setting produces a point marked not measured, with the reason.
+
+## Determinism
+
+Each command takes one seed, the records hold the engine version and the hash of each description, and a second run with
+the same inputs gives the same records apart from the timings, whatever the number of workers. Chapter
+[02](02_determinism-and-trace.md) describes what is and is not reproduced, and chapter [06](06_model-evaluation.md) how the
+records become claims.

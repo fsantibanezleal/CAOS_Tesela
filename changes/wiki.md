@@ -1,0 +1,3 @@
+- Write the wiki of the product: architecture, guides, ten cases, ten frameworks and nine methodology pages, transcribed from the design document, the contracts, the engine's documentation and the code, with twelve figures drawn for light and dark pages.
+- State on the methodology pages, for every method, the equations, the parameters the product runs, what the method guarantees and what it does not, and its sources with DOI or arXiv links.
+- Add `scripts/check_wiki_math.py` with its test: every formula of a wiki page is in a form that GitHub renders.

@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 320" role="img">
+<title>Transform coding with an outlier correction</title>
+<desc>A sampled field, its transform coefficients with most energy in the first few, the quantized coefficients, and a correction at the points that still miss the tolerance.</desc>
+<style>text{font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif;font-size:13px}.h{font-size:15px;font-weight:600}.sm{font-size:12px}.none{fill:none}.f-bg{fill:#ffffff}.s-bg{stroke:#ffffff}.f-panel{fill:#f6f8fa}.s-panel{stroke:#f6f8fa}.f-line{fill:#d0d7de}.s-line{stroke:#d0d7de}.f-txt{fill:#1f2328}.s-txt{stroke:#1f2328}.f-muted{fill:#59636e}.s-muted{stroke:#59636e}.f-blue{fill:#0969da}.s-blue{stroke:#0969da}.f-green{fill:#1a7f37}.s-green{stroke:#1a7f37}.f-yellow{fill:#9a6700}.s-yellow{stroke:#9a6700}.f-red{fill:#cf222e}.s-red{stroke:#cf222e}@media (prefers-color-scheme: dark){.f-bg{fill:#0d1117}.s-bg{stroke:#0d1117}.f-panel{fill:#161b22}.s-panel{stroke:#161b22}.f-line{fill:#30363d}.s-line{stroke:#30363d}.f-txt{fill:#c9d1d9}.s-txt{stroke:#c9d1d9}.f-muted{fill:#8b949e}.s-muted{stroke:#8b949e}.f-blue{fill:#58a6ff}.s-blue{stroke:#58a6ff}.f-green{fill:#3fb950}.s-green{stroke:#3fb950}.f-yellow{fill:#d29922}.s-yellow{stroke:#d29922}.f-red{fill:#f85149}.s-red{stroke:#f85149}}</style>
+<rect class="f-bg" x="0" y="0" width="900" height="320"/>
+<text class="f-txt h" x="20" y="28" text-anchor="start">1. Field</text>
+<text class="f-txt h" x="245" y="28" text-anchor="start">2. Transform</text>
+<text class="f-txt h" x="465" y="28" text-anchor="start">3. Quantize and code</text>
+<text class="f-txt h" x="690" y="28" text-anchor="start">4. Correct outliers</text>
+<polyline class="none s-blue" points="25.00,130.00 36.00,103.95 47.00,88.60 58.00,87.79 69.00,96.67 80.00,106.26 91.00,110.70 102.00,111.50 113.00,115.71 124.00,129.33 135.00,151.32 146.00,173.07 157.00,183.76 168.00,177.88 179.00,159.05 190.00,137.38" stroke-width="2"/>
+<rect class="f-blue" x="250" y="137.079" width="8" height="2.92058" rx="1" stroke-width="1" fill-opacity="1"/>
+<rect class="f-green" x="470" y="140" width="8" height="0.6" rx="1" stroke-width="1" fill-opacity="1"/>
+<rect class="f-blue" x="260.5" y="70" width="8" height="70" rx="1" stroke-width="1" fill-opacity="1"/>
+<rect class="f-green" x="480.5" y="65.8908" width="8" height="74.1092" rx="1" stroke-width="1" fill-opacity="1"/>
+<rect class="f-blue" x="271" y="140" width="8" height="15.479" rx="1" stroke-width="1" fill-opacity="1"/>
+<rect class="f-green" x="491" y="140" width="8" height="12.3515" rx="1" stroke-width="1" fill-opacity="1"/>
+<rect class="f-blue" x="281.5" y="140" width="8" height="29.6719" rx="1" stroke-width="1" fill-opacity="1"/>
+<rect class="f-green" x="501.5" y="140" width="8" height="24.7031" rx="1" stroke-width="1" fill-opacity="1"/>
+<rect class="f-blue" x="292" y="127.582" width="8" height="12.4176" rx="1" stroke-width="1" fill-opacity="1"/>
+<rect class="f-green" x="512" y="127.648" width="8" height="12.3515" rx="1" stroke-width="1" fill-opacity="1"/>
+<rect class="f-blue" x="302.5" y="140" width="8" height="29.5985" rx="1" stroke-width="1" fill-opacity="1"/>
+<rect class="f-green" x="522.5" y="140" width="8" height="24.7031" rx="1" stroke-width="1" fill-opacity="1"/>
+<rect class="f-blue" x="313" y="140" width="8" height="4.6521" rx="1" stroke-width="1" fill-opacity="1"/>
+<rect class="f-green" x="533" y="140" width="8" height="0.6" rx="1" stroke-width="1" fill-opacity="1"/>
+<rect class="f-blue" x="323.5" y="140" width="8" height="6.37823" rx="1" stroke-width="1" fill-opacity="1"/>
+<rect class="f-green" x="543.5" y="140" width="8" height="12.3515" rx="1" stroke-width="1" fill-opacity="1"/>
+<rect class="f-blue" x="334" y="140" width="8" height="1.50896" rx="1" stroke-width="1" fill-opacity="1"/>
+<rect class="f-green" x="554" y="140" width="8" height="0.6" rx="1" stroke-width="1" fill-opacity="1"/>
+<rect class="f-blue" x="344.5" y="140" width="8" height="3.12817" rx="1" stroke-width="1" fill-opacity="1"/>
+<rect class="f-green" x="564.5" y="140" width="8" height="0.6" rx="1" stroke-width="1" fill-opacity="1"/>
+<rect class="f-blue" x="355" y="140" width="8" height="0.733924" rx="1" stroke-width="1" fill-opacity="1"/>
+<rect class="f-green" x="575" y="140" width="8" height="0.6" rx="1" stroke-width="1" fill-opacity="1"/>
+<rect class="f-blue" x="365.5" y="140" width="8" height="1.70597" rx="1" stroke-width="1" fill-opacity="1"/>
+<rect class="f-green" x="585.5" y="140" width="8" height="0.6" rx="1" stroke-width="1" fill-opacity="1"/>
+<rect class="f-blue" x="376" y="140" width="8" height="0.6" rx="1" stroke-width="1" fill-opacity="1"/>
+<rect class="f-green" x="596" y="140" width="8" height="0.6" rx="1" stroke-width="1" fill-opacity="1"/>
+<rect class="f-blue" x="386.5" y="140" width="8" height="0.873849" rx="1" stroke-width="1" fill-opacity="1"/>
+<rect class="f-green" x="606.5" y="140" width="8" height="0.6" rx="1" stroke-width="1" fill-opacity="1"/>
+<rect class="f-blue" x="397" y="140" width="8" height="0.6" rx="1" stroke-width="1" fill-opacity="1"/>
+<rect class="f-green" x="617" y="140" width="8" height="0.6" rx="1" stroke-width="1" fill-opacity="1"/>
+<rect class="f-blue" x="407.5" y="140" width="8" height="0.6" rx="1" stroke-width="1" fill-opacity="1"/>
+<rect class="f-green" x="627.5" y="140" width="8" height="0.6" rx="1" stroke-width="1" fill-opacity="1"/>
+<line class="s-muted" x1="248" y1="140" x2="420" y2="140" stroke-width="1"/>
+<line class="s-muted" x1="468" y1="140" x2="640" y2="140" stroke-width="1"/>
+<line class="s-red" x1="690" y1="118.4" x2="870" y2="118.4" stroke-width="1" stroke-dasharray="4 3"/>
+<line class="s-red" x1="690" y1="161.6" x2="870" y2="161.6" stroke-width="1" stroke-dasharray="4 3"/>
+<line class="s-muted" x1="690" y1="140" x2="870" y2="140" stroke-width="1"/>
+<circle class="f-red" cx="695" cy="181.911" r="4"/>
+<circle class="f-green" cx="706" cy="145.886" r="4"/>
+<circle class="f-green" cx="717" cy="144.447" r="4"/>
+<circle class="f-green" cx="728" cy="129.84" r="4"/>
+<circle class="f-red" cx="739" cy="116.782" r="4"/>
+<circle class="f-green" cx="750" cy="131.48" r="4"/>
+<circle class="f-green" cx="761" cy="150.312" r="4"/>
+<circle class="f-green" cx="772" cy="135.941" r="4"/>
+<circle class="f-red" cx="783" cy="105.623" r="4"/>
+<circle class="f-red" cx="794" cy="109.329" r="4"/>
+<circle class="f-green" cx="805" cy="147.542" r="4"/>
+<circle class="f-red" cx="816" cy="165.282" r="4"/>
+<circle class="f-green" cx="827" cy="138.047" r="4"/>
+<circle class="f-red" cx="838" cy="110.993" r="4"/>
+<circle class="f-green" cx="849" cy="121.915" r="4"/>
+<circle class="f-green" cx="860" cy="128.059" r="4"/>
+<line class="s-muted" x1="205" y1="140" x2="233.6" y2="140" stroke-width="1.6"/>
+<polygon class="f-muted" points="240.00,140.00 232.80,136.52 232.80,143.48"/>
+<line class="s-muted" x1="425" y1="140" x2="455.6" y2="140" stroke-width="1.6"/>
+<polygon class="f-muted" points="462.00,140.00 454.80,136.52 454.80,143.48"/>
+<line class="s-muted" x1="645" y1="140" x2="675.6" y2="140" stroke-width="1.6"/>
+<polygon class="f-muted" points="682.00,140.00 674.80,136.52 674.80,143.48"/>
+<text class="f-muted sm" x="20" y="230" text-anchor="start">values u</text>
+<text class="f-muted sm" x="245" y="230" text-anchor="start">coefficients y = W u</text>
+<text class="f-muted sm" x="465" y="230" text-anchor="start">quantized coefficients</text>
+<text class="f-muted sm" x="690" y="230" text-anchor="start">error u minus first decode</text>
+<text class="f-red sm" x="690" y="250" text-anchor="start">dashed: tolerance t</text>
+<text class="f-red sm" x="690" y="270" text-anchor="start">red points are outliers</text>
+<text class="f-muted sm" x="20" y="300" text-anchor="start">Schematic: a 16-point cosine transform of the drawn samples stands in for the wavelet of SPERR; step and tolerance are illustrative.</text>
+</svg>

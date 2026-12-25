@@ -3,8 +3,9 @@
 The notebooks are the product's didactic layer: they teach a reader, step by step and on the product's own data, how
 its methods work, how each one compares with the published methods, and what the methods the product proposes add. They
 import the product's methods and never re-implement them; logic that exists only in a notebook is incomplete. The
-rule is CAOS_MANAGE `conventions/product-notebooks.md`; this guide is how a product applies it, and it opens with the bar. The template ships an
-example set on the SIR model, which a product replaces (`scripts/check_template_residue.py` lists it).
+rule is CAOS_MANAGE `conventions/product-notebooks.md`; this guide is how a product applies it, and it opens with the bar. Tesela's notebooks are in four
+topics (`01-coding`, `02-integrals`, `03-tessellation` and `04-results`), eighteen per language, on the engine
+`teselado`.
 
 ## The bar: a notebook is a worked lesson
 
@@ -12,21 +13,20 @@ A notebook is a worked lesson. A reader who works through it learns one method o
 their own data: the question the method answers, how it works step by step, what it gives on the product's real data, how
 it compares with the alternatives, and where it stops being valid. Passing the gates is the floor, not the bar: a notebook
 that passes them and teaches nothing fails its review. On 2026-10-26 five of 175 English notebooks across eight products met
-the floors below; most read a baked JSON file, printed its keys and wrapped it in prose pasted across notebooks, and the
-template's own example, copied by products, spent a quarter of its code cells checking the engine against itself. The
-example set of this repository (`notebooks/en/` and `notebooks/es/`) is written to the bar and illustrates each point.
+the floors below; most read a baked JSON file, printed its keys and wrapped it in prose pasted across notebooks. The
+notebooks of Tesela are written to this bar from the start.
 
 What every notebook of a product does:
 
 1. **Answers one question.** The first cell states it (`**Question:**`, in Spanish `**Pregunta:**`): a question of the
    product's problem in its context, never "inspect the artifact". The Results section answers it (`**Answer:**`,
-   `**Respuesta:**`) with numbers the notebook computed. No two notebooks of a tree share a question. The example's notebook on
-   the threshold asks for which contact and recovery rates an outbreak takes off, and answers with the growth rates and the
-   immune share it printed.
+   `**Respuesta:**`) with numbers the notebook computed. No two notebooks of a tree share a question. Tesela's notebook on
+   the certified recovery asks how a decoded field is turned into one that keeps the pointwise bound and every region
+   integral, and answers it with the errors and the added bits that the notebook computed.
 2. **Runs the method.** The method runs in the notebook, through the product's package or its named pipeline, on input data,
    one step per cell, each step showing its intermediate result. Reading baked results and printing them is not a method: it
-   may illustrate a point, never carry the notebook. The example reads synthetic case inputs and their declared boundaries, then calls `simulate`,
-   `final_size`, `peak_frac` and the actual surrogate stages.
+   may illustrate a point, never carry the notebook. A notebook of Tesela reads the fields of its
+   cases through the product's pipeline and runs the methods of the engine `teselado` and of that pipeline on them.
 3. **Explains before and after.** Before each step: what it does, why, the equation with its source when there is one, and
    what to look for. After each figure or table: what it shows, what it does not show, and what follows from it.
 4. **Argues with figures.** Figures and tables carry the results, not print statements: at least two figures at level 1 and
@@ -40,8 +40,8 @@ What every notebook of a product does:
    notebook holds at most one reproduction check, and it never counts as the lesson.
 8. **Shows the published methods by running them.** A level 3 notebook runs the current published method (the package's
    implementation or a pinned reference implementation) on the same data as the product's method, and compares the two with
-   numbers and a figure. The example's level 3 notebook runs SciPy's RK45 and DOP853 (pinned in `notebooks/requirements.txt`)
-   on the engine's cases and compares error against step and against cost. A level 4 notebook measures the claim it
+   numbers and a figure. A level 3 notebook of Tesela runs the published
+   error-bounded coders SZ3, ZFP and SPERR on the same fields as its other coders and compares rate and error. A level 4 notebook measures the claim it
    demonstrates, including the case where the published method fails. Each method is called by its name, never by its
    tier (section 4).
 9. **Reads as code a practitioner would write.** One idea per cell, at most 30 lines of logic, one statement per line, lines
@@ -52,12 +52,12 @@ What every notebook of a product does:
 
 ### The measured floors
 
-The 2026-11-02 whole-tool content bar is mandatory alongside the structural guard. Run both `scripts/check_notebooks.py` and `scripts/check_notebook_depth.py --report`; execution and independent reading remain separate release checks. `notebooks/coverage.json` maps every actual SDD method, catalog contract, stage and method package to lessons present in both languages. The example adds a level 2 lesson on the actual four-term surrogate, including features, temporary training, held-out evaluation, provenance, export responsibilities and omitted-input limits. It claims no scientific novelty or forecasting qualification.
-
+The 2026-11-02 whole-tool content bar is mandatory alongside the structural guard. Run both `scripts/check_notebooks.py` and `scripts/check_notebook_depth.py --report`; execution and independent reading remain separate release checks. `notebooks/coverage.json` maps every actual SDD method, catalog contract, stage and method package to lessons present in both languages. In Tesela it covers every method of
+the ladder, every active contract of the catalog, every pipeline stage and the package `teselado`.
 
 `scripts/check_notebooks.py` enforces these from template 0.12.000, statically, on the committed cells and outputs; the
 thresholds are in `scripts/notebook_bar.json`. A finding names the notebook, the measure, the value and the floor (for
-example `notebooks/en/01-x/02-y.ipynb: bar: method cells 2, the floor at level 2 is 5`). The floors catch the failure
+example `notebooks/en/<topic>/<notebook>.ipynb: bar: method cells 2, the floor at level 2 is 5`). The floors catch the failure
 described above; they do not certify a lesson, the review does.
 
 | Measure, per notebook | Level 1 | Levels 2 to 4 |
@@ -188,7 +188,7 @@ sections, in this order, named in the tree's language:
   section 0, Felipe 2026-10-30). "State of the art", "beyond the state of the art", "classical approach", SOTA, the
   claim ids `BS-<n>` and their Spanish forms sort the methods in the SDD and the gates; they are never a title, a
   heading, a section or a file name of a notebook or an index, and never appear in its prose, its code comments, the text in its code
-  (plot titles, labels, legends) or its printed output. Name each method ("SciPy's RK45", "Dormand and Prince");
+  (plot titles, labels, legends) or its printed output. Name each method ("SZ3", "the Lorenzo predictor");
   only a cited title in References keeps its own words. `scripts/check_internal_names.py` fails a notebook, an index,
   a manuscript source, a manuscript title, the README or an app string that uses them.
 - **Setup:** the install line in a markdown code block with the exact pins of `notebooks/requirements.txt`
@@ -205,10 +205,11 @@ sections, in this order, named in the tree's language:
   and `/srv/`, in a cell or an output. It cannot know a user name or a host name: the template holds no list of them, so a
   product reads its notebooks' outputs for them before a release.
 - **Method:** each equation in markdown with its source (DOI or URL), then run through the product's package, one step per
-  cell. A method is imported and never defined in a notebook, an oracle included: the example's final-size solver is
-  `final_size` of `data-pipeline/pipeline/oracles.py`, which shares no code with the engine, and the check refuses a cell that
-  defines a name the engine (`model/`) or the oracles module already define. The example imports the pipeline by path (`data-pipeline/`) because it publishes no package; a product imports its
-  own PyPI package.
+  cell. A method is imported and never defined in a notebook, an oracle included: the oracles of Tesela (a constant field and
+  an affine ramp) live in `data-pipeline/pipeline/oracles.py`, which shares no code with the engine, and the check
+  refuses a cell that defines a name the model modules (`data-pipeline/pipeline/model/`) or the oracles module already define. The notebooks of Tesela
+  install the published package `teselado` (`pip install "teselado[codecs,learned]"`, with the version pinned in
+  `notebooks/requirements.txt`) and import the product's pipeline by path (`data-pipeline/`).
 - **Step by step:** every code cell is directly preceded by a markdown cell that says what it does and why, and carries at
   least one comment line. One idea per cell, one statement per line, at most 30 lines of logic and 120 characters a line.
 - **Results** interprets every figure and table: what it shows, what a validator concludes, what it does not show. Its first
@@ -246,7 +247,7 @@ language carry the same level, packages, data, beyond claims, methods and the sa
 ```bash
 ./scripts/setup.sh --notebooks             # .venv-notebooks from notebooks/requirements.txt (setup.ps1 -Notebooks on Windows)
 python scripts/run_notebooks.py            # every notebook, top to bottom, fresh kernel, outputs written in place
-python scripts/run_notebooks.py --only notebooks/en/01-getting-started/01-the-problem-and-the-data.ipynb
+python scripts/run_notebooks.py --only notebooks/en/<topic>/<notebook>.ipynb
 python scripts/run_notebooks.py --check --tmp DIR   # executes copies under the temp root DIR (or CAOS_TEMP_ROOT), writes nothing, fails on any error
 python scripts/check_notebooks.py          # the static check
 python scripts/check_readme_areas.py       # the README by areas

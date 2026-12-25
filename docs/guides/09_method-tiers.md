@@ -2,9 +2,11 @@
 
 Every CAOS product implements, for the problem it covers, three tiers of methods, none optional, and keeps its results
 on Zenodo. The rule is CAOS_MANAGE `conventions/method-tiers-and-manuscripts.md` (Felipe, 2026-10-28); this guide is how a
-product applies it, and the gates below fail a product that does not. The template's own SIR example is the one tree that
+product applies it, and the gates below fail a product that does not. The template is the one tree that
 may keep a single beyond-the-state-of-the-art line, `None claimed.`, because `.template-source` marks it as the template
-(`instantiate.py` deletes that file, and a product is held to the whole rule from its first commit).
+(`instantiate.py` deletes that file, so Tesela, like every product, is held to the whole rule from its first commit). The
+method ladder of Tesela, with the tier and the criterion of each row, is in
+[the software design document](../design/SDD.md).
 
 ## The three tiers
 
@@ -23,8 +25,8 @@ method by its own name, and the benchmark compares them.
 "Classical", "state of the art", "beyond the state of the art", SOTA, the ids `M-<n>` and `BS-<n>` and "tier" sort the
 methods here, in the SDD, the plans and the gates. They never reach a reader (from 0.14.000; CAOS_MANAGE
 `conventions/method-tiers-and-manuscripts.md` section 0, Felipe 2026-10-30): no manuscript, notebook, index, README,
-page, section, tab, chart, label, post or file name is titled or worded with them. A reader sees each method by its name ("Bond's
-work index", "SciPy's RK45"); a manuscript puts the published methods under Related work and the product's own under
+page, section, tab, chart, label, post or file name is titled or worded with them. A reader sees each method by its name ("the Lorenzo
+predictor", "SZ3"); a manuscript puts the published methods under Related work and the product's own under
 Method; a notebook uses the sections `Comparison` and `Evidence`. `scripts/check_internal_names.py` fails a product that
 lets them through, and CAOS_MANAGE `tools/zenodo/check_manuscript_voice.py` refuses such a manuscript before its DOI.
 
@@ -42,9 +44,9 @@ The method ladder is a table, one row per method, and the `tier` column says whi
 
 | id | tier | method | acceptance criterion | gate |
 |---|---|---|---|---|
-| M-1 | classical | the established method | one measurable criterion | `tests/test_x.py::test_classical` |
-| M-2 | sota | the current solution | one measurable criterion | `notebooks/en/01-topic/03-rk45-against-the-engine.ipynb` |
-| BS-1 | beyond | the product's own proposal | the criterion that confirms or refutes the hypothesis | `tests/test_x.py::test_beyond` |
+| M-1 | classical | the established method | one measurable criterion | `tests/<file>.py::test_classical` |
+| M-2 | sota | the current solution | one measurable criterion | `notebooks/en/<topic>/<notebook>.ipynb` |
+| BS-1 | beyond | the product's own proposal | the criterion that confirms or refutes the hypothesis | `tests/<file>.py::test_beyond` |
 
 ## Beyond the state of the art
 

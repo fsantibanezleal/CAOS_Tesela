@@ -1,0 +1,106 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 400" role="img">
+<title>One patch seen by three patch coders, each followed by the same residual quantizer</title>
+<desc>An 8 by 8 patch is described by principal-component coefficients, or by a gain and a codeword, or by a polynomial fit; each prediction is then corrected by the same residual quantizer.</desc>
+<style>text{font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif;font-size:13px}.h{font-size:15px;font-weight:600}.sm{font-size:12px}.none{fill:none}.f-bg{fill:#ffffff}.s-bg{stroke:#ffffff}.f-panel{fill:#f6f8fa}.s-panel{stroke:#f6f8fa}.f-line{fill:#d0d7de}.s-line{stroke:#d0d7de}.f-txt{fill:#1f2328}.s-txt{stroke:#1f2328}.f-muted{fill:#59636e}.s-muted{stroke:#59636e}.f-blue{fill:#0969da}.s-blue{stroke:#0969da}.f-green{fill:#1a7f37}.s-green{stroke:#1a7f37}.f-yellow{fill:#9a6700}.s-yellow{stroke:#9a6700}.f-red{fill:#cf222e}.s-red{stroke:#cf222e}@media (prefers-color-scheme: dark){.f-bg{fill:#0d1117}.s-bg{stroke:#0d1117}.f-panel{fill:#161b22}.s-panel{stroke:#161b22}.f-line{fill:#30363d}.s-line{stroke:#30363d}.f-txt{fill:#c9d1d9}.s-txt{stroke:#c9d1d9}.f-muted{fill:#8b949e}.s-muted{stroke:#8b949e}.f-blue{fill:#58a6ff}.s-blue{stroke:#58a6ff}.f-green{fill:#3fb950}.s-green{stroke:#3fb950}.f-yellow{fill:#d29922}.s-yellow{stroke:#d29922}.f-red{fill:#f85149}.s-red{stroke:#f85149}}</style>
+<rect class="f-bg" x="0" y="0" width="900" height="400"/>
+<text class="f-txt h" x="20" y="30" text-anchor="start">One patch x</text>
+<rect class="f-blue" x="30" y="150" width="12" height="12" rx="1" stroke-width="1" fill-opacity="0.263"/>
+<rect class="f-blue" x="43" y="150" width="12" height="12" rx="1" stroke-width="1" fill-opacity="0.333"/>
+<rect class="f-blue" x="56" y="150" width="12" height="12" rx="1" stroke-width="1" fill-opacity="0.432"/>
+<rect class="f-blue" x="69" y="150" width="12" height="12" rx="1" stroke-width="1" fill-opacity="0.528"/>
+<rect class="f-blue" x="82" y="150" width="12" height="12" rx="1" stroke-width="1" fill-opacity="0.578"/>
+<rect class="f-blue" x="95" y="150" width="12" height="12" rx="1" stroke-width="1" fill-opacity="0.555"/>
+<rect class="f-blue" x="108" y="150" width="12" height="12" rx="1" stroke-width="1" fill-opacity="0.473"/>
+<rect class="f-blue" x="121" y="150" width="12" height="12" rx="1" stroke-width="1" fill-opacity="0.37"/>
+<rect class="f-blue" x="30" y="163" width="12" height="12" rx="1" stroke-width="1" fill-opacity="0.293"/>
+<rect class="f-blue" x="43" y="163" width="12" height="12" rx="1" stroke-width="1" fill-opacity="0.399"/>
+<rect class="f-blue" x="56" y="163" width="12" height="12" rx="1" stroke-width="1" fill-opacity="0.545"/>
+<rect class="f-blue" x="69" y="163" width="12" height="12" rx="1" stroke-width="1" fill-opacity="0.688"/>
+<rect class="f-blue" x="82" y="163" width="12" height="12" rx="1" stroke-width="1" fill-opacity="0.763"/>
+<rect class="f-blue" x="95" y="163" width="12" height="12" rx="1" stroke-width="1" fill-opacity="0.729"/>
+<rect class="f-blue" x="108" y="163" width="12" height="12" rx="1" stroke-width="1" fill-opacity="0.606"/>
+<rect class="f-blue" x="121" y="163" width="12" height="12" rx="1" stroke-width="1" fill-opacity="0.454"/>
+<rect class="f-blue" x="30" y="176" width="12" height="12" rx="1" stroke-width="1" fill-opacity="0.313"/>
+<rect class="f-blue" x="43" y="176" width="12" height="12" rx="1" stroke-width="1" fill-opacity="0.441"/>
+<rect class="f-blue" x="56" y="176" width="12" height="12" rx="1" stroke-width="1" fill-opacity="0.618"/>
+<rect class="f-blue" x="69" y="176" width="12" height="12" rx="1" stroke-width="1" fill-opacity="0.792"/>
+<rect class="f-blue" x="82" y="176" width="12" height="12" rx="1" stroke-width="1" fill-opacity="0.883"/>
+<rect class="f-blue" x="95" y="176" width="12" height="12" rx="1" stroke-width="1" fill-opacity="0.842"/>
+<rect class="f-blue" x="108" y="176" width="12" height="12" rx="1" stroke-width="1" fill-opacity="0.693"/>
+<rect class="f-blue" x="121" y="176" width="12" height="12" rx="1" stroke-width="1" fill-opacity="0.508"/>
+<rect class="f-blue" x="30" y="189" width="12" height="12" rx="1" stroke-width="1" fill-opacity="0.312"/>
+<rect class="f-blue" x="43" y="189" width="12" height="12" rx="1" stroke-width="1" fill-opacity="0.439"/>
+<rect class="f-blue" x="56" y="189" width="12" height="12" rx="1" stroke-width="1" fill-opacity="0.614"/>
+<rect class="f-blue" x="69" y="189" width="12" height="12" rx="1" stroke-width="1" fill-opacity="0.786"/>
+<rect class="f-blue" x="82" y="189" width="12" height="12" rx="1" stroke-width="1" fill-opacity="0.876"/>
+<rect class="f-blue" x="95" y="189" width="12" height="12" rx="1" stroke-width="1" fill-opacity="0.836"/>
+<rect class="f-blue" x="108" y="189" width="12" height="12" rx="1" stroke-width="1" fill-opacity="0.688"/>
+<rect class="f-blue" x="121" y="189" width="12" height="12" rx="1" stroke-width="1" fill-opacity="0.505"/>
+<rect class="f-blue" x="30" y="202" width="12" height="12" rx="1" stroke-width="1" fill-opacity="0.291"/>
+<rect class="f-blue" x="43" y="202" width="12" height="12" rx="1" stroke-width="1" fill-opacity="0.393"/>
+<rect class="f-blue" x="56" y="202" width="12" height="12" rx="1" stroke-width="1" fill-opacity="0.534"/>
+<rect class="f-blue" x="69" y="202" width="12" height="12" rx="1" stroke-width="1" fill-opacity="0.673"/>
+<rect class="f-blue" x="82" y="202" width="12" height="12" rx="1" stroke-width="1" fill-opacity="0.746"/>
+<rect class="f-blue" x="95" y="202" width="12" height="12" rx="1" stroke-width="1" fill-opacity="0.713"/>
+<rect class="f-blue" x="108" y="202" width="12" height="12" rx="1" stroke-width="1" fill-opacity="0.594"/>
+<rect class="f-blue" x="121" y="202" width="12" height="12" rx="1" stroke-width="1" fill-opacity="0.446"/>
+<rect class="f-blue" x="30" y="215" width="12" height="12" rx="1" stroke-width="1" fill-opacity="0.26"/>
+<rect class="f-blue" x="43" y="215" width="12" height="12" rx="1" stroke-width="1" fill-opacity="0.327"/>
+<rect class="f-blue" x="56" y="215" width="12" height="12" rx="1" stroke-width="1" fill-opacity="0.42"/>
+<rect class="f-blue" x="69" y="215" width="12" height="12" rx="1" stroke-width="1" fill-opacity="0.511"/>
+<rect class="f-blue" x="82" y="215" width="12" height="12" rx="1" stroke-width="1" fill-opacity="0.559"/>
+<rect class="f-blue" x="95" y="215" width="12" height="12" rx="1" stroke-width="1" fill-opacity="0.538"/>
+<rect class="f-blue" x="108" y="215" width="12" height="12" rx="1" stroke-width="1" fill-opacity="0.459"/>
+<rect class="f-blue" x="121" y="215" width="12" height="12" rx="1" stroke-width="1" fill-opacity="0.362"/>
+<rect class="f-blue" x="30" y="228" width="12" height="12" rx="1" stroke-width="1" fill-opacity="0.232"/>
+<rect class="f-blue" x="43" y="228" width="12" height="12" rx="1" stroke-width="1" fill-opacity="0.268"/>
+<rect class="f-blue" x="56" y="228" width="12" height="12" rx="1" stroke-width="1" fill-opacity="0.318"/>
+<rect class="f-blue" x="69" y="228" width="12" height="12" rx="1" stroke-width="1" fill-opacity="0.367"/>
+<rect class="f-blue" x="82" y="228" width="12" height="12" rx="1" stroke-width="1" fill-opacity="0.393"/>
+<rect class="f-blue" x="95" y="228" width="12" height="12" rx="1" stroke-width="1" fill-opacity="0.381"/>
+<rect class="f-blue" x="108" y="228" width="12" height="12" rx="1" stroke-width="1" fill-opacity="0.339"/>
+<rect class="f-blue" x="121" y="228" width="12" height="12" rx="1" stroke-width="1" fill-opacity="0.287"/>
+<rect class="f-blue" x="30" y="241" width="12" height="12" rx="1" stroke-width="1" fill-opacity="0.214"/>
+<rect class="f-blue" x="43" y="241" width="12" height="12" rx="1" stroke-width="1" fill-opacity="0.23"/>
+<rect class="f-blue" x="56" y="241" width="12" height="12" rx="1" stroke-width="1" fill-opacity="0.252"/>
+<rect class="f-blue" x="69" y="241" width="12" height="12" rx="1" stroke-width="1" fill-opacity="0.273"/>
+<rect class="f-blue" x="82" y="241" width="12" height="12" rx="1" stroke-width="1" fill-opacity="0.284"/>
+<rect class="f-blue" x="95" y="241" width="12" height="12" rx="1" stroke-width="1" fill-opacity="0.279"/>
+<rect class="f-blue" x="108" y="241" width="12" height="12" rx="1" stroke-width="1" fill-opacity="0.261"/>
+<rect class="f-blue" x="121" y="241" width="12" height="12" rx="1" stroke-width="1" fill-opacity="0.238"/>
+<line class="s-muted" x1="140" y1="180" x2="177.813" y2="76.0147" stroke-width="1.6"/>
+<polygon class="f-muted" points="180.00,70.00 174.27,75.58 180.81,77.96"/>
+<line class="s-muted" x1="140" y1="200" x2="173.791" y2="191.552" stroke-width="1.6"/>
+<polygon class="f-muted" points="180.00,190.00 172.17,188.37 173.86,195.12"/>
+<line class="s-muted" x1="140" y1="220" x2="177.401" y2="304.152" stroke-width="1.6"/>
+<polygon class="f-muted" points="180.00,310.00 180.25,302.00 173.89,304.83"/>
+<rect class="f-panel s-green" x="190" y="30" width="300" height="90" rx="4" stroke-width="1.6" fill-opacity="1"/>
+<text class="f-txt h" x="205" y="56" text-anchor="start">Principal components</text>
+<text class="f-muted sm" x="205" y="82" text-anchor="start">c = rint( B_k^T (x - m) / s )</text>
+<text class="f-green sm" x="205" y="104" text-anchor="start">prediction p</text>
+<line class="s-muted" x1="495" y1="75" x2="556.952" y2="189.373" stroke-width="1.6"/>
+<polygon class="f-muted" points="560.00,195.00 559.63,187.01 553.51,190.32"/>
+<rect class="f-panel s-yellow" x="190" y="150" width="300" height="90" rx="4" stroke-width="1.6" fill-opacity="1"/>
+<text class="f-txt h" x="205" y="176" text-anchor="start">Shape-gain VQ</text>
+<text class="f-muted sm" x="205" y="202" text-anchor="start">gain g / (eps P), codeword index j</text>
+<text class="f-yellow sm" x="205" y="224" text-anchor="start">prediction p</text>
+<line class="s-muted" x1="495" y1="195" x2="553.6" y2="195" stroke-width="1.6"/>
+<polygon class="f-muted" points="560.00,195.00 552.80,191.52 552.80,198.48"/>
+<rect class="f-panel s-blue" x="190" y="270" width="300" height="90" rx="4" stroke-width="1.6" fill-opacity="1"/>
+<text class="f-txt h" x="205" y="296" text-anchor="start">Legendre fit</text>
+<text class="f-muted sm" x="205" y="322" text-anchor="start">a = Q^T v, step eps sqrt(n) / 4</text>
+<text class="f-blue sm" x="205" y="344" text-anchor="start">prediction p</text>
+<line class="s-muted" x1="495" y1="315" x2="556.952" y2="200.627" stroke-width="1.6"/>
+<polygon class="f-muted" points="560.00,195.00 553.51,199.68 559.63,202.99"/>
+<rect class="f-panel s-red" x="565" y="160" width="150" height="70" rx="4" stroke-width="1.4" fill-opacity="1"/>
+<text class="f-txt " x="640" y="191" text-anchor="middle">residual u - p</text>
+<text class="f-muted " x="640" y="208" text-anchor="middle">bins of width 2 eps</text>
+<line class="s-muted" x1="718" y1="195" x2="743.6" y2="195" stroke-width="1.6"/>
+<polygon class="f-muted" points="750.00,195.00 742.80,191.52 742.80,198.48"/>
+<rect class="f-panel s-green" x="755" y="160" width="130" height="70" rx="4" stroke-width="1.4" fill-opacity="1"/>
+<text class="f-txt " x="820" y="191" text-anchor="middle">decoded</text>
+<text class="f-muted " x="820" y="208" text-anchor="middle">error at most eps</text>
+<text class="f-muted sm" x="565" y="270" text-anchor="start">same step for all three:</text>
+<text class="f-txt sm" x="565" y="290" text-anchor="start">q = rint((u - p) / 2 eps)</text>
+<text class="f-muted sm" x="20" y="388" text-anchor="start">Schematic: the patch values are illustrative.</text>
+</svg>

@@ -1,0 +1,154 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 750" role="img">
+<title>The contracts of Tesela with their producers and consumers</title>
+<desc>Fourteen contracts in four groups (inputs, coding and models, results, published documents), each with the producer on the left and the consumers on the right.</desc>
+<style>text{font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif;font-size:13px}.h{font-size:15px;font-weight:600}.sm{font-size:12px}.none{fill:none}.f-bg{fill:#ffffff}.s-bg{stroke:#ffffff}.f-panel{fill:#f6f8fa}.s-panel{stroke:#f6f8fa}.f-line{fill:#d0d7de}.s-line{stroke:#d0d7de}.f-txt{fill:#1f2328}.s-txt{stroke:#1f2328}.f-muted{fill:#59636e}.s-muted{stroke:#59636e}.f-blue{fill:#0969da}.s-blue{stroke:#0969da}.f-green{fill:#1a7f37}.s-green{stroke:#1a7f37}.f-yellow{fill:#9a6700}.s-yellow{stroke:#9a6700}.f-red{fill:#cf222e}.s-red{stroke:#cf222e}@media (prefers-color-scheme: dark){.f-bg{fill:#0d1117}.s-bg{stroke:#0d1117}.f-panel{fill:#161b22}.s-panel{stroke:#161b22}.f-line{fill:#30363d}.s-line{stroke:#30363d}.f-txt{fill:#c9d1d9}.s-txt{stroke:#c9d1d9}.f-muted{fill:#8b949e}.s-muted{stroke:#8b949e}.f-blue{fill:#58a6ff}.s-blue{stroke:#58a6ff}.f-green{fill:#3fb950}.s-green{stroke:#3fb950}.f-yellow{fill:#d29922}.s-yellow{stroke:#d29922}.f-red{fill:#f85149}.s-red{stroke:#f85149}}</style>
+<rect class="f-bg" x="0" y="0" width="900" height="750"/>
+<text class="f-txt h" x="30" y="30" text-anchor="start">Producers, contracts and consumers</text>
+<text class="f-muted" x="160" y="60" text-anchor="middle">Producer</text>
+<text class="f-muted" x="450" y="60" text-anchor="middle">Contract</text>
+<text class="f-muted" x="740" y="60" text-anchor="middle">Consumers</text>
+<text class="f-txt h" x="30" y="88" text-anchor="start">Inputs</text>
+<rect class="f-panel s-line" x="30" y="98" width="260" height="30" rx="6" stroke-width="1.5"/>
+<text class="f-txt sm" x="160" y="118" text-anchor="middle">ingest</text>
+<rect class="f-panel s-blue" x="340" y="98" width="220" height="30" rx="6" stroke-width="1.5"/>
+<text class="f-txt" x="450" y="118" text-anchor="middle">source-manifest</text>
+<rect class="f-panel s-line" x="610" y="98" width="260" height="30" rx="6" stroke-width="1.5"/>
+<text class="f-txt sm" x="740" y="118" text-anchor="middle">ingest, split</text>
+<line class="s-muted" x1="292" y1="113" x2="338" y2="113" stroke-width="1.5"/>
+<polygon class="f-muted" points="338,113 330,109 330,117"/>
+<line class="s-muted" x1="562" y1="113" x2="608" y2="113" stroke-width="1.5"/>
+<polygon class="f-muted" points="608,113 600,109 600,117"/>
+<rect class="f-panel s-line" x="30" y="136" width="260" height="30" rx="6" stroke-width="1.5"/>
+<text class="f-txt sm" x="160" y="156" text-anchor="middle">split</text>
+<rect class="f-panel s-blue" x="340" y="136" width="220" height="30" rx="6" stroke-width="1.5"/>
+<text class="f-txt" x="450" y="156" text-anchor="middle">split-manifest</text>
+<rect class="f-panel s-line" x="610" y="136" width="260" height="30" rx="6" stroke-width="1.5"/>
+<text class="f-txt sm" x="740" y="156" text-anchor="middle">preprocess, train, evaluate</text>
+<line class="s-muted" x1="292" y1="151" x2="338" y2="151" stroke-width="1.5"/>
+<polygon class="f-muted" points="338,151 330,147 330,155"/>
+<line class="s-muted" x1="562" y1="151" x2="608" y2="151" stroke-width="1.5"/>
+<polygon class="f-muted" points="608,151 600,147 600,155"/>
+<rect class="f-panel s-line" x="30" y="174" width="260" height="30" rx="6" stroke-width="1.5"/>
+<text class="f-txt sm" x="160" y="194" text-anchor="middle">preprocess</text>
+<rect class="f-panel s-blue" x="340" y="174" width="220" height="30" rx="6" stroke-width="1.5"/>
+<text class="f-txt" x="450" y="194" text-anchor="middle">field-record</text>
+<rect class="f-panel s-line" x="610" y="174" width="260" height="30" rx="6" stroke-width="1.5"/>
+<text class="f-txt sm" x="740" y="194" text-anchor="middle">stages that read fields</text>
+<line class="s-muted" x1="292" y1="189" x2="338" y2="189" stroke-width="1.5"/>
+<polygon class="f-muted" points="338,189 330,185 330,193"/>
+<line class="s-muted" x1="562" y1="189" x2="608" y2="189" stroke-width="1.5"/>
+<polygon class="f-muted" points="608,189 600,185 600,193"/>
+<text class="f-txt h" x="30" y="236" text-anchor="start">Coding and models</text>
+<rect class="f-panel s-line" x="30" y="246" width="260" height="30" rx="6" stroke-width="1.5"/>
+<text class="f-txt sm" x="160" y="266" text-anchor="middle">engine teselado</text>
+<rect class="f-panel s-blue" x="340" y="246" width="220" height="30" rx="6" stroke-width="1.5"/>
+<text class="f-txt" x="450" y="266" text-anchor="middle">description-container</text>
+<rect class="f-panel s-line" x="610" y="246" width="260" height="30" rx="6" stroke-width="1.5"/>
+<text class="f-txt sm" x="740" y="266" text-anchor="middle">evaluate, export, web</text>
+<line class="s-muted" x1="292" y1="261" x2="338" y2="261" stroke-width="1.5"/>
+<polygon class="f-muted" points="338,261 330,257 330,265"/>
+<line class="s-muted" x1="562" y1="261" x2="608" y2="261" stroke-width="1.5"/>
+<polygon class="f-muted" points="608,261 600,257 600,265"/>
+<rect class="f-panel s-line" x="30" y="284" width="260" height="30" rx="6" stroke-width="1.5"/>
+<text class="f-txt sm" x="160" y="304" text-anchor="middle">train</text>
+<rect class="f-panel s-blue" x="340" y="284" width="220" height="30" rx="6" stroke-width="1.5"/>
+<text class="f-txt" x="450" y="304" text-anchor="middle">tokenizer</text>
+<rect class="f-panel s-line" x="610" y="284" width="260" height="30" rx="6" stroke-width="1.5"/>
+<text class="f-txt sm" x="740" y="304" text-anchor="middle">infer, matrix</text>
+<line class="s-muted" x1="292" y1="299" x2="338" y2="299" stroke-width="1.5"/>
+<polygon class="f-muted" points="338,299 330,295 330,303"/>
+<line class="s-muted" x1="562" y1="299" x2="608" y2="299" stroke-width="1.5"/>
+<polygon class="f-muted" points="608,299 600,295 600,303"/>
+<text class="f-txt h" x="30" y="346" text-anchor="start">Results</text>
+<rect class="f-panel s-line" x="30" y="356" width="260" height="30" rx="6" stroke-width="1.5"/>
+<text class="f-txt sm" x="160" y="376" text-anchor="middle">evaluate</text>
+<rect class="f-panel s-blue" x="340" y="356" width="220" height="30" rx="6" stroke-width="1.5"/>
+<text class="f-txt" x="450" y="376" text-anchor="middle">result-record</text>
+<rect class="f-panel s-line" x="610" y="356" width="260" height="30" rx="6" stroke-width="1.5"/>
+<text class="f-txt sm" x="740" y="376" text-anchor="middle">export</text>
+<line class="s-muted" x1="292" y1="371" x2="338" y2="371" stroke-width="1.5"/>
+<polygon class="f-muted" points="338,371 330,367 330,375"/>
+<line class="s-muted" x1="562" y1="371" x2="608" y2="371" stroke-width="1.5"/>
+<polygon class="f-muted" points="608,371 600,367 600,375"/>
+<rect class="f-panel s-line" x="30" y="394" width="260" height="30" rx="6" stroke-width="1.5"/>
+<text class="f-txt sm" x="160" y="414" text-anchor="middle">export</text>
+<rect class="f-panel s-blue" x="340" y="394" width="220" height="30" rx="6" stroke-width="1.5"/>
+<text class="f-txt" x="450" y="414" text-anchor="middle">method-matrix</text>
+<rect class="f-panel s-line" x="610" y="394" width="260" height="30" rx="6" stroke-width="1.5"/>
+<text class="f-txt sm" x="740" y="414" text-anchor="middle">web, API</text>
+<line class="s-muted" x1="292" y1="409" x2="338" y2="409" stroke-width="1.5"/>
+<polygon class="f-muted" points="338,409 330,405 330,413"/>
+<line class="s-muted" x1="562" y1="409" x2="608" y2="409" stroke-width="1.5"/>
+<polygon class="f-muted" points="608,409 600,405 600,413"/>
+<text class="f-txt h" x="30" y="456" text-anchor="start">Published documents</text>
+<rect class="f-panel s-line" x="30" y="466" width="260" height="30" rx="6" stroke-width="1.5"/>
+<text class="f-txt sm" x="160" y="486" text-anchor="middle">manifest writer</text>
+<rect class="f-panel s-blue" x="340" y="466" width="220" height="30" rx="6" stroke-width="1.5"/>
+<text class="f-txt" x="450" y="486" text-anchor="middle">case-index</text>
+<rect class="f-panel s-line" x="610" y="466" width="260" height="30" rx="6" stroke-width="1.5"/>
+<text class="f-txt sm" x="740" y="486" text-anchor="middle">web, API</text>
+<line class="s-muted" x1="292" y1="481" x2="338" y2="481" stroke-width="1.5"/>
+<polygon class="f-muted" points="338,481 330,477 330,485"/>
+<line class="s-muted" x1="562" y1="481" x2="608" y2="481" stroke-width="1.5"/>
+<polygon class="f-muted" points="608,481 600,477 600,485"/>
+<rect class="f-panel s-line" x="30" y="504" width="260" height="30" rx="6" stroke-width="1.5"/>
+<text class="f-txt sm" x="160" y="524" text-anchor="middle">manifest writer</text>
+<rect class="f-panel s-blue" x="340" y="504" width="220" height="30" rx="6" stroke-width="1.5"/>
+<text class="f-txt" x="450" y="524" text-anchor="middle">case-manifest</text>
+<rect class="f-panel s-line" x="610" y="504" width="260" height="30" rx="6" stroke-width="1.5"/>
+<text class="f-txt sm" x="740" y="524" text-anchor="middle">web, API</text>
+<line class="s-muted" x1="292" y1="519" x2="338" y2="519" stroke-width="1.5"/>
+<polygon class="f-muted" points="338,519 330,515 330,523"/>
+<line class="s-muted" x1="562" y1="519" x2="608" y2="519" stroke-width="1.5"/>
+<polygon class="f-muted" points="608,519 600,515 600,523"/>
+<rect class="f-panel s-line" x="30" y="542" width="260" height="30" rx="6" stroke-width="1.5"/>
+<text class="f-txt sm" x="160" y="562" text-anchor="middle">export</text>
+<rect class="f-panel s-blue" x="340" y="542" width="220" height="30" rx="6" stroke-width="1.5"/>
+<text class="f-txt" x="450" y="562" text-anchor="middle">case-bundle</text>
+<rect class="f-panel s-line" x="610" y="542" width="260" height="30" rx="6" stroke-width="1.5"/>
+<text class="f-txt sm" x="740" y="562" text-anchor="middle">web</text>
+<line class="s-muted" x1="292" y1="557" x2="338" y2="557" stroke-width="1.5"/>
+<polygon class="f-muted" points="338,557 330,553 330,561"/>
+<line class="s-muted" x1="562" y1="557" x2="608" y2="557" stroke-width="1.5"/>
+<polygon class="f-muted" points="608,557 600,553 600,561"/>
+<rect class="f-panel s-line" x="30" y="580" width="260" height="30" rx="6" stroke-width="1.5"/>
+<text class="f-txt sm" x="160" y="600" text-anchor="middle">export</text>
+<rect class="f-panel s-blue" x="340" y="580" width="220" height="30" rx="6" stroke-width="1.5"/>
+<text class="f-txt" x="450" y="600" text-anchor="middle">recovery-fixture</text>
+<rect class="f-panel s-line" x="610" y="580" width="260" height="30" rx="6" stroke-width="1.5"/>
+<text class="f-txt sm" x="740" y="600" text-anchor="middle">web engine</text>
+<line class="s-muted" x1="292" y1="595" x2="338" y2="595" stroke-width="1.5"/>
+<polygon class="f-muted" points="338,595 330,591 330,599"/>
+<line class="s-muted" x1="562" y1="595" x2="608" y2="595" stroke-width="1.5"/>
+<polygon class="f-muted" points="608,595 600,591 600,599"/>
+<rect class="f-panel s-line" x="30" y="618" width="260" height="30" rx="6" stroke-width="1.5"/>
+<text class="f-txt sm" x="160" y="638" text-anchor="middle">tolerance</text>
+<rect class="f-panel s-blue" x="340" y="618" width="220" height="30" rx="6" stroke-width="1.5"/>
+<text class="f-txt" x="450" y="638" text-anchor="middle">tolerance-sweep</text>
+<rect class="f-panel s-line" x="610" y="618" width="260" height="30" rx="6" stroke-width="1.5"/>
+<text class="f-txt sm" x="740" y="638" text-anchor="middle">web</text>
+<line class="s-muted" x1="292" y1="633" x2="338" y2="633" stroke-width="1.5"/>
+<polygon class="f-muted" points="338,633 330,629 330,637"/>
+<line class="s-muted" x1="562" y1="633" x2="608" y2="633" stroke-width="1.5"/>
+<polygon class="f-muted" points="608,633 600,629 600,637"/>
+<rect class="f-panel s-line" x="30" y="656" width="260" height="30" rx="6" stroke-width="1.5"/>
+<text class="f-txt sm" x="160" y="676" text-anchor="middle">readiness writer</text>
+<rect class="f-panel s-blue" x="340" y="656" width="220" height="30" rx="6" stroke-width="1.5"/>
+<text class="f-txt" x="450" y="676" text-anchor="middle">readiness</text>
+<rect class="f-panel s-line" x="610" y="656" width="260" height="30" rx="6" stroke-width="1.5"/>
+<text class="f-txt sm" x="740" y="676" text-anchor="middle">web, API</text>
+<line class="s-muted" x1="292" y1="671" x2="338" y2="671" stroke-width="1.5"/>
+<polygon class="f-muted" points="338,671 330,667 330,675"/>
+<line class="s-muted" x1="562" y1="671" x2="608" y2="671" stroke-width="1.5"/>
+<polygon class="f-muted" points="608,671 600,667 600,675"/>
+<rect class="f-panel s-line" x="30" y="694" width="260" height="30" rx="6" stroke-width="1.5"/>
+<text class="f-txt sm" x="160" y="714" text-anchor="middle">app/</text>
+<rect class="f-panel s-blue" x="340" y="694" width="220" height="30" rx="6" stroke-width="1.5"/>
+<text class="f-txt" x="450" y="714" text-anchor="middle">api</text>
+<rect class="f-panel s-line" x="610" y="694" width="260" height="30" rx="6" stroke-width="1.5"/>
+<text class="f-txt sm" x="740" y="714" text-anchor="middle">web</text>
+<line class="s-muted" x1="292" y1="709" x2="338" y2="709" stroke-width="1.5"/>
+<polygon class="f-muted" points="338,709 330,705 330,713"/>
+<line class="s-muted" x1="562" y1="709" x2="608" y2="709" stroke-width="1.5"/>
+<polygon class="f-muted" points="608,709 600,705 600,713"/>
+</svg>

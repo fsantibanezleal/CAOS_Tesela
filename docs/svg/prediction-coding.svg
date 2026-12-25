@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 330" role="img">
+<title>Prediction, error-bounded quantization and entropy coding</title>
+<desc>Left: the two-dimensional Lorenzo stencil predicting one cell from three neighbours. Middle: residual on a number line split into bins of width two eps. Right: a symbol histogram and the coded bytes.</desc>
+<style>text{font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif;font-size:13px}.h{font-size:15px;font-weight:600}.sm{font-size:12px}.none{fill:none}.f-bg{fill:#ffffff}.s-bg{stroke:#ffffff}.f-panel{fill:#f6f8fa}.s-panel{stroke:#f6f8fa}.f-line{fill:#d0d7de}.s-line{stroke:#d0d7de}.f-txt{fill:#1f2328}.s-txt{stroke:#1f2328}.f-muted{fill:#59636e}.s-muted{stroke:#59636e}.f-blue{fill:#0969da}.s-blue{stroke:#0969da}.f-green{fill:#1a7f37}.s-green{stroke:#1a7f37}.f-yellow{fill:#9a6700}.s-yellow{stroke:#9a6700}.f-red{fill:#cf222e}.s-red{stroke:#cf222e}@media (prefers-color-scheme: dark){.f-bg{fill:#0d1117}.s-bg{stroke:#0d1117}.f-panel{fill:#161b22}.s-panel{stroke:#161b22}.f-line{fill:#30363d}.s-line{stroke:#30363d}.f-txt{fill:#c9d1d9}.s-txt{stroke:#c9d1d9}.f-muted{fill:#8b949e}.s-muted{stroke:#8b949e}.f-blue{fill:#58a6ff}.s-blue{stroke:#58a6ff}.f-green{fill:#3fb950}.s-green{stroke:#3fb950}.f-yellow{fill:#d29922}.s-yellow{stroke:#d29922}.f-red{fill:#f85149}.s-red{stroke:#f85149}}</style>
+<rect class="f-bg" x="0" y="0" width="900" height="330"/>
+<text class="f-txt h" x="20" y="28" text-anchor="start">1. Predict (Lorenzo, 2D)</text>
+<rect class="f-panel s-yellow" x="60" y="60" width="70" height="70" rx="4" stroke-width="2" fill-opacity="1"/>
+<text class="f-yellow h" x="95" y="92" text-anchor="middle">-</text>
+<text class="f-muted sm" x="95" y="114" text-anchor="middle">v(i-1,j-1)</text>
+<rect class="f-panel s-green" x="130" y="60" width="70" height="70" rx="4" stroke-width="2" fill-opacity="1"/>
+<text class="f-green h" x="165" y="92" text-anchor="middle">+</text>
+<text class="f-muted sm" x="165" y="114" text-anchor="middle">v(i-1,j)</text>
+<rect class="f-panel s-green" x="60" y="130" width="70" height="70" rx="4" stroke-width="2" fill-opacity="1"/>
+<text class="f-green h" x="95" y="162" text-anchor="middle">+</text>
+<text class="f-muted sm" x="95" y="184" text-anchor="middle">v(i,j-1)</text>
+<rect class="f-panel s-blue" x="130" y="130" width="70" height="70" rx="4" stroke-width="2" fill-opacity="1"/>
+<text class="f-blue h" x="165" y="162" text-anchor="middle">?</text>
+<text class="f-muted sm" x="165" y="184" text-anchor="middle">predict</text>
+<text class="f-txt sm" x="20" y="235" text-anchor="start">p = v(i,j-1) + v(i-1,j) - v(i-1,j-1)</text>
+<line class="s-muted" x1="215" y1="130" x2="265.6" y2="130" stroke-width="1.6"/>
+<polygon class="f-muted" points="272.00,130.00 264.80,126.52 264.80,133.48"/>
+<text class="f-txt h" x="330" y="28" text-anchor="start">2. Quantize the residual</text>
+<rect class="f-panel s-line" x="278" y="105" width="62" height="50" rx="4" stroke-width="1" fill-opacity="1"/>
+<text class="f-muted sm" x="309" y="175" text-anchor="middle">q=-1</text>
+<rect class="f-bg s-line" x="340" y="105" width="62" height="50" rx="4" stroke-width="1" fill-opacity="1"/>
+<text class="f-muted sm" x="371" y="175" text-anchor="middle">q=0</text>
+<rect class="f-panel s-line" x="402" y="105" width="62" height="50" rx="4" stroke-width="1" fill-opacity="1"/>
+<text class="f-muted sm" x="433" y="175" text-anchor="middle">q=1</text>
+<rect class="f-bg s-line" x="464" y="105" width="62" height="50" rx="4" stroke-width="1" fill-opacity="1"/>
+<text class="f-muted sm" x="495" y="175" text-anchor="middle">q=2</text>
+<rect class="f-panel s-line" x="526" y="105" width="62" height="50" rx="4" stroke-width="1" fill-opacity="1"/>
+<text class="f-muted sm" x="557" y="175" text-anchor="middle">q=3</text>
+<line class="s-muted" x1="278" y1="130" x2="588" y2="130" stroke-width="1"/>
+<circle class="f-red" cx="516.7" cy="130" r="5"/>
+<circle class="f-green" cx="495" cy="130" r="5"/>
+<text class="f-red sm" x="516.7" y="95" text-anchor="middle">residual</text>
+<text class="f-muted sm" x="340" y="205" text-anchor="start">bin width 2 eps; decoded at the bin centre (green)</text>
+<text class="f-green sm" x="340" y="225" text-anchor="start">error at most eps</text>
+<line class="s-muted" x1="640" y1="130" x2="671.6" y2="130" stroke-width="1.6"/>
+<polygon class="f-muted" points="678.00,130.00 670.80,126.52 670.80,133.48"/>
+<text class="f-txt h" x="690" y="28" text-anchor="start">3. Entropy code</text>
+<rect class="f-blue" x="695" y="176" width="26" height="14" rx="1" stroke-width="1" fill-opacity="0.8"/>
+<text class="f-muted sm" x="708" y="208" text-anchor="middle">-2</text>
+<rect class="f-blue" x="729" y="156" width="26" height="34" rx="1" stroke-width="1" fill-opacity="0.8"/>
+<text class="f-muted sm" x="742" y="208" text-anchor="middle">-1</text>
+<rect class="f-blue" x="763" y="60" width="26" height="130" rx="1" stroke-width="1" fill-opacity="0.8"/>
+<text class="f-muted sm" x="776" y="208" text-anchor="middle">0</text>
+<rect class="f-blue" x="797" y="152" width="26" height="38" rx="1" stroke-width="1" fill-opacity="0.8"/>
+<text class="f-muted sm" x="810" y="208" text-anchor="middle">1</text>
+<rect class="f-blue" x="831" y="174" width="26" height="16" rx="1" stroke-width="1" fill-opacity="0.8"/>
+<text class="f-muted sm" x="844" y="208" text-anchor="middle">2</text>
+<text class="f-muted sm" x="690" y="232" text-anchor="start">table of symbol counts</text>
+<rect class="f-panel s-line" x="690" y="250" width="180" height="34" rx="4" stroke-width="1" fill-opacity="1"/>
+<text class="f-txt sm" x="780" y="272" text-anchor="middle">table + coded bytes</text>
+<text class="f-muted sm" x="20" y="314" text-anchor="start">Schematic: bin and histogram heights are illustrative.</text>
+</svg>
