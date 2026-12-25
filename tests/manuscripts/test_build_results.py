@@ -242,6 +242,94 @@ def test_bound_integral_platform_and_residual_cells_equal_the_matrix(built, src)
     assert line.split(" & ")[3].startswith(tables.fmt(ratio) + " [")
 
 
+def data_rows(text: str, src):
+    """``(block title, case or None, method id, cell)`` of every cell of the method-by-case blocks of a table."""
+    ids = {tables.esc(src.name(m)): m for m in src.methods}
+    title, cases = "", []
+    for line in text.splitlines():
+        if line.startswith(r"\textbf{"):
+            title = line
+        if " & " not in line:
+            continue
+        cells = [c.strip() for c in line.removesuffix(r" \\").split(" & ")]
+        if cells[0] == "Method":
+            cases = [c.split(" (")[0] for c in cells[1:]]
+        elif cells[0] in ids:
+            for case, value in zip(cases, cells[1:]):
+                if case:
+                    yield title, case, ids[cells[0]], value
+
+
+def any_cell(src, case, method, bound, key, scale=1.0):
+    cell = src.cell(case, method, bound)
+    if cell is None:
+        return "not run"
+    if cell["status"] != "measured":
+        return cell["status"].replace("-", " ")
+    if cell[key] is None:
+        return "not measured"
+    if (cell["interval_reason"] or {}).get("en", "").startswith("One held-out field"):
+        return f"{tables.fmt(cell[key]['median'] * scale)} (no interval)"
+    return expected_rate(cell, key, scale)
+
+
+KEY_OF_TITLE = (("Bits per value", "bpv", 1.0), ("Weighted relative", "rel_l2_weighted", 1.0),
+                ("Share of the wavenumbers", "spectrum_kept", 1.0), ("Relative $L_2$", "rel_l2", 1.0),
+                ("PSNR", "psnr", 1.0), ("Encode time", "encode_ms", 1e-3), ("Decode time", "decode_ms", 1e-3))
+
+
+@pytest.mark.parametrize("name", ["tab-rate-e1e-3", "tab-rate-all", "tab-accuracy", "tab-accuracy-all", "tab-timing"])
+def test_every_cell_of_a_method_by_case_table_equals_the_matrix(built, src, name):
+    checked = 0
+    for title, case, method, value in data_rows((built[1] / "tables" / f"{name}.tex").read_text(encoding="utf-8"), src):
+        key, scale = ("bpv", 1.0) if not title else next((k, f) for t, k, f in KEY_OF_TITLE if t in title)
+        found = re.search(r"e1e-[0-9]", title)
+        bound = found.group(0) if found else "e1e-3"
+        assert value == any_cell(src, case, method, bound, key, scale), (name, case, method, bound, key)
+        checked += 1
+    assert checked >= len(src.methods)
+
+
+def test_every_cell_of_the_worst_value_tables_equals_the_matrix(built, src):
+    folder = built[1] / "tables"
+
+    def worst(case, method, key):
+        return tables.fmt(max(src.cell(case, method, b)[key] for b in src.bounds))
+
+    bound_rows = list(data_rows((folder / "tab-bound.tex").read_text(encoding="utf-8"), src))
+    assert len(bound_rows) == len(src.methods)
+    for _, case, method, value in bound_rows:
+        assert value == f"{worst(case, method, 'max_err_over_eps')} (0/0)", method
+    integrals_rows = list(data_rows((folder / "tab-integrals.tex").read_text(encoding="utf-8"), src))
+    assert len(integrals_rows) == len(src.methods)
+    for _, case, method, value in integrals_rows:
+        assert value == worst(case, method, "integral_err_over_tau"), method
+    integrals = (folder / "tab-integrals.tex").read_text(encoding="utf-8")
+    assert f"{CASE} & {worst(CASE, 'lsq-projection', 'max_err_over_eps')}" in integrals
+    platforms = (folder / "tab-platforms.tex").read_text(encoding="utf-8")
+    for method in report.CERTIFIED_ROWS:
+        if method not in src.methods:
+            continue
+        cells = [src.cell(CASE, method, b) for b in src.bounds]
+        expected = [str(len(cells))]
+        for platform in ("cpu", "cuda", "browser"):
+            for key in ("decoders", "decoders_integral"):
+                have = [c[key][platform] for c in cells if c[key][platform] is not None]
+                expected.append(tables.fmt(max(have)) if have else "not measured")
+        assert row_of(platforms, names(src, method))[1:] == expected, method
+    residual = [ln.removesuffix(r" \\").split(" & ") for ln in
+                (folder / "tab-residual.tex").read_text(encoding="utf-8").splitlines() if ln.startswith(f"{CASE} & ")]
+    assert len(residual) == len(src.bounds)
+    for row in residual:
+        found = src.comparison(CASE, row[1], "lorenzo-classes", "lorenzo")
+        ratios = {m: {r["sample_id"]: r for r in src.records(CASE, m, row[1])} for m in ("lorenzo", "lorenzo-classes")}
+        pairs = [ratios["lorenzo-classes"][s]["payload_bits"] / ratios["lorenzo"][s]["payload_bits"] for s in ratios["lorenzo"]]
+        assert row[2] == f"{found['n']} ({found['n_runs']})"
+        assert row[3] == f"{tables.fmt(found['median_ratio'])} {tables.interval(interval(pairs))}"
+        block = src.cell(CASE, "lorenzo-classes", row[1])["residual_classes"]
+        assert row[4:] == [tables.fmt(block[k]) for k in ("share_with_classes", "n_leaves", "map_share")]
+
+
 def test_the_contract_table_holds_every_contract_of_the_catalog(built, src):
     text = (built[1] / "tables" / "tab-contracts.tex").read_text(encoding="utf-8")
     rows = src.catalog_rows()
