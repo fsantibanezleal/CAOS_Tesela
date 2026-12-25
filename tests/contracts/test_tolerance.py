@@ -74,7 +74,7 @@ def test_the_index_lists_the_document_whichever_command_ran_last(world, tmp_path
     tolerance.write(root, "fx-grid", doc["points"], bound_rel=doc["bound_rel"])
     assert formats.read_json(root / "manifests" / "index.json")["files"] == ["matrix.json", "tolerance.json"]
     from pipeline.core import manifest
-    from pipeline.stages import evaluate, export, preprocess
+    from pipeline.stages import evaluate, export
 
     ev = evaluate.load(world.case, world.tree)
     export.run(world.case, world.source, world.split, world.tree, world.stats, ev, root, seed=0, models={})

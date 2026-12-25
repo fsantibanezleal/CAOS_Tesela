@@ -224,6 +224,12 @@
    "justification": "fixed share of the projection used by the ablation without the automatic choice (dimensionless, between 0 and 1)"
   },
   {
+   "file": "data-pipeline/pipeline/methods.py",
+   "scope": "<module>",
+   "value": "2.0",
+   "justification": "factor on the bound a value takes in the running budget while more than half of its region remains (dimensionless)"
+  },
+  {
    "file": "data-pipeline/pipeline/model/baseline.py",
    "scope": "Tokenizer.decode",
    "value": "1.0",
@@ -346,12 +352,6 @@
   {
    "file": "data-pipeline/pipeline/stages/evaluate.py",
    "scope": "<module>",
-   "value": "0.01",
-   "justification": "largest relative change of the radial power of a wavenumber still counted as kept (dimensionless, Jin et al. 2020)"
-  },
-  {
-   "file": "data-pipeline/pipeline/stages/evaluate.py",
-   "scope": "<module>",
    "value": "1e-12",
    "justification": "float64 rounding allowance on a ratio of an error to its bound (dimensionless, relative to eps or tau)"
   },
@@ -360,6 +360,12 @@
    "scope": "<module>",
    "value": "1e-09",
    "justification": "float64 rounding allowance of a prefix decode against its certified bound (dimensionless, relative to eps)"
+  },
+  {
+   "file": "data-pipeline/pipeline/stages/evaluate.py",
+   "scope": "<module>",
+   "value": "0.01",
+   "justification": "largest relative change of the radial power of a wavenumber still counted as kept (dimensionless, Jin et al. 2020)"
   },
   {
    "file": "data-pipeline/pipeline/stages/evaluate.py",
@@ -496,12 +502,6 @@
   {
    "file": "data-pipeline/pipeline/stages/export.py",
    "scope": "build_bound_documents",
-   "value": "1e-12",
-   "justification": "tolerance of the closed-form projection recorded in the recovery fixture (dimensionless, relative)"
-  },
-  {
-   "file": "data-pipeline/pipeline/stages/export.py",
-   "scope": "build_bound_documents",
    "value": "1.0",
    "justification": "the pointwise bound or the integral tolerance itself in the units of the ratio error over eps or over tau, and the share one, for tests and the clip of the error image (dimensionless)"
   },
@@ -531,7 +531,13 @@
   },
   {
    "file": "data-pipeline/pipeline/stages/export.py",
-   "scope": "write_platform_input",
+   "scope": "recovery_document",
+   "value": "0.0",
+   "justification": "decoder tolerance recorded for the recovery by offsets: the browser receives the prediction and adds an integer multiple of the step (units of the field)"
+  },
+  {
+   "file": "data-pipeline/pipeline/stages/export.py",
+   "scope": "recovery_document",
    "value": "1e-12",
    "justification": "tolerance of the closed-form projection recorded in the recovery fixture (dimensionless, relative)"
   },
@@ -642,6 +648,42 @@
    "scope": "compare",
    "value": "1.0",
    "justification": "p value assigned to pairs that are all equal, and the upper clip of a probability (dimensionless probability)"
+  },
+  {
+   "file": "data-pipeline/pipeline/tolerance.py",
+   "scope": "<module>",
+   "value": "0.003",
+   "justification": "tolerance of a region integral over eps times the largest region weight, one point of the sweep (dimensionless)"
+  },
+  {
+   "file": "data-pipeline/pipeline/tolerance.py",
+   "scope": "<module>",
+   "value": "0.01",
+   "justification": "tolerance of a region integral over eps times the largest region weight, one point of the sweep (dimensionless)"
+  },
+  {
+   "file": "data-pipeline/pipeline/tolerance.py",
+   "scope": "<module>",
+   "value": "0.03",
+   "justification": "tolerance of a region integral over eps times the largest region weight, one point of the sweep (dimensionless)"
+  },
+  {
+   "file": "data-pipeline/pipeline/tolerance.py",
+   "scope": "<module>",
+   "value": "0.1",
+   "justification": "tolerance of a region integral over eps times the largest region weight, one point of the sweep (dimensionless)"
+  },
+  {
+   "file": "data-pipeline/pipeline/tolerance.py",
+   "scope": "<module>",
+   "value": "0.3",
+   "justification": "tolerance of a region integral over eps times the largest region weight, one point of the sweep (dimensionless)"
+  },
+  {
+   "file": "data-pipeline/pipeline/tolerance.py",
+   "scope": "write",
+   "value": "1.0",
+   "justification": "sort key of a point without a share, so the reference row comes first (dimensionless)"
   }
  ],
  "defects": [

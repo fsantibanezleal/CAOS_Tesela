@@ -450,14 +450,3 @@ export function conform(value: unknown, kind: Kind, path = '$'): string[] {
   for (const k of want) if (k in obj) out.push(...conform(obj[k], kind.object[k], `${path}.${k}`));
   return out;
 }
-
-/**
- * The SIR example's shapes of the template, kept ONLY so engine/sir.ts and the two pages that still import it
- * (Benchmark, Experiments) compile until the documentation unit (U8b) removes them together. Nothing of the App reads these.
- * @deprecated removed with engine/sir.ts by U8b.
- */
-export interface CaseParams { beta: number; gamma: number; N: number; I0: number; days: number }
-/** @deprecated see CaseParams. */
-export interface TraceSummary { peak_I: number; t_peak: number; attack_rate: number }
-/** @deprecated see CaseParams. */
-export interface Trace { schema: string; case_id: string; t: number[]; S: number[]; I: number[]; R: number[]; summary: TraceSummary }

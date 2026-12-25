@@ -91,7 +91,7 @@ could not be opened; the generalized Lloyd algorithm and tree pruning are taken 
 ## Sizing and contracts
 
 The design rests on the two artifacts of contract-first delivery (ADR-0080): the sizing, kept with the coordination
-records (eleven boundaries, ten parallel units with disjoint write scopes, the technology matrix and the measured machine
+records (the boundaries of the catalog, ten parallel units with disjoint write scopes, the technology matrix and the measured machine
 limits), and the contract catalog, kept here, [`docs/contracts/catalog.md`](../contracts/catalog.md). Every boundary is a
 catalog row with one schema file, an example, a test on each side, its missing-data behavior, a provider and a swap test.
 

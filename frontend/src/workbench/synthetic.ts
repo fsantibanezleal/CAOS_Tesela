@@ -190,6 +190,8 @@ export function syntheticMatrix(): MethodMatrix {
     bpv: status === 'measured' ? iv(bpv) : null,
     max_err_over_eps: status === 'measured' ? maxErr : null,
     rel_l2: status === 'measured' ? iv(0.01 * bpv, 0.001) : null,
+    rel_l2_weighted: status === 'measured' ? iv(0.01 * bpv, 0.001) : null,
+    spectrum_kept: null,
     psnr: null,
     integral_err_over_tau: status === 'measured' ? integ : null,
     conservation: null,
