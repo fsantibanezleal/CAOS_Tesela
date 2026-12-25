@@ -118,9 +118,16 @@ catalog row with one schema file, an example, a test on each side, its missing-d
   only, and every cell, comparison and ablation row states its runs (`n_runs`). The point estimates stay the medians over
   fields.
 - Case bundle (`tesela.case-bundle/v1`): what the web needs for one published case: the field, the tessellation, the
-  decoded prefixes, the residual symbols, the patch integrals and the certified bounds.
+  decoded prefixes, the prediction, the residual codes and the certified bounds, with one offset per region (offset
+  mechanism) or the patch integrals (projection).
 - Recovery fixture (`tesela.recovery-fixture/v1`): inputs and the Python reference outputs of the recovery, for the
-  TypeScript parity test.
+  TypeScript parity test. Since 2026-12-24 it names its mechanism (`offset` or `projection`), and both mechanisms go
+  through the same runner.
+- Tolerance sweep (`tesela.tolerance/v1`, `data/derived/tolerance.json`, added 2026-12-24): what a tighter or looser
+  integral costs with each way of holding it. Every 2-D case at the bound 1e-3, integral tolerances of 0.3, 0.1, 0.03,
+  0.01 and 0.003 of eps W, on up to 12 held-out fields a case (the first field of every run, then the second), for the
+  certified recovery, its projection, the tightened bound, the running budget and the exact restore, with Lorenzo as the
+  reference. A codec that refuses a tolerance is a not-measured point with its reason.
 - Readiness and executive: the template's readiness document and the shell's executive schema.
 
 ## Visualization catalog
@@ -145,7 +152,7 @@ verified on 2026-12-18 on its package index; `scripts/check_tech_matrix.py` fail
 
 | component | package | version | use | alternative considered |
 |---|---|---|---|---|
-| engine | teselado | 0.1.3 | the methods: domains, trees, quantizers, codecs, learned tokenizers, certified recovery, tessellation, metrics | an internal package, forbidden by the no-internal-packages rule |
+| engine | teselado | 0.1.4 | the methods: domains, trees, quantizers, codecs, learned tokenizers, certified recovery, tessellation, metrics | an internal package, forbidden by the no-internal-packages rule |
 | engine | numpy | 2.5.5 | arrays everywhere | none |
 | engine | scipy | 1.18.1 | cKDTree neighbourhoods on point sets, statistics, linear algebra | torch_geometric, rejected: its extensions have no Windows wheels for torch 2.16 |
 | data | h5py | 3.16.0 | reads The Well and PDEBench HDF5 files | none: the datasets are HDF5 |
@@ -214,19 +221,20 @@ by its measurement when the stage first runs on real data, with the command and 
   on the workstation; CI never trains and never downloads data (ADR-0074).
 - Replay: the exported matrix, curves, maps and case bundles, copied into the site and fetched with the version in the
   address.
-- Live: the recovery runs in the browser on the published case bundles: residual dequantization, the projection of
-  BS-1 with the box share chosen by the reader, and prefix composition with the certified bounds. The TypeScript
-  recovery equals the Python reference within the declared decoder tolerance on the recovery fixtures.
+- Live: the recovery runs in the browser on the published case bundles: residual dequantization with the region's
+  offset (v = p + (s q + o), with no difference from the Python reference on the recovery fixtures), the projection for
+  a base without a residual grid (within the declared decoder tolerance), and prefix composition with the certified
+  bounds. Revised 2026-12-24 with BS-1.
 
 ## Method ladder
 
 | id | tier | method | acceptance criterion | gate |
 |---|---|---|---|---|
 | C-0 | classical | Lossless reference: zstandard on the raw floats | Decodes bit-exactly on every case; its bits per value bound the rate scale | `tests/methods/test_established.py::test_lossless_reference_is_exact` |
-| C-1 | classical | Lorenzo predictor with linear-scale error-bounded quantizer and adaptive entropy coding | Max error over eps at most 1 on every held-out field of every grid case and bound | `tests/methods/test_established.py::test_lorenzo_bound_holds` |
-| C-2 | classical | SZ3 interpolation and Lorenzo prediction through its official binding | Max error over eps at most 1 on every grid field; the measured rate is recorded | `tests/methods/test_established.py::test_sz3_bound_holds` |
-| C-3 | classical | ZFP fixed accuracy | Max error over eps at most 1 on every grid field, the measured max reported | `tests/methods/test_established.py::test_zfp_bound_holds` |
-| C-4 | classical | SPERR wavelet coding with outlier correction | Max error over eps at most 1 on every 2D and 3D grid field | `tests/methods/test_established.py::test_sperr_bound_holds` |
+| C-1 | classical | Lorenzo predictor with linear-scale error-bounded quantizer and adaptive entropy coding | Max error over eps at most 1 on every held-out field of every case and bound | `tests/methods/test_established.py::test_lorenzo_bound_holds` |
+| C-2 | classical | SZ3 interpolation and Lorenzo prediction through its official binding | Max error over eps at most 1 on every held-out field of every case; the measured rate is recorded | `tests/methods/test_established.py::test_sz3_bound_holds` |
+| C-3 | classical | ZFP fixed accuracy | Max error over eps at most 1 on every held-out field of every case, the measured max reported | `tests/methods/test_established.py::test_zfp_bound_holds` |
+| C-4 | classical | SPERR wavelet coding with outlier correction | Max error over eps at most 1 on every 2-D and 3-D field on a regular or latitude-longitude grid | `tests/methods/test_established.py::test_sperr_bound_holds` |
 | C-5 | classical | Patch principal components with error-bounded residual | Max error over eps at most 1; the number of components chosen on validation | `tests/methods/test_established.py::test_patch_pca_bound_holds` |
 | C-6 | classical | Shape-gain vector quantization of patches by generalized Lloyd with splitting, with error-bounded residual | Max error over eps at most 1; codebook trained on train fields only | `tests/methods/test_established.py::test_shape_gain_vq_bound_holds` |
 | C-7 | classical | Legendre polynomial patch fits with error-bounded residual, on any domain | Max error over eps at most 1 on grid, sphere and mesh cases; exact on polynomial fields of its degree | `tests/methods/test_established.py::test_legendre_exact_on_polynomials` |
@@ -237,7 +245,9 @@ by its measurement when the stage first runs on real data, with the command and 
 | S-5 | sota | Set encoder with Fourier features, FSQ levels and a FiLM-conditioned sine decoder on a fixed tessellation, with error-bounded residual, on any domain | Max error over eps at most 1 on grid, sphere and mesh cases; the best fixed patch size chosen on validation | `tests/methods/test_learned.py::test_set_field_tokenizer_bound_holds` |
 | S-6 | sota | Integral preservation by equality-constrained least-squares projection of the decoded field | Patch integrals within tau; its pointwise errors measured and reported | `tests/methods/test_conservation.py::test_least_squares_projection_keeps_integrals` |
 | S-7 | sota | Integral preservation by a pointwise bound tightened until the patch integrals are within tau | Patch integrals within tau and max error within the tightened bound | `tests/methods/test_conservation.py::test_tightened_bound_keeps_integrals` |
-| BS-1 | beyond | Certified conservative recovery: box-constrained projection onto the patch integrals with feasibility refinement, on any error-bounded base codec | On every held-out case and eps: max error over eps at most 1 for 100% of values on the CPU, CUDA and browser decoders; every patch integral within tau; median rate overhead over the base codec at most 5%; median rate at least 30% below S-7 | `tests/methods/test_certified.py::test_bound_and_integrals_hold_under_decoder_perturbation` |
+| S-8 | sota | Running budget of the region error: each value takes its bound from the error budget its region has left, over the Lorenzo prediction (Jiao et al. 2022), at its best measured setting | Max error over eps at most 1 and every region integral within tau on every held-out field of every case and bound where it runs | `tests/methods/test_conservation.py::test_running_budget_keeps_bound_and_integrals` |
+| S-9 | sota | Exact restore: the Lorenzo description, then source values stored exactly in every region out of tolerance (QPET, Liu et al. 2025) | Max error over eps at most 1 and every region integral within tau on every held-out field of every case and bound where it runs | `tests/methods/test_conservation.py::test_restore_keeps_bound_and_integrals` |
+| BS-1 | beyond | Certified conservative recovery: in every region one of K offsets of the base quantizer keeps the region integral within tau, with no projection at decode (box-constrained projection for a base without a residual grid) | On every held-out case and eps: max error over eps at most 1 for 100% of values on the CPU, CUDA and browser decoders; every patch integral within tau; median rate overhead over the base codec at most 5%; median rate at least 30% below S-7; the projection keeps both guarantees on every platform measured, with its median rate over Lorenzo stated | `tests/methods/test_certified.py::test_bound_and_integrals_hold_under_decoder_perturbation` |
 | BS-2 | beyond | Bound-targeted tessellation with certified prefixes: tree and symbol levels chosen by bottom-up pruning of the total coded bits under the pointwise bound, with a certified bound per patch and prefix | At the same eps, median total bits at least 10% below S-5 at its best fixed patch size with paired Wilcoxon p below 0.01 (one pair per run, decided 2026-12-24 before the full bake) on at least 4 of the 6 grid and mesh cases; zero violated prefix bounds; median certified over measured bound at most 1.25 | `tests/methods/test_tessellation.py::test_pruning_minimizes_coded_bits_and_prefix_bounds_hold` |
 
 ## Cases
@@ -284,15 +294,24 @@ None of these is a model judging a model:
 **BS-1 Certified conservative recovery.** Hypothesis: a recovery layer can keep a user-chosen pointwise bound and the
 integral of every patch to a declared tolerance at once, on any error-bounded base codec and any decoder platform within
 a measured tolerance delta, for a few percent of rate, where the published alternatives either break the pointwise bound
-(projection after decoding) or pay a large rate (tightening the bound until the integrals hold). Method: the base codec
-runs at eps_q = eps - b - delta; the encoder stores the patch integrals quantized to tau; the decoder projects the base
-reconstruction v0 onto {v : sum_{i in P_k} w_i v_i = m_k, |v_i - v0_i| <= b}, which for one integral per patch is
-v_i = v0_i + clip(lambda_k, -b, b) with lambda_k found by bisection on a monotone function, and for K linear functionals
-per patch v = v0 + clip(A^T lambda, -b, b) with lambda by a semismooth Newton step on the dual. The pointwise bound holds
-whatever lambda a platform computes, because |v - u| <= |v - v0| + |v0 - u| <= b + eps_q + delta = eps. The encoder checks
-the feasibility of every patch with a delta margin and refines an infeasible patch with a finer step. Evaluation: the
-declared criterion of its ladder row, against S-6 and S-7, on every case and bound; it is refuted if a violation appears
-on a measured platform or if the median overhead exceeds 5%.
+(projection after decoding) or pay a large rate (tightening the bound until the integrals hold). Method, the offset
+mechanism: let the base predict p_i, quantize the residual with step s = 2 eps_q and give every region one offset o among
+K values o_j = (j - floor(K/2)) s / K, so that the decoder computes v_i = p_i + (s q_i + o). For a region of weight W and a
+tolerance T on its summed error, K >= s W / (2 T) guarantees that some offset keeps the summed error within T: the errors
+over the K offsets average at most s W / (2 K) in magnitude and grow by at most s W / K from one offset to the next, so they
+cannot jump over the band. The pointwise error stays at most eps_q whatever the offset. The choice: among the offsets that
+hold the region the encoder takes the one that codes cheapest (the bits of the symbols it changes and of the offset
+index), and keeps the smallest of that assignment, the one closest to zero and the one of smallest errors. For a base
+without a residual grid, for three functionals a region and for more than 4096 offsets the recovery is the projection:
+the encoder stores the patch integrals quantized to tau and the decoder projects the base reconstruction onto
+{v : sum_{i in P_k} w_i v_i = m_k, |v_i - v0_i| <= b}, so the bound holds whatever the platform computes. Evaluation: the
+declared criterion of its ladder row, against S-6 and S-7, with S-8 and S-9 beside them, on every case and bound; it is
+refuted if a violation appears on a measured platform or if the median overhead exceeds 5%.
+
+Revised 2026-12-24, before the full bake, on validation fields: the projection alone coded Darcy at 1.187, 1.021 and
+1.035 times Lorenzo (e1e-2, e1e-3, e1e-4), above the 1.05 of the criterion at the loosest bound, and the offsets coded it
+at 0.947, 0.957 and 0.980. The projection stays as a measured row of its own, the criterion's limits do not change, and
+the criterion is read on every case and bound, not as one median over all of them.
 
 **BS-2 Bound-targeted tessellation with certified prefixes.** Hypothesis: choosing the tessellation and the number of
 symbol levels per patch by the total coded bits under the pointwise bound, rather than by a fixed patch size, lowers the
