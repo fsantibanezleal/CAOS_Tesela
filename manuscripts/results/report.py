@@ -3,6 +3,8 @@
 A table returns its LaTeX, a figure returns the matplotlib figure; a source that is absent raises ``Missing``."""
 from __future__ import annotations
 
+import re
+
 import numpy as np
 from matplotlib.patches import Rectangle
 from pipeline import methods as methods_mod
@@ -47,19 +49,71 @@ def codec_of(method_id: str, modules: dict[str, str]) -> str:
     return max(found, key=len)
 
 
+PARAMETER = {"patch": "patch", "codebook_bits": "bits", "levels": "stages"}
+SELECTED = {"patch": "patch size", "codebook_bits": "codebook bits", "levels": "number of stages", "key": "trained size",
+            "value_order": "order of the values"}
+ORDER = {"morton": "curve", "stored": "file order"}
+
+
+def _selected(src: Sources, tuned: str) -> dict[str, dict]:
+    """The cases on which the selection document holds the tuned row, each with its entries by bound."""
+    rows = {case: src.selection["cases"].get(case, {}).get("rows", {}).get(tuned) for case in src.cases}
+    return {case: found for case, found in rows.items() if found}
+
+
+def _value(chosen: dict) -> str:
+    """A chosen value in words: ``patch 8``, ``leaf 256``, ``patch 4, bits 8``, ``file order``."""
+    parts = []
+    for key in sorted(chosen, key=lambda k: (k != "patch", k)):
+        value = chosen[key]
+        if key == "key":
+            kind, size = re.fullmatch(r"set-field-([pl])(\d+)", value).groups()
+            parts.append(f"{'patch' if kind == 'p' else 'leaf'} {size}")
+        elif key == "value_order":
+            parts.append(ORDER[value])
+        else:
+            parts.append(f"{PARAMETER[key]} {value}")
+    return ", ".join(parts)
+
+
+def tab_selection(src: Sources) -> str:
+    """The validated value of every tuned row on every case at every bound, with the median rate that chose it."""
+    body, failed = [], False
+    for method in src.methods:
+        if methods_mod.get(method).tuned != method:
+            continue  # the row runs with another's value
+        only = methods_mod.get(method).only_bounds
+        for case, by_bound in _selected(src, method).items():
+            if not any(e["candidates"] for e in by_bound.values()):
+                continue  # it takes the size of the set-field row: nothing was measured to choose it
+            cells = []
+            for bound in src.bounds:
+                entry = by_bound.get(bound)
+                if entry is None:
+                    cells.append("not run" if only and bound not in only else "not chosen")
+                elif not entry["chosen"]:
+                    cells.append("none")
+                    failed = True
+                else:
+                    rate = entry.get("median_bpv")
+                    cells.append(tables.esc(_value(entry["chosen"])) + ("" if rate is None else f" ({tables.fmt(rate)})"))
+            body.append([tables.esc(src.name(method)), tables.esc(case), *cells])
+    if not body:
+        raise Missing("chosen values of the tunable rows (selection.json holds none)")
+    notes = ("none: every candidate failed on a validation field.",) if failed else ()
+    return tables.longtable("p{4cm}l" + "l" * len(src.bounds),
+                            [([["Method", "Case", *(tables.esc(b) for b in src.bounds)]], body)], notes)
+
+
 def tab_ladder(src: Sources) -> str:
     modules = engine_modules()
-    chosen = src.selection["cases"]
     rows: list = [["Method", "Family", "Selected parameters", "Engine module"], r"\midrule"]
     for method, entry in src.methods.items():
         tuned = methods_mod.get(method).tuned
-        parts = []
-        if tuned:
-            for case in src.cases:
-                value = chosen.get(case, {}).get("rows", {}).get(tuned, {}).get("chosen")
-                if value:
-                    parts.append(case + " " + ", ".join(f"{k}={v}" for k, v in sorted(value.items())))
-        params = "; ".join(parts) if parts else ("no validated choice" if tuned else "none selected")
+        found = _selected(src, tuned) if tuned else {}
+        keys = sorted({k for by_bound in found.values() for e in by_bound.values() if e["chosen"] for k in e["chosen"]},
+                      key=list(SELECTED).index)
+        params = ", ".join(SELECTED[k] for k in keys) if keys else ("no validated choice" if tuned else "none")
         rows.append([tables.esc(src.name(method)), tables.esc(entry["family"]), tables.esc(params),
                      tables.esc(modules[codec_of(method, modules)])])
     return tables.tabular("p{4cm}lp{6cm}l", rows)
@@ -688,7 +742,8 @@ def _contract(cid: str):
 
 def outputs(src: Sources) -> list[tuple[str, str, object]]:
     """``(id, kind, function)`` of every output of the report."""
-    out: list[tuple[str, str, object]] = [("tab-cases", "table", tab_cases), ("tab-ladder", "table", tab_ladder)]
+    out: list[tuple[str, str, object]] = [("tab-cases", "table", tab_cases), ("tab-ladder", "table", tab_ladder),
+                                             ("tab-selection", "table", tab_selection)]
     main = src.main_bound
     for bound in [main] + [b for b in src.bounds if b != main]:
         out.append((f"tab-rate-{bound}", "table", _bound_output(tab_rate, bound)))

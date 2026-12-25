@@ -3,9 +3,10 @@ the form it is printed in. No number is typed by hand in a document."""
 from __future__ import annotations
 
 import re
+from statistics import median
 
 from . import tables
-from .sources import Sources
+from .sources import Missing, Sources
 
 DIGITS = ("Zero", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine")
 OVERHEADS = (("certified", "lorenzo"), ("certified-classes", "lorenzo-classes"), ("certified-sz3", "sz3"),
@@ -17,6 +18,18 @@ def camel(identifier: str) -> str:
     """Letters only: every run of letters capitalised, every digit spelled (``e1e-3`` is ``EOneEThree``)."""
     parts = re.findall(r"[A-Za-z]+|[0-9]", identifier)
     return "".join(DIGITS[int(p)] if p.isdigit() else p[0].upper() + p[1:] for p in parts)
+
+
+def whole_sizes(src: Sources, case: str, method: str, bound: str) -> dict[str, int] | None:
+    """The bits of every description of a cell, streams and header together, by sample; none when the records are not at hand or do
+    not state their header."""
+    try:
+        rows = src.records(case, method, bound)
+    except Missing:
+        return None
+    if any(r.get("header_bytes") is None for r in rows):
+        return None
+    return {r["sample_id"]: r["payload_bits"] + 8 * r["header_bytes"] for r in rows}
 
 
 def write(src: Sources, extra: tuple[tuple[str, str, str], ...] | list = ()) -> str:
@@ -41,6 +54,8 @@ def write(src: Sources, extra: tuple[tuple[str, str, str], ...] | list = ()) -> 
             none = tables.has_no_interval(c)
             add(f"tsl{short}Interval{tail}", f"{where}.{key} | interval",
                 "no interval" if none else tables.interval(value))
+        if c.get("header_bytes") is not None:
+            add(f"tslHeader{tail}", f"{where}.header_bytes | value", tables.fmt(c["header_bytes"]))
     for m in src.matrix["comparisons"]:
         key = (m["method_a"], m["method_b"])
         where = f"comparisons[case={m['case_id']},bound={m['bound']},a={key[0]},b={key[1]}]"
@@ -50,6 +65,11 @@ def write(src: Sources, extra: tuple[tuple[str, str, str], ...] | list = ()) -> 
         if key in OVERHEADS:
             add(f"tslOverhead{tail}", f"{where}.median_ratio | percent",
                 tables.fmt(100.0 * (m["median_ratio"] - 1.0)) + r"\,\%")
+            first, second = (whole_sizes(src, m["case_id"], method, m["bound"]) for method in key)
+            if first and second:
+                ratios = [first[s] / second[s] for s in sorted(first) if s in second]
+                add(f"tslWholeRatio{tail}", f"result records[case={m['case_id']},bound={m['bound']},a={key[0]},b={key[1]}], median "
+                    "over the fields of streams plus header over streams plus header | whole", tables.fmt(median(ratios)))
     for a in src.matrix["ablation"]:
         for row in a["rows"]:
             if row["bits"] is None:

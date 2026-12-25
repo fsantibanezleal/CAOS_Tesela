@@ -42,12 +42,12 @@ EXTRA = ("sz3", "sperr", "zfp", "certified-sz3", "certified-sperr", "certified-s
          "tessellation-no-symbols", "tessellation-no-guard", "tesela", "vqvae", "running-budget", "restore",
          "lorenzo-offsets", "certified-smallest-error") + PROJECTION_ROWS
 ABSENT = ("ae-predictor", "fsq")
-TABLES = ("tab-cases", "tab-ladder", "tab-rate-e1e-3", "tab-rate-e1e-2", "tab-bound", "tab-integrals", "tab-integrals-lsq",
+TABLES = ("tab-cases", "tab-ladder", "tab-selection", "tab-rate-e1e-3", "tab-rate-e1e-2", "tab-bound", "tab-integrals", "tab-integrals-lsq",
           "tab-accuracy-weighted-e1e-3", "tab-accuracy-spectrum-e1e-3", "tab-accuracy-weighted-e1e-2",
           "tab-accuracy-spectrum-e1e-2", "tab-accuracy-relative-e1e-3", "tab-accuracy-relative-e1e-2",
           "tab-accuracy-psnr-e1e-3", "tab-accuracy-psnr-e1e-2", "tab-criteria", "tab-platforms", "tab-timing-encode-e1e-3",
           "tab-timing-decode-e1e-3", "tab-learned", "tab-residual", "tab-precision", "tab-budget-settings", "tab-header")
-LONG = ("tab-rate-e1e-3", "tab-rate-e1e-2", "tab-bound", "tab-integrals", "tab-accuracy-weighted-e1e-3",
+LONG = ("tab-selection", "tab-rate-e1e-3", "tab-rate-e1e-2", "tab-bound", "tab-integrals", "tab-accuracy-weighted-e1e-3",
         "tab-accuracy-spectrum-e1e-3", "tab-accuracy-relative-e1e-2", "tab-accuracy-psnr-e1e-2", "tab-timing-encode-e1e-3",
         "tab-timing-decode-e1e-3")
 FIGURES = ("fig-fields", "fig-rd-fx-grid", "fig-pareto", "fig-spectrum", "fig-cert-overhead", "fig-lsq-excess",
@@ -173,7 +173,12 @@ def make_world(base: Path) -> dict:
     formats.write_json(data / "tesela" / "stats" / f"{CASE}.json", {"min": first["stats"]["min"], "max": first["stats"]["max"]})
     (tree / "data-pipeline" / "config").mkdir(parents=True)
     formats.write_json(tree / "data-pipeline" / "config" / "selection.json",
-                       {"cases": {CASE: {"rows": {"set-field": {"chosen": {"key": "set-field-p16"}}}}}})
+                       {"cases": {CASE: {"rows": {
+                           "set-field": {"e1e-2": {"chosen": {"key": "set-field-p16"}, "median_bpv": 1.25, "candidates": [{}]},
+                                         "e1e-3": {"chosen": {"key": "set-field-p8"}, "median_bpv": 2.5, "candidates": [{}]}},
+                           "zfp": {"e1e-2": {"chosen": {"value_order": "stored"}, "median_bpv": 3.0, "candidates": [{}]},
+                                   "e1e-3": {"chosen": None, "reason": "every candidate failed", "candidates": [{}]}},
+                           "tessellation-fixed-levels": {"e1e-3": {"chosen": {"levels": 2}, "median_bpv": 1.5, "candidates": [{}]}}}}}})
     checkpoint = formats.read_json(EXAMPLES / "checkpoint-manifest.json")
     checkpoint.update(case_id=CASE, key="vqvae", method_id="vqvae")
     contract.require(checkpoint, "checkpoint-manifest")
@@ -435,7 +440,12 @@ def test_the_case_ladder_learned_and_criteria_tables(built, src):
     case = row_of((folder / "tab-cases.tex").read_text(encoding="utf-8"), "fx-grid")
     assert case[2] == "MIT" and case[5] == r"32$\times$32" and case[7] == "1"
     ladder = row_of((folder / "tab-ladder.tex").read_text(encoding="utf-8"), names(src, "set-field"))
-    assert "key=set-field-p16" in ladder[2] and ladder[3] == "teselado.learned.setfield"
+    assert ladder[2] == "trained size" and ladder[3] == "teselado.learned.setfield"
+    chosen = (folder / "tab-selection.tex").read_text(encoding="utf-8")
+    assert row_of(chosen, names(src, "set-field"))[1:] == ["fx-grid", "patch 16 (1.25)", "patch 8 (2.50)"]
+    assert row_of(chosen, names(src, "zfp"))[1:] == ["fx-grid", "file order (3.00)", "none"]
+    assert row_of(chosen, names(src, "tessellation-fixed-levels"))[1:] == ["fx-grid", "not run", "stages 2 (1.50)"]
+    assert "every candidate failed on a validation field" in chosen and names(src, "certified-set-field") not in chosen
     learned = row_of((folder / "tab-learned.tex").read_text(encoding="utf-8"), "fx-grid")
     assert learned[2] == "4341760" and learned[3] == "8000" and learned[5].startswith("0.500 [")
     criteria = (folder / "tab-criteria.tex").read_text(encoding="utf-8")
@@ -988,6 +998,24 @@ def test_the_header_table_gives_the_median_size_in_bytes_and_in_bits_per_value(b
     cell = src.cell(CASE, "lorenzo", "e1e-3")
     bits = 8 * cell["header_bytes"] / src.manifest(CASE)["domain"]["n_values"]
     assert row_of(text, src.name("lorenzo"))[1] == f"{tables.fmt(cell['header_bytes'])} ({tables.fmt(bits)})"
+
+
+def test_the_ratio_with_the_header_counts_both_parts_of_every_description(built, src):
+    text = (built[1] / "numbers.tex").read_text(encoding="utf-8")
+    sizes = {}
+    for method in ("certified", "lorenzo"):
+        rows = src.records(CASE, method, "e1e-3")
+        sizes[method] = [r["payload_bits"] + 8 * r["header_bytes"] for r in rows]
+        assert rf"\tslHeader{numbers.camel(method)}FxGridEOneEThree}}{{" in text
+    expected = float(np.median([a / b for a, b in zip(sizes["certified"], sizes["lorenzo"])]))
+    assert rf"\tslWholeRatioCertifiedOverLorenzoFxGridEOneEThree}}{{{tables.fmt(expected)}}}" in text
+
+
+def test_records_without_their_header_give_no_ratio(src, monkeypatch):
+    rows = [{k: v for k, v in r.items() if k != "header_bytes"} for r in src.records(CASE, "lorenzo", "e1e-3")]
+    monkeypatch.setattr(src, "records", lambda *a: rows)
+    assert numbers.whole_sizes(src, CASE, "lorenzo", "e1e-3") is None
+    assert "tslWholeRatio" not in numbers.write(src)
 
 
 def test_a_header_size_the_matrix_lacks_prints_a_dash(src, monkeypatch):
