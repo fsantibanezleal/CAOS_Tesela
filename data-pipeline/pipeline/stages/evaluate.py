@@ -270,9 +270,35 @@ def fill_header_bytes(tree: Tesela, case_id: str, method, tag: str, rows: list[d
             row["header_bytes"] = header_bytes_of(blob, Description.from_bytes(blob))
 
 
-def load(case: Case, tree: Tesela, *, bounds: list[str] | None = None) -> Evaluation:
+def require_engine(rows: list[dict], where: str) -> None:
+    """Refuse records another engine version wrote: every document made from them is labelled with the installed one."""
+    others = sorted({r["engine_version"] for r in rows} - {TESELADO_VERSION})
+    if others:
+        raise EvaluationError(f"{where}: the records are of teselado {', '.join(others)} and the installed one is "
+                              f"{TESELADO_VERSION}; measure the row again")
+
+
+def require_chosen(case: Case, tree: Tesela, method, tag: str, rows: list[dict], selection: dict) -> None:
+    """Refuse the records of a tuned row that ran with other values than ``selection`` holds. The values are read from the first
+    record and its stored description: a row is measured whole, with one set of values."""
+    if not rows or not method.tunes(case.domain_kind):
+        return
+    where = f"{case.id} {method.id} {tag}"
+    path = tree.descriptions_dir(case.id, method.derived_from or method.id, tag) / f"{rows[0]['sample_id']}.tsd"
+    blob = path.read_bytes() if path.is_file() else b""
+    if hashlib.sha256(blob).hexdigest() != rows[0]["description_sha256"]:
+        raise EvaluationError(f"{where}: {path} is absent or is not the description the record measured, so the values the row ran "
+                              "with cannot be read; measure the row again")
+    ran = selection_mod.stated(method, Description.from_bytes(blob).header["codec"]["params"], rows[0]["model"])
+    entry = selection.get("cases", {}).get(case.id, {}).get("rows", {}).get(method.tuned, {}).get(tag) or {}
+    if ran != entry.get("chosen"):
+        raise EvaluationError(f"{where}: the row ran with {ran} and the selection holds {entry.get('chosen')}; measure the row again")
+
+
+def load(case: Case, tree: Tesela, *, bounds: list[str] | None = None, selection: dict | None = None) -> Evaluation:
     """The evaluation a previous ``run`` wrote: the result records of every applicable method at every bound, read back from the
-    data root, so an export can be rebuilt without encoding a field again. Raises when a records file is absent."""
+    data root, so an export can be rebuilt without encoding a field again. Raises when a records file is absent, when its records
+    are of another engine version and, with ``selection`` given, when a tuned row ran with other values than it holds."""
     out = Evaluation()
     for tag in (bounds if bounds is not None else [t for t, _ in case.bounds]):
         for mid in case.methods:
@@ -295,6 +321,9 @@ def load(case: Case, tree: Tesela, *, bounds: list[str] | None = None) -> Evalua
             rows = formats.read_jsonl(path)
             for r in rows:
                 contract.require(r, "result-record", f"{case.id} {mid} {tag} {r.get('sample_id')}")  # records of an older contract are refused
+            require_engine(rows, f"{case.id} {mid} {tag}")
+            if selection is not None:
+                require_chosen(case, tree, method, tag, rows, selection)
             fill_header_bytes(tree, case.id, method, tag, rows)
             out.results[(mid, tag)] = rows
     return out
@@ -664,7 +693,7 @@ def run(case: Case, source: dict, split: dict, tree: Tesela, stats: dict, *, see
                     _write_rows(tree, case, mid, tag, rows, out, 0, "", log)
                     continue
                 try:
-                    plan = selection_mod.plan_row(case, method, sel_case, env)
+                    plan = selection_mod.plan_row(case, method, sel_case, env, tag)
                 except selection_mod.NotMeasured as exc:
                     _mark_not_measured(out, tree, case, key, exc.reason)
                     continue

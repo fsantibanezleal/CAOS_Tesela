@@ -5,6 +5,7 @@ CUDA decoder platform, the not-measured cells and the independence of the record
 The rig trains a few models for a handful of steps on the CPU: they decode and hold the bound, they do not compress well."""
 from __future__ import annotations
 
+import copy
 import dataclasses
 import hashlib
 import json
@@ -21,7 +22,7 @@ from toycases import Toy, grid_case, volume_case
 from pipeline import methods, selection
 from pipeline import pipeline as pl
 from pipeline.cases.base import Case, declared, make_expect
-from pipeline.io import contract
+from pipeline.io import contract, formats
 from pipeline.stages import evaluate, export, infer, preprocess, train
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -72,7 +73,7 @@ def make_rig(base: Path, *, max_fields: int = 3) -> Rig:
     case = dataclasses.replace(toy.case, methods=rows, expect=make_expect(rows))
     doc = selection.new_document(1, max_fields)
     selection.run_select(case, toy.source, toy.split, toy.tree, stats, doc, models_root=str(models), manifests_dir=str(manifests),
-                         splits_dir=str(splits))
+                         splits_dir=str(splits), bounds=[TAG])
     return Rig(toy, case, stats, models, manifests, splits, sha, doc)
 
 
@@ -147,7 +148,7 @@ def test_the_stream_bits_are_the_description_s_streams(rig, ev) -> None:
 # ---- fitted rows and the values the selection chose ------------------------------------------------------------------------------
 
 def test_the_selected_values_reach_the_codecs(rig, ev) -> None:
-    rows = rig.doc["cases"][rig.case.id]["rows"]
+    rows = {name: by_bound[TAG] for name, by_bound in rig.doc["cases"][rig.case.id]["rows"].items()}
     assert desc_of(rig, "legendre").header["codec"]["params"]["patch"] == rows["legendre"]["chosen"]["patch"]
     pca = desc_of(rig, "patch-pca").header["codec"]["params"]
     assert pca["patch"] == rows["patch-pca"]["chosen"]["patch"]
@@ -190,7 +191,7 @@ def test_the_certified_rows_over_the_released_models_decode_from_the_bytes_in_th
 
 
 def test_the_tessellation_ablations_run_the_same_model_with_one_switch_changed(rig, ev) -> None:
-    rows = rig.doc["cases"][rig.case.id]["rows"]
+    rows = {name: by_bound[TAG] for name, by_bound in rig.doc["cases"][rig.case.id]["rows"].items()}
     fixed = desc_of(rig, "tessellation-fixed-tree").header["codec"]["params"]
     assert fixed["adapt_tree"] is False and fixed["fixed_patch"] == rows["tessellation-fixed-tree"]["chosen"]["patch"]
     assert fixed["adapt_levels"] is True
@@ -338,9 +339,49 @@ def test_a_row_without_validated_parameters_is_not_measured(rig) -> None:
     assert {m for m, _ in out.not_measured} == {"patch-pca", "shape-gain-vq", "legendre", "set-field"}
     assert all(r["en"] == "no validated parameters; run `select`" and r["es"] for r in out.not_measured.values())
     assert out.results[("zstd", TAG)]
-    partial = {"cases": {rig.case.id: {"rows": {"legendre": rig.doc["cases"][rig.case.id]["rows"]["legendre"]}}}}
+    entry = rig.doc["cases"][rig.case.id]
+    partial = {"cases": {rig.case.id: {"split_sha256": entry["split_sha256"], "rows": {"legendre": entry["rows"]["legendre"]}}}}
     out = rig.run(["patch-pca", "legendre"], selection=partial)
     assert [m for m, _ in out.not_measured] == ["patch-pca"] and out.results[("legendre", TAG)]
+
+
+TUNED = ("patch-pca", "shape-gain-vq", "legendre", "set-field", "tessellation-fixed-tree", "tessellation-fixed-levels")
+
+
+def test_records_of_a_row_that_ran_with_other_values_than_the_selection_holds_are_refused(rig) -> None:
+    out = rig.run(list(TUNED))
+    assert not out.not_measured and not out.failures
+    case = dataclasses.replace(rig.case, methods=TUNED)
+    back = evaluate.load(case, rig.tree, bounds=[TAG], selection=rig.doc)
+    assert all(back.results[(m, TAG)] for m in TUNED)
+    for mid in TUNED:
+        doc = copy.deepcopy(rig.doc)
+        entry = doc["cases"][case.id]["rows"][mid][TAG]
+        entry["chosen"] = {k: "another" if k == "key" else v + 1 for k, v in entry["chosen"].items()}
+        with pytest.raises(evaluate.EvaluationError, match=f"{mid} {TAG}: the row ran with"):
+            evaluate.load(dataclasses.replace(case, methods=(mid,)), rig.tree, bounds=[TAG], selection=doc)
+    with pytest.raises(evaluate.EvaluationError, match="the selection holds None"):
+        evaluate.load(case, rig.tree, bounds=[TAG], selection={"cases": {}})
+
+
+def test_records_of_another_engine_and_a_description_that_is_not_the_measured_one_are_refused(rig) -> None:
+    rig.run(["legendre"])
+    case = dataclasses.replace(rig.case, methods=("legendre",))
+    path = rig.tree.results_path(case.id, "legendre", TAG)
+    kept = path.read_bytes()
+    rows = formats.read_jsonl(path)
+    rows[-1]["engine_version"] = "0.0.1"
+    path.write_text("".join(json.dumps(r) + "\n" for r in rows), encoding="utf-8")
+    with pytest.raises(evaluate.EvaluationError, match="are of teselado 0.0.1 and the installed one is"):
+        evaluate.load(case, rig.tree, bounds=[TAG])
+    path.write_bytes(kept)
+    stored = rig.tree.descriptions_dir(case.id, "legendre", TAG) / f"{rows[0]['sample_id']}.tsd"
+    blob = stored.read_bytes()
+    stored.unlink()
+    with pytest.raises(evaluate.EvaluationError, match="is not the description the record measured"):
+        evaluate.load(case, rig.tree, bounds=[TAG], selection=rig.doc)
+    stored.write_bytes(blob)
+    assert evaluate.load(case, rig.tree, bounds=[TAG], selection=rig.doc).results[("legendre", TAG)]
 
 
 def test_the_manifests_dir_names_where_the_checkpoints_are_read(rig, tmp_path) -> None:
@@ -351,8 +392,8 @@ def test_the_manifests_dir_names_where_the_checkpoints_are_read(rig, tmp_path) -
 def test_the_command_line_passes_workers_manifests_dir_and_selection_to_select_and_the_bake(monkeypatch, tmp_path) -> None:
     seen: dict = {}
 
-    def select(case, output, selection_path, manifests_dir, workers, seed):
-        seen["select"] = (case, output, selection_path, manifests_dir, workers, seed)
+    def select(case, output, selection_path, manifests_dir, workers, seed, bounds):
+        seen["select"] = (case, output, selection_path, manifests_dir, workers, seed, bounds)
         return 0
 
     def bake(case_id, seed=42, **kw):
@@ -363,7 +404,8 @@ def test_the_command_line_passes_workers_manifests_dir_and_selection_to_select_a
     monkeypatch.setattr(pl, "precompute", bake)
     monkeypatch.setattr(pl, "write_readiness", lambda paths: {})
     assert pl.main(["select", "trl2d", "--output", str(tmp_path / "o"), "--workers", "8", "--manifests-dir", str(tmp_path / "m")]) == 0
-    assert seen["select"] == ("trl2d", tmp_path / "o", None, tmp_path / "m", 8, 42)
+    assert seen["select"] == ("trl2d", tmp_path / "o", None, tmp_path / "m", 8, 42, None)
+    assert pl.main(["select", "trl2d", "--bounds", "e1e-2,e1e-4"]) == 0 and seen["select"][-1] == ["e1e-2", "e1e-4"]
     assert pl.main(["trl2d", "--output", str(tmp_path / "o"), "--workers", "4", "--manifests-dir", str(tmp_path / "m"),
                     "--selection", str(tmp_path / "s.json"), "--no-cuda"]) == 0
     case_id, kw = seen["bake"]

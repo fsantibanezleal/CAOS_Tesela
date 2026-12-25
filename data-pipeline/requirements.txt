@@ -1,7 +1,9 @@
 # PRECOMPUTE lane, in the .venv-pipeline (local-only, never deployed). Every engine pinned here is the version installed and
 # verified on 2026-12-18 (Python 3.12, Windows and Linux wheels), documented in docs/frameworks/<tool>/ and used by
 # data-pipeline/pipeline/stages/. The method engine itself is the teselado package (PyPI), pinned at the release the
-# matrix is measured with. 0.1.5 adds over 0.1.4: the networks of the learned codecs decode in float64
+# matrix is measured with. 0.1.6 adds over 0.1.5: sperr receives the sides of the array in their own order (its stream and
+# its rate change on every array whose sides differ), and sz3 and zfp take the order of the values of a mesh (value_order);
+# every other codec writes the bytes of 0.1.5. 0.1.5 adds over 0.1.4: the networks of the learned codecs decode in float64
 # (decoder_precision, "double" by default), so their decode does not move with the instruction set of the processor, and
 # decode takes device (base_device on a wrapper) to run the network on a graphics card. 0.1.4 adds over 0.1.3: the certified recovery by the offset of the quantizer (mechanism), the
 # codecs offset-grid, running-budget and restore, residual_coding (adaptive by default in the tessellation) and a crc32 in
@@ -25,7 +27,7 @@ constriction==0.5.0
 # the method engine and its learned extra: the learned codecs (vqvae, fsq, rfsq, ae-predictor, set-field, tessellation) train
 # on the GPU. The CUDA torch wheel comes from the PyTorch index for CUDA 13.2 (the installed build is 2.16.0+cu132):
 #   pip install torch==2.16.0 --index-url https://download.pytorch.org/whl/cu132
-teselado[learned]==0.1.5
+teselado[learned]==0.1.6
 torch==2.16.0
 vector-quantize-pytorch==1.34.1
 einops==0.8.2

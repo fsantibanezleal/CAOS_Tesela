@@ -56,6 +56,7 @@ class Method:
     dims: tuple[int, ...] | None = None        # the dimensions the row runs on (None: any)
     learned: bool = False                      # a row of a learned model: never on the three-dimensional cases
     tuned: str | None = None                   # the selection entry whose chosen values the row reads
+    tuned_on: tuple[str, ...] | None = None    # the domain kinds on which it reads them (None: every one it runs on)
     fits: bool = False                         # the state is fitted on the train selection
     release: str | None = None                 # the model key the row loads; ``SET_FIELD``: the key the selection chose
     derived_from: str | None = None            # the row whose descriptions this row recounts
@@ -76,10 +77,14 @@ class Method:
             return self._factory(bound)
         return self._factory(bound, ctx or Build())
 
+    def tunes(self, domain_kind: str) -> bool:
+        """The row reads chosen values on this kind of domain."""
+        return self.tuned is not None and (self.tuned_on is None or domain_kind in self.tuned_on)
+
     @property
     def needs_source(self) -> bool:
-        """The row cannot be built from the bound alone."""
-        return bool(self.tuned or self.fits or self.release or self.derived_from)
+        """The row cannot be built from the bound alone. A row tuned on some domains only has a value without the selection."""
+        return bool((self.tuned and self.tuned_on is None) or self.fits or self.release or self.derived_from)
 
 
 def _lorenzo(coding: str) -> Callable[[Bound], tuple[Any, dict]]:
@@ -94,6 +99,15 @@ def _lorenzo(coding: str) -> Callable[[Bound], tuple[Any, dict]]:
 def _plain(codec_id: str) -> Callable[[Bound], tuple[Any, dict]]:
     def build(bound: Bound) -> tuple[Any, dict]:
         return codecs.get(codec_id), {}
+
+    return build
+
+
+def _one_dimensional(codec_id: str) -> Callable[[Bound, Build], tuple[Any, dict]]:
+    """A library that takes the values of a mesh as one dimension, in the order the selection chose (``value_order``)."""
+
+    def build(bound: Bound, ctx: Build) -> tuple[Any, dict]:
+        return codecs.get(codec_id, **ctx.params), {}
 
     return build
 
@@ -181,6 +195,7 @@ def _engine(text: str) -> dict[str, str | None]:
 _GRIDS = ("grid", "latlon", "mesh2d", "pointcloud")
 _FIELD2D = ("grid", "latlon", "mesh2d")
 _PATCHES = ("grid", "latlon")
+_UNORDERED = ("mesh2d", "pointcloud")  # the values have no order of their own: a library of one dimension is given one
 
 
 def _name(en: str, es: str) -> dict[str, str]:
@@ -239,16 +254,18 @@ _ROWS = (
            "predictive",
            _ref("Liang et al. (2022). SZ3: a modular framework for composing prediction-based error-bounded lossy compressors. "
                 "IEEE Transactions on Big Data. arXiv:2111.02925. Run through its official Python binding; a mesh or a point "
-                "cloud is given as a one-dimensional array in Morton order.", None,
+                "cloud is given as a one-dimensional array, in Morton order, or in the order its values are stored when that takes at "
+                "least 0.5 percent fewer bits on the validation fields.", None,
                 "https://arxiv.org/abs/2111.02925"),
-           False, True, _GRIDS, _plain("sz3")),
+           False, True, _GRIDS, _one_dimensional("sz3"), tuned="sz3", tuned_on=_UNORDERED),
     Method("zfp", _name("Block transform coding with fixed accuracy (ZFP)", "Transformada por bloques con exactitud fija (ZFP)"),
            "transform",
            _ref("Lindstrom (2014). Fixed-rate compressed floating-point arrays. IEEE Transactions on Visualization and "
                 "Computer Graphics 20(12):2674-2683. Fixed-accuracy mode; its error is measured, not nominal. A mesh or a point "
-                "cloud is given as a one-dimensional array in Morton order.",
+                "cloud is given as a one-dimensional array, in Morton order, or in the order its values are stored when that takes at "
+                "least 0.5 percent fewer bits on the validation fields.",
                 "10.1109/TVCG.2014.2346458", "https://doi.org/10.1109/TVCG.2014.2346458"),
-           False, True, _GRIDS, _plain("zfp")),
+           False, True, _GRIDS, _one_dimensional("zfp"), tuned="zfp", tuned_on=_UNORDERED),
     Method("sperr", _name("Wavelet coding with outlier correction (SPERR)", "Codificación wavelet con corrección de atípicos (SPERR)"),
            "transform",
            _ref("Li, Lindstrom and Clyne (2023). Lossy scientific data compression with SPERR. IEEE IPDPS, pp. 1007-1017.",

@@ -36,10 +36,11 @@ Output: `within bound: True chunk smaller: True`.
 
 ## Applying it here
 
-The engine wraps it as the codec `sperr`: it writes the field into an in-memory HDF5 file as a single chunk with `Sperr(absolute=eps)`, reads the raw chunk back as the stream, and decodes by writing the chunk into an empty dataset of the same shape. No file touches disk. SPERR refuses one-dimensional arrays and arrays with an axis of length one (the library can crash on them), so the wrapper reports those as not applicable; that is why a mesh, whose values form a sequence, has no SPERR cell. It runs on regular grids in two and three dimensions and on the sphere grid.
+The engine wraps it as the codec `sperr`: it writes the field into an in-memory HDF5 file as a single chunk with `Sperr(absolute=eps, swap=True)`, reads the raw chunk back as the stream, and decodes by writing the chunk into an empty dataset of the same shape. No file touches disk. SPERR refuses one-dimensional arrays and arrays with an axis of length one (the library can crash on them), so the wrapper reports those as not applicable; that is why a mesh, whose values form a sequence, has no SPERR cell. It runs on regular grids in two and three dimensions and on the sphere grid.
 
 ## Caveats and licence
 
+- The filter's `swap` option is off by default. HDF5 names the sides of a chunk slowest first and SPERR takes them fastest first, so without the option a field whose sides differ is coded as if it had the sides exchanged and its rows are cut in the wrong places: the bound holds and the rate is worse. On a square array the option changes nothing. The usage example above is square; the engine passes `swap=True` from its release 0.1.6 on and still reads older descriptions.
 - Licence: the package's own code is MIT; the bundled filters keep their own licences, listed in its documentation. SPERR is Apache-2.0.
 - The package documentation warns that backward compatibility of its SZ3 filter is not guaranteed; the product runs SZ3 through `pysz` instead.
 - The stream is a filter chunk: reading it needs the same filter.

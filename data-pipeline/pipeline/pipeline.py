@@ -106,7 +106,8 @@ def rebuild_case(case: Case, source: dict, spl: dict, tree: Tesela, derived_root
                  manifests_dir: str | Path | None = None, models_root: str | Path | None = None,
                  splits_dir: str | Path | None = None) -> dict:
     """Export one case from the result records of an earlier bake, with no field encoded again: the documents are what ``bake_case``
-    writes for the same results. The baseline tokenizer is read from ``baseline_dir``, never fitted."""
+    writes for the same results. Records of another engine version, or of a tuned row that ran with other values than ``selection``
+    holds, are refused. The baseline tokenizer is read from ``baseline_dir``, never fitted."""
     split.check(spl, source)
     stats = preprocess.ensure_statistics(case, source, spl, tree)
     extra: dict[str, float] = {}
@@ -114,7 +115,7 @@ def rebuild_case(case: Case, source: dict, spl: dict, tree: Tesela, derived_root
         tok = infer.load_baseline(Path(baseline_dir) / f"{case.id}.npz")
         fields = [preprocess.load_record(tree, case.id, s.sample_id).values for s in split.sample_ids(spl, source)["evaluate"]]
         extra["tokenizer_baseline_rel_l2"] = infer.baseline_rel_l2(tok, fields)
-    ev = evaluate.load(case, tree, bounds=bounds)
+    ev = evaluate.load(case, tree, bounds=bounds, selection=selection or {})
     resolver = export.Resolver(case, source, spl, tree, selection=selection, manifests_dir=manifests_dir, models_root=models_root,
                                splits_dir=splits_dir, seed=seed)
     return export.run(case, source, spl, tree, stats, ev, derived_root, seed=seed, models=infer.models_used(),
@@ -263,9 +264,9 @@ def _cmd_train(case_arg: str, device: str, keys: list[str] | None, force: bool, 
 
 
 def _cmd_select(case_arg: str, output: Path | None, selection_path: Path | None, manifests_dir: Path | None, workers: int,
-                seed: int) -> int:
-    """Choose the values of the tunable rows on the validation selection and write them to the selection document (after each
-    case, so a stopped run keeps its progress); ``all``: every case with a tunable row."""
+                seed: int, bounds: list[str] | None = None) -> int:
+    """Choose the values of the tunable rows on the validation selection, at every bound of the case or at ``bounds``, and write
+    them to the selection document (after each case, so a stopped run keeps its progress); ``all``: every case with a tunable row."""
     target = Path(selection_path) if selection_path else (output.resolve() / "selection.json" if output else selection_mod.CONFIG_PATH)
     doc = selection_mod.load(target) or selection_mod.new_document(seed)
     if doc["seed"] != seed:
@@ -280,7 +281,8 @@ def _cmd_select(case_arg: str, output: Path | None, selection_path: Path | None,
             source, spl = split.load_source(case.dataset_id), split.load(case.id)
             stats = preprocess.ensure_statistics(case, source, spl, tree)
             selection_mod.run_select(case, source, spl, tree, stats, doc, models_root=str(models_root),
-                                     manifests_dir=str(manifests_dir or MODELS / "tokenizer"), workers=workers, log=_log)
+                                     manifests_dir=str(manifests_dir or MODELS / "tokenizer"), workers=workers, bounds=bounds,
+                                     log=_log)
         except (split.SplitMissing, preprocess.RawMissing) as exc:
             stopped.append(f"{case.id}: {exc}")
             _log(f"select {case.id}: stopped: {exc}")
@@ -361,6 +363,7 @@ def run_platforms(case: Case, source: dict, spl: dict, tree: Tesela, temp_root: 
             rows = formats.read_jsonl(path)
             if not rows:
                 continue
+            evaluate.require_engine(rows, f"{case.id} {mid} {tag}")
             directory = root / mid / tag
             directory.mkdir(parents=True, exist_ok=True)
             by_sample = {r["sample_id"]: r for r in rows}
@@ -449,6 +452,7 @@ def run_cuda_platforms(case: Case, source: dict, spl: dict, tree: Tesela, *, see
             rows = formats.read_jsonl(path) if path.is_file() else []
             if not rows:
                 continue
+            evaluate.require_engine(rows, f"{case.id} {method.id} {tag}")
             if method.derived_from:
                 key = (method.derived_from, tag)
                 src = done.get(key)
@@ -463,7 +467,7 @@ def run_cuda_platforms(case: Case, source: dict, spl: dict, tree: Tesela, *, see
                                                       browser=r["decoders_integral"]["browser"])
                         contract.require(r, "result-record", f"{case.id} {method.id} {tag} {r['sample_id']}")
             else:
-                plan = selection_mod.plan_row(case, method, resolver.sel_case, resolver.env)
+                plan = selection_mod.plan_row(case, method, resolver.sel_case, resolver.env, tag)
                 if not evaluate._cuda_pass(case, method, plan, rows, samples, base, tag, span, log):
                     raise PlatformError(f"CUDA: the device lost the free memory a decode needs at {case.id} {method.id} {tag}")
             done[(method.id, tag)] = rows
@@ -610,7 +614,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--seed", type=int, default=42)
     ap.add_argument("--output", type=Path, help="sandbox output root; omit only for an intentional canonical release bake (pack-models: the archive to write)")
     ap.add_argument("--no-train", action="store_true", help="do not fit the baseline tokenizer")
-    ap.add_argument("--bounds", help="comma-separated bound tags to measure (default: the case's)")
+    ap.add_argument("--bounds", help="comma-separated bound tags to measure, or to choose values at (default: the case's)")
     ap.add_argument("--dataset", help="ingest: every file of this source manifest instead of a case's split")
     ap.add_argument("--plan-only", action="store_true", help="ingest: report what is needed, download nothing")
     ap.add_argument("--verify", action="store_true", help="ingest: hash the files already present")
@@ -644,7 +648,8 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "fetch-models":
         return _cmd_fetch_models(args.source, args.manifests_dir, args.temp_root, args.force)
     if args.command == "select":
-        return _cmd_select(args.case or registry.default_case(), args.output, args.selection, args.manifests_dir, args.workers, args.seed)
+        return _cmd_select(args.case or registry.default_case(), args.output, args.selection, args.manifests_dir, args.workers, args.seed,
+                           bounds)
     if args.command == "ingest":
         return _cmd_ingest(args.case, args.dataset, args.plan_only, args.verify)
     if args.command == "splits":

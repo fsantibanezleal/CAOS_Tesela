@@ -1,11 +1,14 @@
 """The parameters each tunable row takes, chosen on the validation selection (``run.py select``), and what a row needs before it
 can be measured: its chosen values, a state fitted on the train selection, or a released model.
 
-``data-pipeline/config/selection.json`` (schema ``tesela.selection/v1``, committed) holds, per case and per tunable row, the
-chosen value and the evidence of every candidate: the median bits per value over the validation fields at the selection bound,
-the number of fields, the size of the model and, for a candidate whose engine raised, the reason. The rule is the smallest
-median; candidates within 0.5% of it are tied and the smaller model wins, then the smaller patch. A candidate that failed is
-never chosen; a row whose candidates all failed has no chosen value and is not measured, with the reason.
+``data-pipeline/config/selection.json`` (schema ``tesela.selection/v2``, committed) holds, per case, tunable row and pointwise
+bound, the chosen value and the evidence of every candidate: the median bits per value over the validation fields at that bound,
+the number of fields, the size of the model and, for a candidate whose engine raised, the reason. A row is tuned at every bound it
+is measured at, because the best value can change with the bound: one chosen at a single bound can handicap the row at the others.
+The rule is the smallest median; candidates within 0.5% of it are tied and the smaller model wins, then the smaller patch. A
+candidate that failed is never chosen; a row whose candidates all failed has no chosen value and is not measured, with the reason.
+The entry of a case names the split it was chosen on (``split_sha256``) and that of a row the engine that measured it: values chosen
+on another split, with another engine version or among other candidates than today's are refused.
 
 The selection reads the train and validation selections only: the evaluate selection is never opened here.
 
@@ -34,18 +37,22 @@ from .io import formats
 from .methods import Method
 from .stages import infer, preprocess, train
 
-SCHEMA = "tesela.selection/v1"
+SCHEMA = "tesela.selection/v2"
 CONFIG_PATH = Path(__file__).resolve().parents[1] / "config" / "selection.json"
-SELECT_BOUND = "e1e-3"
 MAX_FIELDS = 16          # validation fields measured per candidate (a seeded choice of the selection, in selector order)
 N_QUANTIZERS = 4         # the engine default number of quantizers of the tessellation: the candidates of fixed levels are 0 to 4
 TIE = 0.005              # candidates within 0.5% of the smallest median are tied
 FIT_FIELDS = 64          # train fields a patch state is fitted on
-PATCHES = (8, 16, 32)
+PATCHES = (4, 8, 16, 32)     # 32 is the largest the engine takes
 VQ_PATCHES = (4, 8, 16)
-VQ_BITS = (8, 10, 12)
+VQ_BITS = (6, 8, 10, 12)
+VALUE_ORDERS = ("morton", "stored")  # the order in which the values of a mesh reach SZ3 and ZFP, which take one dimension
 MIN_GPU_BYTES = int(1.5 * 2 ** 30)
 NO_PARAMS = {"en": "no validated parameters; run `select`", "es": "sin parámetros validados; ejecute `select`"}
+STALE_PARAMS = {"en": "the validated parameters were chosen on another split; run `select`",
+                "es": "los parámetros validados se eligieron con otra partición; ejecute `select`"}
+OLD_PARAMS = {"en": "the validated parameters were measured with another engine version or among other candidates; run `select`",
+              "es": "los parámetros validados se midieron con otra versión del motor o entre otros candidatos; ejecute `select`"}
 
 
 class NotMeasured(Exception):
@@ -91,8 +98,7 @@ def bilingual(reason: str) -> dict[str, str]:
 # ---- the committed selection -------------------------------------------------------------------------------------------------
 
 def new_document(seed: int, max_fields: int = MAX_FIELDS) -> dict:
-    return {"schema": SCHEMA, "engine_version": TESELADO_VERSION, "bound": SELECT_BOUND, "seed": int(seed),
-            "max_fields": int(max_fields), "cases": {}}
+    return {"schema": SCHEMA, "seed": int(seed), "max_fields": int(max_fields), "cases": {}}
 
 
 def validate(doc: Any) -> list[str]:
@@ -107,11 +113,19 @@ def validate(doc: Any) -> list[str]:
         if not isinstance(rows, dict):
             errs.append(f"{cid}: no `rows` object")
             continue
-        for name, row in rows.items():
-            if not isinstance(row, dict) or "chosen" not in row or not isinstance(row.get("candidates", []), list):
-                errs.append(f"{cid}/{name}: a row needs `chosen` (an object or null) and `candidates`")
-            elif row["chosen"] is None and not row.get("reason"):
-                errs.append(f"{cid}/{name}: no chosen value and no reason")
+        if not isinstance(entry.get("split_sha256"), str):
+            errs.append(f"{cid}: no `split_sha256`, the split the values were chosen on")
+        for name, by_bound in rows.items():
+            if not isinstance(by_bound, dict) or not by_bound:
+                errs.append(f"{cid}/{name}: a row needs an entry per bound")
+                continue
+            for tag, row in by_bound.items():
+                if not isinstance(row, dict) or "chosen" not in row or not isinstance(row.get("candidates", []), list):
+                    errs.append(f"{cid}/{name}/{tag}: an entry needs `chosen` (an object or null) and `candidates`")
+                elif row["chosen"] is None and not row.get("reason"):
+                    errs.append(f"{cid}/{name}/{tag}: no chosen value and no reason")
+                elif not isinstance(row.get("engine_version"), str):
+                    errs.append(f"{cid}/{name}/{tag}: no `engine_version`, the engine the candidates were measured with")
     return errs
 
 
@@ -162,17 +176,36 @@ def choose(candidates: list[dict]) -> tuple[dict | None, str | None]:
     return tied[0], None
 
 
-def params_of(sel_case: dict | None, method: Method) -> dict:
-    """The chosen values of a tunable row, or NotMeasured with the reason there are none."""
-    if sel_case is None:
-        raise NotMeasured(NO_PARAMS)
-    entry = sel_case.get("rows", {}).get(method.tuned)
+def entry_of(sel_case: dict | None, method: Method, tag: str) -> dict:
+    """The selection entry a tunable row reads at the bound ``tag``, or NotMeasured when the document has none."""
+    entry = ((sel_case or {}).get("rows", {}).get(method.tuned) or {}).get(tag)
     if entry is None:
         raise NotMeasured(NO_PARAMS)
+    return entry
+
+
+def params_of(sel_case: dict | None, method: Method, tag: str) -> dict:
+    """The values chosen for a tunable row at the bound ``tag``, or NotMeasured with the reason there are none."""
+    entry = entry_of(sel_case, method, tag)
     if entry["chosen"] is None:
         text = entry.get("reason") or "no candidate could be measured"
         raise NotMeasured({"en": f"No validated parameters: {text}.", "es": f"Sin parámetros validados: {text}."})
     return dict(entry["chosen"])
+
+
+def stated(method: Method, params: dict, model: dict | None) -> dict:
+    """The chosen values a tuned row ran with, in the terms of the selection, read from the codec parameters of one of its
+    descriptions and from the ``model`` of its record."""
+    if method.tuned == methods_mod.SET_FIELD:
+        return {"key": (model or {}).get("key")}
+    if method.tuned in ("sz3", "zfp"):
+        return {"value_order": params.get("value_order", "morton")}  # the engine writes the order only when it is not this one
+    if method.tuned == "tessellation-fixed-levels":
+        return {"levels": params.get("fixed_levels")}
+    if method.tuned == "tessellation-fixed-tree":
+        return {"patch": params.get("fixed_patch")}
+    names = ("patch", "codebook_bits") if method.tuned == "shape-gain-vq" else ("patch",)
+    return {name: params.get(name) for name in names}
 
 
 # ---- recipes: what a worker process realizes into a codec ------------------------------------------------------------------------
@@ -292,9 +325,17 @@ def _release_info(env: Env, case: Case, key: str) -> dict:
     return {"key": key, "weights_sha256": doc["weights"]["sha256"], "bytes": int(doc["weights"]["bytes"])}
 
 
-def plan_row(case: Case, method: Method, sel_case: dict | None, env: Env) -> Plan:
-    """What the row needs, resolved, or NotMeasured. A fitted state is fitted here when no matching one is on disk."""
-    params = params_of(sel_case, method) if method.tuned else {}
+def plan_row(case: Case, method: Method, sel_case: dict | None, env: Env, tag: str) -> Plan:
+    """What the row needs at the bound ``tag``, resolved, or NotMeasured. A fitted state is fitted here when no matching one is on
+    disk; values chosen on another split than the case's, with another engine or among other candidates are refused."""
+    params: dict = {}
+    if method.tunes(case.domain_kind):
+        entry = entry_of(sel_case, method, tag)
+        if sel_case.get("split_sha256") != split_hash(env.split):
+            raise NotMeasured(STALE_PARAMS)
+        if not is_current(case, method.tuned, entry):
+            raise NotMeasured(OLD_PARAMS)
+        params = params_of(sel_case, method, tag)
     if method.fits:
         if env.models_root is None:
             raise NotMeasured(bilingual("No models root is configured (CAOS_MODELS_ROOT is not set)."))
@@ -342,7 +383,14 @@ def pool(workers: int) -> ProcessPoolExecutor | None:
     return ProcessPoolExecutor(max_workers=workers, mp_context=multiprocessing.get_context("spawn"), initializer=_init_worker)
 
 
-def _candidates(case: Case, method: Method, env: Env) -> list[dict]:
+def is_current(case: Case, tuned: str, entry: dict) -> bool:
+    """The entry was measured with the installed engine among the candidates the row has today. The row that takes the size of
+    the chosen set-field variant has no candidates of its own."""
+    grid = [] if tuned == "tessellation-fixed-tree" else [c["params"] for c in _candidates(case, methods_mod.get(tuned))]
+    return entry.get("engine_version") == TESELADO_VERSION and [c.get("params") for c in entry["candidates"]] == grid
+
+
+def _candidates(case: Case, method: Method) -> list[dict]:
     """The candidates of a tunable row: ``{"params": ..., "recipe_key": ...}`` entries in the order the rule's tie-break uses."""
     mid = method.id
     if mid == "patch-pca":
@@ -357,6 +405,8 @@ def _candidates(case: Case, method: Method, env: Env) -> list[dict]:
         return [{"params": {"key": k}} for k in learned.keys_for(case) if k.startswith("set-field-")]
     if mid == "tessellation-fixed-levels":
         return [{"params": {"levels": n}} for n in range(0, N_QUANTIZERS + 1)]
+    if mid in ("sz3", "zfp"):
+        return [{"params": {"value_order": o}} for o in VALUE_ORDERS]
     raise KeyError(mid)
 
 
@@ -390,48 +440,59 @@ def _map(executor: ProcessPoolExecutor | None, fn: Callable, jobs: list[dict]) -
 
 def select_case(case: Case, source: dict, split: dict, tree, stats: dict, *, seed: int, models_root: str | None,
                 manifests_dir: str | None, splits_dir: str | None = None, workers: int = 1, max_fields: int = MAX_FIELDS,
-                log: Callable[[str], None] | None = None) -> dict:
-    """The selection entry of a case: for every tunable row that applies, the candidates measured on the validation fields at
-    ``SELECT_BOUND`` and the one chosen. Only the train and validation selections are read."""
-    from .stages.evaluate import applicability
+                bounds: list[str] | None = None, log: Callable[[str], None] | None = None) -> dict:
+    """The selection entry of a case: for every tunable row that applies and every bound it is measured at (of ``bounds``, by
+    default the case's), the candidates measured on the validation fields and the one chosen. Only the train and validation
+    selections are read."""
+    from .stages.evaluate import _applies_at, applicability
 
     env = Env(source, split, tree, models_root, manifests_dir, splits_dir, seed)
+    known = [t for t, _ in case.bounds]
+    tags = known if bounds is None else list(bounds)
+    if set(tags) - set(known):
+        raise ValueError(f"{case.id}: unknown bounds {sorted(set(tags) - set(known))}; known: {known}")
     tunables = [m for m in methods_mod.METHODS.values()
-                if m.tuned == m.id and m.id != "tessellation-fixed-tree" and m.id in case.methods and applicability(case, m) is None]
+                if m.tuned == m.id and m.tunes(case.domain_kind) and m.id != "tessellation-fixed-tree" and m.id in case.methods
+                and applicability(case, m) is None and any(_applies_at(m, t) for t in tags)]
     if not tunables:
-        return {"n_validation": 0, "rows": {}}
+        return {"split_sha256": split_hash(split), "n_validation": 0, "rows": {}}
     span = preprocess.value_range(stats)
     vrange = (float(stats["min"]), float(stats["max"]))
     fields, domains = train.load_fields(case, source, split, tree, "val", max_fields, seed)
     domains = list(domains) if case.per_sample else [domains] * len(fields)
-    eps = case.bound_rel(SELECT_BOUND) * span
     rows: dict[str, dict] = {}
     clear_cache()
     executor = pool(workers)
     try:
         for method in tunables:
             t0 = time.perf_counter()
-            cands = _candidates(case, method, env)
-            out: list[dict] = []
+            cands = _candidates(case, method)
+            at = [t for t in tags if _applies_at(method, t)]
             if not fields:
-                out = [{"params": c["params"], "model_bytes": None, "median_bpv": None, "n": 0, "failed": "the split has no validation field"}
-                       for c in cands]
+                out = {t: [{"params": c["params"], "model_bytes": None, "median_bpv": None, "n": 0,
+                            "failed": "the split has no validation field"} for c in cands] for t in at}
             else:
+                eps = {t: case.bound_rel(t) * span for t in at}
                 out = _measure_candidates(case, method, cands, env, fields, domains, eps, vrange, executor, workers)
-            chosen, reason = choose(out)
-            rows[method.id] = {"chosen": None if chosen is None else dict(chosen["params"]), "reason": reason,
-                               "median_bpv": None if chosen is None else chosen["median_bpv"], "n": len(fields), "candidates": out}
+            rows[method.id] = {}
+            for t in at:
+                chosen, reason = choose(out[t])
+                rows[method.id][t] = {
+                    "chosen": None if chosen is None else dict(chosen["params"]), "reason": reason,
+                    "median_bpv": None if chosen is None else chosen["median_bpv"], "n": len(fields),
+                    "engine_version": TESELADO_VERSION, "candidates": out[t]}
             if log:
-                log(f"select {case.id} {method.id}: {rows[method.id]['chosen']} ({time.perf_counter() - t0:.0f} s)")
+                log(f"select {case.id} {method.id}: " + ", ".join(f"{t} {r['chosen']}" for t, r in rows[method.id].items())
+                    + f" ({time.perf_counter() - t0:.0f} s)")
     finally:
         if executor is not None:
             executor.shutdown()
-    rows.update(_derived(case, rows))
-    return {"n_validation": len(fields), "rows": rows}
+    rows.update(_derived(case, rows, tags))
+    return {"split_sha256": split_hash(split), "n_validation": len(fields), "rows": rows}
 
 
-def _measure_candidates(case, method, cands, env: Env, fields, domains, eps, vrange, executor, workers) -> list[dict]:
-    """Encode every candidate on every field (one process task each) and summarize."""
+def _measure_candidates(case, method, cands, env: Env, fields, domains, eps: dict[str, float], vrange, executor, workers) -> dict[str, list[dict]]:
+    """Encode every candidate on every field at every bound of ``eps`` (one process task each) and summarize per bound."""
     prepared: list[dict] = []   # per candidate: its recipe, model size and the reason it cannot run
     fit_jobs: list[tuple[int, dict]] = []
     for i, c in enumerate(cands):
@@ -467,44 +528,64 @@ def _measure_candidates(case, method, cands, env: Env, fields, domains, eps, vra
     for i, e in enumerate(prepared):
         if e["failed"]:
             continue
-        for f, (values, domain) in enumerate(zip(fields, domains)):
-            jobs.append({"cand": i, "field": f, "method_id": method.id, "params": e["params"], "recipe": e["recipe"],
-                         "bound": Bound("select", case.bound_rel(SELECT_BOUND), eps, 0.0, 0.0), "values": values, "domain": domain,
-                         "vrange": vrange})
+        for tag, value in eps.items():
+            for f, (values, domain) in enumerate(zip(fields, domains)):
+                jobs.append({"cand": i, "tag": tag, "field": f, "method_id": method.id, "params": e["params"], "recipe": e["recipe"],
+                             "bound": Bound(tag, case.bound_rel(tag), value, 0.0, 0.0), "values": values, "domain": domain,
+                             "vrange": vrange})
     results = _map(executor, _encode_bits, jobs)
-    per: dict[int, list[float]] = {}
+    per: dict[tuple[int, str], list[float]] = {}
+    raised: dict[tuple[int, str], str] = {}
     for job, (status, res) in zip(jobs, results):
+        key = (job["cand"], job["tag"])
         if status == "ok":
-            per.setdefault(job["cand"], []).append(float(res))
-        elif not prepared[job["cand"]]["failed"]:
-            prepared[job["cand"]]["failed"] = f"field {job['field']}: {res}"
-    out = []
-    for i, e in enumerate(prepared):
-        vals = per.get(i, [])
-        failed = e["failed"] or (None if vals else "no field could be measured")
-        if failed:
-            vals = []
-        out.append({"params": e["params"], "model_bytes": e["model_bytes"], "median_bpv": float(statistics.median(vals)) if vals else None,
-                    "n": len(vals), "failed": failed})
+            per.setdefault(key, []).append(float(res))
+        else:
+            raised.setdefault(key, f"field {job['field']}: {res}")
+    out: dict[str, list[dict]] = {}
+    for tag in eps:
+        out[tag] = []
+        for i, e in enumerate(prepared):
+            vals = per.get((i, tag), [])
+            failed = e["failed"] or raised.get((i, tag)) or (None if vals else "no field could be measured")
+            if failed:
+                vals = []
+            out[tag].append({"params": e["params"], "model_bytes": e["model_bytes"],
+                             "median_bpv": float(statistics.median(vals)) if vals else None, "n": len(vals), "failed": failed})
     return out
 
 
-def _derived(case: Case, rows: dict) -> dict:
+def _derived(case: Case, rows: dict, tags: list[str]) -> dict:
     """The fixed-tree ablation reads the patch (or the leaf) of the chosen set-field variant: no measurement of its own."""
-    from .stages.evaluate import applicability
+    from .stages.evaluate import _applies_at, applicability
 
     method = methods_mod.get("tessellation-fixed-tree")
-    if method.id not in case.methods or applicability(case, method) is not None:
+    at = [t for t in tags if _applies_at(method, t)]
+    if method.id not in case.methods or applicability(case, method) is not None or not at:
         return {}
-    sf = rows.get(methods_mod.SET_FIELD)
-    if sf is None or sf["chosen"] is None:
-        return {"tessellation-fixed-tree": {"chosen": None, "reason": "no set-field variant was chosen", "candidates": []}}
-    return {"tessellation-fixed-tree": {"chosen": {"patch": _order(sf["chosen"])[0]}, "reason": None, "from": f"{methods_mod.SET_FIELD}: {sf['chosen']['key']}",
-                                        "candidates": []}}
+    out = {}
+    for tag in at:
+        chosen = (rows.get(methods_mod.SET_FIELD, {}).get(tag) or {}).get("chosen")
+        out[tag] = {"chosen": None if chosen is None else {"patch": _order(chosen)[0]},
+                    "reason": "no set-field variant was chosen" if chosen is None else None,
+                    "engine_version": TESELADO_VERSION, "candidates": []}
+        if chosen is not None:
+            out[tag]["from"] = f"{methods_mod.SET_FIELD}: {chosen['key']}"
+    return {method.id: out}
 
 
 def run_select(case: Case, source: dict, split: dict, tree, stats: dict, doc: dict, **kw: Any) -> dict:
-    """Measure the case and set its entry in ``doc`` (returned)."""
-    doc["cases"][case.id] = select_case(case, source, split, tree, stats, seed=doc["seed"], max_fields=doc["max_fields"], **kw)
-    doc["engine_version"] = TESELADO_VERSION
+    """Measure the case and set its entry in ``doc`` (returned). A run at some of the bounds keeps the entries the document has at
+    the others when they were chosen on the same split, with the installed engine and among today's candidates, and drops them when
+    they were not."""
+    entry = select_case(case, source, split, tree, stats, seed=doc["seed"], max_fields=doc["max_fields"], **kw)
+    before = doc["cases"].get(case.id)
+    if before and before.get("split_sha256") == entry["split_sha256"]:
+        order = [t for t, _ in case.bounds]
+        for name, by_bound in before["rows"].items():
+            kept = {t: e for t, e in by_bound.items() if name in methods_mod.METHODS and is_current(case, name, e)}
+            merged = {**kept, **entry["rows"].get(name, {})}
+            if merged:
+                entry["rows"][name] = {t: merged[t] for t in order if t in merged}
+    doc["cases"][case.id] = entry
     return doc

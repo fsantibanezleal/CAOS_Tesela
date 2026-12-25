@@ -96,15 +96,20 @@ that publishes metrics only gets neither bundle nor fixture.
 | `readiness` | derived documents | the readiness record |
 
 The flags include `--seed` (42 by default), `--output` (a sandbox tree; the committed `data/derived/` is written only when it
-is absent), `--bounds`, `--workers`, `--no-train` and `--no-cuda`. The other commands (`fixtures`, `pack-models`,
+is absent), `--bounds` (of the bake and of `select`), `--workers`, `--no-train` and `--no-cuda`. The other commands (`fixtures`, `pack-models`,
 `fetch-models`) produce the provider fixtures of the contracts and move released weights between roots. Guide 01 shows the
 order of a complete run.
 
 ## Selection, platforms and tolerance
 
-**Selection** fixes the parameters of the rows that need them (patch sizes, codebook sizes). It reads train and validation
-fields only, takes the bound `e1e-3` on 16 validation fields, and keeps the choice with the smallest median number of bits;
-within 0.5 percent a tie goes to the smaller model and then the smaller patch. Test fields are never read
+**Selection** fixes the parameters of the rows that need them: patch sizes, codebook sizes, the trained variant of the
+set-field tokenizer and, on a mesh, the order in which SZ3 and ZFP receive the values. It reads train and validation fields
+only and chooses at each of the three bounds apart, on the same fields (at most 16), because a large patch can pay at a loose
+bound and cost bits at a tight one. The choice is the candidate with the smallest median number of bits; within 0.5 percent a
+tie goes to the smaller model, then to the smaller patch and, for the order of a mesh, to the space-filling curve. The document
+keeps every candidate with its rate, the engine version that measured it and the hash of the split it was measured on: after a
+new split, a new engine or a change of the candidates the values are refused until `select` runs again. An export refuses the
+records of a row that ran with other values than the document holds, and those of another engine version. Test fields are never read
 (`data-pipeline/pipeline/selection.py`).
 
 **Platforms** decodes the stored descriptions again on another decoder and checks that the bound and the region integrals

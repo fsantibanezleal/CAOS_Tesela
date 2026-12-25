@@ -39,7 +39,7 @@ A method declares the domain kinds and dimensions it runs on in `data-pipeline/p
 
 Why some do not run:
 
-- SPERR needs an array of at least two dimensions and is declared for regular grids and the sphere grid; the certified recovery over SZ3 is declared for regular grids only. On a mesh, Lorenzo, SZ3 and ZFP code the values as a one-dimensional sequence in Morton (space-filling) order, which the engine builds from the node positions.
+- SPERR needs an array of at least two dimensions and is declared for regular grids and the sphere grid; the certified recovery over SZ3 is declared for regular grids only. On a mesh, Lorenzo, SZ3 and ZFP code the values as a one-dimensional sequence. Lorenzo takes them along a Morton (space-filling) curve, which the engine builds from the node positions; SZ3 and ZFP take that order, or the one of the file where it wrote at least 0.5 percent fewer bits on validation fields at the bound.
 - Patches are cut from grids, so the patch methods, the convolutional tokenizers and the autoencoder predictor do not run on a mesh.
 - Learned methods, Legendre fits and patch methods are declared for two-dimensional cases only, so the three volumes compare the methods that work on 3D grids.
 - A row that needs a fitted state or a released model whose file is absent is a not-measured cell with its reason, not a different model.

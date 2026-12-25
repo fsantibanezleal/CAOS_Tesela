@@ -4,7 +4,7 @@ The libraries the product stands on, one card each (the three source readers sha
 
 | Package | Pin | What it does here | Card |
 |---|---|---|---|
-| teselado | 0.1.5 | the method engine: codecs, certified recovery, tessellation, metrics | [teselado](frameworks/01_teselado/teselado.md) |
+| teselado | 0.1.6 | the method engine: codecs, certified recovery, tessellation, metrics | [teselado](frameworks/01_teselado/teselado.md) |
 | torch | 2.16.0 | trains and runs the learned tokenizers; second certified decode on CUDA | [torch](frameworks/02_torch/torch.md) |
 | vector-quantize-pytorch | 1.34.1 | the discrete bottlenecks (VQ, FSQ, residual FSQ) | [vector-quantize-pytorch](frameworks/03_vector-quantize-pytorch/vector-quantize-pytorch.md) |
 | constriction | 0.5.0 | entropy coding of symbols and residuals | [constriction](frameworks/04_constriction/constriction.md) |

@@ -30,7 +30,7 @@ Output: `within bound: True compressed smaller: True`.
 
 The engine wraps it as the codec `zfp` with `tolerance=eps`, listed in `data-pipeline/pipeline/methods.py`. The fixed-accuracy mode is conservative: the measured error stays below eps, so its error over eps in the matrix is read as a measured number and not as the nominal tolerance. That has a consequence for comparisons: at equal tolerance, a codec that uses more of the allowed error can write fewer bits.
 
-The mode's bound carries a caveat in ZFP's own documentation about values below machine epsilon relative to the largest value of a block; the engine therefore checks every value of its decode and stores exactly any value that is outside eps. On a mesh the values are coded as a one-dimensional sequence in Morton order.
+The mode's bound carries a caveat in ZFP's own documentation about values below machine epsilon relative to the largest value of a block; the engine therefore checks every value of its decode and stores exactly any value that is outside eps. On a mesh the values are coded as a one-dimensional sequence, along a Morton curve or in the order of the file, chosen on validation fields as for SZ3.
 
 ## Caveats and licence
 

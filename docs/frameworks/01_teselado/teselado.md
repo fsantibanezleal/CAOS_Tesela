@@ -8,10 +8,10 @@ Two of its methods are the product's own: the certified conservative recovery (a
 
 ## Install
 
-The pin lives in `data-pipeline/requirements.txt`, so read the file instead of this page for the current value. At the commit this card was written from it is `teselado[learned]==0.1.5`; the learned extra needs `torch` and `vector-quantize-pytorch`.
+The pin lives in `data-pipeline/requirements.txt`, so read the file instead of this page for the current value. At the commit this card was written from it is `teselado[learned]==0.1.6`; the learned extra needs `torch` and `vector-quantize-pytorch`.
 
 ```bash
-pip install "teselado[learned]==0.1.5"
+pip install "teselado[learned]==0.1.6"
 ```
 
 ## Usage
@@ -41,7 +41,7 @@ print("bits per value:", round(desc.payload_bits / domain.n_values, 3))
 print("max error / eps <= 1:", bool(np.abs(recovered - field).max() <= eps))
 ```
 
-Output at 0.1.5: `0.1.5`, `bits per value: 4.453`, `max error / eps <= 1: True`. At 0.1.3 the same script gave 4.625 bits per value, so the rate of a method depends on the engine version that produced it.
+Output at 0.1.6: `0.1.6`, `bits per value: 4.453`, `max error / eps <= 1: True`. At 0.1.3 the same script gave 4.625 bits per value, so the rate of a method depends on the engine version that produced it.
 
 ## Applying it here
 

@@ -33,7 +33,7 @@ Output: `within bound: True compressed smaller: True`.
 
 The engine wraps it as the codec `sz3`, in absolute error mode with the bound set to eps, and `data-pipeline/pipeline/methods.py` lists it as the SZ3 row. The pipeline sets the absolute bound itself from the training range, so SZ3's own relative modes are not used. The wrapper decodes inside `encode` and stores separately any value still outside eps in the source precision. SZ3 is also the base of one certified row, the certified recovery over SZ3, on regular grids.
 
-On a mesh the engine hands SZ3 the values as a one-dimensional sequence in Morton order of the node positions (see the [coverage page](../../cases/README.md)).
+On a mesh the engine hands SZ3 the values as a one-dimensional sequence, along a Morton curve of the node positions or in the order in which the file stores the nodes (parameter `value_order`). Neither wins at every bound, so the pipeline chooses on validation fields, bound by bound (see the [coverage page](../../cases/README.md)).
 
 ## Caveats and licence
 

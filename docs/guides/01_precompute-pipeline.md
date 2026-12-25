@@ -77,7 +77,7 @@ for c in trl2d darcy swe diffreact cavity era5 airfrans nyx miranda isabel; do
   python data-pipeline/run.py ingest "$c"          # ingest takes one case at a time
 done
 python data-pipeline/run.py train all --device cuda
-python data-pipeline/run.py select all --workers 8      # parameters chosen on validation fields
+python data-pipeline/run.py select all --workers 8      # parameters chosen on validation fields, per bound
 python data-pipeline/run.py all --workers 8             # evaluate, export and readiness
 python data-pipeline/run.py platforms all               # decode the certified rows in the site's decoder
 python data-pipeline/run.py platforms all --decoder cuda   # and the certified and learned rows on the graphics card

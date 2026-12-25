@@ -8,7 +8,7 @@
 
 Air flows around an airfoil at sea-level conditions and a Reynolds number of two to six million, so the boundary layer is turbulent. Whoever designs airfoils looks for the most lift per drag, and the pressure on and around the airfoil is where those forces come from. The dataset publishes one thousand simulations, each with its own airfoil, Reynolds number and angle of attack.
 
-On the coverage axes this is the only case without a regular array. A codec cannot assume that a value has a left and a right neighbour, the sample changes geometry from one simulation to the next, and the quadrature weights differ by orders of size across one mesh. Methods built for arrays can still code the values as a sequence: Lorenzo, SZ3 and ZFP take them in Morton (space-filling) order of the node positions.
+On the coverage axes this is the only case without a regular array. A codec cannot assume that a value has a left and a right neighbour, the sample changes geometry from one simulation to the next, and the quadrature weights differ by orders of size across one mesh. Methods built for arrays can still code the values as a sequence: Lorenzo takes them along a Morton (space-filling) curve of the node positions, and SZ3 and ZFP take that order or the one in which the file stores the nodes, chosen on validation fields at each bound.
 
 ## Formalization
 

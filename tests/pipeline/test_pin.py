@@ -21,7 +21,7 @@ from pipeline.model import learned
 from pipeline.stages import infer
 
 ROOT = Path(__file__).resolve().parents[2]
-PIN = "0.1.5"
+PIN = "0.1.6"
 BEFORE = {
     "lorenzo": {
         "streams": {

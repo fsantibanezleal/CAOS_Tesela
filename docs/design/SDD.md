@@ -182,7 +182,7 @@ verified on 2026-12-18 on its package index; `scripts/check_tech_matrix.py` fail
 
 | component | package | version | use | alternative considered |
 |---|---|---|---|---|
-| engine | teselado | 0.1.5 | the methods: domains, trees, quantizers, codecs, learned tokenizers, certified recovery, tessellation, metrics | an internal package, forbidden by the no-internal-packages rule |
+| engine | teselado | 0.1.6 | the methods: domains, trees, quantizers, codecs, learned tokenizers, certified recovery, tessellation, metrics | an internal package, forbidden by the no-internal-packages rule |
 | engine | numpy | 2.5.5 | arrays everywhere | none |
 | engine | scipy | 1.18.1 | cKDTree neighbourhoods on point sets, statistics, linear algebra | torch_geometric, rejected: its extensions have no Windows wheels for torch 2.16 |
 | data | h5py | 3.16.0 | reads The Well and PDEBench HDF5 files | none: the datasets are HDF5 |
@@ -259,17 +259,17 @@ the runs; the CI compares its table of the committed artifacts with the tree.
 |---|---|---|---|---|
 | C-0 | classical | Lossless reference: zstandard on the raw floats | Decodes bit-exactly on every case; its bits per value bound the rate scale | `tests/methods/test_established.py::test_lossless_reference_is_exact` |
 | C-1 | classical | Lorenzo predictor with linear-scale error-bounded quantizer and adaptive entropy coding | Max error over eps at most 1 on every held-out field of every case and bound | `tests/methods/test_established.py::test_lorenzo_bound_holds` |
-| C-2 | classical | SZ3 interpolation and Lorenzo prediction through its official binding | Max error over eps at most 1 on every held-out field of every case; the measured rate is recorded | `tests/methods/test_established.py::test_sz3_bound_holds` |
-| C-3 | classical | ZFP fixed accuracy | Max error over eps at most 1 on every held-out field of every case, the measured max reported | `tests/methods/test_established.py::test_zfp_bound_holds` |
+| C-2 | classical | SZ3 interpolation and Lorenzo prediction through its official binding | Max error over eps at most 1 on every held-out field of every case; the measured rate is recorded; on a mesh, the order in which it receives the values chosen on validation at each bound | `tests/methods/test_established.py::test_sz3_bound_holds` |
+| C-3 | classical | ZFP fixed accuracy | Max error over eps at most 1 on every held-out field of every case, the measured max reported; on a mesh, the order of the values chosen on validation at each bound | `tests/methods/test_established.py::test_zfp_bound_holds` |
 | C-4 | classical | SPERR wavelet coding with outlier correction | Max error over eps at most 1 on every 2-D and 3-D field on a regular or latitude-longitude grid | `tests/methods/test_established.py::test_sperr_bound_holds` |
-| C-5 | classical | Patch principal components with error-bounded residual | Max error over eps at most 1; the number of components chosen on validation | `tests/methods/test_established.py::test_patch_pca_bound_holds` |
-| C-6 | classical | Shape-gain vector quantization of patches by generalized Lloyd with splitting, with error-bounded residual | Max error over eps at most 1; codebook trained on train fields only | `tests/methods/test_established.py::test_shape_gain_vq_bound_holds` |
-| C-7 | classical | Legendre polynomial patch fits with error-bounded residual, on any domain | Max error over eps at most 1 on grid, sphere and mesh cases; exact on polynomial fields of its degree | `tests/methods/test_established.py::test_legendre_exact_on_polynomials` |
+| C-5 | classical | Patch principal components with error-bounded residual | Max error over eps at most 1; the patch size chosen on validation at each bound; the encoder chooses the number of components of every field | `tests/methods/test_established.py::test_patch_pca_bound_holds` |
+| C-6 | classical | Shape-gain vector quantization of patches by generalized Lloyd with splitting, with error-bounded residual | Max error over eps at most 1; codebook trained on train fields only, its size and the patch size chosen on validation at each bound | `tests/methods/test_established.py::test_shape_gain_vq_bound_holds` |
+| C-7 | classical | Legendre polynomial patch fits with error-bounded residual, on any domain | Max error over eps at most 1 on grid, sphere and mesh cases; exact on polynomial fields of its degree; the patch size chosen on validation at each bound | `tests/methods/test_established.py::test_legendre_exact_on_polynomials` |
 | S-1 | sota | Convolutional VQ-VAE tokenizer with EMA codebook, k-means initialization and dead-code reset, with error-bounded residual | Max error over eps at most 1; codebook usage and perplexity reported on test fields | `tests/methods/test_learned.py::test_vqvae_tokenizer_bound_holds` |
 | S-2 | sota | Convolutional FSQ tokenizer with error-bounded residual | Max error over eps at most 1 | `tests/methods/test_learned.py::test_fsq_tokenizer_bound_holds` |
 | S-3 | sota | Residual FSQ tokenizer with error-bounded residual | Max error over eps at most 1; every prefix of levels decodes | `tests/methods/test_learned.py::test_residual_fsq_prefixes_decode` |
 | S-4 | sota | Autoencoder prediction inside the linear-scale error-bounded quantizer | Max error over eps at most 1 | `tests/methods/test_learned.py::test_learned_predictor_bound_holds` |
-| S-5 | sota | Set encoder with Fourier features, FSQ levels and a FiLM-conditioned sine decoder on a fixed tessellation, with error-bounded residual, on any domain | Max error over eps at most 1 on grid, sphere and mesh cases; the best fixed patch size chosen on validation | `tests/methods/test_learned.py::test_set_field_tokenizer_bound_holds` |
+| S-5 | sota | Set encoder with Fourier features, FSQ levels and a FiLM-conditioned sine decoder on a fixed tessellation, with error-bounded residual, on any domain | Max error over eps at most 1 on grid, sphere and mesh cases; the best fixed patch size chosen on validation at each bound | `tests/methods/test_learned.py::test_set_field_tokenizer_bound_holds` |
 | S-6 | sota | Integral preservation by equality-constrained least-squares projection of the decoded field | Patch integrals within tau; its pointwise errors measured and reported | `tests/methods/test_conservation.py::test_least_squares_projection_keeps_integrals` |
 | S-7 | sota | Integral preservation by a pointwise bound tightened until the patch integrals are within tau | Patch integrals within tau and max error within the tightened bound | `tests/methods/test_conservation.py::test_tightened_bound_keeps_integrals` |
 | S-8 | sota | Running budget of the region error: each value takes its bound from the error budget its region has left, over the Lorenzo prediction (Jiao et al. 2022), at its best measured setting | Max error over eps at most 1 and every region integral within tau on every held-out field of every case and bound where it runs | `tests/methods/test_conservation.py::test_running_budget_keeps_bound_and_integrals` |
@@ -280,9 +280,9 @@ the runs; the CI compares its table of the committed artifacts with the tree.
 
 ## Cases
 
-Ten cases from six sources, each run at eps of 1e-2, 1e-3 and 1e-4 of the field's value range on its held-out fields
-(30 case variants). The test members are never used for tuning; every shape and count is re-read from the files at
-ingest.
+Ten cases from six sources, each run on its held-out fields at eps of 1e-2, 1e-3 and 1e-4 of the value range of the
+case's training fields (30 case variants). The test members are never used for tuning; every shape and count is re-read
+from the files at ingest. The parameters a row takes from data are chosen on validation fields, at each bound apart.
 
 The region tolerance is tau = 0.01 eps W, with W the weight of a region of 16 x 16 values. On a regular grid W is the
 cell area times 256. On the sphere grid and on meshes, the weights vary from region to region, so W is the weight of
@@ -293,7 +293,7 @@ mesh graded toward its far field breaks that when tau is scaled by the mean weig
 |---|---|---|---|
 | trl2d | The Well turbulent_radiative_layer_2D, CC BY 4.0 | density on a 384 x 128 grid (stored x by y, 128 x 384) | official train, valid and test files |
 | darcy | PDEBench 2D Darcy, beta 1.0, CC BY 4.0 | pressure on a 128 x 128 grid | samples 80/10/10 in file order (independent draws) |
-| swe | PDEBench 2D shallow water, CC BY 4.0 | water depth on a 128 x 128 grid | trajectories 80/10/10 |
+| swe | PDEBench 2D shallow water, CC BY 4.0 | water depth on a 128 x 128 grid | whole flows (the trajectories whose fields are copies of one another are one flow), taken at fixed positions: 74,437 training, 15,049 validation and 11,514 test fields |
 | diffreact | PDEBench 2D diffusion-reaction, CC BY 4.0 | activator on a 128 x 128 grid | trajectories 80/10/10 |
 | cavity | CFDBench cavity, Apache-2.0 tag | x-velocity u on a 64 x 64 grid | whole flows (runs with one Reynolds number in containers of one shape), two of every ten of each kind held out (one validation, one test) |
 | era5 | WeatherBench 2 ERA5, Copernicus licence | 2 m temperature on the 64 x 32 sphere grid, cos-latitude weights | years 1979-2015, 2016-2017, 2018-2022 |
@@ -358,6 +358,18 @@ the methods implemented at the time on all 36 fields of the radiative layer, fou
 on the 36 new fields of the cavity once, to test the code. In the last ones the projection cost 1.21 times Lorenzo before the
 grid offsets (median over the bounds) and 1.05 with them at 1e-3 on the radiative layer, and 1.07 at 1e-3 on the cavity, above
 the limit. No limit moved after any of these readings.
+
+Revised 2026-12-25: the parameters of the tuned rows are chosen at each bound, and the order in which SZ3 and ZFP receive a
+mesh is chosen with them; until then the parameters were chosen at 1e-3 alone, and the mesh was always given along a Morton
+curve. The candidates grew as well: patches of 4 for the Legendre and principal-component coders, and 64 shapes for the shape
+codebook. An independent review of the measurement asked for it, because a value chosen at one bound puts the published methods
+at a disadvantage at the other two. By then every row of the
+radiative layer, Darcy, diffusion-reaction and ERA5 had been measured once on its held-out fields, and part of AirfRANS, with
+the earlier values and with an engine that gave SPERR the sides of an array in the wrong order. Those records are discarded and
+the seven two-dimensional cases are measured again whole. The change reaches the published rows with a patch size, SZ3 and ZFP on
+the mesh, the recovery over the set-field tokenizer and the two ablations with a fixed tessellation. The certified recovery
+over Lorenzo and the tessellation take no parameter from the selection, and no limit moved. S-5 is the comparator of BS-2 at its
+best validated size, so at 1e-2 and 1e-4 that criterion can now be read against another size of S-5 than the one chosen at 1e-3.
 
 A criterion is not met when a cell it reads, among the cases and bounds it counts, failed, was not measured or is absent from the matrix. A gap outside that
 scope does not decide it.

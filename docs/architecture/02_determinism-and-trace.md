@@ -81,12 +81,12 @@ are not bit exact across platforms: the engine's byte pins for them are checked 
 
 The engine holds its own bytes still across releases, with tests that live in its repository,
 [CAOS_Teselado](https://github.com/fsantibanezleal/CAOS_Teselado), and not in this one. The
-[tests of the offsets](https://github.com/fsantibanezleal/CAOS_Teselado/blob/v0.01.005/tests/certify/test_offsets.py) keep the SHA-256 of the
+[tests of the offsets](https://github.com/fsantibanezleal/CAOS_Teselado/blob/v0.01.006/tests/certify/test_offsets.py) keep the SHA-256 of the
 streams and decoded arrays written by release 0.01.001 and require the current code to reproduce them with the same
-parameters. A [folder of pinned descriptions](https://github.com/fsantibanezleal/CAOS_Teselado/tree/v0.01.005/tests/codecs/pinned)
+parameters. A [folder of pinned descriptions](https://github.com/fsantibanezleal/CAOS_Teselado/tree/v0.01.006/tests/codecs/pinned)
 holds files with their decoded arrays for every codec; the ones named `double-*` must decode to the same values on another
-system, which the [test of the portable decode](https://github.com/fsantibanezleal/CAOS_Teselado/blob/v0.01.005/tests/learned/test_portable_decode.py)
-runs. The [tests of the tessellation](https://github.com/fsantibanezleal/CAOS_Teselado/blob/v0.01.005/tests/learned/test_tessellation.py) pin
+system, which the [test of the portable decode](https://github.com/fsantibanezleal/CAOS_Teselado/blob/v0.01.006/tests/learned/test_portable_decode.py)
+runs. The [tests of the tessellation](https://github.com/fsantibanezleal/CAOS_Teselado/blob/v0.01.006/tests/learned/test_tessellation.py) pin
 the bytes of the set-field codec on its recording platform.
 
 ## The trace
@@ -101,5 +101,5 @@ in [measures and statistics](../methodologies/09_measures-and-statistics.md).
 
 `data-pipeline/pipeline/core/rng.py`, `data-pipeline/pipeline/io/formats.py`, `data-pipeline/pipeline/stages/evaluate.py`,
 `data-pipeline/pipeline/stages/export.py`, `data-pipeline/pipeline/stages/train.py`, `data-pipeline/pipeline/stats.py`,
-`tests/`, and the engine's [page on the container](https://github.com/fsantibanezleal/CAOS_Teselado/blob/v0.01.005/docs/container.md) with
+`tests/`, and the engine's [page on the container](https://github.com/fsantibanezleal/CAOS_Teselado/blob/v0.01.006/docs/container.md) with
 the tests linked above.

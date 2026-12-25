@@ -324,6 +324,26 @@ def test_exporting_again_from_the_records_gives_byte_identical_bundles_and_matri
     assert (derived / "matrix.json").read_bytes() == (again / "matrix.json").read_bytes()
 
 
+def test_the_cases_of_a_matrix_another_engine_wrote_are_not_carried_under_the_new_label(baked, tmp_path) -> None:
+    rig, *_ = baked
+    ev = rig.run(["lorenzo", "certified"], tags=("e1e-3",))
+    lines: list[str] = []
+
+    def export_over(**versions) -> set[str]:
+        doc = export.run(rig.case, rig.toy.source, rig.toy.split, rig.tree, rig.stats, ev, tmp_path, seed=1, models={}, log=lines.append)["matrix"]
+        doc["cases"].append({**doc["cases"][0], "case_id": "zz-other"})
+        doc["cells"] += [{**c, "case_id": "zz-other"} for c in doc["cells"]]
+        formats.write_json(tmp_path / "matrix.json", {**doc, **versions})
+        again = export.run(rig.case, rig.toy.source, rig.toy.split, rig.tree, rig.stats, ev, tmp_path, seed=1, models={}, log=lines.append)["matrix"]
+        assert {c["case_id"] for c in again["cells"]} == {c["case_id"] for c in again["cases"]}
+        return {c["case_id"] for c in again["cases"]}
+
+    assert export_over() == {rig.case.id, "zz-other"} and not any("the prior one is not kept" in line for line in lines)
+    (tmp_path / "matrix.json").unlink()
+    assert export_over(teselado_version="0.0.1") == {rig.case.id} and "teselado 0.0.1" in lines[-2]
+    assert export_over(engine_version="0.00.001") == {rig.case.id}
+
+
 def test_a_bake_of_some_of_the_bounds_writes_the_matrix_and_skips_the_bundles(baked, tmp_path) -> None:
     rig, *_ = baked
     ev = rig.run(["lorenzo", "certified"], tags=("e1e-3",))

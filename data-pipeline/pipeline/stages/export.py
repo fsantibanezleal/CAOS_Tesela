@@ -1197,14 +1197,15 @@ class Resolver:
         self.env = selection_mod.Env(source, split, tree, None if models_root is None else str(models_root), str(manifests_dir),
                                      None if splits_dir is None else str(splits_dir), int(seed))
         self.sel_case = None if selection is None else selection.get("cases", {}).get(case.id)
-        self._plans: dict[str, Any] = {}
+        self._plans: dict[tuple[str, str], Any] = {}  # the values of a row are chosen per bound
         selection_mod._init_worker()  # one intra-op thread: the learned decodes are CPU-deterministic
 
     def codec(self, method_id: str, bound: bounds_mod.Bound) -> tuple[Any, dict]:
         method = methods_mod.get(method_id)
-        if method_id not in self._plans:
-            self._plans[method_id] = self.selection_mod.plan_row(self.case, method, self.sel_case, self.env)
-        return self.selection_mod.materialize(method, self._plans[method_id], bound)
+        key = (method_id, bound.tag)
+        if key not in self._plans:
+            self._plans[key] = self.selection_mod.plan_row(self.case, method, self.sel_case, self.env, bound.tag)
+        return self.selection_mod.materialize(method, self._plans[key], bound)
 
     def available(self, method_id: str, bound: bounds_mod.Bound) -> bool:
         try:
@@ -1574,8 +1575,9 @@ def run(case: Case, source: dict, split: dict, tree: Tesela, stats: dict, ev: ev
         *, seed: int, models: dict[str, str], extra_metrics: dict[str, float] | None = None, log=None,
         resolver: Resolver | None = None) -> dict:
     """Write the matrix, the bundles and recovery fixtures, the case manifest and the index under ``derived_root``;
-    return the documents. The matrix keeps the other baked cases of the root, and the index keeps those the matrix holds:
-    the manifest and folder of a case it drops are removed."""
+    return the documents. The matrix keeps the other baked cases of the root when it was written by this version of the product and
+    of the engine, whose labels it carries, and the index keeps those the matrix holds: the manifest and folder of a case it drops
+    are removed."""
     derived = Path(derived_root)
     samples = sample_ids(split, source)
     n_eval = len(samples["evaluate"])
@@ -1583,8 +1585,12 @@ def run(case: Case, source: dict, split: dict, tree: Tesela, stats: dict, ev: ev
     existing = None
     if (derived / "matrix.json").is_file():
         prior = formats.read_json(derived / "matrix.json")
-        if not contract.validate(prior, "method-matrix"):
+        same = (prior.get("engine_version"), prior.get("teselado_version")) == (__version__, TESELADO_VERSION)
+        if same and not contract.validate(prior, "method-matrix"):
             existing = prior
+        elif log:
+            log(f"matrix: the prior one is not kept: it is of version {prior.get('engine_version')} and teselado "
+                f"{prior.get('teselado_version')}, or departs from its schema")
     matrix = write_matrix(derived, case, cells, comparisons, n_eval, existing, case_ablation(case, ev))
     expect_ranges = evaluate.check_expectations(case, ev.results)
 

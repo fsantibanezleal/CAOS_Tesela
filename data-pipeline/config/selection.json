@@ -1,1780 +1,1304 @@
 {
-  "bound": "e1e-3",
   "cases": {
     "airfrans": {
       "n_validation": 16,
       "rows": {
         "legendre": {
-          "candidates": [
-            {
-              "failed": null,
-              "median_bpv": 0.24317916311964893,
-              "model_bytes": null,
-              "n": 16,
-              "params": {
-                "patch": 8
+          "e1e-3": {
+            "candidates": [
+              {
+                "failed": null,
+                "median_bpv": 0.24317916311964893,
+                "model_bytes": null,
+                "n": 16,
+                "params": {
+                  "patch": 8
+                }
+              },
+              {
+                "failed": null,
+                "median_bpv": 0.09083387170543186,
+                "model_bytes": null,
+                "n": 16,
+                "params": {
+                  "patch": 16
+                }
+              },
+              {
+                "failed": null,
+                "median_bpv": 0.04652502669341705,
+                "model_bytes": null,
+                "n": 16,
+                "params": {
+                  "patch": 32
+                }
               }
+            ],
+            "chosen": {
+              "patch": 32
             },
-            {
-              "failed": null,
-              "median_bpv": 0.09083387170543186,
-              "model_bytes": null,
-              "n": 16,
-              "params": {
-                "patch": 16
-              }
-            },
-            {
-              "failed": null,
-              "median_bpv": 0.04652502669341705,
-              "model_bytes": null,
-              "n": 16,
-              "params": {
-                "patch": 32
-              }
-            }
-          ],
-          "chosen": {
-            "patch": 32
-          },
-          "median_bpv": 0.04652502669341705,
-          "n": 16,
-          "reason": null
+            "engine_version": "0.1.5",
+            "median_bpv": 0.04652502669341705,
+            "n": 16,
+            "reason": null
+          }
         },
         "set-field": {
-          "candidates": [
-            {
-              "failed": null,
-              "median_bpv": 1.2713911519512657,
-              "model_bytes": 214613,
-              "n": 16,
-              "params": {
-                "key": "set-field-l64"
+          "e1e-3": {
+            "candidates": [
+              {
+                "failed": null,
+                "median_bpv": 1.2713911519512657,
+                "model_bytes": 214613,
+                "n": 16,
+                "params": {
+                  "key": "set-field-l64"
+                }
+              },
+              {
+                "failed": null,
+                "median_bpv": 1.158615771568741,
+                "model_bytes": 214613,
+                "n": 16,
+                "params": {
+                  "key": "set-field-l256"
+                }
+              },
+              {
+                "failed": null,
+                "median_bpv": 1.7284580933767348,
+                "model_bytes": 214613,
+                "n": 16,
+                "params": {
+                  "key": "set-field-l1024"
+                }
               }
+            ],
+            "chosen": {
+              "key": "set-field-l256"
             },
-            {
-              "failed": null,
-              "median_bpv": 1.158615771568741,
-              "model_bytes": 214613,
-              "n": 16,
-              "params": {
-                "key": "set-field-l256"
-              }
-            },
-            {
-              "failed": null,
-              "median_bpv": 1.7284580933767348,
-              "model_bytes": 214613,
-              "n": 16,
-              "params": {
-                "key": "set-field-l1024"
-              }
-            }
-          ],
-          "chosen": {
-            "key": "set-field-l256"
-          },
-          "median_bpv": 1.158615771568741,
-          "n": 16,
-          "reason": null
+            "engine_version": "0.1.5",
+            "median_bpv": 1.158615771568741,
+            "n": 16,
+            "reason": null
+          }
         },
         "tessellation-fixed-levels": {
-          "candidates": [
-            {
-              "failed": null,
-              "median_bpv": 0.4069448172704614,
-              "model_bytes": 216405,
-              "n": 16,
-              "params": {
-                "levels": 0
+          "e1e-3": {
+            "candidates": [
+              {
+                "failed": null,
+                "median_bpv": 0.4069448172704614,
+                "model_bytes": 216405,
+                "n": 16,
+                "params": {
+                  "levels": 0
+                }
+              },
+              {
+                "failed": null,
+                "median_bpv": 0.2611859430111716,
+                "model_bytes": 216405,
+                "n": 16,
+                "params": {
+                  "levels": 1
+                }
+              },
+              {
+                "failed": null,
+                "median_bpv": 0.3002633032067087,
+                "model_bytes": 216405,
+                "n": 16,
+                "params": {
+                  "levels": 2
+                }
+              },
+              {
+                "failed": null,
+                "median_bpv": 0.3477636076348959,
+                "model_bytes": 216405,
+                "n": 16,
+                "params": {
+                  "levels": 3
+                }
+              },
+              {
+                "failed": null,
+                "median_bpv": 0.3953179366178489,
+                "model_bytes": 216405,
+                "n": 16,
+                "params": {
+                  "levels": 4
+                }
               }
+            ],
+            "chosen": {
+              "levels": 1
             },
-            {
-              "failed": null,
-              "median_bpv": 0.2611859430111716,
-              "model_bytes": 216405,
-              "n": 16,
-              "params": {
-                "levels": 1
-              }
-            },
-            {
-              "failed": null,
-              "median_bpv": 0.3002633032067087,
-              "model_bytes": 216405,
-              "n": 16,
-              "params": {
-                "levels": 2
-              }
-            },
-            {
-              "failed": null,
-              "median_bpv": 0.3477636076348959,
-              "model_bytes": 216405,
-              "n": 16,
-              "params": {
-                "levels": 3
-              }
-            },
-            {
-              "failed": null,
-              "median_bpv": 0.3953179366178489,
-              "model_bytes": 216405,
-              "n": 16,
-              "params": {
-                "levels": 4
-              }
-            }
-          ],
-          "chosen": {
-            "levels": 1
-          },
-          "median_bpv": 0.2611859430111716,
-          "n": 16,
-          "reason": null
+            "engine_version": "0.1.5",
+            "median_bpv": 0.2611859430111716,
+            "n": 16,
+            "reason": null
+          }
         },
         "tessellation-fixed-tree": {
-          "candidates": [],
-          "chosen": {
-            "patch": 256
-          },
-          "from": "set-field: set-field-l256",
-          "reason": null
+          "e1e-3": {
+            "candidates": [],
+            "chosen": {
+              "patch": 256
+            },
+            "engine_version": "0.1.5",
+            "from": "set-field: set-field-l256",
+            "reason": null
+          }
         }
-      }
-    },
-    "cavity": {
-      "n_validation": 16,
-      "rows": {
-        "legendre": {
-          "candidates": [
-            {
-              "failed": null,
-              "median_bpv": 2.8515625,
-              "model_bytes": null,
-              "n": 16,
-              "params": {
-                "patch": 8
-              }
-            },
-            {
-              "failed": null,
-              "median_bpv": 3.72265625,
-              "model_bytes": null,
-              "n": 16,
-              "params": {
-                "patch": 16
-              }
-            },
-            {
-              "failed": null,
-              "median_bpv": 4.404296875,
-              "model_bytes": null,
-              "n": 16,
-              "params": {
-                "patch": 32
-              }
-            }
-          ],
-          "chosen": {
-            "patch": 8
-          },
-          "median_bpv": 2.8515625,
-          "n": 16,
-          "reason": null
-        },
-        "patch-pca": {
-          "candidates": [
-            {
-              "failed": null,
-              "median_bpv": 2.44140625,
-              "model_bytes": 16511,
-              "n": 16,
-              "params": {
-                "patch": 8
-              }
-            },
-            {
-              "failed": null,
-              "median_bpv": 1.876953125,
-              "model_bytes": 65665,
-              "n": 16,
-              "params": {
-                "patch": 16
-              }
-            },
-            {
-              "failed": null,
-              "median_bpv": 1.474609375,
-              "model_bytes": 262274,
-              "n": 16,
-              "params": {
-                "patch": 32
-              }
-            }
-          ],
-          "chosen": {
-            "patch": 32
-          },
-          "median_bpv": 1.474609375,
-          "n": 16,
-          "reason": null
-        },
-        "set-field": {
-          "candidates": [
-            {
-              "failed": null,
-              "median_bpv": 3.5693359375,
-              "model_bytes": 214613,
-              "n": 16,
-              "params": {
-                "key": "set-field-p8"
-              }
-            },
-            {
-              "failed": null,
-              "median_bpv": 3.7646484375,
-              "model_bytes": 214613,
-              "n": 16,
-              "params": {
-                "key": "set-field-p16"
-              }
-            },
-            {
-              "failed": null,
-              "median_bpv": 3.8115234375,
-              "model_bytes": 214613,
-              "n": 16,
-              "params": {
-                "key": "set-field-p32"
-              }
-            }
-          ],
-          "chosen": {
-            "key": "set-field-p8"
-          },
-          "median_bpv": 3.5693359375,
-          "n": 16,
-          "reason": null
-        },
-        "shape-gain-vq": {
-          "candidates": [
-            {
-              "failed": null,
-              "median_bpv": 2.482421875,
-              "model_bytes": 32901,
-              "n": 16,
-              "params": {
-                "codebook_bits": 8,
-                "patch": 4
-              }
-            },
-            {
-              "failed": null,
-              "median_bpv": 2.5859375,
-              "model_bytes": 131207,
-              "n": 16,
-              "params": {
-                "codebook_bits": 10,
-                "patch": 4
-              }
-            },
-            {
-              "failed": null,
-              "median_bpv": 2.7490234375,
-              "model_bytes": 524423,
-              "n": 16,
-              "params": {
-                "codebook_bits": 12,
-                "patch": 4
-              }
-            },
-            {
-              "failed": null,
-              "median_bpv": 1.46875,
-              "model_bytes": 131205,
-              "n": 16,
-              "params": {
-                "codebook_bits": 8,
-                "patch": 8
-              }
-            },
-            {
-              "failed": null,
-              "median_bpv": 1.4052734375,
-              "model_bytes": 524423,
-              "n": 16,
-              "params": {
-                "codebook_bits": 10,
-                "patch": 8
-              }
-            },
-            {
-              "failed": null,
-              "median_bpv": 1.4423828125,
-              "model_bytes": 2097287,
-              "n": 16,
-              "params": {
-                "codebook_bits": 12,
-                "patch": 8
-              }
-            },
-            {
-              "failed": null,
-              "median_bpv": 1.115234375,
-              "model_bytes": 524423,
-              "n": 16,
-              "params": {
-                "codebook_bits": 8,
-                "patch": 16
-              }
-            },
-            {
-              "failed": null,
-              "median_bpv": 1.0185546875,
-              "model_bytes": 2097289,
-              "n": 16,
-              "params": {
-                "codebook_bits": 10,
-                "patch": 16
-              }
-            },
-            {
-              "failed": "ValueError: shape-gain-vq with 12 codebook bits needs at least 4096 non-constant training patches, got 1024: add training fields or lower codebook_bits",
-              "median_bpv": null,
-              "model_bytes": null,
-              "n": 0,
-              "params": {
-                "codebook_bits": 12,
-                "patch": 16
-              }
-            }
-          ],
-          "chosen": {
-            "codebook_bits": 10,
-            "patch": 16
-          },
-          "median_bpv": 1.0185546875,
-          "n": 16,
-          "reason": null
-        },
-        "tessellation-fixed-levels": {
-          "candidates": [
-            {
-              "failed": null,
-              "median_bpv": 1.6103515625,
-              "model_bytes": 216405,
-              "n": 16,
-              "params": {
-                "levels": 0
-              }
-            },
-            {
-              "failed": null,
-              "median_bpv": 3.3232421875,
-              "model_bytes": 216405,
-              "n": 16,
-              "params": {
-                "levels": 1
-              }
-            },
-            {
-              "failed": null,
-              "median_bpv": 3.2236328125,
-              "model_bytes": 216405,
-              "n": 16,
-              "params": {
-                "levels": 2
-              }
-            },
-            {
-              "failed": null,
-              "median_bpv": 3.2470703125,
-              "model_bytes": 216405,
-              "n": 16,
-              "params": {
-                "levels": 3
-              }
-            },
-            {
-              "failed": null,
-              "median_bpv": 3.287109375,
-              "model_bytes": 216405,
-              "n": 16,
-              "params": {
-                "levels": 4
-              }
-            }
-          ],
-          "chosen": {
-            "levels": 0
-          },
-          "median_bpv": 1.6103515625,
-          "n": 16,
-          "reason": null
-        },
-        "tessellation-fixed-tree": {
-          "candidates": [],
-          "chosen": {
-            "patch": 8
-          },
-          "from": "set-field: set-field-p8",
-          "reason": null
-        }
-      }
+      },
+      "split_sha256": "634f1cc0608f703cb116b4415bfcd750fe81f1a6f6d93b0f442011e664d06507"
     },
     "darcy": {
       "n_validation": 16,
       "rows": {
         "legendre": {
-          "candidates": [
-            {
-              "failed": null,
-              "median_bpv": 1.070556640625,
-              "model_bytes": null,
-              "n": 16,
-              "params": {
-                "patch": 8
+          "e1e-3": {
+            "candidates": [
+              {
+                "failed": null,
+                "median_bpv": 1.070556640625,
+                "model_bytes": null,
+                "n": 16,
+                "params": {
+                  "patch": 8
+                }
+              },
+              {
+                "failed": null,
+                "median_bpv": 0.666748046875,
+                "model_bytes": null,
+                "n": 16,
+                "params": {
+                  "patch": 16
+                }
+              },
+              {
+                "failed": null,
+                "median_bpv": 1.0419921875,
+                "model_bytes": null,
+                "n": 16,
+                "params": {
+                  "patch": 32
+                }
               }
+            ],
+            "chosen": {
+              "patch": 16
             },
-            {
-              "failed": null,
-              "median_bpv": 0.666748046875,
-              "model_bytes": null,
-              "n": 16,
-              "params": {
-                "patch": 16
-              }
-            },
-            {
-              "failed": null,
-              "median_bpv": 1.0419921875,
-              "model_bytes": null,
-              "n": 16,
-              "params": {
-                "patch": 32
-              }
-            }
-          ],
-          "chosen": {
-            "patch": 16
-          },
-          "median_bpv": 0.666748046875,
-          "n": 16,
-          "reason": null
+            "engine_version": "0.1.5",
+            "median_bpv": 0.666748046875,
+            "n": 16,
+            "reason": null
+          }
         },
         "patch-pca": {
-          "candidates": [
-            {
-              "failed": null,
-              "median_bpv": 1.3046875,
-              "model_bytes": 16511,
-              "n": 16,
-              "params": {
-                "patch": 8
+          "e1e-3": {
+            "candidates": [
+              {
+                "failed": null,
+                "median_bpv": 1.3046875,
+                "model_bytes": 16511,
+                "n": 16,
+                "params": {
+                  "patch": 8
+                }
+              },
+              {
+                "failed": null,
+                "median_bpv": 1.25830078125,
+                "model_bytes": 65665,
+                "n": 16,
+                "params": {
+                  "patch": 16
+                }
+              },
+              {
+                "failed": null,
+                "median_bpv": 1.46728515625,
+                "model_bytes": 262274,
+                "n": 16,
+                "params": {
+                  "patch": 32
+                }
               }
+            ],
+            "chosen": {
+              "patch": 16
             },
-            {
-              "failed": null,
-              "median_bpv": 1.25830078125,
-              "model_bytes": 65665,
-              "n": 16,
-              "params": {
-                "patch": 16
-              }
-            },
-            {
-              "failed": null,
-              "median_bpv": 1.46728515625,
-              "model_bytes": 262274,
-              "n": 16,
-              "params": {
-                "patch": 32
-              }
-            }
-          ],
-          "chosen": {
-            "patch": 16
-          },
-          "median_bpv": 1.25830078125,
-          "n": 16,
-          "reason": null
+            "engine_version": "0.1.5",
+            "median_bpv": 1.25830078125,
+            "n": 16,
+            "reason": null
+          }
         },
         "set-field": {
-          "candidates": [
-            {
-              "failed": null,
-              "median_bpv": 2.701416015625,
-              "model_bytes": 214613,
-              "n": 16,
-              "params": {
-                "key": "set-field-p8"
+          "e1e-3": {
+            "candidates": [
+              {
+                "failed": null,
+                "median_bpv": 2.701416015625,
+                "model_bytes": 214613,
+                "n": 16,
+                "params": {
+                  "key": "set-field-p8"
+                }
+              },
+              {
+                "failed": null,
+                "median_bpv": 3.041259765625,
+                "model_bytes": 214613,
+                "n": 16,
+                "params": {
+                  "key": "set-field-p16"
+                }
+              },
+              {
+                "failed": null,
+                "median_bpv": 4.315185546875,
+                "model_bytes": 214613,
+                "n": 16,
+                "params": {
+                  "key": "set-field-p32"
+                }
               }
+            ],
+            "chosen": {
+              "key": "set-field-p8"
             },
-            {
-              "failed": null,
-              "median_bpv": 3.041259765625,
-              "model_bytes": 214613,
-              "n": 16,
-              "params": {
-                "key": "set-field-p16"
-              }
-            },
-            {
-              "failed": null,
-              "median_bpv": 4.315185546875,
-              "model_bytes": 214613,
-              "n": 16,
-              "params": {
-                "key": "set-field-p32"
-              }
-            }
-          ],
-          "chosen": {
-            "key": "set-field-p8"
-          },
-          "median_bpv": 2.701416015625,
-          "n": 16,
-          "reason": null
+            "engine_version": "0.1.5",
+            "median_bpv": 2.701416015625,
+            "n": 16,
+            "reason": null
+          }
         },
         "shape-gain-vq": {
-          "candidates": [
-            {
-              "failed": null,
-              "median_bpv": 1.68359375,
-              "model_bytes": 32901,
-              "n": 16,
-              "params": {
-                "codebook_bits": 8,
-                "patch": 4
+          "e1e-3": {
+            "candidates": [
+              {
+                "failed": null,
+                "median_bpv": 1.68359375,
+                "model_bytes": 32901,
+                "n": 16,
+                "params": {
+                  "codebook_bits": 8,
+                  "patch": 4
+                }
+              },
+              {
+                "failed": null,
+                "median_bpv": 1.890625,
+                "model_bytes": 131207,
+                "n": 16,
+                "params": {
+                  "codebook_bits": 10,
+                  "patch": 4
+                }
+              },
+              {
+                "failed": null,
+                "median_bpv": 2.103515625,
+                "model_bytes": 524423,
+                "n": 16,
+                "params": {
+                  "codebook_bits": 12,
+                  "patch": 4
+                }
+              },
+              {
+                "failed": null,
+                "median_bpv": 1.482421875,
+                "model_bytes": 131205,
+                "n": 16,
+                "params": {
+                  "codebook_bits": 8,
+                  "patch": 8
+                }
+              },
+              {
+                "failed": null,
+                "median_bpv": 1.404296875,
+                "model_bytes": 524423,
+                "n": 16,
+                "params": {
+                  "codebook_bits": 10,
+                  "patch": 8
+                }
+              },
+              {
+                "failed": null,
+                "median_bpv": 1.36328125,
+                "model_bytes": 2097287,
+                "n": 16,
+                "params": {
+                  "codebook_bits": 12,
+                  "patch": 8
+                }
+              },
+              {
+                "failed": null,
+                "median_bpv": 2.27880859375,
+                "model_bytes": 524423,
+                "n": 16,
+                "params": {
+                  "codebook_bits": 8,
+                  "patch": 16
+                }
+              },
+              {
+                "failed": null,
+                "median_bpv": 1.97314453125,
+                "model_bytes": 2097289,
+                "n": 16,
+                "params": {
+                  "codebook_bits": 10,
+                  "patch": 16
+                }
+              },
+              {
+                "failed": null,
+                "median_bpv": 1.7158203125,
+                "model_bytes": 8388745,
+                "n": 16,
+                "params": {
+                  "codebook_bits": 12,
+                  "patch": 16
+                }
               }
+            ],
+            "chosen": {
+              "codebook_bits": 12,
+              "patch": 8
             },
-            {
-              "failed": null,
-              "median_bpv": 1.890625,
-              "model_bytes": 131207,
-              "n": 16,
-              "params": {
-                "codebook_bits": 10,
-                "patch": 4
-              }
-            },
-            {
-              "failed": null,
-              "median_bpv": 2.103515625,
-              "model_bytes": 524423,
-              "n": 16,
-              "params": {
-                "codebook_bits": 12,
-                "patch": 4
-              }
-            },
-            {
-              "failed": null,
-              "median_bpv": 1.482421875,
-              "model_bytes": 131205,
-              "n": 16,
-              "params": {
-                "codebook_bits": 8,
-                "patch": 8
-              }
-            },
-            {
-              "failed": null,
-              "median_bpv": 1.404296875,
-              "model_bytes": 524423,
-              "n": 16,
-              "params": {
-                "codebook_bits": 10,
-                "patch": 8
-              }
-            },
-            {
-              "failed": null,
-              "median_bpv": 1.36328125,
-              "model_bytes": 2097287,
-              "n": 16,
-              "params": {
-                "codebook_bits": 12,
-                "patch": 8
-              }
-            },
-            {
-              "failed": null,
-              "median_bpv": 2.27880859375,
-              "model_bytes": 524423,
-              "n": 16,
-              "params": {
-                "codebook_bits": 8,
-                "patch": 16
-              }
-            },
-            {
-              "failed": null,
-              "median_bpv": 1.97314453125,
-              "model_bytes": 2097289,
-              "n": 16,
-              "params": {
-                "codebook_bits": 10,
-                "patch": 16
-              }
-            },
-            {
-              "failed": null,
-              "median_bpv": 1.7158203125,
-              "model_bytes": 8388745,
-              "n": 16,
-              "params": {
-                "codebook_bits": 12,
-                "patch": 16
-              }
-            }
-          ],
-          "chosen": {
-            "codebook_bits": 12,
-            "patch": 8
-          },
-          "median_bpv": 1.36328125,
-          "n": 16,
-          "reason": null
+            "engine_version": "0.1.5",
+            "median_bpv": 1.36328125,
+            "n": 16,
+            "reason": null
+          }
         },
         "tessellation-fixed-levels": {
-          "candidates": [
-            {
-              "failed": null,
-              "median_bpv": 1.286376953125,
-              "model_bytes": 216405,
-              "n": 16,
-              "params": {
-                "levels": 0
+          "e1e-3": {
+            "candidates": [
+              {
+                "failed": null,
+                "median_bpv": 1.286376953125,
+                "model_bytes": 216405,
+                "n": 16,
+                "params": {
+                  "levels": 0
+                }
+              },
+              {
+                "failed": null,
+                "median_bpv": 2.32958984375,
+                "model_bytes": 216405,
+                "n": 16,
+                "params": {
+                  "levels": 1
+                }
+              },
+              {
+                "failed": null,
+                "median_bpv": 2.361572265625,
+                "model_bytes": 216405,
+                "n": 16,
+                "params": {
+                  "levels": 2
+                }
+              },
+              {
+                "failed": null,
+                "median_bpv": 2.57373046875,
+                "model_bytes": 216405,
+                "n": 16,
+                "params": {
+                  "levels": 3
+                }
+              },
+              {
+                "failed": null,
+                "median_bpv": 2.731689453125,
+                "model_bytes": 216405,
+                "n": 16,
+                "params": {
+                  "levels": 4
+                }
               }
+            ],
+            "chosen": {
+              "levels": 0
             },
-            {
-              "failed": null,
-              "median_bpv": 2.32958984375,
-              "model_bytes": 216405,
-              "n": 16,
-              "params": {
-                "levels": 1
-              }
-            },
-            {
-              "failed": null,
-              "median_bpv": 2.361572265625,
-              "model_bytes": 216405,
-              "n": 16,
-              "params": {
-                "levels": 2
-              }
-            },
-            {
-              "failed": null,
-              "median_bpv": 2.57373046875,
-              "model_bytes": 216405,
-              "n": 16,
-              "params": {
-                "levels": 3
-              }
-            },
-            {
-              "failed": null,
-              "median_bpv": 2.731689453125,
-              "model_bytes": 216405,
-              "n": 16,
-              "params": {
-                "levels": 4
-              }
-            }
-          ],
-          "chosen": {
-            "levels": 0
-          },
-          "median_bpv": 1.286376953125,
-          "n": 16,
-          "reason": null
+            "engine_version": "0.1.5",
+            "median_bpv": 1.286376953125,
+            "n": 16,
+            "reason": null
+          }
         },
         "tessellation-fixed-tree": {
-          "candidates": [],
-          "chosen": {
-            "patch": 8
-          },
-          "from": "set-field: set-field-p8",
-          "reason": null
+          "e1e-3": {
+            "candidates": [],
+            "chosen": {
+              "patch": 8
+            },
+            "engine_version": "0.1.5",
+            "from": "set-field: set-field-p8",
+            "reason": null
+          }
         }
-      }
+      },
+      "split_sha256": "c955c44d1ce06e58ee239ba4f18b7b5fc9add0d9abfc85f87d99f1f95fc2fc07"
     },
     "diffreact": {
       "n_validation": 16,
       "rows": {
         "legendre": {
-          "candidates": [
-            {
-              "failed": null,
-              "median_bpv": 0.895263671875,
-              "model_bytes": null,
-              "n": 16,
-              "params": {
-                "patch": 8
+          "e1e-3": {
+            "candidates": [
+              {
+                "failed": null,
+                "median_bpv": 0.895263671875,
+                "model_bytes": null,
+                "n": 16,
+                "params": {
+                  "patch": 8
+                }
+              },
+              {
+                "failed": null,
+                "median_bpv": 0.683837890625,
+                "model_bytes": null,
+                "n": 16,
+                "params": {
+                  "patch": 16
+                }
+              },
+              {
+                "failed": null,
+                "median_bpv": 2.58740234375,
+                "model_bytes": null,
+                "n": 16,
+                "params": {
+                  "patch": 32
+                }
               }
+            ],
+            "chosen": {
+              "patch": 16
             },
-            {
-              "failed": null,
-              "median_bpv": 0.683837890625,
-              "model_bytes": null,
-              "n": 16,
-              "params": {
-                "patch": 16
-              }
-            },
-            {
-              "failed": null,
-              "median_bpv": 2.58740234375,
-              "model_bytes": null,
-              "n": 16,
-              "params": {
-                "patch": 32
-              }
-            }
-          ],
-          "chosen": {
-            "patch": 16
-          },
-          "median_bpv": 0.683837890625,
-          "n": 16,
-          "reason": null
+            "engine_version": "0.1.5",
+            "median_bpv": 0.683837890625,
+            "n": 16,
+            "reason": null
+          }
         },
         "patch-pca": {
-          "candidates": [
-            {
-              "failed": null,
-              "median_bpv": 2.272705078125,
-              "model_bytes": 16511,
-              "n": 16,
-              "params": {
-                "patch": 8
+          "e1e-3": {
+            "candidates": [
+              {
+                "failed": null,
+                "median_bpv": 2.272705078125,
+                "model_bytes": 16511,
+                "n": 16,
+                "params": {
+                  "patch": 8
+                }
+              },
+              {
+                "failed": null,
+                "median_bpv": 2.69091796875,
+                "model_bytes": 65665,
+                "n": 16,
+                "params": {
+                  "patch": 16
+                }
+              },
+              {
+                "failed": null,
+                "median_bpv": 2.649169921875,
+                "model_bytes": 262274,
+                "n": 16,
+                "params": {
+                  "patch": 32
+                }
               }
+            ],
+            "chosen": {
+              "patch": 8
             },
-            {
-              "failed": null,
-              "median_bpv": 2.69091796875,
-              "model_bytes": 65665,
-              "n": 16,
-              "params": {
-                "patch": 16
-              }
-            },
-            {
-              "failed": null,
-              "median_bpv": 2.649169921875,
-              "model_bytes": 262274,
-              "n": 16,
-              "params": {
-                "patch": 32
-              }
-            }
-          ],
-          "chosen": {
-            "patch": 8
-          },
-          "median_bpv": 2.272705078125,
-          "n": 16,
-          "reason": null
+            "engine_version": "0.1.5",
+            "median_bpv": 2.272705078125,
+            "n": 16,
+            "reason": null
+          }
         },
         "set-field": {
-          "candidates": [
-            {
-              "failed": null,
-              "median_bpv": 2.475830078125,
-              "model_bytes": 214613,
-              "n": 16,
-              "params": {
-                "key": "set-field-p8"
+          "e1e-3": {
+            "candidates": [
+              {
+                "failed": null,
+                "median_bpv": 2.475830078125,
+                "model_bytes": 214613,
+                "n": 16,
+                "params": {
+                  "key": "set-field-p8"
+                }
+              },
+              {
+                "failed": null,
+                "median_bpv": 3.56884765625,
+                "model_bytes": 214613,
+                "n": 16,
+                "params": {
+                  "key": "set-field-p16"
+                }
+              },
+              {
+                "failed": null,
+                "median_bpv": 4.240234375,
+                "model_bytes": 214613,
+                "n": 16,
+                "params": {
+                  "key": "set-field-p32"
+                }
               }
+            ],
+            "chosen": {
+              "key": "set-field-p8"
             },
-            {
-              "failed": null,
-              "median_bpv": 3.56884765625,
-              "model_bytes": 214613,
-              "n": 16,
-              "params": {
-                "key": "set-field-p16"
-              }
-            },
-            {
-              "failed": null,
-              "median_bpv": 4.240234375,
-              "model_bytes": 214613,
-              "n": 16,
-              "params": {
-                "key": "set-field-p32"
-              }
-            }
-          ],
-          "chosen": {
-            "key": "set-field-p8"
-          },
-          "median_bpv": 2.475830078125,
-          "n": 16,
-          "reason": null
+            "engine_version": "0.1.5",
+            "median_bpv": 2.475830078125,
+            "n": 16,
+            "reason": null
+          }
         },
         "shape-gain-vq": {
-          "candidates": [
-            {
-              "failed": null,
-              "median_bpv": 1.90087890625,
-              "model_bytes": 32901,
-              "n": 16,
-              "params": {
-                "codebook_bits": 8,
-                "patch": 4
+          "e1e-3": {
+            "candidates": [
+              {
+                "failed": null,
+                "median_bpv": 1.90087890625,
+                "model_bytes": 32901,
+                "n": 16,
+                "params": {
+                  "codebook_bits": 8,
+                  "patch": 4
+                }
+              },
+              {
+                "failed": null,
+                "median_bpv": 2.16259765625,
+                "model_bytes": 131207,
+                "n": 16,
+                "params": {
+                  "codebook_bits": 10,
+                  "patch": 4
+                }
+              },
+              {
+                "failed": null,
+                "median_bpv": 2.446044921875,
+                "model_bytes": 524423,
+                "n": 16,
+                "params": {
+                  "codebook_bits": 12,
+                  "patch": 4
+                }
+              },
+              {
+                "failed": null,
+                "median_bpv": 1.99560546875,
+                "model_bytes": 131205,
+                "n": 16,
+                "params": {
+                  "codebook_bits": 8,
+                  "patch": 8
+                }
+              },
+              {
+                "failed": null,
+                "median_bpv": 1.895263671875,
+                "model_bytes": 524423,
+                "n": 16,
+                "params": {
+                  "codebook_bits": 10,
+                  "patch": 8
+                }
+              },
+              {
+                "failed": null,
+                "median_bpv": 1.796142578125,
+                "model_bytes": 2097287,
+                "n": 16,
+                "params": {
+                  "codebook_bits": 12,
+                  "patch": 8
+                }
+              },
+              {
+                "failed": null,
+                "median_bpv": 3.0185546875,
+                "model_bytes": 524423,
+                "n": 16,
+                "params": {
+                  "codebook_bits": 8,
+                  "patch": 16
+                }
+              },
+              {
+                "failed": null,
+                "median_bpv": 2.8759765625,
+                "model_bytes": 2097289,
+                "n": 16,
+                "params": {
+                  "codebook_bits": 10,
+                  "patch": 16
+                }
+              },
+              {
+                "failed": null,
+                "median_bpv": 2.744873046875,
+                "model_bytes": 8388745,
+                "n": 16,
+                "params": {
+                  "codebook_bits": 12,
+                  "patch": 16
+                }
               }
+            ],
+            "chosen": {
+              "codebook_bits": 12,
+              "patch": 8
             },
-            {
-              "failed": null,
-              "median_bpv": 2.16259765625,
-              "model_bytes": 131207,
-              "n": 16,
-              "params": {
-                "codebook_bits": 10,
-                "patch": 4
-              }
-            },
-            {
-              "failed": null,
-              "median_bpv": 2.446044921875,
-              "model_bytes": 524423,
-              "n": 16,
-              "params": {
-                "codebook_bits": 12,
-                "patch": 4
-              }
-            },
-            {
-              "failed": null,
-              "median_bpv": 1.99560546875,
-              "model_bytes": 131205,
-              "n": 16,
-              "params": {
-                "codebook_bits": 8,
-                "patch": 8
-              }
-            },
-            {
-              "failed": null,
-              "median_bpv": 1.895263671875,
-              "model_bytes": 524423,
-              "n": 16,
-              "params": {
-                "codebook_bits": 10,
-                "patch": 8
-              }
-            },
-            {
-              "failed": null,
-              "median_bpv": 1.796142578125,
-              "model_bytes": 2097287,
-              "n": 16,
-              "params": {
-                "codebook_bits": 12,
-                "patch": 8
-              }
-            },
-            {
-              "failed": null,
-              "median_bpv": 3.0185546875,
-              "model_bytes": 524423,
-              "n": 16,
-              "params": {
-                "codebook_bits": 8,
-                "patch": 16
-              }
-            },
-            {
-              "failed": null,
-              "median_bpv": 2.8759765625,
-              "model_bytes": 2097289,
-              "n": 16,
-              "params": {
-                "codebook_bits": 10,
-                "patch": 16
-              }
-            },
-            {
-              "failed": null,
-              "median_bpv": 2.744873046875,
-              "model_bytes": 8388745,
-              "n": 16,
-              "params": {
-                "codebook_bits": 12,
-                "patch": 16
-              }
-            }
-          ],
-          "chosen": {
-            "codebook_bits": 12,
-            "patch": 8
-          },
-          "median_bpv": 1.796142578125,
-          "n": 16,
-          "reason": null
+            "engine_version": "0.1.5",
+            "median_bpv": 1.796142578125,
+            "n": 16,
+            "reason": null
+          }
         },
         "tessellation-fixed-levels": {
-          "candidates": [
-            {
-              "failed": null,
-              "median_bpv": 1.34619140625,
-              "model_bytes": 216405,
-              "n": 16,
-              "params": {
-                "levels": 0
+          "e1e-3": {
+            "candidates": [
+              {
+                "failed": null,
+                "median_bpv": 1.34619140625,
+                "model_bytes": 216405,
+                "n": 16,
+                "params": {
+                  "levels": 0
+                }
+              },
+              {
+                "failed": null,
+                "median_bpv": 1.812255859375,
+                "model_bytes": 216405,
+                "n": 16,
+                "params": {
+                  "levels": 1
+                }
+              },
+              {
+                "failed": null,
+                "median_bpv": 1.831298828125,
+                "model_bytes": 216405,
+                "n": 16,
+                "params": {
+                  "levels": 2
+                }
+              },
+              {
+                "failed": null,
+                "median_bpv": 1.850341796875,
+                "model_bytes": 216405,
+                "n": 16,
+                "params": {
+                  "levels": 3
+                }
+              },
+              {
+                "failed": null,
+                "median_bpv": 1.871826171875,
+                "model_bytes": 216405,
+                "n": 16,
+                "params": {
+                  "levels": 4
+                }
               }
+            ],
+            "chosen": {
+              "levels": 0
             },
-            {
-              "failed": null,
-              "median_bpv": 1.812255859375,
-              "model_bytes": 216405,
-              "n": 16,
-              "params": {
-                "levels": 1
-              }
-            },
-            {
-              "failed": null,
-              "median_bpv": 1.831298828125,
-              "model_bytes": 216405,
-              "n": 16,
-              "params": {
-                "levels": 2
-              }
-            },
-            {
-              "failed": null,
-              "median_bpv": 1.850341796875,
-              "model_bytes": 216405,
-              "n": 16,
-              "params": {
-                "levels": 3
-              }
-            },
-            {
-              "failed": null,
-              "median_bpv": 1.871826171875,
-              "model_bytes": 216405,
-              "n": 16,
-              "params": {
-                "levels": 4
-              }
-            }
-          ],
-          "chosen": {
-            "levels": 0
-          },
-          "median_bpv": 1.34619140625,
-          "n": 16,
-          "reason": null
+            "engine_version": "0.1.5",
+            "median_bpv": 1.34619140625,
+            "n": 16,
+            "reason": null
+          }
         },
         "tessellation-fixed-tree": {
-          "candidates": [],
-          "chosen": {
-            "patch": 8
-          },
-          "from": "set-field: set-field-p8",
-          "reason": null
+          "e1e-3": {
+            "candidates": [],
+            "chosen": {
+              "patch": 8
+            },
+            "engine_version": "0.1.5",
+            "from": "set-field: set-field-p8",
+            "reason": null
+          }
         }
-      }
+      },
+      "split_sha256": "b5f9aaa896b78c4751e77b452e4bb28400f5f12ded1aaaaab12beb57b3ce3cb4"
     },
     "era5": {
       "n_validation": 16,
       "rows": {
         "legendre": {
-          "candidates": [
-            {
-              "failed": null,
-              "median_bpv": 8.3125,
-              "model_bytes": null,
-              "n": 16,
-              "params": {
-                "patch": 8
+          "e1e-3": {
+            "candidates": [
+              {
+                "failed": null,
+                "median_bpv": 8.3125,
+                "model_bytes": null,
+                "n": 16,
+                "params": {
+                  "patch": 8
+                }
+              },
+              {
+                "failed": null,
+                "median_bpv": 7.853515625,
+                "model_bytes": null,
+                "n": 16,
+                "params": {
+                  "patch": 16
+                }
+              },
+              {
+                "failed": null,
+                "median_bpv": 7.599609375,
+                "model_bytes": null,
+                "n": 16,
+                "params": {
+                  "patch": 32
+                }
               }
+            ],
+            "chosen": {
+              "patch": 32
             },
-            {
-              "failed": null,
-              "median_bpv": 7.853515625,
-              "model_bytes": null,
-              "n": 16,
-              "params": {
-                "patch": 16
-              }
-            },
-            {
-              "failed": null,
-              "median_bpv": 7.599609375,
-              "model_bytes": null,
-              "n": 16,
-              "params": {
-                "patch": 32
-              }
-            }
-          ],
-          "chosen": {
-            "patch": 32
-          },
-          "median_bpv": 7.599609375,
-          "n": 16,
-          "reason": null
+            "engine_version": "0.1.5",
+            "median_bpv": 7.599609375,
+            "n": 16,
+            "reason": null
+          }
         },
         "patch-pca": {
-          "candidates": [
-            {
-              "failed": null,
-              "median_bpv": 6.123046875,
-              "model_bytes": 16511,
-              "n": 16,
-              "params": {
-                "patch": 8
+          "e1e-3": {
+            "candidates": [
+              {
+                "failed": null,
+                "median_bpv": 6.123046875,
+                "model_bytes": 16511,
+                "n": 16,
+                "params": {
+                  "patch": 8
+                }
+              },
+              {
+                "failed": null,
+                "median_bpv": 5.748046875,
+                "model_bytes": 65665,
+                "n": 16,
+                "params": {
+                  "patch": 16
+                }
+              },
+              {
+                "failed": null,
+                "median_bpv": 5.783203125,
+                "model_bytes": 262274,
+                "n": 16,
+                "params": {
+                  "patch": 32
+                }
               }
+            ],
+            "chosen": {
+              "patch": 16
             },
-            {
-              "failed": null,
-              "median_bpv": 5.748046875,
-              "model_bytes": 65665,
-              "n": 16,
-              "params": {
-                "patch": 16
-              }
-            },
-            {
-              "failed": null,
-              "median_bpv": 5.783203125,
-              "model_bytes": 262274,
-              "n": 16,
-              "params": {
-                "patch": 32
-              }
-            }
-          ],
-          "chosen": {
-            "patch": 16
-          },
-          "median_bpv": 5.748046875,
-          "n": 16,
-          "reason": null
+            "engine_version": "0.1.5",
+            "median_bpv": 5.748046875,
+            "n": 16,
+            "reason": null
+          }
         },
         "set-field": {
-          "candidates": [
-            {
-              "failed": null,
-              "median_bpv": 6.533203125,
-              "model_bytes": 214613,
-              "n": 16,
-              "params": {
-                "key": "set-field-p8"
+          "e1e-3": {
+            "candidates": [
+              {
+                "failed": null,
+                "median_bpv": 6.533203125,
+                "model_bytes": 214613,
+                "n": 16,
+                "params": {
+                  "key": "set-field-p8"
+                }
+              },
+              {
+                "failed": null,
+                "median_bpv": 6.525390625,
+                "model_bytes": 214613,
+                "n": 16,
+                "params": {
+                  "key": "set-field-p16"
+                }
+              },
+              {
+                "failed": null,
+                "median_bpv": 6.474609375,
+                "model_bytes": 214613,
+                "n": 16,
+                "params": {
+                  "key": "set-field-p32"
+                }
               }
+            ],
+            "chosen": {
+              "key": "set-field-p32"
             },
-            {
-              "failed": null,
-              "median_bpv": 6.525390625,
-              "model_bytes": 214613,
-              "n": 16,
-              "params": {
-                "key": "set-field-p16"
-              }
-            },
-            {
-              "failed": null,
-              "median_bpv": 6.474609375,
-              "model_bytes": 214613,
-              "n": 16,
-              "params": {
-                "key": "set-field-p32"
-              }
-            }
-          ],
-          "chosen": {
-            "key": "set-field-p32"
-          },
-          "median_bpv": 6.474609375,
-          "n": 16,
-          "reason": null
+            "engine_version": "0.1.5",
+            "median_bpv": 6.474609375,
+            "n": 16,
+            "reason": null
+          }
         },
         "shape-gain-vq": {
-          "candidates": [
-            {
-              "failed": null,
-              "median_bpv": 7.55078125,
-              "model_bytes": 32901,
-              "n": 16,
-              "params": {
-                "codebook_bits": 8,
-                "patch": 4
+          "e1e-3": {
+            "candidates": [
+              {
+                "failed": null,
+                "median_bpv": 7.55078125,
+                "model_bytes": 32901,
+                "n": 16,
+                "params": {
+                  "codebook_bits": 8,
+                  "patch": 4
+                }
+              },
+              {
+                "failed": null,
+                "median_bpv": 7.51171875,
+                "model_bytes": 131207,
+                "n": 16,
+                "params": {
+                  "codebook_bits": 10,
+                  "patch": 4
+                }
+              },
+              {
+                "failed": null,
+                "median_bpv": 7.46875,
+                "model_bytes": 524423,
+                "n": 16,
+                "params": {
+                  "codebook_bits": 12,
+                  "patch": 4
+                }
+              },
+              {
+                "failed": null,
+                "median_bpv": 6.595703125,
+                "model_bytes": 131205,
+                "n": 16,
+                "params": {
+                  "codebook_bits": 8,
+                  "patch": 8
+                }
+              },
+              {
+                "failed": null,
+                "median_bpv": 6.470703125,
+                "model_bytes": 524423,
+                "n": 16,
+                "params": {
+                  "codebook_bits": 10,
+                  "patch": 8
+                }
+              },
+              {
+                "failed": "ValueError: shape-gain-vq with 12 codebook bits needs at least 4096 non-constant training patches, got 2048: add training fields or lower codebook_bits",
+                "median_bpv": null,
+                "model_bytes": null,
+                "n": 0,
+                "params": {
+                  "codebook_bits": 12,
+                  "patch": 8
+                }
+              },
+              {
+                "failed": null,
+                "median_bpv": 6.345703125,
+                "model_bytes": 524423,
+                "n": 16,
+                "params": {
+                  "codebook_bits": 8,
+                  "patch": 16
+                }
+              },
+              {
+                "failed": "ValueError: shape-gain-vq with 10 codebook bits needs at least 1024 non-constant training patches, got 512: add training fields or lower codebook_bits",
+                "median_bpv": null,
+                "model_bytes": null,
+                "n": 0,
+                "params": {
+                  "codebook_bits": 10,
+                  "patch": 16
+                }
+              },
+              {
+                "failed": "ValueError: shape-gain-vq with 12 codebook bits needs at least 4096 non-constant training patches, got 512: add training fields or lower codebook_bits",
+                "median_bpv": null,
+                "model_bytes": null,
+                "n": 0,
+                "params": {
+                  "codebook_bits": 12,
+                  "patch": 16
+                }
               }
+            ],
+            "chosen": {
+              "codebook_bits": 8,
+              "patch": 16
             },
-            {
-              "failed": null,
-              "median_bpv": 7.51171875,
-              "model_bytes": 131207,
-              "n": 16,
-              "params": {
-                "codebook_bits": 10,
-                "patch": 4
-              }
-            },
-            {
-              "failed": null,
-              "median_bpv": 7.46875,
-              "model_bytes": 524423,
-              "n": 16,
-              "params": {
-                "codebook_bits": 12,
-                "patch": 4
-              }
-            },
-            {
-              "failed": null,
-              "median_bpv": 6.595703125,
-              "model_bytes": 131205,
-              "n": 16,
-              "params": {
-                "codebook_bits": 8,
-                "patch": 8
-              }
-            },
-            {
-              "failed": null,
-              "median_bpv": 6.470703125,
-              "model_bytes": 524423,
-              "n": 16,
-              "params": {
-                "codebook_bits": 10,
-                "patch": 8
-              }
-            },
-            {
-              "failed": "ValueError: shape-gain-vq with 12 codebook bits needs at least 4096 non-constant training patches, got 2048: add training fields or lower codebook_bits",
-              "median_bpv": null,
-              "model_bytes": null,
-              "n": 0,
-              "params": {
-                "codebook_bits": 12,
-                "patch": 8
-              }
-            },
-            {
-              "failed": null,
-              "median_bpv": 6.345703125,
-              "model_bytes": 524423,
-              "n": 16,
-              "params": {
-                "codebook_bits": 8,
-                "patch": 16
-              }
-            },
-            {
-              "failed": "ValueError: shape-gain-vq with 10 codebook bits needs at least 1024 non-constant training patches, got 512: add training fields or lower codebook_bits",
-              "median_bpv": null,
-              "model_bytes": null,
-              "n": 0,
-              "params": {
-                "codebook_bits": 10,
-                "patch": 16
-              }
-            },
-            {
-              "failed": "ValueError: shape-gain-vq with 12 codebook bits needs at least 4096 non-constant training patches, got 512: add training fields or lower codebook_bits",
-              "median_bpv": null,
-              "model_bytes": null,
-              "n": 0,
-              "params": {
-                "codebook_bits": 12,
-                "patch": 16
-              }
-            }
-          ],
-          "chosen": {
-            "codebook_bits": 8,
-            "patch": 16
-          },
-          "median_bpv": 6.345703125,
-          "n": 16,
-          "reason": null
+            "engine_version": "0.1.5",
+            "median_bpv": 6.345703125,
+            "n": 16,
+            "reason": null
+          }
         }
-      }
+      },
+      "split_sha256": "69ca9c74a51af7ae721c47e23a774252d63f61ab45558b63211251697c791aec"
     },
     "isabel": {
       "n_validation": 0,
-      "rows": {}
+      "rows": {},
+      "split_sha256": "fbc31f4d54096e317a8c87c7a6fc9077f7d801b0c82e0dc961c1eb86d1d5dfe7"
     },
     "miranda": {
       "n_validation": 0,
-      "rows": {}
+      "rows": {},
+      "split_sha256": "509cff818bb4025bbd478d109b0440cffb11c22e3d6a7c20affee2366d8502ce"
     },
     "nyx": {
       "n_validation": 0,
-      "rows": {}
-    },
-    "swe": {
-      "n_validation": 16,
-      "rows": {
-        "legendre": {
-          "candidates": [
-            {
-              "failed": null,
-              "median_bpv": 1.315185546875,
-              "model_bytes": null,
-              "n": 16,
-              "params": {
-                "patch": 8
-              }
-            },
-            {
-              "failed": null,
-              "median_bpv": 1.79052734375,
-              "model_bytes": null,
-              "n": 16,
-              "params": {
-                "patch": 16
-              }
-            },
-            {
-              "failed": null,
-              "median_bpv": 2.099365234375,
-              "model_bytes": null,
-              "n": 16,
-              "params": {
-                "patch": 32
-              }
-            }
-          ],
-          "chosen": {
-            "patch": 8
-          },
-          "median_bpv": 1.315185546875,
-          "n": 16,
-          "reason": null
-        },
-        "patch-pca": {
-          "candidates": [
-            {
-              "failed": null,
-              "median_bpv": 1.40478515625,
-              "model_bytes": 16511,
-              "n": 16,
-              "params": {
-                "patch": 8
-              }
-            },
-            {
-              "failed": null,
-              "median_bpv": 1.7529296875,
-              "model_bytes": 65665,
-              "n": 16,
-              "params": {
-                "patch": 16
-              }
-            },
-            {
-              "failed": null,
-              "median_bpv": 1.91650390625,
-              "model_bytes": 262274,
-              "n": 16,
-              "params": {
-                "patch": 32
-              }
-            }
-          ],
-          "chosen": {
-            "patch": 8
-          },
-          "median_bpv": 1.40478515625,
-          "n": 16,
-          "reason": null
-        },
-        "set-field": {
-          "candidates": [
-            {
-              "failed": null,
-              "median_bpv": 1.802734375,
-              "model_bytes": 214613,
-              "n": 16,
-              "params": {
-                "key": "set-field-p8"
-              }
-            },
-            {
-              "failed": null,
-              "median_bpv": 4.662353515625,
-              "model_bytes": 214613,
-              "n": 16,
-              "params": {
-                "key": "set-field-p16"
-              }
-            },
-            {
-              "failed": null,
-              "median_bpv": 5.2685546875,
-              "model_bytes": 214613,
-              "n": 16,
-              "params": {
-                "key": "set-field-p32"
-              }
-            }
-          ],
-          "chosen": {
-            "key": "set-field-p8"
-          },
-          "median_bpv": 1.802734375,
-          "n": 16,
-          "reason": null
-        },
-        "shape-gain-vq": {
-          "candidates": [
-            {
-              "failed": null,
-              "median_bpv": 1.85791015625,
-              "model_bytes": 32901,
-              "n": 16,
-              "params": {
-                "codebook_bits": 8,
-                "patch": 4
-              }
-            },
-            {
-              "failed": null,
-              "median_bpv": 2.1630859375,
-              "model_bytes": 131207,
-              "n": 16,
-              "params": {
-                "codebook_bits": 10,
-                "patch": 4
-              }
-            },
-            {
-              "failed": null,
-              "median_bpv": 1.862548828125,
-              "model_bytes": 524423,
-              "n": 16,
-              "params": {
-                "codebook_bits": 12,
-                "patch": 4
-              }
-            },
-            {
-              "failed": null,
-              "median_bpv": 2.097900390625,
-              "model_bytes": 131205,
-              "n": 16,
-              "params": {
-                "codebook_bits": 8,
-                "patch": 8
-              }
-            },
-            {
-              "failed": null,
-              "median_bpv": 1.5517578125,
-              "model_bytes": 524423,
-              "n": 16,
-              "params": {
-                "codebook_bits": 10,
-                "patch": 8
-              }
-            },
-            {
-              "failed": null,
-              "median_bpv": 1.691650390625,
-              "model_bytes": 2097287,
-              "n": 16,
-              "params": {
-                "codebook_bits": 12,
-                "patch": 8
-              }
-            },
-            {
-              "failed": null,
-              "median_bpv": 2.358154296875,
-              "model_bytes": 524423,
-              "n": 16,
-              "params": {
-                "codebook_bits": 8,
-                "patch": 16
-              }
-            },
-            {
-              "failed": null,
-              "median_bpv": 2.12646484375,
-              "model_bytes": 2097289,
-              "n": 16,
-              "params": {
-                "codebook_bits": 10,
-                "patch": 16
-              }
-            },
-            {
-              "failed": "ValueError: shape-gain-vq with 12 codebook bits needs at least 4096 non-constant training patches, got 1384: add training fields or lower codebook_bits",
-              "median_bpv": null,
-              "model_bytes": null,
-              "n": 0,
-              "params": {
-                "codebook_bits": 12,
-                "patch": 16
-              }
-            }
-          ],
-          "chosen": {
-            "codebook_bits": 10,
-            "patch": 8
-          },
-          "median_bpv": 1.5517578125,
-          "n": 16,
-          "reason": null
-        },
-        "tessellation-fixed-levels": {
-          "candidates": [
-            {
-              "failed": null,
-              "median_bpv": 0.6484375,
-              "model_bytes": 216405,
-              "n": 16,
-              "params": {
-                "levels": 0
-              }
-            },
-            {
-              "failed": null,
-              "median_bpv": 3.2607421875,
-              "model_bytes": 216405,
-              "n": 16,
-              "params": {
-                "levels": 1
-              }
-            },
-            {
-              "failed": null,
-              "median_bpv": 3.190185546875,
-              "model_bytes": 216405,
-              "n": 16,
-              "params": {
-                "levels": 2
-              }
-            },
-            {
-              "failed": null,
-              "median_bpv": 3.21044921875,
-              "model_bytes": 216405,
-              "n": 16,
-              "params": {
-                "levels": 3
-              }
-            },
-            {
-              "failed": null,
-              "median_bpv": 3.220703125,
-              "model_bytes": 216405,
-              "n": 16,
-              "params": {
-                "levels": 4
-              }
-            }
-          ],
-          "chosen": {
-            "levels": 0
-          },
-          "median_bpv": 0.6484375,
-          "n": 16,
-          "reason": null
-        },
-        "tessellation-fixed-tree": {
-          "candidates": [],
-          "chosen": {
-            "patch": 8
-          },
-          "from": "set-field: set-field-p8",
-          "reason": null
-        }
-      }
+      "rows": {},
+      "split_sha256": "c53046d8a3d8be659c4751189bc32b1577e51c7535fe007c61936b72f10bfa44"
     },
     "trl2d": {
       "n_validation": 16,
       "rows": {
         "legendre": {
-          "candidates": [
-            {
-              "failed": null,
-              "median_bpv": 1.81103515625,
-              "model_bytes": null,
-              "n": 16,
-              "params": {
-                "patch": 8
+          "e1e-3": {
+            "candidates": [
+              {
+                "failed": null,
+                "median_bpv": 1.81103515625,
+                "model_bytes": null,
+                "n": 16,
+                "params": {
+                  "patch": 8
+                }
+              },
+              {
+                "failed": null,
+                "median_bpv": 2.22509765625,
+                "model_bytes": null,
+                "n": 16,
+                "params": {
+                  "patch": 16
+                }
+              },
+              {
+                "failed": null,
+                "median_bpv": 2.951253255208333,
+                "model_bytes": null,
+                "n": 16,
+                "params": {
+                  "patch": 32
+                }
               }
+            ],
+            "chosen": {
+              "patch": 8
             },
-            {
-              "failed": null,
-              "median_bpv": 2.22509765625,
-              "model_bytes": null,
-              "n": 16,
-              "params": {
-                "patch": 16
-              }
-            },
-            {
-              "failed": null,
-              "median_bpv": 2.951253255208333,
-              "model_bytes": null,
-              "n": 16,
-              "params": {
-                "patch": 32
-              }
-            }
-          ],
-          "chosen": {
-            "patch": 8
-          },
-          "median_bpv": 1.81103515625,
-          "n": 16,
-          "reason": null
+            "engine_version": "0.1.5",
+            "median_bpv": 1.81103515625,
+            "n": 16,
+            "reason": null
+          }
         },
         "patch-pca": {
-          "candidates": [
-            {
-              "failed": null,
-              "median_bpv": 2.076416015625,
-              "model_bytes": 16511,
-              "n": 16,
-              "params": {
-                "patch": 8
+          "e1e-3": {
+            "candidates": [
+              {
+                "failed": null,
+                "median_bpv": 2.076416015625,
+                "model_bytes": 16511,
+                "n": 16,
+                "params": {
+                  "patch": 8
+                }
+              },
+              {
+                "failed": null,
+                "median_bpv": 2.372802734375,
+                "model_bytes": 65665,
+                "n": 16,
+                "params": {
+                  "patch": 16
+                }
+              },
+              {
+                "failed": null,
+                "median_bpv": 3.124755859375,
+                "model_bytes": 262274,
+                "n": 16,
+                "params": {
+                  "patch": 32
+                }
               }
+            ],
+            "chosen": {
+              "patch": 8
             },
-            {
-              "failed": null,
-              "median_bpv": 2.372802734375,
-              "model_bytes": 65665,
-              "n": 16,
-              "params": {
-                "patch": 16
-              }
-            },
-            {
-              "failed": null,
-              "median_bpv": 3.124755859375,
-              "model_bytes": 262274,
-              "n": 16,
-              "params": {
-                "patch": 32
-              }
-            }
-          ],
-          "chosen": {
-            "patch": 8
-          },
-          "median_bpv": 2.076416015625,
-          "n": 16,
-          "reason": null
+            "engine_version": "0.1.5",
+            "median_bpv": 2.076416015625,
+            "n": 16,
+            "reason": null
+          }
         },
         "set-field": {
-          "candidates": [
-            {
-              "failed": null,
-              "median_bpv": 2.457682291666667,
-              "model_bytes": 214613,
-              "n": 16,
-              "params": {
-                "key": "set-field-p8"
+          "e1e-3": {
+            "candidates": [
+              {
+                "failed": null,
+                "median_bpv": 2.457682291666667,
+                "model_bytes": 214613,
+                "n": 16,
+                "params": {
+                  "key": "set-field-p8"
+                }
+              },
+              {
+                "failed": null,
+                "median_bpv": 3.243815104166667,
+                "model_bytes": 214613,
+                "n": 16,
+                "params": {
+                  "key": "set-field-p16"
+                }
+              },
+              {
+                "failed": null,
+                "median_bpv": 4.726643880208333,
+                "model_bytes": 214613,
+                "n": 16,
+                "params": {
+                  "key": "set-field-p32"
+                }
               }
+            ],
+            "chosen": {
+              "key": "set-field-p8"
             },
-            {
-              "failed": null,
-              "median_bpv": 3.243815104166667,
-              "model_bytes": 214613,
-              "n": 16,
-              "params": {
-                "key": "set-field-p16"
-              }
-            },
-            {
-              "failed": null,
-              "median_bpv": 4.726643880208333,
-              "model_bytes": 214613,
-              "n": 16,
-              "params": {
-                "key": "set-field-p32"
-              }
-            }
-          ],
-          "chosen": {
-            "key": "set-field-p8"
-          },
-          "median_bpv": 2.457682291666667,
-          "n": 16,
-          "reason": null
+            "engine_version": "0.1.5",
+            "median_bpv": 2.457682291666667,
+            "n": 16,
+            "reason": null
+          }
         },
         "shape-gain-vq": {
-          "candidates": [
-            {
-              "failed": null,
-              "median_bpv": 2.726725260416667,
-              "model_bytes": 32901,
-              "n": 16,
-              "params": {
-                "codebook_bits": 8,
-                "patch": 4
+          "e1e-3": {
+            "candidates": [
+              {
+                "failed": null,
+                "median_bpv": 2.726725260416667,
+                "model_bytes": 32901,
+                "n": 16,
+                "params": {
+                  "codebook_bits": 8,
+                  "patch": 4
+                }
+              },
+              {
+                "failed": null,
+                "median_bpv": 2.911539713541667,
+                "model_bytes": 131207,
+                "n": 16,
+                "params": {
+                  "codebook_bits": 10,
+                  "patch": 4
+                }
+              },
+              {
+                "failed": null,
+                "median_bpv": 3.17578125,
+                "model_bytes": 524423,
+                "n": 16,
+                "params": {
+                  "codebook_bits": 12,
+                  "patch": 4
+                }
+              },
+              {
+                "failed": null,
+                "median_bpv": 2.738037109375,
+                "model_bytes": 131205,
+                "n": 16,
+                "params": {
+                  "codebook_bits": 8,
+                  "patch": 8
+                }
+              },
+              {
+                "failed": null,
+                "median_bpv": 2.750325520833333,
+                "model_bytes": 524423,
+                "n": 16,
+                "params": {
+                  "codebook_bits": 10,
+                  "patch": 8
+                }
+              },
+              {
+                "failed": null,
+                "median_bpv": 2.7373860677083335,
+                "model_bytes": 2097287,
+                "n": 16,
+                "params": {
+                  "codebook_bits": 12,
+                  "patch": 8
+                }
+              },
+              {
+                "failed": null,
+                "median_bpv": 3.18017578125,
+                "model_bytes": 524423,
+                "n": 16,
+                "params": {
+                  "codebook_bits": 8,
+                  "patch": 16
+                }
+              },
+              {
+                "failed": null,
+                "median_bpv": 3.1173502604166665,
+                "model_bytes": 2097289,
+                "n": 16,
+                "params": {
+                  "codebook_bits": 10,
+                  "patch": 16
+                }
+              },
+              {
+                "failed": null,
+                "median_bpv": 3.062255859375,
+                "model_bytes": 8388745,
+                "n": 16,
+                "params": {
+                  "codebook_bits": 12,
+                  "patch": 16
+                }
               }
+            ],
+            "chosen": {
+              "codebook_bits": 8,
+              "patch": 4
             },
-            {
-              "failed": null,
-              "median_bpv": 2.911539713541667,
-              "model_bytes": 131207,
-              "n": 16,
-              "params": {
-                "codebook_bits": 10,
-                "patch": 4
-              }
-            },
-            {
-              "failed": null,
-              "median_bpv": 3.17578125,
-              "model_bytes": 524423,
-              "n": 16,
-              "params": {
-                "codebook_bits": 12,
-                "patch": 4
-              }
-            },
-            {
-              "failed": null,
-              "median_bpv": 2.738037109375,
-              "model_bytes": 131205,
-              "n": 16,
-              "params": {
-                "codebook_bits": 8,
-                "patch": 8
-              }
-            },
-            {
-              "failed": null,
-              "median_bpv": 2.750325520833333,
-              "model_bytes": 524423,
-              "n": 16,
-              "params": {
-                "codebook_bits": 10,
-                "patch": 8
-              }
-            },
-            {
-              "failed": null,
-              "median_bpv": 2.7373860677083335,
-              "model_bytes": 2097287,
-              "n": 16,
-              "params": {
-                "codebook_bits": 12,
-                "patch": 8
-              }
-            },
-            {
-              "failed": null,
-              "median_bpv": 3.18017578125,
-              "model_bytes": 524423,
-              "n": 16,
-              "params": {
-                "codebook_bits": 8,
-                "patch": 16
-              }
-            },
-            {
-              "failed": null,
-              "median_bpv": 3.1173502604166665,
-              "model_bytes": 2097289,
-              "n": 16,
-              "params": {
-                "codebook_bits": 10,
-                "patch": 16
-              }
-            },
-            {
-              "failed": null,
-              "median_bpv": 3.062255859375,
-              "model_bytes": 8388745,
-              "n": 16,
-              "params": {
-                "codebook_bits": 12,
-                "patch": 16
-              }
-            }
-          ],
-          "chosen": {
-            "codebook_bits": 8,
-            "patch": 4
-          },
-          "median_bpv": 2.726725260416667,
-          "n": 16,
-          "reason": null
+            "engine_version": "0.1.5",
+            "median_bpv": 2.726725260416667,
+            "n": 16,
+            "reason": null
+          }
         },
         "tessellation-fixed-levels": {
-          "candidates": [
-            {
-              "failed": null,
-              "median_bpv": 1.0230305989583335,
-              "model_bytes": 216405,
-              "n": 16,
-              "params": {
-                "levels": 0
+          "e1e-3": {
+            "candidates": [
+              {
+                "failed": null,
+                "median_bpv": 1.0230305989583335,
+                "model_bytes": 216405,
+                "n": 16,
+                "params": {
+                  "levels": 0
+                }
+              },
+              {
+                "failed": null,
+                "median_bpv": 1.6416015625,
+                "model_bytes": 216405,
+                "n": 16,
+                "params": {
+                  "levels": 1
+                }
+              },
+              {
+                "failed": null,
+                "median_bpv": 1.6500651041666665,
+                "model_bytes": 216405,
+                "n": 16,
+                "params": {
+                  "levels": 2
+                }
+              },
+              {
+                "failed": null,
+                "median_bpv": 1.7091471354166665,
+                "model_bytes": 216405,
+                "n": 16,
+                "params": {
+                  "levels": 3
+                }
+              },
+              {
+                "failed": null,
+                "median_bpv": 1.7759602864583333,
+                "model_bytes": 216405,
+                "n": 16,
+                "params": {
+                  "levels": 4
+                }
               }
+            ],
+            "chosen": {
+              "levels": 0
             },
-            {
-              "failed": null,
-              "median_bpv": 1.6416015625,
-              "model_bytes": 216405,
-              "n": 16,
-              "params": {
-                "levels": 1
-              }
-            },
-            {
-              "failed": null,
-              "median_bpv": 1.6500651041666665,
-              "model_bytes": 216405,
-              "n": 16,
-              "params": {
-                "levels": 2
-              }
-            },
-            {
-              "failed": null,
-              "median_bpv": 1.7091471354166665,
-              "model_bytes": 216405,
-              "n": 16,
-              "params": {
-                "levels": 3
-              }
-            },
-            {
-              "failed": null,
-              "median_bpv": 1.7759602864583333,
-              "model_bytes": 216405,
-              "n": 16,
-              "params": {
-                "levels": 4
-              }
-            }
-          ],
-          "chosen": {
-            "levels": 0
-          },
-          "median_bpv": 1.0230305989583335,
-          "n": 16,
-          "reason": null
+            "engine_version": "0.1.5",
+            "median_bpv": 1.0230305989583335,
+            "n": 16,
+            "reason": null
+          }
         },
         "tessellation-fixed-tree": {
-          "candidates": [],
-          "chosen": {
-            "patch": 8
-          },
-          "from": "set-field: set-field-p8",
-          "reason": null
+          "e1e-3": {
+            "candidates": [],
+            "chosen": {
+              "patch": 8
+            },
+            "engine_version": "0.1.5",
+            "from": "set-field: set-field-p8",
+            "reason": null
+          }
         }
-      }
+      },
+      "split_sha256": "a1386151210056769a359d28477f800f2f134600439783edefa8947d118b8541"
     }
   },
-  "engine_version": "0.1.5",
   "max_fields": 16,
-  "schema": "tesela.selection/v1",
+  "schema": "tesela.selection/v2",
   "seed": 42
 }
