@@ -183,8 +183,8 @@ function FixedTreeNote({ guard, mesh, lang }: { guard: Guard; mesh: boolean; lan
   const n = (v: number) => formatNumber(v, lang, { decimals: 0 });
   const side = n(guard.patch!);
   const what = lang === 'es'
-    ? `el árbol fijo de ${mesh ? 'nivel' : 'parche de lado'} ${side}`
-    : `the fixed tree of ${mesh ? 'level' : 'patch side'} ${side}`;
+    ? `el árbol fijo de ${mesh ? `hojas de hasta ${side} valores` : `parche de lado ${side}`}`
+    : `the fixed tree of ${mesh ? `leaves of at most ${side} values` : `patch side ${side}`}`;
   const cands = guard.candidates;
   let text: string;
   if (cands) {
@@ -199,7 +199,7 @@ function FixedTreeNote({ guard, mesh, lang }: { guard: Guard; mesh: boolean; lan
   return <p className="wb-note" data-note="fixed-tree">{text}</p>;
 }
 
-/** One bar per tree the encoder coded, its length the payload bits; the kept one marked. */
+/** One bar per tree the encoder coded, its length the payload bits of the base description, which the offsets then change; the kept one marked. */
 export function GuardCandidates({ guard, lang }: { guard: Guard; lang: 'en' | 'es' }) {
   const cands = guard.candidates!;
   const kept = keptIndex(guard);
@@ -207,7 +207,7 @@ export function GuardCandidates({ guard, lang }: { guard: Guard; lang: 'en' | 'e
   const n = (v: number) => formatNumber(v, lang, { decimals: 0 });
   return (
     <figure className="wb-guard" data-chart="guard-candidates">
-      <figcaption className="wb-readline">{lang === 'es' ? 'Bits de cada árbol que codificó el codificador' : 'Payload bits of every tree the encoder coded'}</figcaption>
+      <figcaption className="wb-readline">{lang === 'es' ? 'Bits de cada árbol que codificó el codificador, antes de los desplazamientos que conservan las integrales' : 'Bits of every tree the encoder coded, before the offsets that keep the integrals'}</figcaption>
       <ul>
         {cands.map((c, i) => {
           const ratio = kept >= 0 ? formatNumber(c.payload_bits / cands[kept].payload_bits, lang, { digits: 4 }) : null;

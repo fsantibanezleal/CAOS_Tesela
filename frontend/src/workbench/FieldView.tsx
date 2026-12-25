@@ -237,7 +237,7 @@ function ClassLegend({ classes, lang }: { classes: Classes; lang: 'en' | 'es' })
 /** One stacked bar, the bits of every class and of the map, and the sentence that reads it; one table says so in words. */
 function ClassCost({ classes, lang }: { classes: Classes | null; lang: 'en' | 'es' }) {
   if (!classes) {
-    return <p className="wb-note" data-note="one-table">{lang === 'es' ? 'Una sola tabla sirve a todo el campo: ningún mapa se pagó a sí mismo aquí.' : 'One table serves the whole field: no map paid for itself here.'}</p>;
+    return <p className="wb-note" data-note="one-table">{lang === 'es' ? 'Una sola tabla sirve a todo el campo: aquí ningún mapa de clases ahorró más de lo que cuesta.' : 'One table serves the whole field: here no map of classes saved more than it costs.'}</p>;
   }
   const n = (v: number) => formatNumber(v, lang, { decimals: 0 });
   const parts = [

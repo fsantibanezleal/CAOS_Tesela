@@ -340,6 +340,15 @@ describe.each(['en', 'es'] as const)('V5: the tree the guard kept (%s)', (lang) 
     expect(after).toMatch(new RegExp(`title="[^"]*${bits(987654).replace('.', '\\.')}`));
   });
 
+  it('on a mesh the number of a fixed tree is the most values a leaf holds, not a side', async () => {
+    setTestLang(lang);
+    const { data, matrix } = await syntheticBundle({ guard: { ...GUARD, patch: 4 } });
+    data.doc.tessellation.kind = 'kdtree';
+    const out = html(<OffsetView />, stateOf(data, matrix));
+    expect(out).toContain(lang === 'es' ? 'el árbol fijo de hojas de hasta 4 valores' : 'the fixed tree of leaves of at most 4 values');
+    expect(out).not.toContain(fixedSentence);
+  });
+
   it('kept fixed without candidates: the sentence with the patch and why the others are absent', async () => {
     const out = await render({ kept: 'fixed', patch: 4, candidates: null });
     expect(out).not.toContain('data-chart="guard-candidates"');
@@ -396,7 +405,7 @@ describe.each(['en', 'es'] as const)('V1: the classes of the residual (%s)', (la
     expect(data.doc.classes).toBeUndefined();
     expect(classesOf(data)).toBeNull();
     const out = html(layer(), stateOf(data, matrix));
-    expect(out).toContain(lang === 'es' ? 'Una sola tabla sirve a todo el campo: ningún mapa se pagó a sí mismo aquí.' : 'One table serves the whole field: no map paid for itself here.');
+    expect(out).toContain(lang === 'es' ? 'Una sola tabla sirve a todo el campo: aquí ningún mapa de clases ahorró más de lo que cuesta.' : 'One table serves the whole field: here no map of classes saved more than it costs.');
     expect(out).toContain(lang === 'es' ? 'Clases del residuo' : 'Classes of the residual');
     expect(out).not.toContain('data-part=');
   });

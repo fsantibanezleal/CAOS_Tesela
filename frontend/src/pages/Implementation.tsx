@@ -20,7 +20,7 @@ export const CONTRACTS: { id: string; version: string; en: string; es: string }[
   { id: 'method-matrix', version: '4.1.0', en: 'every method by every case by every bound, with the criteria', es: 'cada método por cada caso por cada cota, con los criterios' },
   { id: 'case-index', version: '3.0.0', en: 'the list of cases the site offers', es: 'la lista de casos que ofrece el sitio' },
   { id: 'case-manifest', version: '5.2.0', en: 'one case: domain, source, licence, split and what it publishes', es: 'un caso: dominio, fuente, licencia, división y qué publica' },
-  { id: 'case-bundle', version: '2.1.0', en: 'the values the live lane recovers from', es: 'los valores desde los que recupera el carril en vivo' },
+  { id: 'case-bundle', version: '2.2.0', en: 'the values the live lane recovers from', es: 'los valores desde los que recupera el carril en vivo' },
   { id: 'recovery-fixture', version: '2.0.0', en: 'the reference recovery the browser must reproduce', es: 'la recuperación de referencia que el navegador debe reproducir' },
   { id: 'tolerance-sweep', version: '1.0.0', en: 'what each way of holding the integrals costs as the tolerance moves', es: 'lo que cuesta cada forma de conservar las integrales al mover la tolerancia' },
   { id: 'readiness', version: '2.0.0', en: 'the state of every contract, computed from the catalog', es: 'el estado de cada contrato, calculado desde el catálogo' },
