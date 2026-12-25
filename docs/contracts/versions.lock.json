@@ -15,9 +15,9 @@
     "sha256": "b67da682e7d59f162930a87835add8fa6499aa4c04346f71600016f6ddb4fa0b"
   },
   "description-container": {
-    "version": "1.1.0",
+    "version": "1.2.0",
     "schema": "docs/contracts/schemas/description.schema.json",
-    "sha256": "d3c8d0b5091c9ca3cb85ad9de9a7217d3264dbdb6f1c8715760c4188be748d3e"
+    "sha256": "6d1617f8e674865c3fb90107e0a53d4008a9d64671192353652b07aafeff774f"
   },
   "tokenizer": {
     "version": "1.2.0",
@@ -25,14 +25,14 @@
     "sha256": "a0c42b5611f1e16d725df3ba0e2cd44143ecb0c0713e167802441a2c74892ef4"
   },
   "result-record": {
-    "version": "2.0.0",
+    "version": "3.0.0",
     "schema": "docs/contracts/schemas/result-record.schema.json",
-    "sha256": "338d180d64d2b9391e3a4f1b2e0e2203744d64376abd325cf8cb2e0182dcfb43"
+    "sha256": "1e189140cccbda6f68fd699c9dcedeb6aefa1988762f019797aa234e6ff7d76a"
   },
   "method-matrix": {
-    "version": "2.0.0",
+    "version": "3.0.0",
     "schema": "docs/contracts/schemas/method-matrix.schema.json",
-    "sha256": "15daa6700bd1bafdf355727d6a454680fc8081bd5130ec685912b46f65de1765"
+    "sha256": "185f00daedc411fa9f125a609e7fa96a5606336edcb322d1f07e6f3d2b1e3c91"
   },
   "case-index": {
     "version": "3.0.0",
@@ -45,14 +45,19 @@
     "sha256": "048e1c5b066aca0c0bfe883f8b80f56b8c6a029926c460fba74d40f90bd90f40"
   },
   "case-bundle": {
-    "version": "1.1.0",
+    "version": "2.0.0",
     "schema": "docs/contracts/schemas/case-bundle.schema.json",
-    "sha256": "268f85844535171b8ceaefec5643da89f0522f15b861a0ac111e4130250585bd"
+    "sha256": "2be3bd64d8c9f9a68ec416f9de75a899ed962a5cb3e8d24f4b75d5cd2d2fc0c2"
   },
   "recovery-fixture": {
-    "version": "1.0.0",
+    "version": "2.0.0",
     "schema": "docs/contracts/schemas/recovery-fixture.schema.json",
-    "sha256": "70d95aa4558621cbd50edb05d241abcee07427693dc0a55c45c13875d88624f6"
+    "sha256": "6b6bba541f7c53b45b91e67cb85c214bf63144193ae9745a9099a1c21db978d2"
+  },
+  "tolerance-sweep": {
+    "version": "1.0.0",
+    "schema": "docs/contracts/schemas/tolerance-sweep.schema.json",
+    "sha256": "9c4bb01b68a86d3d7eb83f196ab468b37e4cd1dce82dd90dcffb7514c0b186d6"
   },
   "readiness": {
     "version": "2.0.0",
@@ -60,8 +65,8 @@
     "sha256": "008785c4be19314deeb3a68c7b64d6508e02850289b8cd1eb5bd74aa0e72aae9"
   },
   "api": {
-    "version": "2.0.0",
+    "version": "2.1.0",
     "schema": "docs/contracts/api.openapi.json",
-    "sha256": "ffb02c1b51f5803f8c258361629a438fa25187465e43af18a1c95e7950950b0d"
+    "sha256": "9213962ed0dbfc0deb36f19ae09b3cbf53aae69ecc6bb34abdace64823ef6bfb"
   }
 }
