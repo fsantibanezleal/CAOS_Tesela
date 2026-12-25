@@ -488,7 +488,7 @@ export function ToleranceCard({ sweep, matrix }: { sweep: ToleranceSweep; matrix
         value={caseId}
         onChange={setChosen}
       />
-      <PlotCard title={{ en: 'What a tighter integral costs', es: 'Lo que cuesta una integral más estricta' }} lane="replay" provenance="real" note={{ en: 'Median over fields of the bits of each method over those of the Lorenzo predictor, which holds no integral; a tolerance is a share of eps times the weight of a full region, so a smaller share is tighter.', es: 'Mediana sobre los campos de los bits de cada método sobre los del predictor de Lorenzo, que no conserva ninguna integral; una tolerancia es una fracción de eps por el peso de una región completa, así que una fracción menor es más estricta.' }}>
+      <PlotCard title={{ en: 'What a tighter integral costs', es: 'Lo que cuesta una integral más estricta' }} lane="replay" provenance="real" note={{ en: 'Median over fields of the bits of each method over those of the Lorenzo predictor, which holds no integral; a tolerance is a share of eps times the weight of a full region, so a smaller share is tighter.', es: 'Mediana, sobre los campos, de la razón entre los bits de cada método y los del predictor de Lorenzo, que no conserva ninguna integral; una tolerancia es una fracción de eps por el peso de una región completa, así que una fracción menor es más estricta.' }}>
         <div data-chart="tolerance">
           <UPlotChart
             title={{ en: 'Bits over Lorenzo against the tolerance share', es: 'Bits sobre Lorenzo contra la fracción de tolerancia' }}

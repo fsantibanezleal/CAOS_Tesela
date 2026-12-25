@@ -66,7 +66,7 @@
       },
       {
         "en": "When storage runs short, scientists reduce output frequency, simulation length or ensemble size, and some runs use smaller grids because of storage limits. Lossy reduction would help, but users accept it only when they can check what each reduced copy preserves.",
-        "es": "Cuando falta almacenamiento, los científicos reducen la frecuencia de salida, la duración o el tamaño del ensamble, y algunas corridas usan grillas más chicas por esos límites. La reducción con pérdida ayudaría, pero los usuarios la aceptan solo cuando pueden comprobar qué conserva cada copia reducida."
+        "es": "Cuando falta almacenamiento, los científicos reducen la frecuencia de salida, la duración de las simulaciones o el tamaño del ensamble. Algunas corridas usan mallas más chicas por límites de almacenamiento. La reducción con pérdida ayudaría, pero los usuarios la aceptan solo cuando pueden comprobar qué conserva cada copia reducida."
       }
     ],
     "bearers": [
@@ -214,7 +214,7 @@
       {
         "cause": {
           "en": "Lossy copies state a pointwise bound but not what happens to budgets and derived quantities",
-          "es": "Las copias con pérdida declaran una cota por valor, pero no qué ocurre con los balances y las cantidades derivadas"
+          "es": "Las copias con pérdida declaran una cota puntual, pero no qué ocurre con los balances y las cantidades derivadas"
         },
         "weight": null,
         "weight_note": {
@@ -298,7 +298,7 @@
       {
         "statement": {
           "en": "United States guidance required federally funded research data to be public without embargo, with agencies implementing it by the end of 2025.",
-          "es": "Una directriz de Estados Unidos exigió publicar sin embargo los datos de la investigación con fondos federales, con las agencias aplicándola a fines de 2025."
+          "es": "Una directriz de Estados Unidos exigió publicar sin periodo de embargo los datos de investigación con fondos federales, con plazo para las agencias hasta fines de 2025."
         },
         "source": "ostp-2022"
       },
@@ -533,7 +533,7 @@
         "signal": {
           "statement": {
             "en": "United States guidance required agencies to make supporting data of funded research public by the end of 2025.",
-            "es": "Una directriz de Estados Unidos exigió a las agencias publicar los datos de respaldo de la investigación financiada a fines de 2025."
+            "es": "Una directriz de Estados Unidos exigió a las agencias publicar, a más tardar a fines de 2025, los datos de respaldo de la investigación financiada."
           },
           "source": "ostp-2022"
         },
@@ -620,7 +620,7 @@
         },
         "applies": {
           "en": "It applies to archived and shared fields on grids, spheres and meshes, where storage and transfer limit the science.",
-          "es": "Aplica a campos archivados y compartidos en grillas, esferas y mallas, donde el almacenamiento y la transferencia limitan la ciencia."
+          "es": "Aplica a campos archivados y compartidos en mallas regulares, en la esfera y en mallas no estructuradas, donde el almacenamiento y la transferencia limitan la ciencia."
         }
       },
       {

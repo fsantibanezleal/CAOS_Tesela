@@ -12,10 +12,10 @@ const problem: CaseSection = {
     lang === 'es' ? (
       <>
         <p>
-          El aire fluye alrededor de un perfil de ala a una velocidad subsónica, a nivel del mar y a 298,15 K, con un número de Reynolds de dos a seis millones, de modo que la capa límite es turbulenta. AirfRANS resuelve ese flujo con las ecuaciones de Navier-Stokes promediadas de Reynolds (RANS) y publica mil simulaciones, cada una con un perfil, un Reynolds y un ángulo de ataque propios <Cite id="bonnet2022" />. El caso toma la presión reducida, en los nodos de la malla de cada simulación.
+          El aire fluye alrededor de un perfil de ala a una velocidad subsónica, a nivel del mar y a 298,15 K, con un número de Reynolds de dos a seis millones, de modo que la capa límite es turbulenta. AirfRANS resuelve ese flujo con las ecuaciones de Navier-Stokes promediadas por Reynolds (RANS) y publica mil simulaciones, cada una con un perfil, un Reynolds y un ángulo de ataque propios <Cite id="bonnet2022" />. El caso toma la presión reducida, en los nodos de la malla de cada simulación.
         </p>
         <p>
-          Quien diseña perfiles busca el que dé más sustentación por arrastre, y la presión sobre el perfil y a su alrededor es de donde salen esas fuerzas. Un campo reducido sirve si la presión de cada nodo se desvía a lo más una cota del original y si los balances de presión por región, ponderados por el área de cada nodo, se mantienen dentro de una tolerancia, aunque no son una ley de conservación.
+          Quien diseña perfiles busca el que dé más sustentación por unidad de arrastre, y la presión sobre el perfil y a su alrededor es de donde salen esas fuerzas. Un campo reducido sirve si la presión de cada nodo se desvía a lo más una cota del original y si los balances de presión por región, ponderados por el área de cada nodo, se mantienen dentro de una tolerancia, aunque no son una ley de conservación.
         </p>
       </>
     ) : (
@@ -108,7 +108,7 @@ const scope: CaseSection = {
       />
       <p>
         {lang === 'es'
-          ? 'Lo que el caso no prueba: perfiles fuera de las familias NACA de cuatro y cinco dígitos; flujos fuera del rango de Reynolds y de ángulo de ataque del conjunto; las otras tareas del conjunto (escasa, extrapolación en Reynolds y en ángulo); los otros campos (velocidad y viscosidad turbulenta) ni las fuerzas de sustentación y arrastre, que se obtienen de la presión y del esfuerzo en la pared; ni la sustentación sobre el perfil como magnitud mantenida por el caso.'
+          ? 'Lo que el caso no prueba: perfiles fuera de las familias NACA de cuatro y cinco dígitos; flujos fuera del rango de Reynolds y de ángulo de ataque del conjunto; las otras tareas del conjunto (datos escasos, extrapolación en Reynolds y en ángulo); los otros campos (velocidad y viscosidad turbulenta) ni las fuerzas de sustentación y arrastre, que se obtienen de la presión y del esfuerzo en la pared; ni la sustentación sobre el perfil como magnitud mantenida por el caso.'
           : 'What the case does not test: airfoils outside the NACA four and five digit families; flows outside the Reynolds and angle-of-attack range of the dataset; the other tasks of the dataset (scarce data, extrapolation in Reynolds and in angle); the other fields (velocity and turbulent viscosity) nor the lift and drag forces, which come from the pressure and the wall shear stress; nor the lift on the airfoil as a quantity the case keeps.'}
       </p>
     </>
@@ -131,7 +131,7 @@ const variants = variantsSection({
 const reading = readingSection(
   {
     en: 'Look first at the field view near the leading edge and the suction side of the airfoil, where the pressure drops, and then at the error colour map to see that the errors are small against the bound even there. The cells grow away from the airfoil, so the nodes are concentrated near it.',
-    es: 'Mire primero la vista del campo cerca del borde de ataque y del lado de succión del perfil, donde la presión baja, y luego el mapa de color del error para ver que los errores son pequeños frente a la cota incluso ahí. Las celdas crecen al alejarse del perfil, de modo que los nodos se concentran cerca de él.',
+    es: 'Mira primero la vista del campo cerca del borde de ataque y del lado de succión del perfil, donde la presión baja, y luego el mapa de color del error para ver que los errores son pequeños frente a la cota incluso ahí. Las celdas crecen al alejarse del perfil, de modo que los nodos se concentran cerca de él.',
   },
 );
 

@@ -11,7 +11,7 @@ const problem: CaseSection = {
     lang === 'es' ? (
       <>
         <p>
-          Una columna circular de agua se suelta de golpe en un estanque plano: es la rotura radial de una presa, y la superficie libre se propaga hacia afuera en un frente de onda. PDEBench la simula con las ecuaciones de aguas someras, el modelo estándar para flujos de superficie libre cuando la profundidad es pequeña frente a la escala horizontal <Cite id="takamoto2022" />. El caso toma la profundidad del agua en una malla de {shapeText(m, lang)} valores.
+          Una columna circular de agua se suelta de golpe en un estanque plano: es la rotura radial de una presa, y la superficie libre se propaga hacia afuera en un frente de onda. PDEBench la simula con las ecuaciones de aguas someras, el modelo estándar para flujos de superficie libre cuando la profundidad es pequeña frente a la escala horizontal <Cite id="takamoto2022" />. El caso toma la profundidad del agua en una malla regular de {shapeText(m, lang)} valores.
         </p>
         <p>
           Quien modela inundaciones, mareas o desembalses guarda miles de estados de la superficie, y de ellos le importa que la profundidad no se desvíe más de una cota en ningún punto y que el volumen de agua de cada zona siga siendo el del original, porque el volumen es lo que se conserva en estas ecuaciones.
@@ -36,10 +36,10 @@ const variables: CaseSection = {
     lang === 'es' ? (
       <>
         <p>
-          La variable codificada es la {m.variable.name} ({m.variable.unit}), con valores entre {n(m.variable.range[0], lang)} y {n(m.variable.range[1], lang)}, en una malla de {shapeText(m, lang)} valores ({count(m.domain.n_values, lang)} en total) sobre un dominio cuadrado de [-2,5; 2,5] por lado según el artículo, con cada celda ponderada por su área. El archivo trae mil trayectorias de 101 pasos de tiempo; el caso usa solo el canal de la profundidad.
+          La variable codificada es la {m.variable.name} ({m.variable.unit}), con valores entre {n(m.variable.range[0], lang)} y {n(m.variable.range[1], lang)}, en una malla regular de {shapeText(m, lang)} valores ({count(m.domain.n_values, lang)} en total) sobre un dominio cuadrado de [-2,5; 2,5] por lado según el artículo, con cada celda ponderada por su área. El archivo trae mil trayectorias de 101 pasos de tiempo; el caso usa solo el canal de la profundidad.
         </p>
         <p>
-          El eje de muestras es el par (trayectoria, paso de tiempo), numerado trayectoria primero. La integral de una región es la profundidad por el área de sus celdas, es decir el volumen de agua de la región, en las unidades de longitud de la simulación (el artículo no declara una unidad de longitud para el dominio). Es la cantidad que las ecuaciones conservan, de modo que aquí el balance por región tiene sentido físico.
+          El eje de muestras es el par (trayectoria, paso de tiempo), numerado primero por trayectoria. La integral de una región es la profundidad por el área de sus celdas, es decir el volumen de agua de la región, en las unidades de longitud de la simulación (el artículo no declara una unidad de longitud para el dominio). Es la cantidad que las ecuaciones conservan, de modo que aquí el balance por región tiene sentido físico.
         </p>
       </>
     ) : (
@@ -67,7 +67,7 @@ const formalization: CaseSection = {
       </p>
       <Equation
         tex="\begin{aligned} \partial_t h + \partial_x(hu) + \partial_y(hv) &= 0,\\ \partial_t(hu) + \partial_x\!\left(u^2 h + \tfrac12 g_r h^2\right) + \partial_y(uvh) &= -g_r h\,\partial_x b,\\ \partial_t(hv) + \partial_y\!\left(v^2 h + \tfrac12 g_r h^2\right) + \partial_x(uvh) &= -g_r h\,\partial_y b \end{aligned}"
-        caption={lang === 'es' ? 'Aguas someras en 2D (Takamoto et al. 2022, ecuaciones 20a a 20c): h es la profundidad del agua, u y v las velocidades horizontal y vertical, hu y hv los momentos por dirección, g_r la aceleración de la gravedad y b la batimetría. La primera ecuación es la conservación del volumen de agua.' : 'Two-dimensional shallow water (Takamoto et al. 2022, equations 20a to 20c): h is the water depth, u and v the horizontal and vertical velocities, hu and hv the momentum per direction, g_r the gravitational acceleration and b the bathymetry. The first equation is the conservation of the water volume.'}
+        caption={lang === 'es' ? 'Aguas someras en 2D (Takamoto et al. 2022, ecuaciones 20a a 20c): h es la profundidad del agua, u y v las velocidades horizontal y vertical, hu y hv las cantidades de movimiento por dirección, g_r la aceleración de la gravedad y b la batimetría. La primera ecuación es la conservación del volumen de agua.' : 'Two-dimensional shallow water (Takamoto et al. 2022, equations 20a to 20c): h is the water depth, u and v the horizontal and vertical velocities, hu and hv the momentum per direction, g_r the gravitational acceleration and b the bathymetry. The first equation is the conservation of the water volume.'}
       />
       <p>
         {lang === 'es'
@@ -76,7 +76,7 @@ const formalization: CaseSection = {
       </p>
       <Equation
         tex="\Omega=[-2.5,\,2.5]^2, \qquad h(t{=}0,x,y)=\begin{cases}2.0, & \sqrt{x^2+y^2}\le r\\ 1.0, & \sqrt{x^2+y^2}> r\end{cases}, \qquad r\sim\mathcal{U}(0.3,\,0.7)"
-        caption={lang === 'es' ? 'Condición inicial (ecuación 21 del artículo): sqrt(x^2+y^2) es la distancia al centro del dominio, r el radio de la columna, sorteado de forma uniforme entre 0,3 y 0,7 en cada trayectoria, 2,0 la altura dentro de la columna y 1,0 el nivel fuera de ella. El artículo imprime la desigualdad con r y la distancia intercambiadas; aquí se lee como lo dice su texto, un montículo circular en el centro.' : 'Initial condition (equation 21 of the paper): sqrt(x^2+y^2) is the distance to the centre of the domain, r the radius of the column, drawn uniformly between 0.3 and 0.7 for each trajectory, 2.0 the height inside the column and 1.0 the level outside it. The paper prints the inequality with r and the distance exchanged; it is read here as its text says, a circular bump at the centre.'}
+        caption={lang === 'es' ? 'Condición inicial (ecuación 21 del artículo): sqrt(x^2+y^2) es la distancia al centro del dominio, r el radio de la columna, sorteado de forma uniforme entre 0,3 y 0,7 en cada trayectoria, 2,0 la altura dentro de la columna y 1,0 el nivel fuera de ella. El artículo escribe la desigualdad con r y la distancia intercambiadas; aquí se lee como lo dice su texto, un montículo circular en el centro.' : 'Initial condition (equation 21 of the paper): sqrt(x^2+y^2) is the distance to the centre of the domain, r the radius of the column, drawn uniformly between 0.3 and 0.7 for each trajectory, 2.0 the height inside the column and 1.0 the level outside it. The paper prints the inequality with r and the distance exchanged; it is read here as its text says, a circular bump at the centre.'}
       />
       <p>
         {lang === 'es'
@@ -132,7 +132,7 @@ const variants = variantsSection({
 const reading = readingSection(
   {
     en: 'Look first at the front of the wave in the field view and at where the largest errors sit in the error colour map: they gather on the front, where the depth changes fastest. Then compare the volume error over its tolerance across the three bounds.',
-    es: 'Mire primero el frente de la onda en la vista del campo y dónde están los mayores errores en el mapa de color del error: se juntan en el frente, donde la profundidad cambia más rápido. Luego compare el error de volumen sobre su tolerancia en las tres cotas.',
+    es: 'Mira primero el frente de la onda en la vista del campo y dónde están los mayores errores en el mapa de color del error: se juntan en el frente, donde la profundidad cambia más rápido. Luego compara el error de volumen sobre su tolerancia en las tres cotas.',
   },
 );
 

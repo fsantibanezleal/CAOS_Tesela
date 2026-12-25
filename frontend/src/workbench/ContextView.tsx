@@ -27,7 +27,7 @@ export function ContextView() {
         </p>
       </article>
     ) : (
-      <Unavailable reason={{ en: `The write-up of the case ${c.caseId} is not written yet (it would be src/content/cases/${c.caseId}.tsx).`, es: `La descripción del caso ${c.caseId} aún no está escrita (sería src/content/cases/${c.caseId}.tsx).` }} />
+      <Unavailable reason={{ en: `The write-up of the case ${c.caseId} is not written yet (it would be src/content/cases/${c.caseId}.tsx).`, es: `La ficha del caso ${c.caseId} aún no está escrita (sería src/content/cases/${c.caseId}.tsx).` }} />
     );
   }
   return (

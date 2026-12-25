@@ -36,7 +36,7 @@ function LiveValues() {
       dataKey={stateKey}
       items={[
         { label: { en: 'Error over eps', es: 'Error sobre eps' }, value: ready ? ready.live.check.maxErrOverEps : null, unitless: true, format: { digits: 4 }, good: 1, bad: 1, better: 'lower' },
-        { label: { en: 'Integral error over tau', es: 'Error integral sobre tau' }, value: ready ? ready.live.check.integralErrOverTau : null, unitless: true, format: { digits: 4 }, good: 1, bad: 1, better: 'lower' },
+        { label: { en: 'Integral error over tau', es: 'Error de integral sobre tau' }, value: ready ? ready.live.check.integralErrOverTau : null, unitless: true, format: { digits: 4 }, good: 1, bad: 1, better: 'lower' },
         { label: { en: 'Bits per value of the published description', es: 'Bits por valor de la descripción publicada' }, value: bits, unit: { en: 'bits', es: 'bits' }, format: { digits: 4 } },
         { label: { en: 'Number of offsets K', es: 'Número de desplazamientos K' }, value: ready ? ready.live.k : null, unitless: true, format: { decimals: 0 } },
       ]}

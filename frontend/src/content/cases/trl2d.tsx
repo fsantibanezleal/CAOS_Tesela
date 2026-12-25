@@ -15,7 +15,7 @@ const problem: CaseSection = {
           En el gas que rodea a las galaxias y en el medio interestelar, nubes de gas frío y denso se mueven a través de un gas caliente y tenue. En la interfaz, la inestabilidad de Kelvin-Helmholtz produce turbulencia que mezcla las dos fases; el gas intermedio que así se forma no está en equilibrio térmico, se enfría por radiación y pasa a la fase fría, de modo que hay un flujo neto de masa de la fase caliente a la fría <Cite id="thewelltrl2d" />. The Well publica simulaciones de esta capa turbulenta radiativa en dos dimensiones <Cite id="ohana2024" />, y el artículo asociado la estudia con simulaciones en tres dimensiones <Cite id="fielding2020" />. El caso toma la densidad del gas.
         </p>
         <p>
-          La decisión que sirve este caso es de almacenamiento y de uso posterior: una campaña de simulación produce muchos campos como este, y quien los analiza después necesita saber cuánto error tiene cada valor y si la masa de cada región sigue siendo la del original. Un compresor que solo promete un error por valor no responde la segunda pregunta; Tesela codifica el campo con una cota puntual y además mantiene cada integral de región dentro de su tolerancia.
+          La decisión a la que sirve este caso es de almacenamiento y de uso posterior: una campaña de simulación produce muchos campos como este, y quien los analiza después necesita saber cuánto error tiene cada valor y si la masa de cada región sigue siendo la del original. Un compresor que solo promete una cota puntual no responde la segunda pregunta; Tesela codifica el campo con una cota puntual y además mantiene cada integral de región dentro de su tolerancia.
         </p>
       </>
     ) : (
@@ -68,7 +68,7 @@ const formalization: CaseSection = {
       </p>
       <Equation
         tex="\begin{aligned} \partial_t\rho + \nabla\cdot(\rho\,\mathbf{v}) &= 0,\\ \partial_t(\rho\,\mathbf{v}) + \nabla\cdot(\rho\,\mathbf{v}\mathbf{v} + P) &= 0,\\ \partial_t E + \nabla\cdot\bigl((E+P)\,\mathbf{v}\bigr) &= -\frac{E}{t_{\rm cool}}, \qquad E=\frac{P}{\gamma-1},\quad \gamma=5/3 \end{aligned}"
-        caption={lang === 'es' ? 'Las ecuaciones como las imprimen la página del conjunto y Ohana et al. 2024 (apéndice C.15): rho es la densidad, v la velocidad en dos dimensiones, P la presión, E la energía que dan como total, t_cool el tiempo de enfriamiento y gamma el índice adiabático. La primera es la conservación de la masa, y es la que el caso mantiene por región.' : 'The equations as the dataset page and Ohana et al. 2024 (appendix C.15) print them: rho is the density, v the two-dimensional velocity, P the pressure, E the energy they call total, t_cool the cooling time and gamma the adiabatic index. The first one is the conservation of mass, and it is what the case keeps per region.'}
+        caption={lang === 'es' ? 'Las ecuaciones como las presentan la página del conjunto y Ohana et al. 2024 (apéndice C.15): rho es la densidad, v la velocidad en dos dimensiones, P la presión, E la energía que dan como total, t_cool el tiempo de enfriamiento y gamma el índice adiabático. La primera es la conservación de la masa, y es la que el caso mantiene por región.' : 'The equations as the dataset page and Ohana et al. 2024 (appendix C.15) print them: rho is the density, v the two-dimensional velocity, P the pressure, E the energy they call total, t_cool the cooling time and gamma the adiabatic index. The first one is the conservation of mass, and it is what the case keeps per region.'}
       />
       <p>
         {lang === 'es'
@@ -110,7 +110,7 @@ const scope: CaseSection = {
       <LicenceParagraph m={m} lang={lang} />
       <p>
         {lang === 'es'
-          ? 'Lo que el caso no prueba: la presión ni la velocidad del mismo conjunto; la versión tridimensional del conjunto; tiempos de enfriamiento distintos de los nueve; mallas de otra resolución; la conservación del momento o de la energía; ni la predicción de la evolución, que es la tarea de aprendizaje del conjunto. Las integrales se certifican para las regiones de la partición del caso, no para cualquier subconjunto de la malla.'
+          ? 'Lo que el caso no prueba: la presión ni la velocidad del mismo conjunto; la versión tridimensional del conjunto; tiempos de enfriamiento distintos de los nueve; mallas de otra resolución; la conservación de la cantidad de movimiento o de la energía; ni la predicción de la evolución, que es la tarea de aprendizaje del conjunto. Las integrales se certifican para las regiones de la partición del caso, no para cualquier subconjunto de la malla.'
           : 'What the case does not test: the pressure or the velocity of the same dataset; the three-dimensional version of the dataset; cooling times other than the nine; grids of another resolution; the conservation of momentum or of energy; nor the prediction of the evolution, which is the learning task of the dataset. The integrals are certified for the regions of the case\u2019s partition, not for any subset of the grid.'}
       </p>
     </>
@@ -132,7 +132,7 @@ const variants = variantsSection({
 
 const reading = readingSection({
   en: 'Look first at the field view across the mixing layer, between the cold dense gas on the left and the hot dilute gas on the right, and then at the error colour map to see where the errors gather. In the Certify view, look at the integral error of each offset of a region over tau: the offsets inside the band conserve the region, and one of them is the offset taken. The tolerance control changes tau; the number of offsets follows from it, and the pointwise bound is kept with every offset.',
-  es: 'Mire primero la vista del campo a través de la capa de mezcla, entre el gas frío y denso de la izquierda y el gas caliente y tenue de la derecha, y luego el mapa de color del error para ver dónde se juntan los errores. En la vista Certificar, mire el error integral de cada desplazamiento de una región sobre tau: los desplazamientos dentro de la banda conservan la región, y uno de ellos es el que se toma. El control de tolerancia cambia tau; el número de desplazamientos se deduce de ella, y la cota puntual se mantiene con cualquier desplazamiento.',
+  es: 'Mira primero la vista del campo a través de la capa de mezcla, entre el gas frío y denso de la izquierda y el gas caliente y tenue de la derecha, y luego el mapa de color del error para ver dónde se juntan los errores. En la vista Certificar, mira el error de integral de cada desplazamiento de una región sobre tau: los desplazamientos dentro de la banda conservan la región, y uno de ellos es el que se toma. El control de tolerancia cambia tau; el número de desplazamientos se deduce de ella, y la cota puntual se mantiene con cualquier desplazamiento.',
 });
 
 export const trl2d: CaseWriteup = { caseId: 'trl2d', sections: [problem, variables, formalization, scope, variants, reading] };

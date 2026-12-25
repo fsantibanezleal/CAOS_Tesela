@@ -12,7 +12,7 @@ const problem: CaseSection = {
     lang === 'es' ? (
       <>
         <p>
-          Un fluido llena un recipiente rectangular cerrado (cuadrado en la corrida base) cuya tapa se desliza con velocidad constante y arrastra al fluido por viscosidad hasta formar un vórtice principal y vórtices secundarios en las esquinas. La cavidad con tapa deslizante es un problema de referencia para verificar métodos de mecánica de fluidos computacional, y tiene usos como el recubrimiento de superficies y el flujo oceánico impulsado por el viento <Cite id="luo2023" />. El caso toma la componente x de la velocidad, en una malla de {shapeText(m, lang)} valores.
+          Un fluido llena un recipiente rectangular cerrado (cuadrado en la corrida base) cuya tapa se desliza con velocidad constante y arrastra al fluido por viscosidad hasta formar un vórtice principal y vórtices secundarios en las esquinas. La cavidad con tapa deslizante es un problema de referencia para verificar métodos de mecánica de fluidos computacional, y tiene usos como el recubrimiento de superficies y el flujo oceánico impulsado por el viento <Cite id="luo2023" />. El caso toma la componente x de la velocidad, en una malla regular de {shapeText(m, lang)} valores.
         </p>
         <p>
           Quien entrena o evalúa modelos sustitutos de estos flujos maneja muchas corridas con distintas velocidades de tapa, propiedades del fluido y geometrías. Un campo reducido sirve si cada velocidad guardada se desvía a lo más una cota del original, y si los balances por región se mantienen dentro de una tolerancia declarada, aunque aquí los balances son sumas por celda y no una magnitud física, como se explica abajo.
@@ -38,7 +38,7 @@ const variables: CaseSection = {
       {lang === 'es' ? (
         <>
           <p>
-            La variable codificada es la componente {m.variable.name} de la velocidad ({m.variable.unit}), con valores entre {n(m.variable.range[0], lang)} y {n(m.variable.range[1], lang)}, en una malla de {shapeText(m, lang)} valores ({count(m.domain.n_values, lang)} en total). El conjunto interpola la salida del solver a 64 por 64 celdas; el valor de cada celda es el promedio de los puntos del solver que caen en ella, y las celdas vacías se llenan con el promedio de las vecinas. La primera dimensión del arreglo es y, y la tapa es su última fila, que la vista del campo dibuja abajo.
+            La variable codificada es la componente {m.variable.name} de la velocidad ({m.variable.unit}), con valores entre {n(m.variable.range[0], lang)} y {n(m.variable.range[1], lang)}, en una malla regular de {shapeText(m, lang)} valores ({count(m.domain.n_values, lang)} en total). El conjunto interpola la salida del solver a 64 por 64 celdas; el valor de cada celda es el promedio de los puntos del solver que caen en ella, y las celdas vacías se llenan con el promedio de las vecinas. La primera dimensión del arreglo es y, y la tapa es su última fila, que la vista del campo dibuja abajo.
           </p>
           <p>
             Cada corrida cambia una condición: la velocidad de la tapa (de 1 a 50 m/s), las propiedades del fluido (densidad y viscosidad) o la geometría, donde el largo y el ancho toman cada uno uno de los valores 0,01, 0,02, 0,03, 0,04 y 0,05 m; la corrida base tiene un recipiente de 0,01 por 0,01 m, tapa a 10 m/s, densidad de 1 kg/m3 y viscosidad de 1e-5 Pa s <Cite id="luo2023" />. Los archivos de metadatos de las corridas de geometría declaran otra velocidad de tapa y otro fluido que el artículo; sus campos muestran la tapa de la corrida base, así que esta página sigue al artículo y a los campos. Como el rango de valores lo fija la corrida de tapa más rápida, una cota que es una fracción del rango es grande para una corrida lenta. El eje de muestras es el par (corrida, paso de tiempo), con un paso de 0,1 s entre cuadros.
@@ -125,7 +125,7 @@ const variants = variantsSection({
   ),
   es: (
     <p>
-      La velocidad es suave dentro de la cavidad y cambia con fuerza en la capa delgada junto a la tapa y en las esquinas. El rango va desde un flujo de retorno negativo hasta la velocidad de la tapa, de modo que cada cota es una fracción de un rango ancho: la variante más holgada deja que un valor de una corrida lenta se mueva una parte grande de su propia velocidad. Compare las tres filas por el mayor error sobre eps, que queda bajo uno en cada cota, y lea los bits por valor como el costo de mantener la capa delgada dentro de la cota.
+      La velocidad es suave dentro de la cavidad y cambia con fuerza en la capa delgada junto a la tapa y en las esquinas. El rango va desde un flujo de retorno negativo hasta la velocidad de la tapa, de modo que cada cota es una fracción de un rango ancho: la variante más holgada deja que un valor de una corrida lenta se mueva una parte grande de su propia velocidad. Compara las tres filas por el mayor error sobre eps, que queda bajo uno en cada cota, y lee los bits por valor como el costo de mantener la capa delgada dentro de la cota.
     </p>
   ),
 });
@@ -133,7 +133,7 @@ const variants = variantsSection({
 const reading = readingSection(
   {
     en: 'Look first at the field view of a run with a fast lid: the shear layer next to the lid, which this view draws at the bottom, and the main vortex, and then at the error colour map, where the largest errors should sit in that layer. Remember when reading integral errors that the sums are in index units.',
-    es: 'Mire primero la vista del campo de una corrida con tapa rápida: la capa de cizalle junto a la tapa, que esta vista dibuja abajo, y el vórtice principal, y luego el mapa de color del error, donde los mayores errores deben estar en esa capa. Al leer los errores de integral recuerde que las sumas están en unidades de índice.',
+    es: 'Mira primero la vista del campo de una corrida con tapa rápida: la capa de cizalle junto a la tapa, que esta vista dibuja abajo, y el vórtice principal, y luego el mapa de color del error, donde los mayores errores deben estar en esa capa. Al leer los errores de integral recuerda que las sumas están en unidades de índice.',
   },
 );
 

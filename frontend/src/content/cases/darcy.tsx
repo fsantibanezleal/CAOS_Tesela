@@ -11,10 +11,10 @@ const problem: CaseSection = {
     lang === 'es' ? (
       <>
         <p>
-          Un fluido atraviesa un medio poroso cuya permeabilidad cambia de un punto a otro de forma aleatoria. En régimen estacionario, la presión queda fijada por esa permeabilidad y por la fuente: es el flujo de Darcy en el cuadrado unitario que PDEBench incluye como problema elíptico estacionario <Cite id="takamoto2022" />. El caso toma la presión de una realización, en una malla de {shapeText(m, lang)} valores.
+          Un fluido atraviesa un medio poroso cuya permeabilidad cambia de un punto a otro de forma aleatoria. En régimen estacionario, la presión queda fijada por esa permeabilidad y por la fuente: es el flujo de Darcy en el cuadrado unitario que PDEBench incluye como problema elíptico estacionario <Cite id="takamoto2022" />. El caso toma la presión de una realización, en una malla regular de {shapeText(m, lang)} valores.
         </p>
         <p>
-          Quien simula acuíferos, yacimientos o rellenos porosos necesita miles de realizaciones de la permeabilidad para medir incertidumbre, y cada una deja un campo de presión que hay que guardar y revisar después. Un campo reducido sirve si el error de cada valor está acotado y si los balances por región, que aquí son suma de presiones y no una ley de conservación, se mantienen dentro de una tolerancia declarada.
+          Quien simula acuíferos, yacimientos o rellenos porosos necesita miles de realizaciones de la permeabilidad para medir incertidumbre, y cada una deja un campo de presión que hay que guardar y revisar después. Un campo reducido sirve si el error de cada valor está acotado y si los balances por región, que aquí son sumas de presiones y no una ley de conservación, se mantienen dentro de una tolerancia declarada.
         </p>
       </>
     ) : (
@@ -39,7 +39,7 @@ const variables: CaseSection = {
           La variable codificada es la {m.variable.name} ({m.variable.unit}): la solución u del problema, con valores entre {n(m.variable.range[0], lang)} y {n(m.variable.range[1], lang)} en el conjunto del caso. El archivo trae además la permeabilidad de la misma realización, que no se mide aquí. La malla es de {shapeText(m, lang)} valores ({count(m.domain.n_values, lang)} en total) sobre el cuadrado unitario, y cada celda pesa su área. La presión carece de unidad física en el conjunto (es adimensional).
         </p>
         <p>
-          El eje de muestras son las realizaciones: cada una es un campo independiente, sin orden temporal. La integral de una región es la suma de la presión de sus celdas por el área de la celda. En este problema esa suma no es una cantidad conservada; es un balance simple de la presión por región, y el caso la mantiene porque un usuario que promedia la presión por zona obtiene así el mismo promedio del original.
+          El eje de muestras son las realizaciones: cada una es un campo independiente, sin orden temporal. La integral de una región es la suma de la presión de sus celdas por el área de la celda. En este problema esa suma no es una cantidad conservada; es un balance simple de la presión por región, y el caso la mantiene porque un usuario que promedia la presión por zona obtiene así el mismo promedio que con el original.
         </p>
       </>
     ) : (
@@ -109,8 +109,8 @@ const scope: CaseSection = {
       />
       <p>
         {lang === 'es'
-          ? 'Lo que el caso no prueba: un solo valor de la fuente (beta) y un solo tipo de permeabilidad aleatoria; ningún otro campo del problema (no se mide la permeabilidad); ninguna otra resolución; ni la predicción de la presión a partir de la permeabilidad, que es la tarea de aprendizaje del conjunto y no la de Tesela.'
-          : 'What the case does not test: a single value of the source (beta) and a single kind of random permeability; no other field of the problem (the permeability is not measured); no other resolution; nor the prediction of the pressure from the permeability, which is the learning task of the dataset and not the task of Tesela.'}
+          ? 'Lo que el caso no prueba: otros valores de la fuente (beta tiene uno solo) ni otros tipos de permeabilidad aleatoria; ningún otro campo del problema (no se mide la permeabilidad); ninguna otra resolución; ni la predicción de la presión a partir de la permeabilidad, que es la tarea de aprendizaje del conjunto y no la de Tesela.'
+          : 'What the case does not test: other values of the source (beta has a single one) or other kinds of random permeability; no other field of the problem (the permeability is not measured); no other resolution; nor the prediction of the pressure from the permeability, which is the learning task of the dataset and not the task of Tesela.'}
       </p>
     </>
   ),
@@ -119,12 +119,12 @@ const scope: CaseSection = {
 const variants = variantsSection({
   en: (
     <p>
-      The pressure is smooth, and how the bits per value move from one bound to the next can be read in the first column of numbers of the table of the bounds. The bound is a fraction of the range of the pressure, and the tolerance of a region shrinks with it, so the tightest variant asks the recovery to hold the area sums to a very small share of the pressure.
+      The pressure is smooth, and how the bits per value move from one bound to the next can be read in the column of bits per value of the table of the bounds. The bound is a fraction of the range of the pressure, and the tolerance of a region shrinks with it, so the tightest variant asks the recovery to hold the area sums within a very small share of the pressure.
     </p>
   ),
   es: (
     <p>
-      La presión es suave, y cómo cambian los bits por valor de una cota a la siguiente puede leerse en la primera columna de números de la tabla de las cotas. La cota es una fracción del rango de la presión y la tolerancia de una región baja con ella, de modo que la variante más estricta pide a la recuperación mantener las sumas por área en una parte muy pequeña de la presión.
+      La presión es suave, y cómo cambian los bits por valor de una cota a la siguiente puede leerse en la columna de bits por valor de la tabla de las cotas. La cota es una fracción del rango de la presión y la tolerancia de una región baja con ella, de modo que la variante más estricta pide a la recuperación mantener las sumas por área con un margen que es una parte muy pequeña de la presión.
     </p>
   ),
 });
@@ -132,7 +132,7 @@ const variants = variantsSection({
 const reading = readingSection(
   {
     en: 'Look first at the error view with the colour scale from -1 to 1: the error should look like fine, unstructured noise, with no pattern that follows the permeability. Then read the integral error over its tolerance in the table of the bounds: a value near but below one means the region budgets are kept at the edge of what was promised.',
-    es: 'Mire primero la vista del error con la escala de color de -1 a 1: el error debe verse como ruido fino y sin estructura, sin un patrón que siga a la permeabilidad. Luego lea el error de integral sobre su tolerancia en la tabla de las cotas: un valor cercano a uno pero menor significa que los balances por región se mantienen al borde de lo prometido.',
+    es: 'Mira primero la vista del error con la escala de color de -1 a 1: el error debe verse como ruido fino y sin estructura, sin un patrón que siga a la permeabilidad. Luego lee el error de integral sobre su tolerancia en la tabla de las cotas: un valor cercano a uno pero menor significa que los balances por región se mantienen al borde de lo prometido.',
   },
 );
 

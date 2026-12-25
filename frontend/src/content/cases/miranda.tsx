@@ -38,7 +38,7 @@ const variables: CaseSection = {
       {lang === 'es' ? (
         <>
           <p>
-            La variable codificada es la {m.variable.name} ({m.variable.unit}), con valores entre {n(m.variable.range[0], lang)} y {n(m.variable.range[1], lang)}. El archivo del volumen guarda 256 por 384 por 384 valores de 64 bits (orden C, little-endian): es un subdominio de un paso de tiempo temprano de una simulación en una malla uniforme de 3 072 por 3 072 por 3 072, el subconjunto que contiene la capa de mezcla entre los dos fluidos, cuya densidad relativa es 1 y 3 <Cite id="zhao2020" />. Por eso la densidad va de cerca de uno a cerca de tres, y es adimensional: la simulación se plantea con números de Grashof y de Schmidt iguales a uno, sin unidades <Cite id="cabot2006" />.
+            La variable codificada es la {m.variable.name} ({m.variable.unit}), con valores entre {n(m.variable.range[0], lang)} y {n(m.variable.range[1], lang)}. El archivo del volumen guarda 256 por 384 por 384 valores de 64 bits (orden C, little-endian): es un subdominio de un paso de tiempo temprano de una simulación en una malla uniforme de 3 072 por 3 072 por 3 072, el subconjunto que contiene la capa de mezcla entre los dos fluidos, cuyas densidades relativas son 1 y 3 <Cite id="zhao2020" />. Por eso la densidad va de cerca de uno a cerca de tres, y es adimensional: la simulación se plantea con números de Grashof y de Schmidt iguales a uno, sin unidades <Cite id="cabot2006" />.
           </p>
           <p>
             El eje de muestras son bloques: el volumen se corta en bloques de {shapeText(m, lang)} celdas ({count(m.domain.n_values, lang)} cada uno), numerados en orden C de la malla de bloques. El espaciado de la simulación es uniforme y el mismo en los tres ejes, pero su valor no se declara en las fuentes leídas, y la extensión física del subdominio es entonces un número de celdas por ese espaciado, sin una longitud.
@@ -128,7 +128,7 @@ const variants = variantsSection({
   ),
   es: (
     <p>
-      La densidad queda entre las densidades de los dos fluidos, de modo que su rango es del tamaño de la propia densidad y las cotas son fracciones modestas de la media. Una capa de mezcla es un campo turbulento con estructura en muchas escalas, así que las cotas estrictas piden detalle fino en todo el bloque, y la columna de bits por valor lo refleja. La comparación con los otros volúmenes del banco muestra cuánto de ese costo agrega la garantía de integral.
+      La densidad queda entre las densidades de los dos fluidos, de modo que su rango es del tamaño de la propia densidad y las cotas son fracciones modestas de la media. Una capa de mezcla es un campo turbulento con estructura en muchas escalas, así que las cotas estrictas piden detalle fino en todo el bloque, y la columna de bits por valor lo refleja. La comparación con los otros volúmenes del benchmark muestra cuánto de ese costo agrega la garantía de integral.
     </p>
   ),
 });
@@ -136,7 +136,7 @@ const variants = variantsSection({
 const reading = readingSection(
   {
     en: 'Look first at the table of the bounds and compare its bits per value with those of the skewed Nyx density at the same relative bound. Then open the comparison view to see which methods keep the block sums within their tolerance on a turbulent field, which is the question this case asks.',
-    es: 'Mire primero la tabla de las cotas y compare sus bits por valor con los de la densidad asimétrica de Nyx con la misma cota relativa. Luego abra la vista de comparación para ver qué métodos mantienen las sumas por bloque dentro de su tolerancia sobre un campo turbulento, que es la pregunta de este caso.',
+    es: 'Mira primero la tabla de las cotas y compara sus bits por valor con los de la densidad asimétrica de Nyx con la misma cota relativa. Luego abre la vista de comparación para ver qué métodos mantienen las sumas por bloque dentro de su tolerancia sobre un campo turbulento, que es la pregunta de este caso.',
   },
 );
 

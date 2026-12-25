@@ -173,7 +173,7 @@ function FieldBody({ c, data, compact, followPrefix, lang, extra, initialChannel
   );
   const info = (() => {
     const id = hover?.id ?? -1;
-    if (id < 0) return lang === 'es' ? 'Pase el puntero sobre el campo; haga clic para elegir un parche.' : 'Hover the field; click to pick a patch.';
+    if (id < 0) return lang === 'es' ? 'Pasa el puntero sobre el campo; haz clic para elegir un parche.' : 'Hover the field; click to pick a patch.';
     const truth = data.bundle.values('truth')[id];
     const v = live.v[id];
     const p = patchOfValue(data, id);
@@ -194,7 +194,7 @@ function FieldBody({ c, data, compact, followPrefix, lang, extra, initialChannel
       {toolbar}
       <div className="wb-field-stage">
         {geo.kind === 'latlon' ? (
-          <Scene3DFrame label={lang === 'es' ? 'Globo con el campo' : 'Globe with the field'} controls={<span className="wb-note">{lang === 'es' ? 'Arrastre para girar el globo' : 'Drag to rotate the globe'}</span>} legend={legend} status={note ? <span className="wb-note">{note}</span> : undefined}>
+          <Scene3DFrame label={lang === 'es' ? 'Globo con el campo' : 'Globe with the field'} controls={<span className="wb-note">{lang === 'es' ? 'Arrastra para girar el globo' : 'Drag to rotate the globe'}</span>} legend={legend} status={note ? <span className="wb-note">{note}</span> : undefined}>
             <Stage label={{ en: 'Globe', es: 'Globo' }}>{({ width, height }) => canvas(width, height)}</Stage>
           </Scene3DFrame>
         ) : (

@@ -12,7 +12,7 @@ const problem: CaseSection = {
     lang === 'es' ? (
       <>
         <p>
-          Dos sustancias que se difunden y reaccionan entre sí, un activador y un inhibidor, forman patrones espontáneos: manchas y frentes que aparecen desde un ruido inicial. Es el modelo con el que se estudia la formación de patrones biológicos, y PDEBench lo incluye como un problema difícil porque las dos variables están acopladas de forma no lineal <Cite id="takamoto2022" />. El caso toma el activador, en una malla de {shapeText(m, lang)} valores.
+          Dos sustancias que se difunden y reaccionan entre sí, un activador y un inhibidor, forman patrones espontáneos: manchas y frentes que aparecen desde un ruido inicial. Es el modelo con el que se estudia la formación de patrones biológicos, y PDEBench lo incluye como un problema difícil porque las dos variables están acopladas de forma no lineal <Cite id="takamoto2022" />. El caso toma el activador, en una malla regular de {shapeText(m, lang)} valores.
         </p>
         <p>
           Quien explora estos sistemas lanza muchas simulaciones desde ruidos iniciales distintos y compara los patrones que resultan. Un campo reducido sirve si cada valor del activador tiene un error acotado y si la cantidad total de activador por zona, que aquí no se conserva porque la reacción la crea y la destruye, se mantiene dentro de una tolerancia declarada y no se desvía.
@@ -37,10 +37,10 @@ const variables: CaseSection = {
     lang === 'es' ? (
       <>
         <p>
-          La variable codificada es el {m.variable.name} ({m.variable.unit}), con valores entre {n(m.variable.range[0], lang)} y {n(m.variable.range[1], lang)}, en una malla de {shapeText(m, lang)} valores ({count(m.domain.n_values, lang)} en total) sobre el cuadrado (-1, 1) por (-1, 1), con cada celda ponderada por su área. El archivo trae mil trayectorias de 101 pasos de tiempo con dos canales: el activador, que este caso mide, y el inhibidor. El artículo reduce una simulación de 512 por 512 a 128 por 128 para el entrenamiento.
+          La variable codificada es el {m.variable.name} ({m.variable.unit}), con valores entre {n(m.variable.range[0], lang)} y {n(m.variable.range[1], lang)}, en una malla regular de {shapeText(m, lang)} valores ({count(m.domain.n_values, lang)} en total) sobre el cuadrado (-1, 1) por (-1, 1), con cada celda ponderada por su área. El archivo trae mil trayectorias de 101 pasos de tiempo con dos canales: el activador, que este caso mide, y el inhibidor. El artículo reduce una simulación de 512 por 512 a 128 por 128 para el entrenamiento.
         </p>
         <p>
-          El eje de muestras es el par (trayectoria, paso de tiempo). La integral de una región es la suma del activador de sus celdas por el área; el activador no es una cantidad conservada, de modo que es un balance simple por región. Su sentido es práctico: el promedio del activador por zona es lo que un analista usa para describir el patrón, y no debe derivar.
+          El eje de muestras es el par (trayectoria, paso de tiempo). La integral de una región es la suma del activador de sus celdas por el área; el activador no es una cantidad conservada, de modo que es un balance simple por región. Su sentido es práctico: el promedio del activador por zona es lo que un analista usa para describir el patrón, y no debe desviarse.
         </p>
       </>
     ) : (
@@ -76,7 +76,7 @@ const formalization: CaseSection = {
       />
       <p>
         {lang === 'es'
-          ? 'El dominio es x e y en (-1, 1) y el tiempo en (0, 5]. La condición inicial es ruido normal estándar, u(0, x, y) con distribución normal de media cero y varianza uno, y la frontera es de no flujo (Neumann): D_u por la derivada normal de u y D_v por la de v se anulan en el borde. El artículo integra con volúmenes finitos y Runge-Kutta de cuarto orden.'
+          ? 'El dominio es x e y en (-1, 1) y el tiempo en (0, 5]. La condición inicial es ruido normal estándar, u(0, x, y) con distribución normal de media cero y varianza uno, y la frontera es de flujo nulo (Neumann): D_u por la derivada normal de u y D_v por la de v se anulan en el borde. El artículo integra con volúmenes finitos y Runge-Kutta de cuarto orden.'
           : 'The domain is x and y in (-1, 1) and time in (0, 5]. The initial condition is standard normal noise, u(0, x, y) normally distributed with zero mean and unit variance, and the boundary is no-flow (Neumann): D_u times the normal derivative of u and D_v times that of v vanish at the edge. The paper integrates with finite volumes and fourth-order Runge-Kutta.'}
       </p>
       <p>
@@ -133,7 +133,7 @@ const variants = variantsSection({
 const reading = readingSection(
   {
     en: 'Look first at the patch view on a spot of the pattern, where the values change sign across a short distance, and at the field view of a step from the early part of a trajectory, which is close to noise. Then read the bits per value against the other fields of the benchmark in the comparison view.',
-    es: 'Mire primero la vista del parche sobre una mancha del patrón, donde los valores cambian de signo en una distancia corta, y la vista del campo de un paso de la parte inicial de una trayectoria, que se parece al ruido. Luego lea los bits por valor frente a los otros campos del banco en la vista de comparación.',
+    es: 'Mira primero la vista del parche sobre una mancha del patrón, donde los valores cambian de signo en una distancia corta, y la vista del campo de un paso de la parte inicial de una trayectoria, que se parece al ruido. Luego lee los bits por valor frente a los otros campos del benchmark en la vista de comparación.',
   },
 );
 

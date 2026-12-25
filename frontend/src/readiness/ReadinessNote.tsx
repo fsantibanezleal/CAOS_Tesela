@@ -23,7 +23,7 @@ export const PROVENANCE_LABEL: Record<Provenance, Text> = {
   stub: { en: 'stub', es: 'stub' },
   simulator: { en: 'simulator', es: 'simulador' },
   fixture: { en: 'fixture', es: 'datos de prueba' },
-  baseline: { en: 'baseline', es: 'línea base' },
+  baseline: { en: 'baseline', es: 'baseline' },
 };
 
 /** A provider reason names a file path: it wraps anywhere instead of widening the container (the gate's G5). */

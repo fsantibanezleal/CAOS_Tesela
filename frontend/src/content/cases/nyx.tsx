@@ -132,7 +132,7 @@ const variants = variantsSection({
   ),
   es: (
     <p>
-      La densidad es extremadamente asimétrica: su media es uno y su máximo es órdenes de magnitud mayor, y las cotas son fracciones de ese máximo. Con la cota más holgada el error permitido ya supera con mucho la densidad media, así que una sola constante cumple la cota en la mayoría de las celdas; las cotas más estrictas piden más de la estructura de los grumos. Cómo cambia la tasa con la cota puede leerse en la columna de bits por valor de las tres filas, con esa asimetría presente, y compárela con los volúmenes de los otros dos casos de solo métricas.
+      La densidad es extremadamente asimétrica: su media es uno y su máximo es órdenes de magnitud mayor, y las cotas son fracciones de ese máximo. Con la cota más holgada el error permitido ya supera con mucho la densidad media, así que una sola constante cumple la cota en la mayoría de las celdas; las cotas más estrictas piden más de la estructura de los grumos. Cómo cambia la tasa con la cota puede leerse en la columna de bits por valor de las tres filas, con esa asimetría presente, y compáralo con los volúmenes de los otros dos casos de solo métricas.
     </p>
   ),
 });
@@ -140,7 +140,7 @@ const variants = variantsSection({
 const reading = readingSection(
   {
     en: 'Look first at the table of the bounds: the three rows differ by orders of magnitude in the allowed error, and the integral error over its tolerance is the number that says whether the block sums were kept. Then open the decision view and the comparison view, which show how each method behaves on a field this skewed.',
-    es: 'Mire primero la tabla de las cotas: las tres filas difieren en órdenes de magnitud en el error permitido, y el error de integral sobre su tolerancia es el número que dice si se mantuvieron las sumas por bloque. Luego abra la vista de decisión y la de comparación, que muestran cómo se comporta cada método sobre un campo tan asimétrico.',
+    es: 'Mira primero la tabla de las cotas: las tres filas difieren en órdenes de magnitud en el error permitido, y el error de integral sobre su tolerancia es el número que dice si se mantuvieron las sumas por bloque. Luego abre la vista de decisión y la de comparación, que muestran cómo se comporta cada método sobre un campo tan asimétrico.',
   },
 );
 

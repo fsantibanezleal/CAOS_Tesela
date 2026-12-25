@@ -179,7 +179,7 @@ export function Story() {
     measure: [
       { id: 'range', eyebrow: { en: 'LARGEST VALUE', es: 'VALOR MÁXIMO' }, value: f(nums.range[1]), unit, state: 'normal', anchor: { x: 0.7, y: 0.3 }, source: { en: `Case manifest, ${m.case_id}`, es: `Manifiesto del caso, ${m.case_id}` } },
       { id: 'eps', eyebrow: { en: 'POINTWISE BOUND', es: 'COTA PUNTUAL' }, value: f(nums.eps), unit, state: 'selected', anchor: { x: 0.3, y: 0.55 }, source },
-      { id: 'tau', eyebrow: { en: 'INTEGRAL TOLERANCE', es: 'TOLERANCIA INTEGRAL' }, value: f(nums.tau), unit: { en: `${unit} per region`, es: `${unit} por región` }, state: 'normal', anchor: { x: 0.6, y: 0.78 }, source },
+      { id: 'tau', eyebrow: { en: 'INTEGRAL TOLERANCE', es: 'TOLERANCIA DE INTEGRAL' }, value: f(nums.tau), unit: { en: `${unit} per region`, es: `${unit} por región` }, state: 'normal', anchor: { x: 0.6, y: 0.78 }, source },
     ],
     describe: [
       { id: 'bits', eyebrow: { en: 'BITS PER VALUE', es: 'BITS POR VALOR' }, value: f(nums.bitsPerValue), unit: { en: 'bits', es: 'bits' }, state: 'selected', anchor: { x: 0.25, y: 0.4 }, source },
@@ -189,7 +189,7 @@ export function Story() {
     recover: [
       { id: 'err', eyebrow: { en: 'LARGEST ERROR OVER EPS', es: 'ERROR MÁXIMO SOBRE EPS' }, value: f(nums.maxErrOverEps), unit: { en: 'at most 1 holds the bound', es: 'a lo más 1 cumple la cota' }, state: nums.maxErrOverEps <= 1 ? 'selected' : 'warning', anchor: { x: 0.3, y: 0.35 }, source },
       { id: 'bound', eyebrow: { en: 'POINTWISE BOUND', es: 'COTA PUNTUAL' }, value: f(nums.eps), unit, state: 'normal', anchor: { x: 0.5, y: 0.2 }, source },
-      { id: 'int', eyebrow: { en: 'REGION INTEGRAL OVER TAU', es: 'INTEGRAL DE REGIÓN SOBRE TAU' }, value: f(nums.integralErrOverTau), unit: { en: 'at most 1 holds every integral', es: 'a lo más 1 cumple cada integral' }, state: nums.integralErrOverTau <= 1 ? 'normal' : 'warning', anchor: { x: 0.65, y: 0.6 }, source },
+      { id: 'int', eyebrow: { en: 'REGION INTEGRAL OVER TAU', es: 'INTEGRAL DE REGIÓN SOBRE TAU' }, value: f(nums.integralErrOverTau), unit: { en: 'at most 1 holds every integral', es: 'a lo más 1 conserva cada integral' }, state: nums.integralErrOverTau <= 1 ? 'normal' : 'warning', anchor: { x: 0.65, y: 0.6 }, source },
     ],
     certify: [
       { id: 'regions', eyebrow: { en: 'REGIONS CERTIFIED', es: 'REGIONES CERTIFICADAS' }, value: formatNumber(nums.nCertified, lang, { decimals: 0 }), unit: { en: `of ${nums.nRegions}`, es: `de ${nums.nRegions}` }, state: nums.nCertified === nums.nRegions ? 'selected' : 'warning', anchor: { x: 0.3, y: 0.5 }, source },
@@ -197,7 +197,7 @@ export function Story() {
       { id: 'conserving', eyebrow: { en: 'MEDIAN NUMBER THAT CONSERVE', es: 'MEDIANA DE LOS QUE CONSERVAN' }, value: nums.medianConserving === null ? '-' : f(nums.medianConserving), unit: { en: 'offsets per region', es: 'desplazamientos por región' }, state: 'normal', anchor: { x: 0.5, y: 0.8 }, source },
     ],
     decide: [
-      { id: 'rec', eyebrow: { en: 'CHEAPEST METHOD THAT KEEPS THE INTEGRALS', es: 'MÉTODO MÁS BARATO QUE CUMPLE LAS INTEGRALES' }, value: nums.recommended ? pick(nums.recommended.name, lang) : '-', unit: nums.recommended ? { en: `${f(nums.recommended.bpv)} bits per value`, es: `${f(nums.recommended.bpv)} bits por valor` } : { en: 'none measured', es: 'ninguno medido' }, state: 'selected', anchor: { x: 0.3, y: 0.4 }, source: matrixSource },
+      { id: 'rec', eyebrow: { en: 'CHEAPEST METHOD THAT KEEPS THE INTEGRALS', es: 'MÉTODO MÁS BARATO QUE CONSERVA LAS INTEGRALES' }, value: nums.recommended ? pick(nums.recommended.name, lang) : '-', unit: nums.recommended ? { en: `${f(nums.recommended.bpv)} bits per value`, es: `${f(nums.recommended.bpv)} bits por valor` } : { en: 'none measured', es: 'ninguno medido' }, state: 'selected', anchor: { x: 0.3, y: 0.4 }, source: matrixSource },
       { id: 'bits', eyebrow: { en: 'THE CERTIFIED STREAM', es: 'EL FLUJO CERTIFICADO' }, value: f(nums.bitsPerValue), unit: { en: 'bits per value', es: 'bits por valor' }, state: 'normal', anchor: { x: 0.5, y: 0.2 }, source },
       { id: 'meet', eyebrow: { en: 'METHODS THAT MEET IT', es: 'MÉTODOS QUE LO CUMPLEN' }, value: formatNumber(nums.nMeeting, lang, { decimals: 0 }), unit: { en: `of ${nums.nMethods} measured`, es: `de ${nums.nMethods} medidos` }, state: 'normal', anchor: { x: 0.7, y: 0.65 }, source: matrixSource },
     ],
@@ -214,7 +214,7 @@ export function Story() {
       verb: { en: 'Measure the field', es: 'Medir el campo' },
       headline: { en: `${formatNumber(nums.nValues, 'en', { decimals: 0 })} values, each held within ${f(nums.eps)} ${unit}`, es: `${formatNumber(nums.nValues, 'es', { decimals: 0 })} valores, cada uno dentro de ${f(nums.eps)} ${unit}` },
       summary: { en: 'The field and the two promises made about it: a pointwise bound and a tolerance on every region integral.', es: 'El campo y las dos promesas sobre él: una cota puntual y una tolerancia en cada integral de región.' },
-      body: <p>{t('Values run from', 'Los valores van de')} <strong>{f(nums.range[0])}</strong> {t('to', 'a')} <strong>{f(nums.range[1])} {unit}</strong>. {t('The largest region integral of the source, in size, is', 'La mayor integral de región de la fuente, en tamaño, es')} <strong>{f(nums.largestIntegral)}</strong>.</p>,
+      body: <p>{t('Values run from', 'Los valores van de')} <strong>{f(nums.range[0])}</strong> {t('to', 'a')} <strong>{f(nums.range[1])} {unit}</strong>. {t('The largest region integral of the source, in size, is', 'La mayor integral de región de la fuente, en valor absoluto, es')} <strong>{f(nums.largestIntegral)}</strong>.</p>,
     },
     describe: {
       verb: { en: 'Describe it in bits', es: 'Describirlo en bits' },
@@ -230,17 +230,17 @@ export function Story() {
     },
     certify: {
       verb: { en: 'Certify the integrals', es: 'Certificar las integrales' },
-      headline: { en: `Largest region integral error is ${f(nums.integralErrOverTau)} of its tolerance`, es: `El mayor error integral de región es ${f(nums.integralErrOverTau)} de su tolerancia` },
+      headline: { en: `Largest region integral error is ${f(nums.integralErrOverTau)} of its tolerance`, es: `El mayor error de integral de región es ${f(nums.integralErrOverTau)} de su tolerancia` },
       summary: nums.offsetsPerRegion === null
-        ? { en: 'The committed recovery is shown: the offsets of this bound are not in the build.', es: 'Se muestra la recuperación guardada: los desplazamientos de esta cota no están en el build.' }
+        ? { en: 'The committed recovery is shown: the offsets of this bound are not in the build.', es: 'Se muestra la recuperación guardada: los desplazamientos de esta cota no están en esta versión.' }
         : { en: `One offset per region, taken among ${formatNumber(nums.offsetsPerRegion, 'en', { decimals: 0 })}, holds its integral; every value stays in its bound.`, es: `Un desplazamiento por región, tomado entre ${formatNumber(nums.offsetsPerRegion, 'es', { decimals: 0 })}, conserva su integral; cada valor queda dentro de su cota.` },
-      body: <p>{formatNumber(nums.nCertified, lang, { decimals: 0 })} {t('of', 'de')} {formatNumber(nums.nRegions, lang, { decimals: 0 })} {t('regions hold their integral within the tolerance.', 'regiones conservan su integral dentro de la tolerancia.')} {t('The largest region integral of the source, in size, is', 'La mayor integral de región de la fuente, en tamaño, es')} <strong>{f(nums.largestIntegral)}</strong>.</p>,
+      body: <p>{formatNumber(nums.nCertified, lang, { decimals: 0 })} {t('of', 'de')} {formatNumber(nums.nRegions, lang, { decimals: 0 })} {t('regions hold their integral within the tolerance.', 'regiones conservan su integral dentro de la tolerancia.')} {t('The largest region integral of the source, in size, is', 'La mayor integral de región de la fuente, en valor absoluto, es')} <strong>{f(nums.largestIntegral)}</strong>.</p>,
     },
     decide: {
       verb: { en: 'Decide', es: 'Decidir' },
-      headline: nums.recommended ? { en: `${pick(nums.recommended.name, 'en')} keeps the integrals at ${f(nums.recommended.bpv)} bits per value`, es: `${pick(nums.recommended.name, 'es')} cumple las integrales con ${f(nums.recommended.bpv)} bits por valor` } : { en: 'No measured method keeps the integrals here', es: 'Ningún método medido cumple las integrales aquí' },
+      headline: nums.recommended ? { en: `${pick(nums.recommended.name, 'en')} keeps the integrals at ${f(nums.recommended.bpv)} bits per value`, es: `${pick(nums.recommended.name, 'es')} conserva las integrales con ${f(nums.recommended.bpv)} bits por valor` } : { en: 'No measured method keeps the integrals here', es: 'Ningún método medido conserva las integrales aquí' },
       summary: { en: 'Every method measured on the same fields, with its interval.', es: 'Cada método medido sobre los mismos campos, con su intervalo.' },
-      body: <p>{formatNumber(nums.nMeeting, lang, { decimals: 0 })} {t('of', 'de')} {formatNumber(nums.nMethods, lang, { decimals: 0 })} {t('methods meet the bound and the integrals at', 'métodos cumplen la cota y las integrales a')} {tag}.</p>,
+      body: <p>{formatNumber(nums.nMeeting, lang, { decimals: 0 })} {t('of', 'de')} {formatNumber(nums.nMethods, lang, { decimals: 0 })} {t('methods meet the bound and the integrals at', 'métodos cumplen la cota y conservan las integrales con')} {tag}.</p>,
     },
   };
   const chips = storyRegions(ready);

@@ -19,7 +19,7 @@ export const CONTRACTS: { id: string; version: string; en: string; es: string }[
   { id: 'result-record', version: '4.1.0', en: 'the measurements of one method on one field at one bound', es: 'las mediciones de un método sobre un campo con una cota' },
   { id: 'method-matrix', version: '4.2.0', en: 'every method by every case by every bound, with the criteria', es: 'cada método por cada caso por cada cota, con los criterios' },
   { id: 'case-index', version: '3.0.0', en: 'the list of cases the site offers', es: 'la lista de casos que ofrece el sitio' },
-  { id: 'case-manifest', version: '5.2.0', en: 'one case: domain, source, licence, split and what it publishes', es: 'un caso: dominio, fuente, licencia, división y qué publica' },
+  { id: 'case-manifest', version: '5.2.0', en: 'one case: domain, source, licence, split and what it publishes', es: 'un caso: dominio, fuente, licencia, partición y qué publica' },
   { id: 'case-bundle', version: '2.2.0', en: 'the values the live lane recovers from', es: 'los valores desde los que recupera el carril en vivo' },
   { id: 'recovery-fixture', version: '2.0.0', en: 'the reference recovery the browser must reproduce', es: 'la recuperación de referencia que el navegador debe reproducir' },
   { id: 'tolerance-sweep', version: '1.0.0', en: 'what each way of holding the integrals costs as the tolerance moves', es: 'lo que cuesta cada forma de conservar las integrales al mover la tolerancia' },
@@ -29,11 +29,11 @@ export const CONTRACTS: { id: string; version: string; en: string; es: string }[
 
 /** The stages of the offline pipeline, in order, with what each writes. */
 export const STAGES: { id: string; en: string; es: string }[] = [
-  { id: 'ingest', en: 'downloads the files a split needs and checks their size and hash against the source manifest', es: 'descarga los archivos que necesita una división y verifica su tamaño y su hash contra el manifiesto de origen' },
+  { id: 'ingest', en: 'downloads the files a split needs and checks their size and hash against the source manifest', es: 'descarga los archivos que necesita una partición y verifica su tamaño y su hash contra el manifiesto de origen' },
   { id: 'preprocess', en: 'streams the training statistics and writes one checked field record per held-out field', es: 'calcula en flujo las estadísticas de entrenamiento y escribe un registro verificado por campo reservado' },
-  { id: 'split', en: 'expands the committed selections to sample ids and refuses a sample shared between training splits', es: 'expande las selecciones versionadas a identificadores de muestra y rechaza una muestra compartida entre divisiones de entrenamiento' },
-  { id: 'train', en: 'fits the baseline tokenizer and the learned ones one at a time and writes each checkpoint with its hashes', es: 'ajusta el tokenizador base y los aprendidos de a uno y escribe cada punto de control con sus hashes' },
-  { id: 'infer', en: 'chooses the tokenizer that answers a case, a released checkpoint or the baseline, and says why', es: 'elige el tokenizador que responde a un caso, un punto de control publicado o el base, y dice por qué' },
+  { id: 'split', en: 'expands the committed selections to sample ids and refuses a sample that two of them share', es: 'expande las selecciones versionadas a identificadores de muestra y rechaza una muestra que compartan dos de ellas' },
+  { id: 'train', en: 'fits the baseline tokenizer and the learned ones one at a time and writes each checkpoint with its hashes', es: 'ajusta el tokenizador baseline y los aprendidos de a uno y escribe cada punto de control con sus hashes' },
+  { id: 'infer', en: 'chooses the tokenizer that answers a case, a released checkpoint or the baseline, and says why', es: 'elige el tokenizador que responde a un caso, un punto de control publicado o el baseline, y dice por qué' },
   { id: 'evaluate', en: 'encodes, serializes, parses and decodes every method at every bound and measures the result records', es: 'codifica, serializa, lee y decodifica cada método con cada cota y mide los registros de resultado' },
   { id: 'export', en: 'turns the measurements into the matrix, the case manifests, the case bundles and the recovery fixtures', es: 'convierte las mediciones en la matriz, los manifiestos de casos, los paquetes de casos y los fixtures de recuperación' },
   { id: 'validate', en: 'checks every exported document against its schema before the site can read it', es: 'verifica cada documento exportado contra su esquema antes de que el sitio pueda leerlo' },
@@ -78,7 +78,7 @@ export function PipelineStages() {
     <DocSection title={{ en: 'The stages of the pipeline', es: 'Las etapas del pipeline' }} noRefsReason={THIS}>
       <P
         en="The pipeline runs a case through named stages in a fixed order, on the workstation. It never runs in continuous integration, which neither trains nor downloads data: the tests there use small fixtures. A stage that finds a missing or stale input stops with the reason and leaves nothing half written."
-        es="El pipeline pasa un caso por etapas con nombre en un orden fijo, en la estación de trabajo. Nunca corre en integración continua, que no entrena ni descarga datos: las pruebas allí usan fixtures pequeños. Una etapa que encuentra una entrada ausente o vencida se detiene con la razón y no deja nada a medio escribir."
+        es="El pipeline pasa un caso por etapas con nombre en un orden fijo, en la estación de trabajo. Nunca corre en integración continua, que no entrena ni descarga datos: las pruebas allí usan fixtures pequeños. Una etapa que encuentra una entrada ausente o desactualizada se detiene con la razón y no deja nada a medio escribir."
       />
       <ol>
         {STAGES.map((s) => (
@@ -123,7 +123,7 @@ export function Lanes() {
       />
       <P
         en="The split has a purpose beyond honesty about provenance. The offline lane carries the measurements that need hours and a GPU, the replay lane carries what a static host can serve, and the live lane carries only what is cheap enough to run on a page and can be checked against the offline reference. A view never mixes lanes without saying so."
-        es="La división tiene un propósito más allá de la honestidad sobre la procedencia. El carril fuera de línea lleva las mediciones que requieren horas y una GPU, el de reproducción lleva lo que puede servir un anfitrión estático, y el en vivo lleva solo lo bastante barato para correr en una página y que puede verificarse contra la referencia fuera de línea. Una vista nunca mezcla carriles sin decirlo."
+        es="La división tiene un propósito más allá de la honestidad sobre la procedencia. El carril fuera de línea lleva las mediciones que requieren horas y una GPU, el de reproducción lleva lo que puede servir un alojamiento estático, y el carril en vivo lleva solo lo que es lo bastante barato para correr en una página y además puede verificarse contra la referencia fuera de línea. Una vista nunca mezcla carriles sin decirlo."
       />
     </DocSection>
   );
@@ -190,7 +190,7 @@ export function Reproducibility() {
     <DocSection title={{ en: 'Reproducibility', es: 'Reproducibilidad' }} area="reproducibility" noRefsReason={THIS}>
       <P
         en="A measurement can be traced to the bytes it came from. Every downloaded file is checked against the size and hash of its source manifest before it is used; every tokenizer checkpoint carries the hashes of its weights; the bootstrap that gives the intervals of the matrix draws from a seeded generator, a fresh one per call, so the same fields give the same intervals; and the matrix records the version of the engine that produced it. What the pipeline cannot make identical, the speed of a run on a shared workstation, is reported as a measurement with its interval and is never a criterion."
-        es="Una medición puede rastrearse hasta los bytes de que vino. Cada archivo descargado se verifica contra el tamaño y el hash de su manifiesto de origen antes de usarse; cada punto de control de tokenizador lleva los hashes de sus pesos; el bootstrap que da los intervalos de la matriz toma de un generador con semilla, uno nuevo por llamada, de modo que los mismos campos dan los mismos intervalos; y la matriz registra la versión del motor que la produjo. Lo que el pipeline no puede hacer idéntico, la velocidad de una corrida en una estación compartida, se informa como una medición con su intervalo y nunca es un criterio."
+        es="Una medición puede rastrearse hasta los bytes de los que provino. Cada archivo descargado se verifica contra el tamaño y el hash de su manifiesto de origen antes de usarse; cada punto de control de tokenizador lleva los hashes de sus pesos; el bootstrap que da los intervalos de la matriz extrae sus muestras de un generador con semilla, uno nuevo por llamada, de modo que los mismos campos dan los mismos intervalos; y la matriz registra la versión del motor que la produjo. Lo que el pipeline no puede hacer idéntico, la velocidad de una corrida en una estación compartida, se informa como una medición con su intervalo y nunca es un criterio."
       />
       <Callout variant="honest" title={t('A rerun is not a certificate', 'Una repetición no es un certificado')}>
         {t('Reproducing a run shows that the pipeline is deterministic where it claims to be. It does not widen what the matrix claims: the guarantees hold on the held-out fields of the cases and the platforms that were measured.', 'Reproducir una corrida muestra que el pipeline es determinista donde dice serlo. No amplía lo que afirma la matriz: las garantías valen en los campos reservados de los casos y en las plataformas que se midieron.')}
@@ -204,7 +204,7 @@ export function Deployment() {
     <DocSection title={{ en: 'Deployment', es: 'Despliegue' }} area="deployment" noRefsReason={THIS}>
       <P
         en="The site is a static build on GitHub Pages: every artifact it reads is committed, there is no server and no secret, and the live lane runs in the browser on the published case bundles. A bundle is published only for a case whose licence allows it; a case that does not publishes its metrics and the site says so. Before a release the measured gate runs the pages in a real browser, at every size, theme and language, and a failure stops the deploy."
-        es="El sitio es una compilación estática en GitHub Pages: todo artefacto que lee está versionado, no hay servidor ni secreto, y el carril en vivo corre en el navegador sobre los paquetes de casos publicados. Un paquete se publica solo para un caso cuya licencia lo permite; un caso que no lo permite publica sus métricas y el sitio lo dice. Antes de una versión, la verificación medida recorre las páginas en un navegador real, en cada tamaño, tema e idioma, y una falla detiene el despliegue."
+        es="El sitio es una compilación estática en GitHub Pages: todo artefacto que lee está versionado, no hay servidor ni secreto, y el carril en vivo corre en el navegador sobre los paquetes de casos publicados. Un paquete se publica solo para un caso cuya licencia lo permite; un caso que no lo permite publica sus métricas y el sitio lo dice. Antes de una versión, la verificación con mediciones recorre las páginas en un navegador real, en cada tamaño, tema e idioma, y una falla detiene el despliegue."
       />
     </DocSection>
   );

@@ -74,7 +74,7 @@ function Plane({ matrix, below }: { matrix: MethodMatrix; below?: ReactNode }) {
   const both = hover && hover.point.relL2Weighted !== null && hover.point.relL2 !== null ? `; rel. L2 ${f(hover.point.relL2Weighted)} ${lang === 'es' ? 'ponderado' : 'weighted'}, ${f(hover.point.relL2)} ${lang === 'es' ? 'simple' : 'plain'}` : '';
   const readout = hover
     ? `${pick(curves.find((k) => k.method_id === hover.method)!.name, lang)}: ${lang === 'es' ? 'cota' : 'bound'} ${hover.point.tag}${eps(hover.point.tag) !== null ? ` (eps ${f(eps(hover.point.tag)!)} ${unit})` : ''}; ${f(hover.point.x)} ${lang === 'es' ? 'bits por valor' : 'bits per value'} [${f(hover.point.ciLow)}, ${f(hover.point.ciHigh)}]; ${measureName} ${f(hover.point.y)}${both}${breakdown ? `; ${lang === 'es' ? 'flujos' : 'streams'}: ${breakdown.map((s) => `${s.name} ${f(s.bitsPerValue)}`).join(', ')}` : ''}`
-    : lang === 'es' ? 'Pase el puntero o enfoque un punto para leer método, cota y flujos.' : 'Hover or focus a point to read the method, the bound and the streams.';
+    : lang === 'es' ? 'Pasa el puntero o enfoca un punto para leer método, cota y flujos.' : 'Hover or focus a point to read the method, the bound and the streams.';
   return (
     <div className="wb-rd" data-state="ready" data-metric={measure}>
       <div className="wb-toolbar" role="group" aria-label={lang === 'es' ? 'Eje de distorsión' : 'Distortion axis'}>

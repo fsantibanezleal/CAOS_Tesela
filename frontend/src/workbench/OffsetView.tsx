@@ -92,7 +92,7 @@ function OffsetBody({ data, live, inputs }: { data: BundleData; live: Live; inpu
   const integralError = live.errors[region];
   const failed = live.failed.includes(region);
   const errorSeries: ChartSeries[] = [
-    { id: 'all', label: { en: 'Integral error of each offset', es: 'Error integral de cada desplazamiento' }, values: ratio, color: '--color-fg-subtle', width: 1 },
+    { id: 'all', label: { en: 'Integral error of each offset', es: 'Error de integral de cada desplazamiento' }, values: ratio, color: '--color-fg-subtle', width: 1 },
     { id: 'conserving', label: { en: 'Offsets that conserve the region', es: 'Desplazamientos que conservan la región' }, values: ratio.map((x, i) => (conserves[i] ? x : null)), color: '--color-good', mode: 'points', size: 6 },
     { id: 'taken', label: { en: 'Offset taken', es: 'Desplazamiento tomado' }, values: ratio.map((x, i) => (i === taken ? x : null)), color: '--color-accent', mode: 'points', size: 13 },
   ];
@@ -116,10 +116,10 @@ function OffsetBody({ data, live, inputs }: { data: BundleData; live: Live; inpu
       <div className="wb-offset-body">
         <div className="wb-offset-chart">
           <UPlotChart
-            title={{ en: `Region ${region}: integral error over tau by offset`, es: `Región ${region}: error integral sobre tau por desplazamiento` }}
+            title={{ en: `Region ${region}: integral error over tau by offset`, es: `Región ${region}: error de integral sobre tau por desplazamiento` }}
             height="fill"
             x={{ values: offsets, label: { en: 'Offset in quantizer steps', es: 'Desplazamiento en pasos del cuantizador' }, format: { digits: 3 } }}
-            y={{ label: { en: 'Integral error over tau', es: 'Error integral sobre tau' } }}
+            y={{ label: { en: 'Integral error over tau', es: 'Error de integral sobre tau' } }}
             series={errorSeries}
             marks={[{ x: offsets[j], label: { en: `offset ${j}`, es: `desplazamiento ${j}` } }]}
             yMarks={[{ y: 1, label: { en: '+tau', es: '+tau' }, tone: 'warn' }, { y: -1, label: { en: '-tau', es: '-tau' }, tone: 'warn' }]}
@@ -137,7 +137,7 @@ function OffsetBody({ data, live, inputs }: { data: BundleData; live: Live; inpu
         </div>
       </div>
       <p className="wb-readline" aria-live="polite" data-readout="offset">
-        {lang === 'es' ? 'Región' : 'Region'} {region}: {n(indices.length)} {lang === 'es' ? 'valores' : 'values'}; K = {n(k)}; {n(nConserving)} {lang === 'es' ? 'la conservan' : 'conserve it'}. {lang === 'es' ? 'Tomado' : 'Taken'}: {f(table[taken])} {unit} (j = {n(taken)}). {lang === 'es' ? 'Error integral' : 'Integral error'}: {f(integralError)} {unit} ({f(integralError / tau)} tau). {lang === 'es' ? 'Mayor error sobre eps' : 'Largest error over eps'}: {f(largest)}. {lang === 'es' ? 'El eje cubre los K puntos; el mayor llega a' : 'The axis covers all K points; the farthest reaches'} {f(worst)} tau.
+        {lang === 'es' ? 'Región' : 'Region'} {region}: {n(indices.length)} {lang === 'es' ? 'valores' : 'values'}; K = {n(k)}; {n(nConserving)} {lang === 'es' ? 'la conservan' : 'conserve it'}. {lang === 'es' ? 'Tomado' : 'Taken'}: {f(table[taken])} {unit} (j = {n(taken)}). {lang === 'es' ? 'Error de integral' : 'Integral error'}: {f(integralError)} {unit} ({f(integralError / tau)} tau). {lang === 'es' ? 'Mayor error sobre eps' : 'Largest error over eps'}: {f(largest)}. {lang === 'es' ? 'El eje cubre los K puntos; el mayor llega a' : 'The axis covers all K points; the farthest reaches'} {f(worst)} tau.
       </p>
       <p className="wb-note">
         {lang === 'es'

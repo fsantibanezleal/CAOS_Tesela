@@ -46,8 +46,8 @@
   <text class="it l-en" x="492" y="99">tessellation</text>
   <text class="sub l-en" x="492" y="118">pruning by total coded</text>
   <text class="sub l-en" x="492" y="132">bits</text>
-  <text class="it l-es" x="492" y="82">Teselación por la</text>
-  <text class="it l-es" x="492" y="99">cota</text>
+  <text class="it l-es" x="492" y="82">Teselación dirigida</text>
+  <text class="it l-es" x="492" y="99">por la cota</text>
   <text class="sub l-es" x="492" y="118">poda por bits totales</text>
   <text class="sub l-es" x="492" y="132">codificados</text>
   <rect class="bx-g" x="710" y="60" width="170" height="96" rx="8"/>

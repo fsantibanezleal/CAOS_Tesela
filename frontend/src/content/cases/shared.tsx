@@ -69,7 +69,7 @@ export function UnitSpacingNote({ lang, what }: { lang: Lang; what: { en: string
   return (
     <p data-note="index-units">
       {lang === 'es'
-        ? `La lectura de este caso construye la malla con espaciado unitario: una integral de región es la suma de los valores de sus celdas, en unidades de índice, y no una magnitud física (${what.es}). Las razones que mide el banco, bits por valor, error sobre la cota y error de integral sobre su tolerancia, no cambian, porque la cota y la tolerancia se calculan sobre la misma malla.`
+        ? `La lectura de este caso construye la malla regular con espaciado unitario: una integral de región es la suma de los valores de sus celdas, en unidades de índice, y no una magnitud física (${what.es}). Las razones que mide el benchmark, bits por valor, error sobre la cota y error de integral sobre su tolerancia, no cambian, porque la cota y la tolerancia se calculan sobre la misma malla.`
         : `The reader of this case builds the grid with unit spacing: a region integral is the sum of the values of its cells, in index units, and not a physical quantity (${what.en}). The ratios the benchmark measures, bits per value, error over the bound and integral error over its tolerance, are unaffected, because the bound and the tolerance are computed on the same grid.`}
     </p>
   );
@@ -92,8 +92,8 @@ export function VariantsTable({ m, lang }: { m: CaseManifest; lang: Lang }) {
     : ['Bound', 'eps', 'tau', 'Bits per value', 'Largest error / eps', 'Integral error / tau'];
   let reason: string | null = null;
   if (!ready) {
-    if (!matrix) reason = lang === 'es' ? 'La tabla de métodos no está cargada en este contexto.' : 'The method matrix is not loaded in this context.';
-    else if (matrix.state === 'loading') reason = lang === 'es' ? 'Cargando la tabla de métodos.' : 'Loading the method matrix.';
+    if (!matrix) reason = lang === 'es' ? 'La matriz de métodos no está cargada en este contexto.' : 'The method matrix is not loaded in this context.';
+    else if (matrix.state === 'loading') reason = lang === 'es' ? 'Cargando la matriz de métodos.' : 'Loading the method matrix.';
     else if (matrix.state === 'unavailable') reason = matrix.reason[lang];
     else if (matrix.state === 'error') reason = matrix.error;
   }
@@ -129,7 +129,7 @@ export function VariantsTable({ m, lang }: { m: CaseManifest; lang: Lang }) {
       ) : (
         <p className="wb-note">
           {lang === 'es'
-            ? 'Medianas de la recuperación certificada sobre los campos de evaluación del caso, leídas de la tabla de métodos; una celda sin medición muestra un guion.'
+            ? 'Medianas de la recuperación certificada sobre los campos de evaluación del caso, leídas de la matriz de métodos; una celda sin medición muestra un guion.'
             : 'Medians of the certified recovery over the evaluation fields of the case, read from the method matrix; a cell with no measurement shows a dash.'}
         </p>
       )}
@@ -169,7 +169,7 @@ export function readingSection(first: { en: ReactNode; es: ReactNode }): CaseSec
           <>
             <p data-views="metrics-only">
               {lang === 'es'
-                ? 'Este caso publica solo métricas, así que no hay campo que dibujar: faltan los grupos Describir (el campo y el parche en capas), Recuperar (el error por prefijo y el campo recuperado) y Certificar (los desplazamientos de una región), porque los tres leen el paquete del caso. Funcionan los que leen solo la tabla de métodos: Decidir (qué método usar) y Comparar métodos (tasa y distorsión), y esta página de contexto. '
+                ? 'Este caso publica solo métricas, así que no hay campo que dibujar: faltan los grupos Describir (el campo y el parche en capas), Recuperar (el error por prefijo y el campo recuperado) y Certificar (los desplazamientos de una región), porque los tres leen el paquete del caso. Funcionan las que leen solo la matriz de métodos: Decidir (qué método usar) y Comparar métodos (tasa y distorsión), y esta página de contexto. '
                 : 'This case publishes metrics only, so there is no field to draw: the groups Describe (the field and the patch in layers), Recover (the error by prefix and the recovered field) and Certify (the offsets of one region) are absent, because all three read the case bundle. The views that read the method matrix alone work: Decide (which method to use) and Compare methods (rate and distortion), and this context page. '}
               {m.publish?.reason ? m.publish.reason[lang] : null}
             </p>
@@ -177,7 +177,7 @@ export function readingSection(first: { en: ReactNode; es: ReactNode }): CaseSec
         ) : (
           <p data-views="all">
             {lang === 'es'
-              ? 'Aplican todas las vistas del banco. Describir muestra el campo (el original, el recuperado o el error dividido por eps, con color de -1 a 1 que nunca debe salir de ese rango) y un parche en capas; Recuperar mide el error con cada nivel recibido; Certificar muestra el error integral de cada desplazamiento de una región y cuál se tomó; Decidir elige el método más barato que cumple el requisito, y Comparar métodos pone todos los métodos en bits por valor y distorsión.'
+              ? 'Aplican todas las vistas del banco de trabajo. Describir muestra el campo (el original, el recuperado o el error dividido por eps, con color de -1 a 1 que nunca debe salir de ese rango) y un parche en capas; Recuperar mide el error con cada nivel recibido; Certificar muestra el error de integral de cada desplazamiento de una región y cuál se tomó; Decidir elige el método más barato que cumple el requisito, y Comparar métodos pone todos los métodos en bits por valor y distorsión.'
               : 'All the views of the workbench apply. Describe shows the field (the original, the recovered one or the error divided by eps, with a colour from -1 to 1 that must never leave that range) and a patch in layers; Recover measures the error at each level received; Certify shows the integral error of every offset of a region and which one was taken; Decide picks the cheapest method that meets the requirement, and Compare methods puts every method in bits per value and distortion.'}
           </p>
         )}

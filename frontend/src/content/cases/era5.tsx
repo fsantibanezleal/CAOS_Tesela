@@ -12,7 +12,7 @@ const problem: CaseSection = {
     lang === 'es' ? (
       <>
         <p>
-          La temperatura del aire a dos metros sobre el suelo es la variable que más se consulta de un reanálisis: combina observaciones de todo el mundo con un modelo de pronóstico para dar, cada hora, un estado coherente de la atmósfera. ERA5, el reanálisis del ECMWF, es la referencia de WeatherBench 2, un banco de pruebas para modelos de pronóstico del tiempo basados en datos <Cite id="hersbach2020" /> <Cite id="rasp2024" />. El caso toma la temperatura a 2 m en la malla de {shapeText(m, lang)} valores de WeatherBench 2, un campo sobre la esfera.
+          La temperatura del aire a dos metros sobre el suelo es la variable que más se consulta de un reanálisis, el cual combina observaciones de todo el mundo con un modelo de pronóstico para dar, cada hora, un estado coherente de la atmósfera. ERA5, el reanálisis del ECMWF, es la referencia de WeatherBench 2, un banco de pruebas para modelos de pronóstico del tiempo basados en datos <Cite id="hersbach2020" /> <Cite id="rasp2024" />. El caso toma la temperatura a 2 m en la malla de {shapeText(m, lang)} valores de WeatherBench 2, un campo sobre la esfera.
         </p>
         <p>
           Quien entrena o evalúa modelos de clima y tiempo maneja décadas de campos globales cada seis horas, y necesita copias reducidas que no desvíen la temperatura de ningún punto más de una cota y que mantengan los promedios por zona, ponderados por área, dentro de una tolerancia, porque una media regional sesgada contamina un diagnóstico climático.
@@ -40,7 +40,7 @@ const variables: CaseSection = {
           La variable codificada es la {m.variable.name} ({m.variable.unit}), con valores entre {n(m.variable.range[0], lang)} y {n(m.variable.range[1], lang)}, sobre una malla de latitud-longitud equiangular de {shapeText(m, lang)} valores (latitud por longitud; {count(m.domain.n_values, lang)} en total) sin los polos. En el reanálisis es el parámetro 2t del ECMWF, con identificador 167, en kelvin <Cite id="ecmwfera5" />. WeatherBench 2 la entrega remuestreada de forma conservativa desde la malla original, cada seis horas desde el 1 de enero de 1959 <Cite id="weatherbench2" />.
         </p>
         <p>
-          El eje de muestras es el tiempo. Cada valor pesa en proporción al coseno de su latitud, que es el área relativa de su celda en la esfera; esos son los pesos del manifiesto. La integral de una región es entonces una suma de temperatura ponderada por área: un promedio regional que se mantiene, y no una energía ni un contenido de calor, que además exigirían la densidad y el calor específico del aire. El caso no usa unidades de área reales: los pesos son relativos, y las razones que mide el banco no cambian.
+          El eje de muestras es el tiempo. Cada valor pesa en proporción al coseno de su latitud, que es el área relativa de su celda en la esfera; esos son los pesos del manifiesto. La integral de una región es entonces una suma de temperatura ponderada por área: un promedio regional que se mantiene, y no una energía ni un contenido de calor, que además exigirían la densidad y el calor específico del aire. El caso no usa unidades de área reales: los pesos son relativos, y las razones que mide el benchmark no cambian.
         </p>
       </>
     ) : (
@@ -95,7 +95,7 @@ const scope: CaseSection = {
       <p>
         <SplitSentence m={m} lang={lang} />{' '}
         {lang === 'es'
-          ? 'La partición es temporal: 1979 a 2015 para entrenamiento, 2016 y 2017 para validación y 2018 a 2022 para prueba, de modo que ningún año de prueba aparece antes de un año de entrenamiento y que el campo de prueba es siempre posterior. La temperatura tiene estacionalidad, y una partición al azar filtraría años vecinos entre los lados.'
+          ? 'La partición es temporal: 1979 a 2015 para entrenamiento, 2016 y 2017 para validación y 2018 a 2022 para prueba, de modo que ningún año de prueba aparece antes de un año de entrenamiento y que el campo de prueba es siempre posterior. La temperatura tiene estacionalidad, y una partición al azar filtraría instantes vecinos entre los lados.'
           : 'The split is temporal: 1979 to 2015 for training, 2016 and 2017 for validation and 2018 to 2022 for test, so no test year comes before a training year and the test field is always later. Temperature has a seasonal cycle, and a random split would leak neighbouring times between the sides.'}
       </p>
       <LicenceParagraph
@@ -120,7 +120,7 @@ const variants = variantsSection({
   ),
   es: (
     <p>
-      El campo de temperatura es suave en las escalas grandes y trae estructura fina a lo largo de costas, montañas y el borde del hielo marino. Las cotas son fracciones del rango completo de la temperatura, de su valor más frío al más cálido, de modo que cada paso de diez en la cota divide por diez el error permitido en kelvin, como muestra la columna de eps. Las medias ponderadas por área son la parte estricta: suman errores de muchas celdas, y la tolerancia de una región baja a la par de la cota.
+      El campo de temperatura es suave en las escalas grandes y trae estructura fina a lo largo de costas, montañas y el borde del hielo marino. Las cotas son fracciones del rango completo de la temperatura, de su valor más frío al más cálido, de modo que cada paso de un factor diez en la cota divide por diez el error permitido en kelvin, como muestra la columna de eps. Las medias ponderadas por área son la parte estricta: suman errores de muchas celdas, y la tolerancia de una región baja a la par de la cota.
     </p>
   ),
 });
@@ -128,7 +128,7 @@ const variants = variantsSection({
 const reading = readingSection(
   {
     en: 'Look first at the field view on the land-sea contrast and the mountain ranges, where the temperature changes fastest, and then at the error colour map to see whether the errors gather there. Because the grid has no poles, the first and last rows are near 90 degrees but not at them.',
-    es: 'Mire primero la vista del campo en el contraste entre tierra y mar y en las cordilleras, donde la temperatura cambia más rápido, y luego el mapa de color del error para ver si los errores se juntan allí. Como la malla no tiene polos, la primera y la última fila están cerca de los 90 grados, pero no en ellos.',
+    es: 'Mira primero la vista del campo en el contraste entre tierra y mar y en las cordilleras, donde la temperatura cambia más rápido, y luego el mapa de color del error para ver si los errores se juntan allí. Como la malla no tiene polos, la primera y la última fila están cerca de los 90 grados, pero no en ellos.',
   },
 );
 

@@ -81,7 +81,7 @@ function PatchBody({ data }: { data: BundleData }) {
       <div className="wb-patch-body">
         <div className="wb-patch-chart">
           <UPlotChart
-            title={{ en: `Values of the ${sel.kind === 'leaf' ? 'patch' : 'region'} ${sel.id}, layer by layer`, es: `Valores del ${sel.kind === 'leaf' ? 'parche' : 'región'} ${sel.id}, capa por capa` }}
+            title={{ en: `Values of the ${sel.kind === 'leaf' ? 'patch' : 'region'} ${sel.id}, layer by layer`, es: `Valores de ${sel.kind === 'leaf' ? 'el parche' : 'la región'} ${sel.id}, capa por capa` }}
             height="fill"
             x={{ values: Array.from(indices, (_, i) => i), label: { en: 'Position in the patch', es: 'Posición en el parche' }, format: { decimals: 0, grouping: false } }}
             y={{ label: { en: data.doc.variable.name, es: data.doc.variable.name }, unit, format: { decimals: 4 } }}
@@ -116,7 +116,7 @@ function PatchBody({ data }: { data: BundleData }) {
         <Unavailable
           reason={{
             en: `Layers not in this bundle yet: ${absent.map((l) => `${l.title.en}${l.needs ? ' (select a leaf of the tessellation)' : ''}`).join('; ')}.`,
-            es: `Capas que aún no están en este paquete: ${absent.map((l) => `${l.title.es}${l.needs ? ' (elija una hoja de la teselación)' : ''}`).join('; ')}.`,
+            es: `Capas que aún no están en este paquete: ${absent.map((l) => `${l.title.es}${l.needs ? ' (elige una hoja de la teselación)' : ''}`).join('; ')}.`,
           }}
           missing={absent.flatMap((l) => l.missing)}
         />

@@ -15,7 +15,7 @@ const problem: CaseSection = {
           El huracán Isabel fue el más intenso de la temporada atlántica de 2003. El Centro Nacional de Investigación Atmosférica de los Estados Unidos (NCAR) lo simuló con el modelo de investigación y pronóstico del tiempo WRF, y los datos se publicaron para el concurso de visualización de IEEE de 2004 <Cite id="vis2004" />. SDRBench distribuye sus trece variables en un volumen de 100 por 500 por 500 celdas, y el caso toma la presión en el paso de tiempo 48 <Cite id="zhao2020" />.
         </p>
         <p>
-          Quien estudia tormentas guarda muchos pasos de tiempo de volúmenes como este, y de ellos le importa la estructura de la presión alrededor del ojo y que las sumas por zona, que se usan para promediar, no deriven. Un volumen reducido sirve si cada celda se desvía a lo más una cota del original y si la suma de presión de cada bloque se mantiene dentro de una tolerancia.
+          Quien estudia tormentas guarda muchos pasos de tiempo de volúmenes como este, y de ellos le importa la estructura de la presión alrededor del ojo y que las sumas por zona, que se usan para promediar, no se desvíen. Un volumen reducido sirve si cada celda se desvía a lo más una cota del original y si la suma de presión de cada bloque se mantiene dentro de una tolerancia.
         </p>
       </>
     ) : (
@@ -41,7 +41,7 @@ const variables: CaseSection = {
             La variable codificada es la {m.variable.name} ({m.variable.unit}), con valores entre {n(m.variable.range[0], lang)} y {n(m.variable.range[1], lang)}. El concurso la describe como el peso de la atmósfera sobre un punto de la malla, con valores positivos y negativos, y la unidad pascal es la del manifiesto de la fuente (la página del concurso no imprime una unidad para esta variable). El archivo de SDRBench guarda 100 por 500 por 500 valores de 32 bits en el orden (z, y, x), y reemplaza por cero el fondo donde hay suelo, que el original marca con un valor especial.
           </p>
           <p>
-            El dominio físico del concurso es de 2 139 km de este a oeste (medidos en la latitud sur; 1 741 km en la norte por la curvatura de la Tierra) por 2 004 km de norte a sur por 19,8 km de altura, de modo que el espaciado es de unos 4,28 km y 4,0 km en horizontal y 0,198 km en vertical (la división de esas longitudes por 500, 500 y 100 celdas) <Cite id="vis2004" />. Hay 48 pasos de tiempo con una hora entre ellos; el caso usa el 48.
+            El dominio físico del concurso es de 2 139 km de este a oeste (medidos en el borde sur; 1 741 km en el borde norte por la curvatura de la Tierra) por 2 004 km de norte a sur por 19,8 km de altura, de modo que el espaciado es de unos 4,28 km y 4,0 km en horizontal y 0,198 km en vertical (la división de esas longitudes por 500, 500 y 100 celdas) <Cite id="vis2004" />. Hay 48 pasos de tiempo con una hora entre ellos; el caso usa el 48.
           </p>
           <p>
             El eje de muestras son bloques: el volumen se corta en bloques de {shapeText(m, lang)} celdas ({count(m.domain.n_values, lang)} cada uno), numerados en orden C de la malla de bloques. Este caso es uno de los que leen la malla con espaciado unitario: el espaciado físico de arriba no entra en el peso de las celdas.
@@ -114,8 +114,8 @@ const scope: CaseSection = {
       />
       <p>
         {lang === 'es'
-          ? 'Lo que el caso no prueba: los otros doce campos del huracán (humedad, viento, temperatura, hidrometeoros) ni los otros 47 pasos de tiempo; la presión sobre el suelo, que se rellenó con cero y no representa la atmósfera; ni una magnitud física integrada, porque las sumas por región están en unidades de índice y no usan el espaciado físico.'
-          : 'What the case does not test: the other twelve fields of the hurricane (moisture, wind, temperature, hydrometeors) or the other 47 time steps; the pressure on the ground, which was filled with zero and does not represent the atmosphere; nor a physical integrated quantity, because the sums per region are in index units and do not use the physical spacing.'}
+          ? 'Lo que el caso no prueba: los otros doce campos del huracán (humedad, viento, temperatura, hidrometeoros) ni los otros 47 pasos de tiempo; la presión en las celdas que ocupa el suelo, que se rellenaron con cero y no representan la atmósfera; ni una magnitud física integrada, porque las sumas por región están en unidades de índice y no usan el espaciado físico.'
+          : 'What the case does not test: the other twelve fields of the hurricane (moisture, wind, temperature, hydrometeors) or the other 47 time steps; the pressure in the cells that the ground occupies, which were filled with zero and do not represent the atmosphere; nor a physical integrated quantity, because the sums per region are in index units and do not use the physical spacing.'}
       </p>
     </>
   ),
@@ -129,7 +129,7 @@ const variants = variantsSection({
   ),
   es: (
     <p>
-      La presión es suave a gran escala, y las cotas son fracciones de su rango de unos pocos miles de pascales, de modo que cada cota es una parte fija del contraste entre la presión más baja y la más alta del volumen. Las celdas puestas en cero donde hay suelo forman una región plana que cuesta casi nada y que además está en un valor lejano a la propia presión. Compare las tres filas por los bits por valor y por el error de integral sobre su tolerancia.
+      La presión es suave a gran escala, y las cotas son fracciones de su rango de unos pocos miles de pascales, de modo que cada cota es una parte fija del contraste entre la presión más baja y la más alta del volumen. Las celdas puestas en cero donde hay suelo forman una región plana que cuesta casi nada y que además está en un valor lejano a la propia presión. Compara las tres filas por los bits por valor y por el error de integral sobre su tolerancia.
     </p>
   ),
 });
@@ -137,7 +137,7 @@ const variants = variantsSection({
 const reading = readingSection(
   {
     en: 'Look first at the table of the bounds and at the integral error over its tolerance, then at the comparison view, which shows how each method fares on a smooth atmospheric field with a flat region. The decision view picks the cheapest method that meets the requirement for this case.',
-    es: 'Mire primero la tabla de las cotas y el error de integral sobre su tolerancia, y luego la vista de comparación, que muestra cómo le va a cada método sobre un campo atmosférico suave con una región plana. La vista de decisión elige el método más barato que cumple el requisito en este caso.',
+    es: 'Mira primero la tabla de las cotas y el error de integral sobre su tolerancia, y luego la vista de comparación, que muestra cómo le va a cada método sobre un campo atmosférico suave con una región plana. La vista de decisión elige el método más barato que cumple el requisito en este caso.',
   },
 );
 
