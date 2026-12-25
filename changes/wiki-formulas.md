@@ -1,0 +1,1 @@
+- Every formula of the wiki and the README is parsed by a test of the web app, beside the check of how it is written.
