@@ -1,9 +1,9 @@
 // The browser decoder platform, run by node: for every recovery fixture under a directory (the layout of recovery-fixture
-// 1.0.0: <sample>.json, its arrays in the <sample>.bin it names, plus the field's `truth` array) it recovers the field with the
-// SAME `projectK1` the web ships (src/engine/recovery.ts, loaded through node's own type stripping; this file defines no
-// projection of its own), measures the result against the truth with the web's `checkRecovery`, and prints one JSON document:
+// 2.0.0: <sample>.json, its arrays in the <sample>.bin it names, plus the field's `truth` array) it recovers the field with the
+// SAME code the web ships, by the mechanism of the document: `decodeOffsets` (src/engine/offsets.ts) or `projectK1`
+// (src/engine/recovery.ts), loaded through node's own type stripping (this file defines neither), measures the result against the truth with the web's `checkRecovery`, and prints one JSON document:
 //
-//   { "results": [{ "key": "<method>/<bound>/<sample>", "max_err_over_eps": x, "integral_err_over_tau": y,
+//   { "results": [{ "key": "<method>/<bound>/<sample>", "mechanism": "offset" or "projection", "max_err_over_eps": x, "integral_err_over_tau": y,
 //                   "max_diff_expected": d, "tolerance": delta }, ...],
 //     "failures": [{ "key": "...", "error": "..." }, ...] }
 //
@@ -15,6 +15,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const { projectK1, checkRecovery } = await import(pathToFileURL(join(here, '..', 'src', 'engine', 'recovery.ts')).href);
+const { decodeOffsets } = await import(pathToFileURL(join(here, '..', 'src', 'engine', 'offsets.ts')).href);
 
 const DTYPES = { float64: Float64Array, float32: Float32Array, int32: Int32Array, uint32: Uint32Array, uint16: Uint16Array, uint8: Uint8Array };
 
@@ -43,18 +44,30 @@ function decode(jsonPath) {
   const bin = readFileSync(join(dirname(jsonPath), fx.binary.path));
   if (bin.length !== fx.binary.bytes) throw new Error(`the binary file has ${bin.length} bytes, the fixture says ${fx.binary.bytes}`);
   const decl = Object.fromEntries(fx.arrays.map((a) => [a.name, a]));
-  for (const need of ['v0', 'box', 'weights', 'labels', 'targets', 'expected_v', 'truth']) {
+  if (fx.mechanism !== 'offset' && fx.mechanism !== 'projection') throw new Error(`unknown mechanism ${fx.mechanism}`);
+  const offset = fx.mechanism === 'offset';
+  const needed = offset ? ['prediction', 'residual.codes', 'offsets'] : ['v0', 'box', 'targets'];
+  for (const need of [...needed, 'weights', 'labels', 'expected_v', 'truth']) {
     if (!decl[need]) throw new Error(`the fixture has no array ${need}`);
   }
   const get = (name, scaled = false) => readArray(bin, decl[name], scaled);
-  const inp = { v0: get('v0'), box: get('box', true), weights: get('weights', true), labels: get('labels'), targets: get('targets'), nRegions: fx.n_regions };
-  const { v } = projectK1(inp);
+  const weights = get('weights', true);
+  const labels = get('labels');
+  let v;
+  let targets;
+  if (offset) {
+    v = decodeOffsets({ prediction: get('prediction'), codes: get('residual.codes'), offsets: get('offsets'), labels, step: fx.step, offsetCount: fx.offset_count });
+    targets = new Float64Array(fx.n_regions); // no target is transmitted: the integrals are checked against the truth
+  } else {
+    targets = get('targets');
+    ({ v } = projectK1({ v0: get('v0'), box: get('box', true), weights, labels, targets, nRegions: fx.n_regions }));
+  }
   const truth = get('truth');
-  const check = checkRecovery(v, truth, fx.bound.eps, inp.weights, inp.labels, inp.targets, fx.bound.tau);
+  const check = checkRecovery(v, truth, fx.bound.eps, weights, labels, targets, fx.bound.tau);
   const expected = get('expected_v');
   let diff = 0;
   for (let i = 0; i < v.length; i += 1) diff = Math.max(diff, Math.abs(v[i] - expected[i]));
-  return { max_err_over_eps: check.maxErrOverEps, integral_err_over_tau: check.integralErrOverTau, max_diff_expected: diff, tolerance: fx.tolerance };
+  return { mechanism: fx.mechanism, max_err_over_eps: check.maxErrOverEps, integral_err_over_tau: check.integralErrOverTau, max_diff_expected: diff, tolerance: fx.tolerance };
 }
 
 const dir = process.argv[2];

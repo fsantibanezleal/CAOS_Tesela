@@ -5,8 +5,8 @@
 // time, and `satisfies` ties each descriptor to its generated type (a key added to or removed from a schema and not here
 // fails `tsc`). contract.test.ts reads the committed artifacts and the provider tree against the descriptors in both
 // directions, types included, so the pipeline cannot ship a shape the web does not read, and the web cannot read a key
-// the pipeline does not write (T11). Consumed: case-index 3.0.0, case-manifest 5.2.0, case-bundle 1.1.0,
-// recovery-fixture 1.0.0, method-matrix 2.0.0, readiness 2.0.0.
+// the pipeline does not write (T11). Consumed: case-index 3.0.0, case-manifest 5.2.0, case-bundle 2.0.0,
+// recovery-fixture 2.0.0, method-matrix 3.0.0, tolerance-sweep 1.0.0, readiness 2.0.0.
 import type { components } from './contract.gen';
 
 type Schemas = components['schemas'];
@@ -20,6 +20,8 @@ export type CaseIndexEntry = CaseIndex['cases'][number];
 export type CaseBundle = Schemas['CaseBundle'];
 export type RecoveryFixture = Schemas['RecoveryFixture'];
 export type MethodMatrix = Schemas['MethodMatrix'];
+export type ToleranceSweep = Schemas['ToleranceSweep'];
+export type TolerancePoint = ToleranceSweep['points'][number];
 export type MatrixCell = MethodMatrix['cells'][number];
 export type MatrixMethod = MethodMatrix['methods'][number];
 export type Readiness = Schemas['Readiness'];
@@ -46,6 +48,7 @@ export const SCHEMAS = {
   recovery: 'tesela.recovery/v1',
   matrix: 'tesela.matrix/v1',
   readiness: 'tesela.readiness/v1',
+  tolerance: 'tesela.tolerance/v1',
 } as const satisfies {
   index: CaseIndex['schema'];
   manifest: CaseManifest['schema'];
@@ -53,6 +56,7 @@ export const SCHEMAS = {
   recovery: RecoveryFixture['schema'];
   matrix: MethodMatrix['schema'];
   readiness: Readiness['schema'];
+  tolerance: ToleranceSweep['schema'];
 };
 
 /** A run-time description of a value: a primitive, a bilingual text, an array of a kind, an object, a map, a kind that may
@@ -215,16 +219,19 @@ export const BUNDLE = {
 
 export const RECOVERY = {
   schema: 'string',
+  mechanism: { enum: ['offset', 'projection'] },
   case_id: 'string',
   sample_id: 'string',
   bound: { object: { tag: 'string', eps: 'number', eps_q: 'number', delta: 'number', tau: 'number' } satisfies Record<keyof RecoveryFixture['bound'], Kind> },
   n_values: 'integer',
   n_regions: 'integer',
   functionals: 'integer',
-  solver: { object: { method: { enum: ['closed-form', 'bisection', 'semismooth-newton'] }, tol: 'number', max_iter: 'integer' } satisfies Record<keyof RecoveryFixture['solver'], Kind> },
+  step: { optional: 'number' },
+  offset_count: { optional: 'integer' },
+  solver: { optional: { object: { method: { enum: ['closed-form', 'bisection', 'semismooth-newton'] }, tol: 'number', max_iter: 'integer' } satisfies Record<keyof NonNullable<RecoveryFixture['solver']>, Kind> } },
   binary: BINARY,
   arrays: { array: ARRAY_DECL },
-  expected: { object: { max_err_over_eps: 'number', integral_err_over_tau: 'number', iterations: 'integer' } satisfies Record<keyof RecoveryFixture['expected'], Kind> },
+  expected: { object: { max_err_over_eps: 'number', integral_err_over_tau: 'number', iterations: { optional: 'integer' } } satisfies Record<keyof RecoveryFixture['expected'], Kind> },
   tolerance: 'number',
 } satisfies Record<keyof RecoveryFixture, Kind>;
 
@@ -282,6 +289,17 @@ export const MATRIX = {
         },
         learned_stats: { optional: { nullable: { object: { codebook_size: 'integer', codebook_usage: interval, perplexity: interval } } } },
         interval_reason: { optional: { nullable: 'text' } },
+        conservation: {
+          nullable: {
+            object: {
+              mechanism: { enum: ['offset', 'projection'] },
+              offset_count: { nullable: { object: { min: 'integer', max: 'integer' } } },
+              offset_share: { nullable: 'number' },
+              distinct_offsets: { nullable: 'number' },
+              conserving_share: { nullable: 'number' },
+            },
+          },
+        },
       } satisfies Record<keyof MatrixCell, Kind>,
     },
   },
@@ -296,7 +314,7 @@ export const MATRIX = {
         object: {
           case_id: 'string',
           bound: 'string',
-          group: { enum: ['tessellation', 'set-field', 'certified'] },
+          group: { enum: ['tessellation', 'set-field', 'certified', 'projection'] },
           rows: {
             array: {
               object: { method_id: 'string', n: 'integer', n_runs: 'integer', bits: interval, refine_share: { nullable: 'number' } },
@@ -312,6 +330,36 @@ export const MATRIX = {
     },
   },
 } satisfies Record<keyof MethodMatrix, Kind>;
+
+export const TOLERANCE = {
+  schema: 'string',
+  engine_version: 'string',
+  teselado_version: 'string',
+  bound: 'string',
+  bound_rel: 'number',
+  shares: { array: 'number' },
+  methods: { array: 'string' },
+  reference: 'string',
+  cases: { array: 'string' },
+  points: {
+    array: {
+      object: {
+        case_id: 'string',
+        share: { nullable: 'number' },
+        method_id: 'string',
+        n: 'integer',
+        n_runs: 'integer',
+        status: { enum: ['measured', 'not-measured'] },
+        reason: { nullable: 'text' },
+        bpv: interval,
+        ratio_vs_lorenzo: { nullable: 'number' },
+        max_err_over_eps: { nullable: 'number' },
+        integral_err_over_tau: { nullable: 'number' },
+        offset_count: { nullable: { object: { min: 'integer', max: 'integer' } } },
+      } satisfies Record<keyof TolerancePoint, Kind>,
+    },
+  },
+} satisfies Record<keyof ToleranceSweep, Kind>;
 
 /** The 503 body of the API: the state and the bilingual reason. */
 export const UNAVAILABLE = { detail: { object: { state: 'string', reason: 'text' } } } satisfies Record<keyof UnavailableBody, Kind>;

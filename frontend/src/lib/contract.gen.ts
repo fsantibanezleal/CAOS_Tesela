@@ -105,6 +105,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/tolerance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The tolerance sweep (catalog row tolerance-sweep). */
+        get: operations["getTolerance"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/readiness": {
         parameters: {
             query?: never;
@@ -255,7 +272,7 @@ export interface components {
         };
         /**
          * CaseBundle
-         * @description Contract case-bundle 1.1.0 (boundary B8, export stage to the web): what the web needs to show and recover one held-out field of a case at one bound, written by data-pipeline/pipeline/stages/export.py to data/derived/<case_id>/<tag>/bundle.json with its arrays in the binary file it names. Rules the schema cannot state, checked by the producer and consumer tests: the binary file's size and SHA-256 match; arrays do not overlap and lie inside the file, offsets are multiples of 8; arrays truth, recovered and labels exist with domain.n_values entries; every name a method, a prefix or the tessellation refers to is an array; prefixes are as in the description contract. Named arrays (1.1.0), each in the binary file: the domain geometry of the bundle's kind (grid `axis.<d>` float64 coordinates along each axis; latlon `lat` and `lon` float64 degrees; mesh2d `points` float32 N x 2 and `cells` uint32 M x 3 display triangles over the value points; pointcloud `points`); `prefix.<q>` float32, the prefix decode a prefix's `array` names; for a tessellation description `tess.leaf` int32 per value (the array `tessellation.leaves` names), `tess.levels` uint8, `tess.mean` and `tess.gain` float64, `tess.bits` float32, `tess.bounds` float64 n_leaves x Q, `tess.rect` int32 n_leaves x 4 on grid and latlon; the pruning record `prune.parent` int32, `prune.depth` uint8, `prune.j_leaf` and `prune.j_split` float32, `prune.leaf` uint8, `prune.rect` int32 n_nodes x 4 on grid and latlon; `residual.codes` int32 per value; on grid and latlon `spectrum.k`, `spectrum.truth` and `spectrum.<method_id>` float64 radial power spectra. The geometry arrays of the domain kind are required; the others are present when the bundle's description and methods produce them, and a view whose arrays are absent states which.
+         * @description Contract case-bundle 2.0.0 (boundary B8, export stage to the web): what the web needs to show and recover one held-out field of a case at one bound, written by data-pipeline/pipeline/stages/export.py to data/derived/<case_id>/<tag>/bundle.json with its arrays in the binary file it names. Rules the schema cannot state, checked by the producer and consumer tests: the binary file's size and SHA-256 match; arrays do not overlap and lie inside the file, offsets are multiples of 8; arrays truth, recovered and labels exist with domain.n_values entries; every name a method, a prefix or the tessellation refers to is an array; prefixes are as in the description contract. Named arrays (1.1.0), each in the binary file: the domain geometry of the bundle's kind (grid `axis.<d>` float64 coordinates along each axis; latlon `lat` and `lon` float64 degrees; mesh2d `points` float32 N x 2 and `cells` uint32 M x 3 display triangles over the value points; pointcloud `points`); `prefix.<q>` float32, the prefix decode a prefix's `array` names; for a tessellation description `tess.leaf` int32 per value (the array `tessellation.leaves` names), `tess.levels` uint8, `tess.mean` and `tess.gain` float64, `tess.bits` float32, `tess.bounds` float64 n_leaves x Q, `tess.rect` int32 n_leaves x 4 on grid and latlon; the pruning record `prune.parent` int32, `prune.depth` uint8, `prune.j_leaf` and `prune.j_split` float32, `prune.leaf` uint8, `prune.rect` int32 n_nodes x 4 on grid and latlon; the recovery by offsets of the main description: `prediction` float64 per value (the prediction before the residual), `residual.codes` int32 per value (stored once, the recovery fixture names it too), `offsets` uint16 per region (the offset index), `weights` (float64 per value, or a uint8 mask of ones with its `scale` when one weight holds everywhere) and `expected_v` float64 per value; on grid and latlon `spectrum.k`, `spectrum.truth` and `spectrum.<method_id>` float64 radial power spectra. The geometry arrays of the domain kind are required; the others are present when the bundle's description and methods produce them, and a view whose arrays are absent states which. Version 2.0.0: prediction, residual.codes and offsets replace v0, box, targets and expected_lambda.
          */
         CaseBundle: {
             /** @constant */
@@ -313,7 +330,7 @@ export interface components {
         };
         /**
          * RecoveryFixture
-         * @description Contract recovery-fixture 1.0.0 (boundary B9, the engine's reference recovery to the browser's recovery): the inputs and the reference output of the certified recovery for one field at one bound, written by data-pipeline/pipeline/stages/export.py to data/derived/<case_id>/<tag>/recovery.json, its arrays in the case bundle's binary file. The browser recomputes v from v0, box, weights, labels and targets and must match expected_v within tolerance; it then checks the bound and the integrals itself. Rules the schema cannot state, checked by the producer and consumer tests: arrays v0, box, weights, labels, targets, expected_v and expected_lambda exist; labels take values 0..n_regions-1; targets and expected_lambda have n_regions times functionals entries.
+         * @description Contract recovery-fixture 2.0.0 (boundary B9, the engine's reference recovery to the browser's recovery): the inputs and the reference output of the certified recovery for one field at one bound, written by data-pipeline/pipeline/stages/export.py to data/derived/<case_id>/<tag>/recovery.json, its arrays in the case bundle's binary file. mechanism names how the integrals are held. offset: the arrays are prediction (float64), residual.codes (int32), offsets (uint16, one index per region), weights, labels and expected_v, with step and offset_count; the browser computes v = prediction + (step * codes + (j - floor(offset_count / 2)) * step / offset_count) in float64 and must equal expected_v exactly. projection: the arrays are v0, box, weights, labels, targets, expected_v and expected_lambda, with functionals, solver and expected.iterations; the browser recomputes v within tolerance. Either way the browser checks the bound and the integrals itself. Rules the schema cannot state, checked by the producer and consumer tests: the arrays of the mechanism exist; labels take values 0..n_regions-1; offset indices lie in 0..offset_count-1; targets and expected_lambda have n_regions times functionals entries.
          */
         RecoveryFixture: {
             /** @constant */
@@ -331,7 +348,7 @@ export interface components {
             n_regions: number;
             /** @description Linear functionals per region: 1 is the integral; more add first moments. */
             functionals: number;
-            solver: {
+            solver?: {
                 /** @enum {unknown} */
                 method: "closed-form" | "bisection" | "semismooth-newton";
                 tol: number;
@@ -342,14 +359,71 @@ export interface components {
             expected: {
                 max_err_over_eps: number;
                 integral_err_over_tau: number;
-                iterations: number;
+                iterations?: number;
             };
-            /** @description The largest |v_browser - expected_v| accepted: the declared decoder tolerance delta. */
+            /** @description The largest |v_browser - expected_v| accepted: 0 for the offsets (the same float64 operations in the same order), the declared decoder tolerance delta for the projection. */
             tolerance: number;
+            /** @enum {unknown} */
+            mechanism: "offset" | "projection";
+            step?: number;
+            offset_count?: number;
+        } & ({
+            /** @constant */
+            mechanism?: "offset";
+            /** @constant */
+            functionals?: 1;
+            expected?: unknown;
+            arrays?: unknown & unknown & unknown & unknown;
+        } | {
+            /** @constant */
+            mechanism?: "projection";
+            arrays?: unknown;
+            expected?: unknown;
+        });
+        /**
+         * ToleranceSweep
+         * @description Contract tolerance-sweep 1.0.0 (export of data-pipeline/pipeline/tolerance.py to the web and the manuscripts): what a tighter or looser integral tolerance costs with each way of holding it, on every 2-D case at the bound e1e-3, written to data/derived/tolerance.json. One point per (case, tau share of eps times the weight of a full region, method) and one per case for the Lorenzo predictor, the reference, whose share is null. bpv is the median bits per value with the bootstrap interval over independent runs, ratio_vs_lorenzo the median over fields of bits over the reference's, the errors the worst over the fields. A tolerance a codec refuses is a not-measured point with the engine's reason. Rules the schema cannot state, checked by the producer tests and scripts/check_artifacts.py: every (case, share, method) is present; every measured point holds the pointwise bound and, but for the reference, every region integral.
+         */
+        ToleranceSweep: {
+            /** @constant */
+            schema: "tesela.tolerance/v1";
+            engine_version: string;
+            teselado_version: string;
+            bound: string;
+            bound_rel: number;
+            shares: number[];
+            methods: string[];
+            reference: string;
+            cases: string[];
+            points: {
+                case_id: string;
+                share: null | number;
+                method_id: string;
+                n: number;
+                n_runs: number;
+                /** @enum {unknown} */
+                status: "measured" | "not-measured";
+                reason: null | {
+                    en: string;
+                    es: string;
+                };
+                bpv: null | {
+                    median: number;
+                    ci_low: number;
+                    ci_high: number;
+                };
+                ratio_vs_lorenzo: null | number;
+                max_err_over_eps: null | number;
+                integral_err_over_tau: null | number;
+                offset_count: null | {
+                    min: number;
+                    max: number;
+                };
+            }[];
         };
         /**
          * MethodMatrix
-         * @description Contract method-matrix 2.0.0 (boundary B7, evaluate and export stages to the web's replay lane): every method on every case at every bound, with medians over the held-out fields and bootstrap intervals that resample independent runs (all the fields of a drawn run; with one field per run, the field bootstrap), the paired comparisons (one pair per run in the test) and the declared criteria of the proposed methods, written by data-pipeline/pipeline/stages/export.py to data/derived/matrix.json. Rules the schema cannot state, checked by the producer and consumer tests: one cell per (case, method, bound); every method_id and case_id a cell names is listed; a measured cell has bpv and max_err_over_eps; a not-applicable, not-measured or failed cell has a reason; a not-measured cell is a learned row whose released checkpoint is absent or stale (its reason is the loader's sentence), or a tunable row without validated parameters, and is never filled by another model; a decoder platform that was not run is null, never met. Version 1.2.0 (additive): per cell decoders_integral (the worst integral error over tau of each decoder platform), prefixes (per prefix level the worst error, the largest certified bound, the violations and the median tightness over the held-out fields), learned_stats (codebook usage and perplexity of a vector-quantized row) and interval_reason (why a cell has no interval over independent runs: one held-out field, or one run behind all of them); per comparison a nullable wilcoxon_p with its reason (null with fewer than two paired runs; 1 with the reason when every run pair is equal); the top-level ablation sections; criteria for every ladder row, the tessellation and the full codec, with decoder platforms not measured never met. Version 2.0.0: n_runs, the distinct runs behind the fields, is required in every cell (0 where n is 0), every comparison and every ablation row, and every interval and Wilcoxon p is on the run rule.
+         * @description Contract method-matrix 3.0.0 (boundary B7, evaluate and export stages to the web's replay lane): every method on every case at every bound, with medians over the held-out fields and bootstrap intervals that resample independent runs (all the fields of a drawn run; with one field per run, the field bootstrap), the paired comparisons (one pair per run in the test) and the declared criteria of the proposed methods, written by data-pipeline/pipeline/stages/export.py to data/derived/matrix.json. Rules the schema cannot state, checked by the producer and consumer tests: one cell per (case, method, bound); every method_id and case_id a cell names is listed; a measured cell has bpv and max_err_over_eps; a not-applicable, not-measured or failed cell has a reason; a not-measured cell is a learned row whose released checkpoint is absent or stale (its reason is the loader's sentence), or a tunable row without validated parameters, and is never filled by another model; a decoder platform that was not run is null, never met. Version 1.2.0 (additive): per cell decoders_integral (the worst integral error over tau of each decoder platform), prefixes (per prefix level the worst error, the largest certified bound, the violations and the median tightness over the held-out fields), learned_stats (codebook usage and perplexity of a vector-quantized row) and interval_reason (why a cell has no interval over independent runs: one held-out field, or one run behind all of them); per comparison a nullable wilcoxon_p with its reason (null with fewer than two paired runs; 1 with the reason when every run pair is equal); the top-level ablation sections; criteria for every ladder row, the tessellation and the full codec, with decoder platforms not measured never met. Version 2.0.0: n_runs, the distinct runs behind the fields, is required in every cell (0 where n is 0), every comparison and every ablation row, and every interval and Wilcoxon p is on the run rule. Version 3.0.0: every cell has conservation (null for a row that is not a certified recovery): the mechanism and, for the offsets, the range of the offset count, the median share of the payload the offsets stream takes, the median distinct offsets and conserving share; the ablation groups are tessellation, set-field, certified (the recovery by offsets against its smallest-error choice and the rate-only offsets) and projection (the recovery by projection and its four ablations, with the refine share).
          */
         MethodMatrix: {
             /** @constant */
@@ -468,6 +542,17 @@ export interface components {
                 };
                 /** @description Why the interval of this cell says nothing beyond its own run: one held-out field (the interval is the point itself), or every held-out field from one run (the interval resamples those fields and describes that run). Null when the intervals resample two or more independent runs. */
                 interval_reason?: null | components["schemas"]["text"];
+                conservation: null | {
+                    /** @enum {unknown} */
+                    mechanism: "offset" | "projection";
+                    offset_count: null | {
+                        min: number;
+                        max: number;
+                    };
+                    offset_share: null | number;
+                    distinct_offsets: null | number;
+                    conserving_share: null | number;
+                };
             }[];
             comparisons: {
                 case_id: components["schemas"]["id"];
@@ -491,12 +576,12 @@ export interface components {
                 measured: components["schemas"]["text"];
                 met: boolean;
             }[];
-            /** @description The ablation tables, one entry per (case, group) at the ablation bound: the median total bits per field of each row of the group with its 95% interval over independent runs. group tessellation: the tessellation and its three ablations; set-field: the selected set-field and its variants; certified: the certified recovery on the Lorenzo base and its three ablations, with the median share of the refine streams. */
+            /** @description The ablation tables, one entry per (case, group) at the ablation bound: the median total bits per field of each row of the group with its 95% interval over independent runs. group tessellation: the tessellation and its three ablations; set-field: the selected set-field and its variants; certified: the recovery by offsets, the offset of the smallest region error and the rate-only offsets; projection: the recovery by projection and its four ablations, with the median share of the refine streams. */
             ablation?: {
                 case_id: components["schemas"]["id"];
                 bound: components["schemas"]["tag"];
                 /** @enum {unknown} */
-                group: "tessellation" | "set-field" | "certified";
+                group: "tessellation" | "set-field" | "certified" | "projection";
                 rows: {
                     method_id: components["schemas"]["id"];
                     n: number;
@@ -772,6 +857,27 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MethodMatrix"];
+                };
+            };
+            503: components["responses"]["Unavailable"];
+        };
+    };
+    getTolerance: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The committed sweep. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ToleranceSweep"];
                 };
             };
             503: components["responses"]["Unavailable"];

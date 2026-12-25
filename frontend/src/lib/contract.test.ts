@@ -1,7 +1,7 @@
 // T11: the committed artifacts against the web's declared contract, in both directions, types included. The same
 // assertions run on two roots, the committed bake (data/derived) and the provider tree
 // (docs/contracts/fixtures/data/derived): the swap test of the catalog rows case-index 3.0.0, case-manifest 5.2.0,
-// case-bundle 1.1.0, recovery-fixture 1.0.0, method-matrix 2.0.0, and the consumer side of readiness 2.0.0. An absent
+// case-bundle 2.0.0, recovery-fixture 2.0.0, method-matrix 3.0.0, tolerance-sweep 1.0.0, and the consumer side of readiness 2.0.0. An absent
 // root or document is a failure naming its path, never a pass. The bytes of every binary file are read by
 // bundle.test.ts and recovery.test.ts.
 import { createHash } from 'node:crypto';
@@ -15,13 +15,14 @@ import {
   MANIFEST,
   MATRIX,
   READINESS,
+  TOLERANCE,
   RECOVERY,
   SCHEMAS,
   UNAVAILABLE,
   type CaseBundle,
   type CaseIndex,
   type CaseManifest,
-  type MethodMatrix,
+  type MethodMatrix, type ToleranceSweep,
   type Readiness,
   type RecoveryFixture,
 } from './contract.types';
@@ -68,9 +69,10 @@ describe('CONTRACT 2: the versions the web consumes are the catalog rows', () =>
   it.each([
     ['case-index', '3.0.0'],
     ['case-manifest', '5.2.0'],
-    ['case-bundle', '1.1.0'],
-    ['recovery-fixture', '1.0.0'],
-    ['method-matrix', '2.0.0'],
+    ['case-bundle', '2.0.0'],
+    ['recovery-fixture', '2.0.0'],
+    ['method-matrix', '3.0.0'],
+    ['tolerance-sweep', '1.0.0'],
     ['readiness', '2.0.0'],
   ])('%s is %s', (id, version) => {
     expect(catalogVersion(id)).toBe(version);
@@ -153,7 +155,7 @@ for (const [label, root] of Object.entries(roots)) {
           expect(bundle.bound.tag).toBe(b.tag);
           expect(bundle.bound.eps).toBeCloseTo(b.eps, 12);
           expect(bundle.bound.tau).toBeCloseTo(b.tau, 12);
-          // the 1.1.0 rules: arrays lie inside the file at multiples of 8 without overlap, and the file is the one declared
+          // the 2.0.0 rules: arrays lie inside the file at multiples of 8 without overlap, and the file is the one declared
           const bin = readFileSync(new URL(bundle.binary.path, root));
           expect(bin.length).toBe(bundle.binary.bytes);
           expect(createHash('sha256').update(bin).digest('hex')).toBe(bundle.binary.sha256);
@@ -165,13 +167,21 @@ for (const [label, root] of Object.entries(roots)) {
           });
           const names = bundle.arrays.map((a) => a.name);
           expect(new Set(names).size).toBe(names.length);
-          for (const required of ['truth', 'recovered', 'labels', 'v0', 'box', 'weights', 'targets', 'expected_v', 'expected_lambda']) expect(names).toContain(required);
+          for (const required of ['truth', 'recovered', 'labels', 'prediction', 'residual.codes', 'offsets', 'weights', 'expected_v']) expect(names).toContain(required);
+          for (const gone of ['v0', 'box', 'targets', 'expected_lambda']) expect(names).not.toContain(gone);
           const fixture = read(`${m.case_id}/${b.tag}/recovery.json`) as RecoveryFixture;
           expect(conform(fixture, { object: RECOVERY })).toEqual([]);
           expect(fixture.schema).toBe(SCHEMAS.recovery);
           expect(fixture.binary).toEqual(bundle.binary);
           expect(fixture.n_values).toBe(bundle.domain.n_values);
-          expect(fixture.tolerance).toBeCloseTo(bundle.bound.delta, 12);
+          expect(fixture.mechanism).toBe('offset');
+          expect(fixture.tolerance).toBe(0);
+          expect(fixture.functionals).toBe(1);
+          const offsets = bundle.arrays.find((a) => a.name === 'offsets')!;
+          expect(offsets.dtype).toBe('uint16');
+          const indices = new Uint16Array(bin.buffer.slice(bin.byteOffset + offsets.offset, bin.byteOffset + offsets.offset + offsets.bytes));
+          expect(indices.length).toBe(fixture.n_regions);
+          expect(Math.max(...indices)).toBeLessThan(fixture.offset_count!);
         }
       });
     }
@@ -201,6 +211,19 @@ for (const [label, root] of Object.entries(roots)) {
         const m = read(index.cases.find((e) => e.case_id === c.case_id)!.manifest_path) as CaseManifest;
         expect(c.publish).toBe(m.publish?.mode === 'metrics' ? 'metrics-only' : 'fields');
       }
+    });
+
+    it('the tolerance sweep, when the tree holds it, conforms and is listed by the index', () => {
+      if (!existsSync(new URL('tolerance.json', root))) {
+        expect(index.files).not.toContain('tolerance.json');
+        return;
+      }
+      const sweep = read('tolerance.json') as ToleranceSweep;
+      expect(conform(sweep, { object: TOLERANCE })).toEqual([]);
+      expect(sweep.schema).toBe(SCHEMAS.tolerance);
+      expect(index.files).toContain('tolerance.json');
+      const missing = { ...sweep, points: [{ ...sweep.points[0], n: undefined }] };
+      expect(conform(JSON.parse(JSON.stringify(missing)), { object: TOLERANCE }).join(' ')).toMatch(/\.n: declared by the web/);
     });
 
     it('the readiness document conforms and lists the catalog rows in order', () => {
@@ -248,7 +271,7 @@ describe('CONTRACT 2: the checker', () => {
   it('the catalog table is parsed: the rows of the catalog, readiness and api among them', () => {
     expect(catalogIds()).toEqual([
       'source-manifest', 'split-manifest', 'field-record', 'description-container', 'tokenizer', 'result-record', 'method-matrix',
-      'case-index', 'case-manifest', 'case-bundle', 'recovery-fixture', 'readiness', 'api',
+      'case-index', 'case-manifest', 'case-bundle', 'recovery-fixture', 'tolerance-sweep', 'readiness', 'api',
     ]);
   });
 });
