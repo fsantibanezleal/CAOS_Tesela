@@ -21,6 +21,8 @@ from __future__ import annotations
 
 import hashlib
 import math
+import re
+import shutil
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -1552,11 +1554,23 @@ def headline_metrics(case: Case, cells: list[dict], comparisons: list[dict]) -> 
     return out
 
 
+def remove_case_outputs(derived: Path, case_id: str) -> None:
+    """Remove the manifest and the folder of a case the index dropped. An id that is not a case id, or that names a file or
+    folder of the root's own (``index``, ``manifests``), removes nothing; neither does a folder that resolves elsewhere."""
+    if not re.fullmatch(r"[a-z0-9][a-z0-9-]*", case_id) or case_id in ("index", "manifests"):
+        return
+    (derived / "manifests" / f"{case_id}.json").unlink(missing_ok=True)
+    folder = derived / case_id
+    if folder.is_dir() and folder.resolve() == derived.resolve() / case_id:
+        shutil.rmtree(folder)
+
+
 def run(case: Case, source: dict, split: dict, tree: Tesela, stats: dict, ev: evaluate.Evaluation, derived_root: str | Path,
         *, seed: int, models: dict[str, str], extra_metrics: dict[str, float] | None = None, log=None,
         resolver: Resolver | None = None) -> dict:
     """Write the matrix, the bundles and recovery fixtures, the case manifest and the index under ``derived_root``;
-    return the documents. The matrix and the index keep the other baked cases of the root."""
+    return the documents. The matrix keeps the other baked cases of the root, and the index keeps those the matrix holds:
+    the manifest and folder of a case it drops are removed."""
     derived = Path(derived_root)
     samples = sample_ids(split, source)
     n_eval = len(samples["evaluate"])
@@ -1610,6 +1624,9 @@ def run(case: Case, source: dict, split: dict, tree: Tesela, stats: dict, ev: ev
     formats.write_json(derived / man_rel, man)
     entries = [e for e in (formats.read_json(derived / manifest.INDEX_REL)["cases"] if (derived / manifest.INDEX_REL).is_file() else [])
                if e["case_id"] != case.id]
+    held = {c["case_id"] for c in matrix["cases"]}
+    dropped = [e["case_id"] for e in entries if e["case_id"] not in held]
+    entries = [e for e in entries if e["case_id"] in held]
     entries.append(manifest.index_entry(man, man_rel))
     default = formats.read_json(derived / manifest.INDEX_REL)["default_case"] if (derived / manifest.INDEX_REL).is_file() else case.id
     if default not in {e["case_id"] for e in entries}:
@@ -1618,4 +1635,8 @@ def run(case: Case, source: dict, split: dict, tree: Tesela, stats: dict, ev: ev
     index = manifest.build_index(entries, default, files)
     contract.require(index, "case-index", "index")
     formats.write_json(derived / manifest.INDEX_REL, index)
+    for case_id in dropped:  # after the index no longer names them
+        remove_case_outputs(derived, case_id)
+    if dropped and log:
+        log(f"index: dropped {', '.join(sorted(dropped))}, which the matrix does not hold")
     return {"matrix": matrix, "manifest": man, "index": index, "sample_id": sample_id}

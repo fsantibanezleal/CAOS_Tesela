@@ -15,3 +15,6 @@
   common with the reference is named and not drawn.
 - An error over its bound, or an integral error over its tolerance, is printed with enough digits that a value above 1 never reads as 1,
   in the Benchmark tables and in the tables and numbers of the manuscripts.
+- The case index follows the method matrix: an export drops the entries of the cases the matrix does not hold and removes their
+  manifest and folder, and `check_artifacts.py` fails when the two list different cases or when a manifest or a folder belongs to
+  no indexed case.

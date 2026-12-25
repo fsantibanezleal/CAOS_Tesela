@@ -5,6 +5,8 @@ names no artifact, and only such a manifest may. A manifest names one artifact (
 manifest's top level) or several (`artifacts: [{path, bytes, lane, gate, ...}]`, one per variant baked apart, each
 with its own lane and gate). Stdlib only (runs in CI WITHOUT installing the package). Exit non-zero on any drift.
 
+The index and the method matrix list the same cases, and no manifest or folder belongs to a case the index lacks.
+
 Used by scripts/smoke.* and by .github/workflows/ci.yml, the mechanical guard that a product can't regress to
 serving artifacts that don't match their manifests.
 Usage: python scripts/check_artifacts.py [repo_root]"""
@@ -37,6 +39,32 @@ def declared_absent() -> set[str]:
                 for m in r.get("missing", []) if isinstance(m, str)}
     except (OSError, ValueError, AttributeError):
         return set()
+
+
+def case_set_violations(derived: Path, index: dict) -> list[str]:
+    """The index and the method matrix list the same cases, and every manifest and every folder of the tree belongs to a
+    case of the index (a folder that holds a file the index declares is that file's). A case that publishes metrics only
+    has a manifest and no folder."""
+    entries = index.get("cases", [])
+    listed = {e["case_id"] for e in entries}
+    out = []
+    matrix = derived / "matrix.json"
+    if matrix.is_file():
+        try:
+            cases = json.loads(matrix.read_text(encoding="utf-8")).get("cases")
+            held = None if cases is None else {c["case_id"] for c in cases}
+        except (OSError, ValueError, KeyError, TypeError, AttributeError):
+            held = None  # unit_violations reports a matrix that cannot be read
+        if held is not None:
+            out += [f"cases: the index lists {c}, which the matrix does not hold" for c in sorted(listed - held)]
+            out += [f"cases: the matrix holds {c}, which the index does not list" for c in sorted(held - listed)]
+    named = {e["manifest_path"] for e in entries} | {"manifests/index.json"}
+    out += [f"cases: manifests/{p.name} belongs to no case of the index"
+            for p in sorted((derived / "manifests").glob("*.json")) if f"manifests/{p.name}" not in named]
+    declared = {rel.split("/")[0] for rel in index.get("files", []) or [] if "/" in rel}
+    out += [f"cases: the folder {d.name} belongs to no case of the index"
+            for d in sorted(derived.iterdir()) if d.is_dir() and d.name not in listed | declared | {"manifests"}]
+    return out
 
 
 def unit_violations(path: Path) -> list[str]:
@@ -181,6 +209,7 @@ def main() -> int:
                 errs.append(f"empty artifact: {art}")
             if (a.get("gate") or {}).get("lane") != a.get("lane"):
                 errs.append(f"lane/gate mismatch: {entry['case_id']} {a['path']}")
+    errs += case_set_violations(DERIVED, index)
     errs += unit_violations(DERIVED / "matrix.json")
     errs += tolerance_violations(DERIVED / "tolerance.json")
     errs += size_violations(DERIVED)
