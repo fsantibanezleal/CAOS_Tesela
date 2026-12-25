@@ -1,7 +1,7 @@
 // A small hand-built method matrix for the page tests: two cases (one publishing metrics only), three methods, two bounds, a
 // not-applicable cell, a not-measured cell, a method with no cell on a case, a method measured at one bound only, one criterion
 // met and one not met. The numbers are made up for the tests and are never rendered by the product.
-import type { MatrixCell, MethodMatrix } from '../lib/contract.types';
+import type { MatrixCell, MethodMatrix, ToleranceSweep } from '../lib/contract.types';
 
 const iv = (m: number) => ({ median: m, ci_low: m * 0.9, ci_high: m * 1.1 });
 const t = (en: string, es: string) => ({ en, es });
@@ -9,12 +9,12 @@ const t = (en: string, es: string) => ({ en, es });
 function cell(case_id: string, method_id: string, bound: string, over: Partial<MatrixCell> = {}): MatrixCell {
   return {
     case_id, method_id, bound, status: 'measured', reason: null, n: 4, n_runs: 4, bound_violations: 0,
-    bpv: iv(1.5), max_err_over_eps: 0.97, integral_err_over_tau: 0.8, rel_l2: iv(0.01), psnr: iv(60), encode_ms: iv(10), decode_ms: iv(5),
+    bpv: iv(1.5), max_err_over_eps: 0.97, integral_err_over_tau: 0.8, rel_l2: iv(0.01), rel_l2_weighted: iv(0.02), spectrum_kept: iv(0.875), psnr: iv(60), encode_ms: iv(10), decode_ms: iv(5),
     ...over,
   } as MatrixCell;
 }
 
-const missing = { bpv: null, max_err_over_eps: null, integral_err_over_tau: null, rel_l2: null, psnr: null, encode_ms: null, decode_ms: null, bound_violations: null, n: 0, n_runs: 0 };
+const missing = { bpv: null, max_err_over_eps: null, integral_err_over_tau: null, rel_l2: null, rel_l2_weighted: null, spectrum_kept: null, psnr: null, encode_ms: null, decode_ms: null, bound_violations: null, n: 0, n_runs: 0 };
 
 export const FIXTURE_MATRIX = {
   schema: 'tesela.matrix/v1',
@@ -55,3 +55,20 @@ export const SINGLE_CASE_MATRIX: MethodMatrix = {
   cells: FIXTURE_MATRIX.cells.filter((c) => c.case_id === 'alpha'),
   comparisons: FIXTURE_MATRIX.comparisons.filter((c) => c.case_id === 'alpha'),
 };
+
+type Point = ToleranceSweep['points'][number];
+const point = (method_id: string, share: number | null, ratio: number | null, reason: Point['reason'] = null): Point => ({
+  case_id: 'alpha', share, method_id, n: ratio === null ? 0 : 4, n_runs: ratio === null ? 0 : 4, status: ratio === null ? 'not-measured' : 'measured', reason,
+  bpv: ratio === null ? null : iv(ratio * 2), ratio_vs_lorenzo: ratio, max_err_over_eps: ratio === null ? null : 0.99, integral_err_over_tau: ratio === null || share === null ? null : 0.7, offset_count: null,
+});
+
+/** A sweep of two methods at two shares on the fixture case, with one tolerance a codec refused. */
+export const FIXTURE_SWEEP = {
+  schema: 'tesela.tolerance/v1', engine_version: 'test', teselado_version: 'test', bound: 'e2', bound_rel: 0.001,
+  shares: [0.3, 0.003], methods: ['proj', 'tile'], reference: 'base', cases: ['alpha'],
+  points: [
+    point('base', null, 1),
+    point('proj', 0.3, 1.1), point('proj', 0.003, 1.6),
+    point('tile', 0.3, 1.2), point('tile', 0.003, null, t('No count of offsets holds it.', 'Ningún número de desplazamientos la sostiene.')),
+  ],
+} as unknown as ToleranceSweep;

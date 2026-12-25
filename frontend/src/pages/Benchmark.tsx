@@ -5,21 +5,22 @@
 // shows its reason, and a criterion that is not met is shown as not met.
 import { Callout, ChipGroup, DocPage, DocSection, formatNumber } from '@fasl-work/caos-app-shell';
 import { useState } from 'react';
-import type { Loaded } from '../api/artifacts';
+import { loadTolerance, useArtifact, type Loaded } from '../api/artifacts';
 import { P, useT } from '../content/bi';
-import type { CaseManifest, MethodMatrix } from '../lib/contract.types';
+import type { CaseManifest, MethodMatrix, ToleranceSweep } from '../lib/contract.types';
 import { ReadinessNote } from '../readiness/ReadinessNote';
-import { CasesTable, ComparisonsTable, CriteriaTable, MethodsByCases, Pending, RateCard, useMatrixData } from './matrix';
+import { CasesTable, ComparisonsTable, CriteriaTable, MethodsByCases, Pending, RateCard, ToleranceCard, useMatrixData } from './matrix';
 
 const NOTE = { en: 'Reads the committed matrix of this build.', es: 'Lee la matriz versionada de esta versión.' };
 
 export function Benchmark() {
   const { matrix, manifests } = useMatrixData();
-  return <BenchmarkPage matrix={matrix} manifests={manifests} />;
+  const tolerance = useArtifact((s) => loadTolerance(s), []);
+  return <BenchmarkPage matrix={matrix} manifests={manifests} tolerance={tolerance} />;
 }
 
 /** The page on loaded artifacts: the tests render it on a fixture matrix, the route on the committed one. */
-export function BenchmarkPage({ matrix, manifests }: { matrix: Loaded<MethodMatrix>; manifests: Loaded<CaseManifest[]> }) {
+export function BenchmarkPage({ matrix, manifests, tolerance = { state: 'loading' } }: { matrix: Loaded<MethodMatrix>; manifests: Loaded<CaseManifest[]>; tolerance?: Loaded<ToleranceSweep> }) {
   const t = useT();
   const [chosen, setChosen] = useState<string | null>(null);
   const m = matrix.state === 'ready' ? matrix.data : null;
@@ -81,6 +82,15 @@ export function BenchmarkPage({ matrix, manifests }: { matrix: Loaded<MethodMatr
           es="Cómo crece la tasa de cada método al estrechar la cota, de la cota más holgada a la izquierda a la más estricta a la derecha. Cada punto es la mediana, sobre los casos, de la mediana de bits por valor del método con esa cota, de modo que un método medido en pocos casos o con una sola cota dibuja menos puntos; un método con un solo punto es un marcador sin línea. La escala de ambos ejes es logarítmica."
         />
         {body((x) => <RateCard matrix={x} />)}
+      </DocSection>
+
+      <DocSection title={{ en: 'What a tighter integral costs', es: 'Lo que cuesta una integral más estricta' }} area="results" noRefsReason={NOTE}>
+        <P
+          en="The tolerance on every region integral is a share of what the pointwise bound allows over a full region. Every other table uses the share 0.01; here it moves from 0.3 to 0.003 at the bound of one thousandth of the range, on the two-dimensional cases, and each way of holding it pays in bits against the Lorenzo predictor, which holds no integral at all. A tolerance that a codec cannot hold is a gap with its reason."
+          es="La tolerancia de cada integral de región es una fracción de lo que la cota puntual permite sobre una región completa. Todas las otras tablas usan la fracción 0,01; aquí va de 0,3 a 0,003 con la cota de una milésima del rango, en los casos de dos dimensiones, y cada manera de sostenerla paga en bits frente al predictor de Lorenzo, que no conserva ninguna integral. Una tolerancia que un códec no puede sostener es un hueco con su razón."
+        />
+        {tolerance.state === 'ready' ? <ToleranceCard sweep={tolerance.data} matrix={m} /> : <Pending state={tolerance} />}
+        <ReadinessNote ids={['tolerance-sweep']} />
       </DocSection>
 
       <DocSection title={{ en: 'Where every case comes from', es: 'De dónde viene cada caso' }} area="provenance" noRefsReason={NOTE}>

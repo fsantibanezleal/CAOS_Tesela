@@ -3,7 +3,8 @@ import { renderToString } from 'react-dom/server';
 import { setTestLang, shellWithLang } from '../test-lang';
 import { BenchmarkPage } from './Benchmark';
 import { CasesAndBounds, Coverage, ExperimentsPage, Hypotheses } from './Experiments';
-import { FIXTURE_MATRIX, SINGLE_CASE_MATRIX } from './matrix.fixture';
+import { FIXTURE_MATRIX, FIXTURE_SWEEP, SINGLE_CASE_MATRIX } from './matrix.fixture';
+import { toleranceRows } from './matrix';
 
 vi.mock('@fasl-work/caos-app-shell', async (orig) => shellWithLang(orig as never));
 const ready = <T,>(data: T) => ({ state: 'ready', data }) as never;
@@ -43,6 +44,35 @@ describe.each(['en', 'es'] as const)('Benchmark and Experiments on a fixture mat
   it('shows the pending state, never a blank page, when the matrix is absent', () => {
     const html = renderToString(<BenchmarkPage matrix={{ state: 'unavailable', reason: { en: 'No matrix baked yet.', es: 'Aún no hay matriz.' } } as never} manifests={{ state: 'loading' } as never} />);
     expect(strip(html)).toContain(lang === 'es' ? 'Aún no hay matriz.' : 'No matrix baked yet.');
+  });
+
+  it('shows the two new measures under each cell of the table', () => {
+    const text = strip(renderToString(<BenchmarkPage matrix={ready(FIXTURE_MATRIX)} manifests={ready([])} />));
+    expect(text).toContain(lang === 'es' ? 'L2 ponderado 0,02' : 'weighted L2 0.02');
+    expect(text).toContain(lang === 'es' ? 'espectro 0,875' : 'spectrum 0.875');
+  });
+
+  it('draws what a tighter integral costs, with the same numbers in a table and the reason of a gap', () => {
+    const html = renderToString(<BenchmarkPage matrix={ready(FIXTURE_MATRIX)} manifests={ready([])} tolerance={ready(FIXTURE_SWEEP)} />);
+    const text = strip(html);
+    expect(text).toContain(lang === 'es' ? 'La tolerancia de cada integral de región es una fracción' : 'The tolerance on every region integral is a share');
+    expect(html).toContain('data-chart="tolerance"');
+    expect(html).toContain('data-sweep-case="alpha"');
+    expect(text).toContain(lang === 'es' ? 'Ningún número de desplazamientos la sostiene.' : 'No count of offsets holds it.');
+    expect(text).toContain(lang === 'es' ? '1,6' : '1.6');
+    expect(text).toContain(lang === 'es' ? 'Proyección' : 'Projection');
+    expect(text).not.toMatch(TIER);
+  });
+
+  it('a sweep that is absent shows the readiness reason, not an empty figure', () => {
+    const html = renderToString(<BenchmarkPage matrix={ready(FIXTURE_MATRIX)} manifests={ready([])} tolerance={{ state: 'unavailable', reason: { en: 'tolerance.json is not available yet.', es: 'tolerance.json aún no está disponible.' } } as never} />);
+    expect(strip(html)).toContain(lang === 'es' ? 'tolerance.json aún no está disponible.' : 'tolerance.json is not available yet.');
+  });
+
+  it('a gap stays a gap in the series of the figure', () => {
+    const rows = toleranceRows(FIXTURE_SWEEP, 'alpha');
+    expect(rows.shares).toEqual([0.003, 0.3]);
+    expect(rows.series.map((s) => [s.method_id, s.ratio])).toEqual([['proj', [1.6, 1.1]], ['tile', [null, 1.2]]]);
   });
 
   it('renders the experiment sections from the fixture', () => {

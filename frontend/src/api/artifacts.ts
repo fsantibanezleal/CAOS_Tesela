@@ -3,7 +3,7 @@
 // missing file with its HTML page would otherwise parse as an error far from the cause (failure classes 2, 9).
 import { useEffect, useState } from 'react';
 import { BundleError, parseBinary, type LoadedBundle } from '../lib/bundle';
-import type { CaseBundle, CaseIndex, CaseManifest, MethodMatrix, RecoveryFixture, Text } from '../lib/contract.types';
+import type { CaseBundle, CaseIndex, CaseManifest, MethodMatrix, RecoveryFixture, Text, ToleranceSweep } from '../lib/contract.types';
 import { loadReadiness, unavailableRow } from '../readiness/readiness';
 
 export class ArtifactError extends Error {}
@@ -42,6 +42,7 @@ export async function getJSON<T>(rel: string, signal?: AbortSignal): Promise<T> 
 
 const INDEX_PATH = 'manifests/index.json';
 const MATRIX_PATH = 'matrix.json';
+const TOLERANCE_PATH = 'tolerance.json';
 
 export async function loadIndex(signal?: AbortSignal): Promise<CaseIndex> {
   await requireAvailable(INDEX_PATH);
@@ -58,6 +59,12 @@ export async function loadManifest(caseId: string, signal?: AbortSignal): Promis
 export async function loadMatrix(signal?: AbortSignal): Promise<MethodMatrix> {
   await requireAvailable(MATRIX_PATH);
   return getJSON<MethodMatrix>(MATRIX_PATH, signal);
+}
+
+/** What each tolerance on the region integrals costs with each way of holding it (catalog row tolerance-sweep). */
+export async function loadTolerance(signal?: AbortSignal): Promise<ToleranceSweep> {
+  await requireAvailable(TOLERANCE_PATH);
+  return getJSON<ToleranceSweep>(TOLERANCE_PATH, signal);
 }
 
 /** Why a case publishes metrics only, in both languages: the manifest's own reason, or the plain statement when it gives none. */

@@ -2,10 +2,12 @@
 // the pipeline committed: no number of an artifact is typed in a page. Every component takes its data as props and works on
 // whatever the matrix carries (one case or ten, four methods or twenty, a method with no cell on a case, a cell that is not
 // applicable or not measured, a method measured at one bound only), so the pages are the same before and after a full bake.
-import { PlotCard, formatNumber, pick, useShellLang } from '@fasl-work/caos-app-shell';
+import { ChipGroup, PlotCard, formatNumber, pick, useShellLang } from '@fasl-work/caos-app-shell';
+import { UPlotChart, type ChartSeries } from '@fasl-work/caos-app-shell/chart';
+import { useState } from 'react';
 import { loadIndex, loadManifest, loadMatrix, useArtifact, type Loaded } from '../api/artifacts';
 import { P, useT } from '../content/bi';
-import type { CaseManifest, MatrixCell, MatrixMethod, MethodMatrix, Text } from '../lib/contract.types';
+import type { CaseManifest, MatrixCell, MatrixMethod, MethodMatrix, Text, ToleranceSweep } from '../lib/contract.types';
 import { Axis, Marker, METHOD_TOKENS, axisTicks, makeScale, paddedDomain } from '../workbench/svgplot';
 
 export type Lang = 'en' | 'es';
@@ -105,6 +107,10 @@ export function MethodsByCases({ matrix, bound }: { matrix: MethodMatrix; bound:
                           {c.max_err_over_eps !== null ? `ε ${f(c.max_err_over_eps)}` : 'ε -'}
                           {' · '}
                           {c.integral_err_over_tau !== null ? `τ ${f(c.integral_err_over_tau)}` : 'τ -'}
+                        </small>
+                        <br />
+                        <small>
+                          {`${t('weighted L2', 'L2 ponderado')} ${c.rel_l2_weighted ? f(c.rel_l2_weighted.median) : '-'} · ${t('spectrum', 'espectro')} ${c.spectrum_kept ? f(c.spectrum_kept.median) : '-'}`}
                         </small>
                       </>
                     ) : (
@@ -379,5 +385,107 @@ export function CasesTable({ matrix, manifests }: { matrix: MethodMatrix; manife
         </tbody>
       </table>
     </Scroll>
+  );
+}
+
+/** The methods of a sweep on one case: the shares ascending and, per method, the ratio of its bits to the reference's (null: not measured). */
+export function toleranceRows(sweep: ToleranceSweep, caseId: string) {
+  const shares = [...sweep.shares].sort((a, b) => a - b);
+  const at = (method: string, share: number) => sweep.points.find((p) => p.case_id === caseId && p.method_id === method && p.share === share) ?? null;
+  const series = sweep.methods.map((method_id) => ({
+    method_id,
+    points: shares.map((s) => at(method_id, s)),
+    ratio: shares.map((s) => at(method_id, s)?.ratio_vs_lorenzo ?? null),
+  }));
+  return { shares, series };
+}
+
+const NOT_MEASURED: Text = { en: 'not measured', es: 'no medido' };
+
+/** What a tighter integral costs: for the chosen case, the bits of every method over Lorenzo's against the tolerance share, and the same numbers in a table. */
+export function ToleranceCard({ sweep, matrix }: { sweep: ToleranceSweep; matrix: MethodMatrix | null }) {
+  const lang = useShellLang();
+  const t = useT();
+  const [chosen, setChosen] = useState<string | null>(null);
+  const caseId = chosen ?? sweep.cases[0] ?? '';
+  const names = new Map((matrix?.methods ?? []).map((m) => [m.method_id, pick(m.name, lang)]));
+  const title = new Map((matrix?.cases ?? []).map((c) => [c.case_id, c.title]));
+  const name = (id: string) => names.get(id) ?? id;
+  const f = (v: number) => formatNumber(v, lang, { digits: 3 });
+  const share = (v: number) => formatNumber(v, lang, { digits: 3 });
+  if (!sweep.cases.length) return <p className="caos-pending" data-state="unavailable">{t('The sweep lists no case yet.', 'El barrido aún no lista ningún caso.')}</p>;
+  const { shares, series } = toleranceRows(sweep, caseId);
+  const chart: ChartSeries[] = series.map((s) => ({ id: s.method_id, label: { en: name(s.method_id), es: name(s.method_id) }, values: s.ratio, dots: true }));
+  const readout = (i: number) =>
+    `${t('share', 'fracción')} ${share(shares[i])}: ` +
+    series
+      .map((s) => {
+        const p = s.points[i];
+        return p && p.status === 'measured' && p.bpv && p.ratio_vs_lorenzo !== null
+          ? `${name(s.method_id)} ${f(p.ratio_vs_lorenzo)} (${f(p.bpv.median)} [${f(p.bpv.ci_low)}, ${f(p.bpv.ci_high)}] ${t('bits per value', 'bits por valor')})`
+          : `${name(s.method_id)} ${NOT_MEASURED[lang]}`;
+      })
+      .join('; ');
+  return (
+    <div data-state="ready" data-sweep-case={caseId}>
+      <ChipGroup
+        id="tolerance-case"
+        label={{ en: 'Case', es: 'Caso' }}
+        options={sweep.cases.map((id) => ({ id, label: title.get(id) ?? { en: id, es: id } }))}
+        value={caseId}
+        onChange={setChosen}
+      />
+      <PlotCard title={{ en: 'What a tighter integral costs', es: 'Lo que cuesta una integral más estricta' }} lane="replay" provenance="real" note={{ en: 'Median over fields of the bits of each method over those of the Lorenzo predictor, which holds no integral; a tolerance is a share of eps times the weight of a full region, so a smaller share is tighter.', es: 'Mediana sobre los campos de los bits de cada método sobre los del predictor de Lorenzo, que no conserva ninguna integral; una tolerancia es una fracción de eps por el peso de una región completa, así que una fracción menor es más estricta.' }}>
+        <div data-chart="tolerance">
+          <UPlotChart
+            title={{ en: 'Bits over Lorenzo against the tolerance share', es: 'Bits sobre Lorenzo contra la fracción de tolerancia' }}
+            height={320}
+            x={{ values: shares, log: true, label: { en: 'Tolerance share of eps times the region weight', es: 'Fracción de tolerancia de eps por el peso de la región' }, ticks: shares.map((s) => ({ value: s, label: { en: formatNumber(s, 'en', { digits: 3 }), es: formatNumber(s, 'es', { digits: 3 }) } })) }}
+            y={{ label: { en: 'Bits over Lorenzo', es: 'Bits sobre Lorenzo' } }}
+            series={chart}
+            yMarks={[{ y: 1, label: { en: 'Lorenzo', es: 'Lorenzo' }, tone: 'neutral' }]}
+            readout={readout}
+          />
+        </div>
+      </PlotCard>
+      <Scroll label={t('Bits over Lorenzo by tolerance share and method', 'Bits sobre Lorenzo por fracción de tolerancia y método')}>
+        <table className="caos-table" data-state="ready" data-tolerance="">
+          <thead>
+            <tr>
+              <th>{t('Tolerance share', 'Fracción de tolerancia')}</th>
+              {series.map((s) => (
+                <th key={s.method_id} className="caos-col-text">{name(s.method_id)}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {shares.map((sh, i) => (
+              <tr key={sh} data-share={sh}>
+                <td>{share(sh)}</td>
+                {series.map((s) => {
+                  const p = s.points[i];
+                  return (
+                    <td key={s.method_id} className="caos-col-text" data-status={p?.status ?? 'absent'}>
+                      {p && p.status === 'measured' && p.bpv && p.ratio_vs_lorenzo !== null ? (
+                        <>
+                          <strong>{f(p.ratio_vs_lorenzo)}</strong>
+                          <br />
+                          <small>{f(p.bpv.median)} [{f(p.bpv.ci_low)}, {f(p.bpv.ci_high)}] {t('bits per value', 'bits por valor')}</small>
+                        </>
+                      ) : (
+                        <>
+                          <em>{NOT_MEASURED[lang]}</em>
+                          {p?.reason ? <><br /><small>{spanish(pick(p.reason, lang), lang)}</small></> : null}
+                        </>
+                      )}
+                    </td>
+                  );
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </Scroll>
+    </div>
   );
 }

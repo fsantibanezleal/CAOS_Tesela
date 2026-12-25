@@ -7,3 +7,5 @@
   integrals; the story shows the offsets of the selected region.
 - The rate-distortion view measures distortion by the largest error, the weighted relative L2 error or the share of the
   wavenumbers kept within 1 %, and marks the last wavenumber kept in the spectrum panel.
+- The Benchmark page shows what a tighter integral costs, per case and method, from `tolerance.json`, with a table of the
+  same numbers, and each cell of the method table adds the weighted L2 error and the spectrum kept.
