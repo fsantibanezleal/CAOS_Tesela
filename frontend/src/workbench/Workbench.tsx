@@ -55,7 +55,7 @@ export function EngineNote() {
   }
   if (live.engine !== null) {
     return (
-      <p className="wb-note" data-engine={live.engine ? 'reproduced' : 'differs'} role="status">
+      <p className="wb-note" data-engine={live.engine ? 'reproduced' : 'differs'} data-ms={Math.round(live.ms)} role="status">
         {live.engine
           ? lang === 'es' ? 'A la tolerancia publicada el navegador reprodujo la respuesta del motor: diferencia 0.' : 'At the published tolerance the browser reproduced the engine’s answer: difference 0.'
           : lang === 'es' ? 'El navegador NO reprodujo la respuesta del motor.' : 'The browser did NOT reproduce the engine’s answer.'}
@@ -63,7 +63,7 @@ export function EngineNote() {
     );
   }
   return (
-    <p className="wb-note" data-engine="browser-choice">
+    <p className="wb-note" data-engine="browser-choice" data-ms={Math.round(live.ms)}>
       {lang === 'es'
         ? 'La elección de desplazamientos del navegador no es la más barata, así que no tiene cifra de bits; los bits salen del barrido de tolerancias y de la matriz.'
         : 'The browser’s choice of offsets is not the cheapest one, so no bit figure belongs to it; bits come from the tolerance sweep and the matrix.'}
