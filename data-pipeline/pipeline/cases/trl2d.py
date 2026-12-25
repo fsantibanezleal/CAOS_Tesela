@@ -6,7 +6,7 @@ from __future__ import annotations
 from ..datasets.the_well import TheWellReader
 from .base import ALL_METHODS, Case, declared, make_expect
 
-METHODS = ALL_METHODS  # the four rows of the first build: the synthetic fixture case and the mini cases measure these
+METHODS = ALL_METHODS  # the synthetic fixture case and the mini cases measure these
 
 
 def _expect() -> dict[str, tuple[float, float]]:

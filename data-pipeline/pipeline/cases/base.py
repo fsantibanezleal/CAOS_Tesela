@@ -12,8 +12,8 @@ from teselado.domain import Domain
 from .. import bounds as bounds_mod
 from .. import methods as methods_mod
 
-ALL_METHODS = methods_mod.LEGACY  # the four rows of the first build: the synthetic and the test cases measure these
-NO_PREDICTOR = ("certified", "lsq-projection", "tightened-bound")  # the Lorenzo predictor runs on regular grids only
+ALL_METHODS = methods_mod.LEGACY  # the rows of the first build and the projection: the synthetic and the test cases measure these
+NO_PREDICTOR = ("certified", "lsq-projection", "tightened-bound")  # the toy latitude-longitude and mesh cases list no predictor row
 
 
 def declared(kind: str, *, criterion: bool = False) -> tuple[str, ...]:
