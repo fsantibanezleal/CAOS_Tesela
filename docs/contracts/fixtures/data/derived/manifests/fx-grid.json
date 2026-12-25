@@ -2,7 +2,7 @@
   "artifacts": [
     {
       "bound": "e1e-3",
-      "bytes": 6682,
+      "bytes": 7941,
       "format": "json",
       "gate": {
         "lane": "precompute",
@@ -11,7 +11,7 @@
           "the encoders run offline"
         ],
         "run_ms_budget": 1500.0,
-        "trace_bytes": 6682,
+        "trace_bytes": 7941,
         "trace_bytes_budget": 8388608,
         "wheels": [
           "numpy"
@@ -23,7 +23,7 @@
     },
     {
       "bound": "e1e-3",
-      "bytes": 38336,
+      "bytes": 40656,
       "format": "binary",
       "gate": {
         "lane": "precompute",
@@ -32,7 +32,7 @@
           "the encoders run offline"
         ],
         "run_ms_budget": 1500.0,
-        "trace_bytes": 38336,
+        "trace_bytes": 40656,
         "trace_bytes_budget": 8388608,
         "wheels": [
           "numpy"
@@ -51,7 +51,7 @@
         "pure_python": true,
         "reasons": [],
         "run_ms_budget": 1500.0,
-        "trace_bytes": 38336,
+        "trace_bytes": 40656,
         "trace_bytes_budget": 8388608,
         "wheels": [
           "numpy"
@@ -90,10 +90,14 @@
   "engine": {
     "package": "teselado",
     "pipeline": "0.01.000",
-    "version": "0.1.4"
+    "version": "0.1.5"
   },
   "expect": {
     "bpv.certified": [
+      0.0,
+      32.0
+    ],
+    "bpv.certified-classes": [
       0.0,
       32.0
     ],
@@ -102,6 +106,10 @@
       32.0
     ],
     "bpv.lorenzo": [
+      0.0,
+      32.0
+    ],
+    "bpv.lorenzo-classes": [
       0.0,
       32.0
     ],
@@ -117,7 +125,15 @@
       0.0,
       1.0
     ],
+    "integral_err_over_tau.certified-classes": [
+      0.0,
+      1.0
+    ],
     "integral_err_over_tau.certified-projection": [
+      0.0,
+      1.0
+    ],
+    "integral_err_over_tau.lsq-projection": [
       0.0,
       1.0
     ],
@@ -129,11 +145,19 @@
       0.0,
       1.0
     ],
+    "max_err_over_eps.certified-classes": [
+      0.0,
+      1.0
+    ],
     "max_err_over_eps.certified-projection": [
       0.0,
       1.0
     ],
     "max_err_over_eps.lorenzo": [
+      0.0,
+      1.0
+    ],
+    "max_err_over_eps.lorenzo-classes": [
       0.0,
       1.0
     ],
@@ -144,6 +168,9 @@
   },
   "metrics": {
     "certified_bpv": 2.6796875,
+    "certified_classes_bpv": 2.6796875,
+    "certified_classes_integral_err_over_tau": 0.5780049075866561,
+    "certified_classes_max_err_over_eps": 0.9969393333807743,
     "certified_integral_err_over_tau": 0.5780049075866561,
     "certified_max_err_over_eps": 0.9969393333807743,
     "certified_projection_bpv": 2.9453125,
@@ -154,6 +181,9 @@
     "certified_rate_vs_lsq_projection": 0.9026315789473685,
     "certified_rate_vs_tightened_bound": 0.23638869745003446,
     "lorenzo_bpv": 2.8671875,
+    "lorenzo_classes_bpv": 2.8671875,
+    "lorenzo_classes_integral_err_over_tau": 7.683817478495886,
+    "lorenzo_classes_max_err_over_eps": 0.999764313132931,
     "lorenzo_integral_err_over_tau": 7.683817478495886,
     "lorenzo_max_err_over_eps": 0.999764313132931,
     "lsq_projection_bpv": 2.96875,

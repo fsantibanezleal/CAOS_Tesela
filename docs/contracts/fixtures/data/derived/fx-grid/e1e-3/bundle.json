@@ -84,7 +84,7 @@
     {
       "bytes": 1024,
       "dtype": "uint8",
-      "name": "error.certified",
+      "name": "error.lorenzo-classes",
       "offset": 11912,
       "origin": 0.0,
       "scale": 0.00392156862745098,
@@ -96,7 +96,7 @@
     {
       "bytes": 1024,
       "dtype": "uint8",
-      "name": "error.certified-projection",
+      "name": "error.certified",
       "offset": 12936,
       "origin": 0.0,
       "scale": 0.00392156862745098,
@@ -108,7 +108,7 @@
     {
       "bytes": 1024,
       "dtype": "uint8",
-      "name": "error.lsq-projection",
+      "name": "error.certified-classes",
       "offset": 13960,
       "origin": 0.0,
       "scale": 0.00392156862745098,
@@ -120,8 +120,32 @@
     {
       "bytes": 1024,
       "dtype": "uint8",
-      "name": "error.tightened-bound",
+      "name": "error.certified-projection",
       "offset": 14984,
+      "origin": 0.0,
+      "scale": 0.00392156862745098,
+      "shape": [
+        32,
+        32
+      ]
+    },
+    {
+      "bytes": 1024,
+      "dtype": "uint8",
+      "name": "error.lsq-projection",
+      "offset": 16008,
+      "origin": 0.0,
+      "scale": 0.00392156862745098,
+      "shape": [
+        32,
+        32
+      ]
+    },
+    {
+      "bytes": 1024,
+      "dtype": "uint8",
+      "name": "error.tightened-bound",
+      "offset": 17032,
       "origin": 0.0,
       "scale": 0.00392156862745098,
       "shape": [
@@ -133,7 +157,7 @@
       "bytes": 136,
       "dtype": "float64",
       "name": "spectrum.truth",
-      "offset": 16008,
+      "offset": 18056,
       "origin": null,
       "scale": null,
       "shape": [
@@ -144,7 +168,18 @@
       "bytes": 136,
       "dtype": "float64",
       "name": "spectrum.lorenzo",
-      "offset": 16144,
+      "offset": 18192,
+      "origin": null,
+      "scale": null,
+      "shape": [
+        17
+      ]
+    },
+    {
+      "bytes": 136,
+      "dtype": "float64",
+      "name": "spectrum.lorenzo-classes",
+      "offset": 18328,
       "origin": null,
       "scale": null,
       "shape": [
@@ -155,7 +190,18 @@
       "bytes": 136,
       "dtype": "float64",
       "name": "spectrum.certified",
-      "offset": 16280,
+      "offset": 18464,
+      "origin": null,
+      "scale": null,
+      "shape": [
+        17
+      ]
+    },
+    {
+      "bytes": 136,
+      "dtype": "float64",
+      "name": "spectrum.certified-classes",
+      "offset": 18600,
       "origin": null,
       "scale": null,
       "shape": [
@@ -166,7 +212,7 @@
       "bytes": 136,
       "dtype": "float64",
       "name": "spectrum.certified-projection",
-      "offset": 16416,
+      "offset": 18736,
       "origin": null,
       "scale": null,
       "shape": [
@@ -177,7 +223,7 @@
       "bytes": 136,
       "dtype": "float64",
       "name": "spectrum.lsq-projection",
-      "offset": 16552,
+      "offset": 18872,
       "origin": null,
       "scale": null,
       "shape": [
@@ -188,7 +234,7 @@
       "bytes": 136,
       "dtype": "float64",
       "name": "spectrum.tightened-bound",
-      "offset": 16688,
+      "offset": 19008,
       "origin": null,
       "scale": null,
       "shape": [
@@ -199,7 +245,7 @@
       "bytes": 8192,
       "dtype": "float64",
       "name": "prediction",
-      "offset": 16824,
+      "offset": 19144,
       "origin": null,
       "scale": null,
       "shape": [
@@ -211,7 +257,7 @@
       "bytes": 4096,
       "dtype": "int32",
       "name": "residual.codes",
-      "offset": 25016,
+      "offset": 27336,
       "origin": null,
       "scale": null,
       "shape": [
@@ -223,7 +269,7 @@
       "bytes": 8,
       "dtype": "uint16",
       "name": "offsets",
-      "offset": 29112,
+      "offset": 31432,
       "origin": null,
       "scale": null,
       "shape": [
@@ -234,7 +280,7 @@
       "bytes": 1024,
       "dtype": "uint8",
       "name": "weights",
-      "offset": 29120,
+      "offset": 31440,
       "origin": 0.0,
       "scale": 1.0,
       "shape": [
@@ -246,7 +292,7 @@
       "bytes": 8192,
       "dtype": "float64",
       "name": "expected_v",
-      "offset": 30144,
+      "offset": 32464,
       "origin": null,
       "scale": null,
       "shape": [
@@ -256,9 +302,9 @@
     }
   ],
   "binary": {
-    "bytes": 38336,
+    "bytes": 40656,
     "path": "fx-grid/e1e-3/bundle.bin",
-    "sha256": "104d5dc8cad785ca330d6f171f5c662a724afba5e4b4c821336ad1927ab292a1"
+    "sha256": "eb830661759f606b947b4801a1e4ea5445824a1d90058c133bc18d11835e8345"
   },
   "bound": {
     "bound_rel": 0.001,
@@ -270,7 +316,7 @@
   },
   "case_id": "fx-grid",
   "description": {
-    "codec_id": "certified",
+    "codec_id": "certified-classes",
     "payload_bits": 2744,
     "streams": [
       {
@@ -308,10 +354,24 @@
       "payload_bits": 2936
     },
     {
+      "bpv": 2.8671875,
+      "error_array": "error.lorenzo-classes",
+      "max_err_over_eps": 0.999764313132931,
+      "method_id": "lorenzo-classes",
+      "payload_bits": 2936
+    },
+    {
       "bpv": 2.6796875,
       "error_array": "error.certified",
       "max_err_over_eps": 0.9969393333807743,
       "method_id": "certified",
+      "payload_bits": 2744
+    },
+    {
+      "bpv": 2.6796875,
+      "error_array": "error.certified-classes",
+      "max_err_over_eps": 0.9969393333807743,
+      "method_id": "certified-classes",
       "payload_bits": 2744
     },
     {

@@ -16,7 +16,7 @@
       "bytes": 8192,
       "dtype": "float64",
       "name": "prediction",
-      "offset": 16824,
+      "offset": 19144,
       "origin": null,
       "scale": null,
       "shape": [
@@ -28,7 +28,7 @@
       "bytes": 4096,
       "dtype": "int32",
       "name": "residual.codes",
-      "offset": 25016,
+      "offset": 27336,
       "origin": null,
       "scale": null,
       "shape": [
@@ -40,7 +40,7 @@
       "bytes": 8,
       "dtype": "uint16",
       "name": "offsets",
-      "offset": 29112,
+      "offset": 31432,
       "origin": null,
       "scale": null,
       "shape": [
@@ -51,7 +51,7 @@
       "bytes": 1024,
       "dtype": "uint8",
       "name": "weights",
-      "offset": 29120,
+      "offset": 31440,
       "origin": 0.0,
       "scale": 1.0,
       "shape": [
@@ -63,7 +63,7 @@
       "bytes": 8192,
       "dtype": "float64",
       "name": "expected_v",
-      "offset": 30144,
+      "offset": 32464,
       "origin": null,
       "scale": null,
       "shape": [
@@ -73,9 +73,9 @@
     }
   ],
   "binary": {
-    "bytes": 38336,
+    "bytes": 40656,
     "path": "fx-grid/e1e-3/bundle.bin",
-    "sha256": "104d5dc8cad785ca330d6f171f5c662a724afba5e4b4c821336ad1927ab292a1"
+    "sha256": "eb830661759f606b947b4801a1e4ea5445824a1d90058c133bc18d11835e8345"
   },
   "bound": {
     "delta": 2.9960779547691346e-06,

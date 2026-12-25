@@ -1,5 +1,63 @@
 {
-  "ablation": [],
+  "ablation": [
+    {
+      "bound": "e1e-3",
+      "case_id": "fx-grid",
+      "group": "residual",
+      "rows": [
+        {
+          "bits": {
+            "ci_high": 2936.0,
+            "ci_low": 2936.0,
+            "median": 2936.0
+          },
+          "method_id": "lorenzo",
+          "n": 1,
+          "n_runs": 1,
+          "refine_share": null
+        },
+        {
+          "bits": {
+            "ci_high": 2936.0,
+            "ci_low": 2936.0,
+            "median": 2936.0
+          },
+          "method_id": "lorenzo-classes",
+          "n": 1,
+          "n_runs": 1,
+          "refine_share": null
+        },
+        {
+          "bits": null,
+          "method_id": "set-field",
+          "n": 0,
+          "n_runs": 0,
+          "refine_share": null
+        },
+        {
+          "bits": null,
+          "method_id": "set-field-classes",
+          "n": 0,
+          "n_runs": 0,
+          "refine_share": null
+        },
+        {
+          "bits": null,
+          "method_id": "tessellation-plain-residual",
+          "n": 0,
+          "n_runs": 0,
+          "refine_share": null
+        },
+        {
+          "bits": null,
+          "method_id": "tessellation",
+          "n": 0,
+          "n_runs": 0,
+          "refine_share": null
+        }
+      ]
+    }
+  ],
   "bounds": [
     {
       "bound_rel": 0.001,
@@ -64,6 +122,87 @@
         "ci_low": 0.0008043281131253154,
         "median": 0.0008043281131253154
       },
+      "rel_l2_weighted": {
+        "ci_high": 0.0008043281131253154,
+        "ci_low": 0.0008043281131253154,
+        "median": 0.0008043281131253154
+      },
+      "spectrum_kept": {
+        "ci_high": 0.0625,
+        "ci_low": 0.0625,
+        "median": 0.0625
+      },
+      "status": "measured",
+      "units_violations": {
+        "constant": 0,
+        "out_of_range": 0
+      }
+    },
+    {
+      "bound": "e1e-3",
+      "bound_violations": 0,
+      "bpv": {
+        "ci_high": 2.8671875,
+        "ci_low": 2.8671875,
+        "median": 2.8671875
+      },
+      "case_id": "fx-grid",
+      "conservation": null,
+      "decode_ms": null,
+      "decoders": {
+        "browser": null,
+        "cpu": 0.999764313132931,
+        "cuda": null
+      },
+      "decoders_integral": {
+        "browser": null,
+        "cpu": 7.683817478495886,
+        "cuda": null
+      },
+      "encode_ms": null,
+      "integral_err_over_tau": 7.683817478495886,
+      "interval_reason": {
+        "en": "One held-out field: the interval is the value itself.",
+        "es": "Un solo campo reservado: el intervalo es el propio valor."
+      },
+      "learned_stats": null,
+      "max_err_over_eps": 0.999764313132931,
+      "method_id": "lorenzo-classes",
+      "model": null,
+      "n": 1,
+      "n_runs": 1,
+      "prefixes": [],
+      "psnr": {
+        "ci_high": 64.7714994157563,
+        "ci_low": 64.7714994157563,
+        "median": 64.7714994157563
+      },
+      "reason": null,
+      "rel_l2": {
+        "ci_high": 0.0008043281131253154,
+        "ci_low": 0.0008043281131253154,
+        "median": 0.0008043281131253154
+      },
+      "rel_l2_weighted": {
+        "ci_high": 0.0008043281131253154,
+        "ci_low": 0.0008043281131253154,
+        "median": 0.0008043281131253154
+      },
+      "residual_classes": {
+        "differences_share": 1.0,
+        "map_share": 0.0,
+        "n_classes": {
+          "max": 1,
+          "min": 1
+        },
+        "n_leaves": 0.0,
+        "share_with_classes": 0.0
+      },
+      "spectrum_kept": {
+        "ci_high": 0.0625,
+        "ci_low": 0.0625,
+        "median": 0.0625
+      },
       "status": "measured",
       "units_violations": {
         "constant": 0,
@@ -124,6 +263,96 @@
         "ci_low": 0.0007665394334675052,
         "median": 0.0007665394334675052
       },
+      "rel_l2_weighted": {
+        "ci_high": 0.0007665394334675052,
+        "ci_low": 0.0007665394334675052,
+        "median": 0.0007665394334675052
+      },
+      "spectrum_kept": {
+        "ci_high": 0.0625,
+        "ci_low": 0.0625,
+        "median": 0.0625
+      },
+      "status": "measured",
+      "units_violations": {
+        "constant": 0,
+        "out_of_range": 0
+      }
+    },
+    {
+      "bound": "e1e-3",
+      "bound_violations": 0,
+      "bpv": {
+        "ci_high": 2.6796875,
+        "ci_low": 2.6796875,
+        "median": 2.6796875
+      },
+      "case_id": "fx-grid",
+      "conservation": {
+        "conserving_share": 0.16964285714285715,
+        "distinct_offsets": 4.0,
+        "mechanism": "offset",
+        "offset_count": {
+          "max": 112,
+          "min": 112
+        },
+        "offset_share": 0.011661807580174927
+      },
+      "decode_ms": null,
+      "decoders": {
+        "browser": null,
+        "cpu": 0.9969393333807743,
+        "cuda": null
+      },
+      "decoders_integral": {
+        "browser": null,
+        "cpu": 0.5780049075866561,
+        "cuda": null
+      },
+      "encode_ms": null,
+      "integral_err_over_tau": 0.5780049075866561,
+      "interval_reason": {
+        "en": "One held-out field: the interval is the value itself.",
+        "es": "Un solo campo reservado: el intervalo es el propio valor."
+      },
+      "learned_stats": null,
+      "max_err_over_eps": 0.9969393333807743,
+      "method_id": "certified-classes",
+      "model": null,
+      "n": 1,
+      "n_runs": 1,
+      "prefixes": [],
+      "psnr": {
+        "ci_high": 65.18947435919593,
+        "ci_low": 65.18947435919593,
+        "median": 65.18947435919593
+      },
+      "reason": null,
+      "rel_l2": {
+        "ci_high": 0.0007665394334675052,
+        "ci_low": 0.0007665394334675052,
+        "median": 0.0007665394334675052
+      },
+      "rel_l2_weighted": {
+        "ci_high": 0.0007665394334675052,
+        "ci_low": 0.0007665394334675052,
+        "median": 0.0007665394334675052
+      },
+      "residual_classes": {
+        "differences_share": 1.0,
+        "map_share": 0.0,
+        "n_classes": {
+          "max": 1,
+          "min": 1
+        },
+        "n_leaves": 0.0,
+        "share_with_classes": 0.0
+      },
+      "spectrum_kept": {
+        "ci_high": 0.0625,
+        "ci_low": 0.0625,
+        "median": 0.0625
+      },
       "status": "measured",
       "units_violations": {
         "constant": 0,
@@ -181,6 +410,16 @@
         "ci_low": 0.0007857414978207365,
         "median": 0.0007857414978207365
       },
+      "rel_l2_weighted": {
+        "ci_high": 0.0007857414978207365,
+        "ci_low": 0.0007857414978207365,
+        "median": 0.0007857414978207365
+      },
+      "spectrum_kept": {
+        "ci_high": 0.0625,
+        "ci_low": 0.0625,
+        "median": 0.0625
+      },
       "status": "measured",
       "units_violations": {
         "constant": 0,
@@ -231,6 +470,16 @@
         "ci_high": 0.0008018325349094105,
         "ci_low": 0.0008018325349094105,
         "median": 0.0008018325349094105
+      },
+      "rel_l2_weighted": {
+        "ci_high": 0.0008018325349094105,
+        "ci_low": 0.0008018325349094105,
+        "median": 0.0008018325349094105
+      },
+      "spectrum_kept": {
+        "ci_high": 0.0625,
+        "ci_low": 0.0625,
+        "median": 0.0625
       },
       "status": "measured",
       "units_violations": {
@@ -283,6 +532,16 @@
         "ci_low": 7.285336125781515e-06,
         "median": 7.285336125781515e-06
       },
+      "rel_l2_weighted": {
+        "ci_high": 7.285336125781515e-06,
+        "ci_low": 7.285336125781515e-06,
+        "median": 7.285336125781515e-06
+      },
+      "spectrum_kept": {
+        "ci_high": 1.0,
+        "ci_low": 1.0,
+        "median": 1.0
+      },
       "status": "measured",
       "units_violations": {
         "constant": 0,
@@ -294,6 +553,7 @@
     {
       "bound": "e1e-3",
       "case_id": "fx-grid",
+      "max_ratio": 0.9098143236074271,
       "median_ratio": 0.9098143236074271,
       "method_a": "certified",
       "method_b": "certified-projection",
@@ -308,6 +568,7 @@
     {
       "bound": "e1e-3",
       "case_id": "fx-grid",
+      "max_ratio": 0.9346049046321526,
       "median_ratio": 0.9346049046321526,
       "method_a": "certified",
       "method_b": "lorenzo",
@@ -322,6 +583,7 @@
     {
       "bound": "e1e-3",
       "case_id": "fx-grid",
+      "max_ratio": 0.9026315789473685,
       "median_ratio": 0.9026315789473685,
       "method_a": "certified",
       "method_b": "lsq-projection",
@@ -336,6 +598,7 @@
     {
       "bound": "e1e-3",
       "case_id": "fx-grid",
+      "max_ratio": 0.23638869745003446,
       "median_ratio": 0.23638869745003446,
       "method_a": "certified",
       "method_b": "tightened-bound",
@@ -350,8 +613,99 @@
     {
       "bound": "e1e-3",
       "case_id": "fx-grid",
+      "max_ratio": 1.0,
+      "median_ratio": 1.0,
+      "method_a": "certified-classes",
+      "method_b": "certified",
+      "n": 1,
+      "n_runs": 1,
+      "reason": {
+        "en": "Fewer than two fields are paired: no Wilcoxon test.",
+        "es": "Hay menos de dos campos pareados: no hay prueba de Wilcoxon."
+      },
+      "wilcoxon_p": null
+    },
+    {
+      "bound": "e1e-3",
+      "case_id": "fx-grid",
+      "max_ratio": 0.9346049046321526,
+      "median_ratio": 0.9346049046321526,
+      "method_a": "certified-classes",
+      "method_b": "lorenzo",
+      "n": 1,
+      "n_runs": 1,
+      "reason": {
+        "en": "Fewer than two fields are paired: no Wilcoxon test.",
+        "es": "Hay menos de dos campos pareados: no hay prueba de Wilcoxon."
+      },
+      "wilcoxon_p": null
+    },
+    {
+      "bound": "e1e-3",
+      "case_id": "fx-grid",
+      "max_ratio": 0.9346049046321526,
+      "median_ratio": 0.9346049046321526,
+      "method_a": "certified-classes",
+      "method_b": "lorenzo-classes",
+      "n": 1,
+      "n_runs": 1,
+      "reason": {
+        "en": "Fewer than two fields are paired: no Wilcoxon test.",
+        "es": "Hay menos de dos campos pareados: no hay prueba de Wilcoxon."
+      },
+      "wilcoxon_p": null
+    },
+    {
+      "bound": "e1e-3",
+      "case_id": "fx-grid",
+      "max_ratio": 0.9026315789473685,
+      "median_ratio": 0.9026315789473685,
+      "method_a": "certified-classes",
+      "method_b": "lsq-projection",
+      "n": 1,
+      "n_runs": 1,
+      "reason": {
+        "en": "Fewer than two fields are paired: no Wilcoxon test.",
+        "es": "Hay menos de dos campos pareados: no hay prueba de Wilcoxon."
+      },
+      "wilcoxon_p": null
+    },
+    {
+      "bound": "e1e-3",
+      "case_id": "fx-grid",
+      "max_ratio": 0.23638869745003446,
+      "median_ratio": 0.23638869745003446,
+      "method_a": "certified-classes",
+      "method_b": "tightened-bound",
+      "n": 1,
+      "n_runs": 1,
+      "reason": {
+        "en": "Fewer than two fields are paired: no Wilcoxon test.",
+        "es": "Hay menos de dos campos pareados: no hay prueba de Wilcoxon."
+      },
+      "wilcoxon_p": null
+    },
+    {
+      "bound": "e1e-3",
+      "case_id": "fx-grid",
+      "max_ratio": 1.0272479564032697,
       "median_ratio": 1.0272479564032697,
       "method_a": "certified-projection",
+      "method_b": "lorenzo",
+      "n": 1,
+      "n_runs": 1,
+      "reason": {
+        "en": "Fewer than two fields are paired: no Wilcoxon test.",
+        "es": "Hay menos de dos campos pareados: no hay prueba de Wilcoxon."
+      },
+      "wilcoxon_p": null
+    },
+    {
+      "bound": "e1e-3",
+      "case_id": "fx-grid",
+      "max_ratio": 1.0,
+      "median_ratio": 1.0,
+      "method_a": "lorenzo-classes",
       "method_b": "lorenzo",
       "n": 1,
       "n_runs": 1,
@@ -481,6 +835,58 @@
       }
     },
     {
+      "id": "certified-sperr-recovery",
+      "measured": {
+        "en": "No measured cell of certified-sperr: the row is absent from the matrix, so the recovery is not checked.",
+        "es": "Ninguna celda medida de certified-sperr: la fila falta en la matriz, así que the recovery no se comprueba."
+      },
+      "met": false,
+      "method_id": "certified-sperr",
+      "statement": {
+        "en": "The certified recovery over SPERR keeps the pointwise bound and every region integral on every platform measured.",
+        "es": "La recuperación certificada sobre SPERR mantiene la cota puntual y cada integral por región en cada plataforma medida."
+      }
+    },
+    {
+      "id": "regional-classes-never-longer",
+      "measured": {
+        "en": "0 of 1 comparisons with a field that codes more bits; largest ratio of a field 1 (fx-grid at e1e-3).",
+        "es": "0 de 1 comparaciones con un campo que codifica más bits; mayor razón de un campo 1 (fx-grid en e1e-3)."
+      },
+      "met": true,
+      "method_id": "lorenzo-classes",
+      "statement": {
+        "en": "On every held-out field and bound, Lorenzo coded by regions codes at most the bits of the Lorenzo predictor.",
+        "es": "En cada campo reservado y cota, Lorenzo codificado por regiones codifica a lo más los bits del predictor de Lorenzo."
+      }
+    },
+    {
+      "id": "regional-classes-rate",
+      "measured": {
+        "en": "e1e-3: 0 of 6 (trl2d not compared, darcy not compared, swe not compared, diffreact not compared, cavity not compared, airfrans not compared, fx-grid (not counted) 1)",
+        "es": "e1e-3: 0 de 6 (trl2d sin comparar, darcy sin comparar, swe sin comparar, diffreact sin comparar, cavity sin comparar, airfrans sin comparar, fx-grid (no contado) 1)"
+      },
+      "met": false,
+      "method_id": "lorenzo-classes",
+      "statement": {
+        "en": "At every bound, the median ratio of Lorenzo coded by regions to the Lorenzo predictor is at most 0.9 on at least 3 of the six counted cases.",
+        "es": "En cada cota, la razón mediana de Lorenzo codificado por regiones sobre el predictor de Lorenzo es a lo más 0,9 en al menos 3 de los seis casos contados."
+      }
+    },
+    {
+      "id": "certified-classes-below-lorenzo",
+      "measured": {
+        "en": "e1e-3: 1 of 1 cases at most 1. Bound: CPU 0.9969 eps; CUDA not measured on 1 of 1 cells; browser not measured on 1 of 1 cells. Integrals: CPU 0.578 tau; CUDA not measured on 1 of 1 cells; browser not measured on 1 of 1 cells.",
+        "es": "e1e-3: 1 de 1 casos a lo más 1. Cota: CPU 0,9969 eps; CUDA sin medir en 1 de 1 celdas; browser sin medir en 1 de 1 celdas. Integrales: CPU 0,578 tau; CUDA sin medir en 1 de 1 celdas; browser sin medir en 1 de 1 celdas."
+      },
+      "met": false,
+      "method_id": "certified-classes",
+      "statement": {
+        "en": "With both guarantees held on every platform measured, the median ratio of the certified recovery over Lorenzo coded by regions to the Lorenzo predictor is at most 1 on at least 8 of the 10 cases at every bound.",
+        "es": "Con las dos garantías cumplidas en cada plataforma medida, la razón mediana de la recuperación certificada sobre Lorenzo codificado por regiones sobre el predictor de Lorenzo es a lo más 1 en al menos 8 de los 10 casos en cada cota."
+      }
+    },
+    {
       "id": "tessellation-rate",
       "measured": {
         "en": "No comparison of the tessellation with the set-field tokenizer: one of the rows is absent, so the rate is not checked.",
@@ -533,6 +939,19 @@
       }
     },
     {
+      "id": "learned-decoders-agree",
+      "measured": {
+        "en": "No measured cell of tessellation: the row is absent from the matrix, so the agreement of the decoders is not checked.",
+        "es": "Ninguna celda medida de tessellation: la fila falta en la matriz, así que the agreement of the decoders no se comprueba."
+      },
+      "met": false,
+      "method_id": "tessellation",
+      "statement": {
+        "en": "On every held-out field decoded there, every learned description stays within the pointwise bound on the CUDA decoder.",
+        "es": "En cada campo reservado decodificado allí, cada descripción aprendida se mantiene dentro de la cota puntual en el decodificador CUDA."
+      }
+    },
+    {
       "id": "zstd-exact",
       "measured": {
         "en": "No measured cell of zstd: the row is absent from the matrix, so the acceptance criterion is not checked.",
@@ -556,6 +975,19 @@
       "statement": {
         "en": "Lorenzo predictor decodes every value within the pointwise bound.",
         "es": "Predictor de Lorenzo decodifica cada valor dentro de la cota puntual."
+      }
+    },
+    {
+      "id": "lorenzo-classes-bound-holds",
+      "measured": {
+        "en": "Largest error 0.9998 eps over 1 cells; 0 cells above the bound.",
+        "es": "Mayor error 0,9998 eps en 1 celdas; 0 celdas sobre la cota."
+      },
+      "met": true,
+      "method_id": "lorenzo-classes",
+      "statement": {
+        "en": "Lorenzo coded by regions decodes every value within the pointwise bound.",
+        "es": "Lorenzo codificado por regiones decodifica cada valor dentro de la cota puntual."
       }
     },
     {
@@ -851,8 +1283,29 @@
       },
       "reference": {
         "doi": null,
-        "text": "Tao, Di, Chen and Cappello (2017). Significantly improving lossy compression for scientific data sets based on multidimensional prediction and error-controlled quantization. IEEE IPDPS. arXiv:1706.03791.",
+        "text": "The predictor: Ibarria, Lindstrom, Rossignac and Szymczak (2003). Out-of-core compression and decompression of large n-dimensional scalar fields. Computer Graphics Forum 22(3), 343-348, doi:10.1111/1467-8659.00681. Its use with an error-bounded quantizer: Tao, Di, Chen and Cappello (2017). Significantly improving lossy compression for scientific data sets based on multidimensional prediction and error-controlled quantization. IEEE IPDPS. arXiv:1706.03791. Quantizing before predicting (dual quantization): Tian et al. (2020). cuSZ. PACT 2020, doi:10.1145/3410463.3414624.",
         "url": "https://arxiv.org/abs/1706.03791"
+      }
+    },
+    {
+      "conservation": false,
+      "domains": [
+        "grid",
+        "latlon",
+        "mesh2d",
+        "pointcloud"
+      ],
+      "family": "predictive",
+      "method_id": "lorenzo-classes",
+      "model_bytes": 0,
+      "name": {
+        "en": "Lorenzo coded by regions",
+        "es": "Lorenzo codificado por regiones"
+      },
+      "reference": {
+        "doi": "10.1109/18.32124",
+        "text": "The Lorenzo predictor with its residual's integers or their differences coded with up to eight entropy tables, one table named by every leaf of a tree over the array, whichever form takes the fewest bytes. Choosing the class of each quadtree leaf on coded bits, with alternating re-fitting, is in Matsuda's minimum rate predictors for lossless images (https://www.rs.tus.ac.jp/matsuda-lab/matsuda/mrp/index.html); pruning a tree and clustering under a rate cost are due to Chou, Lookabaugh and Gray (doi:10.1109/18.32124, doi:10.1109/29.17498). Here both are applied to an error-bounded residual. Implemented by the teselado engine.",
+        "url": "https://www.rs.tus.ac.jp/matsuda-lab/matsuda/mrp/index.html"
       }
     },
     {
@@ -873,6 +1326,27 @@
       "reference": {
         "doi": null,
         "text": "This product's technical report: the Lorenzo description at the pointwise bound, with one of K offsets of its quantizer chosen for every region so that the region integral stays within its tolerance. With step s, region weight W and tolerance T, at least one of the K offsets does it whenever K is at least s W / (2 T), so no projection, transmitted integral or tighter bound is needed; the encoder takes the offset that codes cheapest.",
+        "url": "https://github.com/fsantibanezleal/CAOS_Tesela"
+      }
+    },
+    {
+      "conservation": true,
+      "domains": [
+        "grid",
+        "latlon",
+        "mesh2d",
+        "pointcloud"
+      ],
+      "family": "certified",
+      "method_id": "certified-classes",
+      "model_bytes": 0,
+      "name": {
+        "en": "Certified recovery over Lorenzo coded by regions",
+        "es": "Recuperación certificada sobre Lorenzo codificado por regiones"
+      },
+      "reference": {
+        "doi": null,
+        "text": "This product's technical report: the certified recovery by offsets on the Lorenzo description whose residual is coded with up to eight entropy tables named by the leaves of a tree over the array, a coding applied to error-bounded residuals; the choice of a table per quadtree leaf on coded bits is in Matsuda's minimum rate predictors and the pruning is due to Chou, Lookabaugh and Gray (doi:10.1109/18.32124).",
         "url": "https://github.com/fsantibanezleal/CAOS_Tesela"
       }
     },
@@ -941,5 +1415,5 @@
     }
   ],
   "schema": "tesela.matrix/v1",
-  "teselado_version": "0.1.4"
+  "teselado_version": "0.1.5"
 }
