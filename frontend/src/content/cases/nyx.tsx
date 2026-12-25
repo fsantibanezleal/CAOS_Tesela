@@ -127,12 +127,12 @@ const scope: CaseSection = {
 const variants = variantsSection({
   en: (
     <p>
-      The density is extremely skewed: its mean is one while its maximum is orders of magnitude higher, and the bounds are fractions of that maximum. At the loosest bound the allowed error already exceeds the mean density by far, so most cells sit inside the bound whatever their value; the tighter bounds ask more of the structure of the clumps. How the rate moves with the bound can be read in the bits-per-value column across the three rows, with that skew in mind, and compare it with the volumes of the other two metrics-only cases.
+      The density is extremely skewed: its mean is one while its maximum is orders of magnitude higher, and the bounds are fractions of that maximum. At the loosest bound the allowed error already exceeds the mean density by far, so one constant is within the bound for most cells; the tighter bounds ask for more of the structure of the clumps. How the rate moves with the bound can be read in the bits-per-value column across the three rows, with that skew in mind, and compare it with the volumes of the other two metrics-only cases.
     </p>
   ),
   es: (
     <p>
-      La densidad es extremadamente asimétrica: su media es uno y su máximo es órdenes de magnitud mayor, y las cotas son fracciones de ese máximo. Con la cota más holgada el error permitido ya supera con mucho la densidad media, así que la mayoría de las celdas queda dentro de la cota sea cual sea su valor; las cotas más estrictas piden más de la estructura de los grumos. Cómo cambia la tasa con la cota puede leerse en la columna de bits por valor de las tres filas, con esa asimetría presente, y compárela con los volúmenes de los otros dos casos de solo métricas.
+      La densidad es extremadamente asimétrica: su media es uno y su máximo es órdenes de magnitud mayor, y las cotas son fracciones de ese máximo. Con la cota más holgada el error permitido ya supera con mucho la densidad media, así que una sola constante cumple la cota en la mayoría de las celdas; las cotas más estrictas piden más de la estructura de los grumos. Cómo cambia la tasa con la cota puede leerse en la columna de bits por valor de las tres filas, con esa asimetría presente, y compárela con los volúmenes de los otros dos casos de solo métricas.
     </p>
   ),
 });
