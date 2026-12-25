@@ -168,16 +168,16 @@ export function readingSection(first: { en: ReactNode; es: ReactNode }): CaseSec
           <>
             <p data-views="metrics-only">
               {lang === 'es'
-                ? 'Este caso publica solo métricas, así que no hay campo que dibujar: faltan los grupos Describir (el campo y el parche en capas), Recuperar (el error por prefijo y el campo recuperado) y Certificar (la proyección de una región), porque los tres leen el paquete del caso. Funcionan los que leen solo la tabla de métodos: Decidir (qué método usar) y Comparar métodos (tasa y distorsión), y esta página de contexto. '
-                : 'This case publishes metrics only, so there is no field to draw: the groups Describe (the field and the patch in layers), Recover (the error by prefix and the recovered field) and Certify (the projection of one region) are absent, because all three read the case bundle. The views that read the method matrix alone work: Decide (which method to use) and Compare methods (rate and distortion), and this context page. '}
+                ? 'Este caso publica solo métricas, así que no hay campo que dibujar: faltan los grupos Describir (el campo y el parche en capas), Recuperar (el error por prefijo y el campo recuperado) y Certificar (los desplazamientos de una región), porque los tres leen el paquete del caso. Funcionan los que leen solo la tabla de métodos: Decidir (qué método usar) y Comparar métodos (tasa y distorsión), y esta página de contexto. '
+                : 'This case publishes metrics only, so there is no field to draw: the groups Describe (the field and the patch in layers), Recover (the error by prefix and the recovered field) and Certify (the offsets of one region) are absent, because all three read the case bundle. The views that read the method matrix alone work: Decide (which method to use) and Compare methods (rate and distortion), and this context page. '}
               {m.publish?.reason ? m.publish.reason[lang] : null}
             </p>
           </>
         ) : (
           <p data-views="all">
             {lang === 'es'
-              ? 'Aplican todas las vistas del banco. Describir muestra el campo (el original, el recuperado o el error dividido por eps, con color de -1 a 1 que nunca debe salir de ese rango) y un parche en capas; Recuperar mide el error con cada nivel recibido; Certificar repite la proyección de una región paso a paso; Decidir elige el método más barato que cumple el requisito, y Comparar métodos pone todos los métodos en bits por valor y distorsión.'
-              : 'All the views of the workbench apply. Describe shows the field (the original, the recovered one or the error divided by eps, with a colour from -1 to 1 that must never leave that range) and a patch in layers; Recover measures the error at each level received; Certify repeats the projection of one region step by step; Decide picks the cheapest method that meets the requirement, and Compare methods puts every method in bits per value and distortion.'}
+              ? 'Aplican todas las vistas del banco. Describir muestra el campo (el original, el recuperado o el error dividido por eps, con color de -1 a 1 que nunca debe salir de ese rango) y un parche en capas; Recuperar mide el error con cada nivel recibido; Certificar muestra el error integral de cada desplazamiento de una región y cuál se tomó; Decidir elige el método más barato que cumple el requisito, y Comparar métodos pone todos los métodos en bits por valor y distorsión.'
+              : 'All the views of the workbench apply. Describe shows the field (the original, the recovered one or the error divided by eps, with a colour from -1 to 1 that must never leave that range) and a patch in layers; Recover measures the error at each level received; Certify shows the integral error of every offset of a region and which one was taken; Decide picks the cheapest method that meets the requirement, and Compare methods puts every method in bits per value and distortion.'}
           </p>
         )}
         <p data-section-part="first-look">{L(lang, first.en, first.es)}</p>

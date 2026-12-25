@@ -119,12 +119,12 @@ const scope: CaseSection = {
 const variants = variantsSection({
   en: (
     <p>
-      The pressure is smooth, so a loose bound needs few bits per value and each tenfold tightening adds a roughly constant number of bits, as the first column of numbers shows. The bound is a fraction of the range of the pressure, and the tolerance of a region shrinks with it, so the tightest variant asks the recovery to hold the area sums to a very small share of the pressure.
+      The pressure is smooth, and how the bits per value move from one bound to the next can be read in the first column of numbers of the table of the bounds. The bound is a fraction of the range of the pressure, and the tolerance of a region shrinks with it, so the tightest variant asks the recovery to hold the area sums to a very small share of the pressure.
     </p>
   ),
   es: (
     <p>
-      La presión es suave, así que una cota holgada necesita pocos bits por valor y cada reducción por diez agrega una cantidad de bits más o menos constante, como muestra la primera columna de números. La cota es una fracción del rango de la presión y la tolerancia de una región baja con ella, de modo que la variante más estricta pide a la recuperación mantener las sumas por área en una parte muy pequeña de la presión.
+      La presión es suave, y cómo cambian los bits por valor de una cota a la siguiente puede leerse en la primera columna de números de la tabla de las cotas. La cota es una fracción del rango de la presión y la tolerancia de una región baja con ella, de modo que la variante más estricta pide a la recuperación mantener las sumas por área en una parte muy pequeña de la presión.
     </p>
   ),
 });
