@@ -9,3 +9,6 @@
   wavenumbers kept within 1 %, and marks the last wavenumber kept in the spectrum panel.
 - The Benchmark page shows what a tighter integral costs, per case and method, from `tolerance.json`, with a table of the
   same numbers, and each cell of the method table adds the weighted L2 error and the spectrum kept.
+- The recovery check of the web counts a value that is not a number as an infinite error (it was read as an error of zero), refuses a
+  field of another size than its truth, and the projection refuses targets of more than one functional per region. The node runner
+  of the browser platform checks the SHA-256 of each input.

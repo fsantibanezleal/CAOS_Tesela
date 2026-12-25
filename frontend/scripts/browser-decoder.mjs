@@ -9,6 +9,7 @@
 //
 // A fixture that cannot be decoded is a failure of the platform, named in `failures` and in the exit code (1); it is never skipped.
 // Usage: node frontend/scripts/browser-decoder.mjs <directory>
+import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, relative, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -43,6 +44,8 @@ function decode(jsonPath) {
   const fx = JSON.parse(readFileSync(jsonPath, 'utf8'));
   const bin = readFileSync(join(dirname(jsonPath), fx.binary.path));
   if (bin.length !== fx.binary.bytes) throw new Error(`the binary file has ${bin.length} bytes, the fixture says ${fx.binary.bytes}`);
+  const digest = createHash('sha256').update(bin).digest('hex');
+  if (digest !== fx.binary.sha256) throw new Error(`the SHA-256 of the binary file is ${digest}, the fixture says ${fx.binary.sha256}`);
   const decl = Object.fromEntries(fx.arrays.map((a) => [a.name, a]));
   if (fx.mechanism !== 'offset' && fx.mechanism !== 'projection') throw new Error(`unknown mechanism ${fx.mechanism}`);
   const offset = fx.mechanism === 'offset';
@@ -64,6 +67,7 @@ function decode(jsonPath) {
   }
   const truth = get('truth');
   const check = checkRecovery(v, truth, fx.bound.eps, weights, labels, targets, fx.bound.tau);
+  if (!Number.isFinite(check.maxErrOverEps) || !Number.isFinite(check.integralErrOverTau)) throw new Error('the decoded field holds a value that is not finite');
   const expected = get('expected_v');
   let diff = 0;
   for (let i = 0; i < v.length; i += 1) diff = Math.max(diff, Math.abs(v[i] - expected[i]));

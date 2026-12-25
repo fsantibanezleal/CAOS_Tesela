@@ -149,3 +149,29 @@ describe('edge cases of the exact solver', () => {
     expect(loose.violatingRegions).toBe(1);
   });
 });
+
+describe('what the check and the projection refuse', () => {
+  const one = (n: number) => new Float64Array(n).fill(1);
+
+  it('a value that is not a number breaks the bound and the integral of its region, wherever it is', () => {
+    const truth = Float64Array.of(1, 2, 3, 4);
+    const labels = Uint16Array.of(0, 0, 1, 1);
+    for (let i = 0; i < 4; i += 1) {
+      const v = Float64Array.from(truth);
+      v[i] = Number.NaN;
+      const check = checkRecovery(v, truth, 0.5, one(4), labels, 2, 0.5);
+      expect(check).toMatchObject({ maxErr: Infinity, maxErrOverEps: Infinity, maxIntErr: Infinity, violatingValues: 1, violatingRegions: 1 });
+    }
+    const worse = Float64Array.of(Number.NaN, 2, 3, 9); // a finite error after it does not hide it
+    expect(checkRecovery(worse, truth, 0.5, one(4), labels, 2, 0.5)).toMatchObject({ maxErr: Infinity, violatingValues: 2, violatingRegions: 2 });
+  });
+
+  it('a field of another size than the truth is not measured in part', () => {
+    expect(() => checkRecovery(one(3), one(4), 1, one(4), Uint16Array.of(0, 0, 0, 0), 1, 1)).toThrow(/3 values .* 4/);
+  });
+
+  it('targets of more than one functional per region are refused, not read as if they were integrals', () => {
+    const inp = build([1, 1], [1, 1], [0, 0], [0, 0], [1]);
+    expect(() => projectK1({ ...inp, targets: Float64Array.of(1, 0, 0) })).toThrow(/one functional per region/);
+  });
+});

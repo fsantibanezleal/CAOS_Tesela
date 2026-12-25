@@ -121,7 +121,8 @@ source field as one more array, under the temporary root (`CAOS_TEMP_ROOT` or `-
 loads `decodeOffsets`, `projectK1` and `checkRecovery` from the web's own modules through node's type stripping, and prints
 for each field the largest error over $`\varepsilon`$, the largest integral error over $`\tau`$ and the difference from the
 engine's values. A projection with more than one functional per region is listed as excluded, because the web ships the
-projection for one. A field the runner cannot decode, or whose difference is above the tolerance (0 for offsets, at least
+projection for one, and refuses more. A field the runner cannot decode, whose binary file does not match its SHA-256, that
+decodes to a value that is not finite, or whose difference is above the tolerance (0 for offsets, at least
 $`10^{-12}`$ for the projection), is a failure named in the output, and its record keeps no browser value. The others are
 written into `decoders.browser` and `decoders_integral.browser` of the result records.
 

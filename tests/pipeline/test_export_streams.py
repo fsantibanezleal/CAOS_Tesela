@@ -439,3 +439,35 @@ def test_a_field_the_runner_cannot_decode_is_a_failure_named_never_a_skip(tmp_pa
     (tmp_path / "bad" / "f1.json").write_text(json.dumps({"binary": {"path": "missing.bin", "bytes": 1}, "arrays": []}), encoding="utf-8")
     out = pl.run_runner(tmp_path)
     assert out["results"] == [] and [f["key"] for f in out["failures"]] == ["bad/f1"]
+
+
+def test_the_runner_refuses_what_the_web_cannot_decode_and_a_damaged_binary(tmp_path) -> None:
+    """Three inputs that would otherwise be measured without an error: a binary of the right size with one bit changed, targets of
+    several functionals per region (the web's projection solves one) and a field that decodes to a value that is not a number."""
+    from pipeline import pipeline as pl
+
+    if shutil.which("node") is None:
+        pytest.skip("node is not installed: the browser decoder platform cannot run")
+    u = np.arange(4, dtype=float)
+
+    def errors(targets=((6.0,),), v0=u, damage=False) -> list[str]:
+        binary = export.Binary([])
+        for name, a in {"labels": np.zeros(4, np.uint16), "truth": u, "weights": np.ones(4), "box": np.ones(4), "v0": v0,
+                        "targets": np.array(targets), "expected_v": u}.items():
+            binary.add(name, a)
+        meta = binary.write(tmp_path / "f.bin")
+        if damage:
+            raw = bytearray((tmp_path / "f.bin").read_bytes())
+            raw[-1] ^= 1
+            (tmp_path / "f.bin").write_bytes(raw)
+        doc = {"mechanism": "projection", "n_regions": 1, "tolerance": 0.0, "bound": {"eps": 1.0, "tau": 1.0},
+               "binary": {"path": "f.bin", **meta}, "arrays": binary.entries}
+        (tmp_path / "f.json").write_text(json.dumps(doc), encoding="utf-8")
+        out = pl.run_runner(tmp_path)
+        assert len(out["results"]) + len(out["failures"]) == 1
+        return [f["error"] for f in out["failures"]]
+
+    assert errors() == []
+    assert "SHA-256" in errors(damage=True)[0]
+    assert "one functional per region" in errors(targets=((6.0, 0.0, 0.0),))[0]
+    assert "not finite" in errors(v0=np.array([0.0, np.nan, 2.0, 3.0]))[0]

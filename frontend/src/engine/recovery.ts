@@ -93,6 +93,7 @@ function solveRegion(inp: RecoveryInputs, idx: ArrayLike<number>): number {
 
 /** The recovery v = v0 + clip(lambda_k, -b, b), b the encoded half-width of each value's box. */
 export function projectK1(inp: RecoveryInputs): Projection {
+  if (inp.targets.length !== inp.nRegions) throw new Error(`${inp.targets.length} targets for ${inp.nRegions} regions: this projection solves one functional per region`);
   const { order, starts } = groupByRegion(inp.labels, inp.nRegions);
   const lambda = new Float64Array(inp.nRegions);
   for (let k = 0; k < inp.nRegions; k += 1) lambda[k] = solveRegion(inp, order.subarray(starts[k], starts[k + 1]));
@@ -118,7 +119,8 @@ export interface RecoveryCheck {
 
 /**
  * The checks of a recovered field: the pointwise bound against the truth and every region integral against tau. `regions` is
- * the number of regions, or an array with one entry per region.
+ * the number of regions, or an array with one entry per region. A value that is not a number breaks the bound: its error counts
+ * as infinite, and so does that of its region.
  */
 export function checkRecovery(
   v: ArrayLike<number>,
@@ -129,6 +131,7 @@ export function checkRecovery(
   regions: ArrayLike<number> | number,
   tau: number,
 ): RecoveryCheck {
+  if (v.length !== truth.length) throw new Error(`the field has ${v.length} values and its truth ${truth.length}`);
   const nRegions = typeof regions === 'number' ? regions : regions.length;
   const sumV = new Float64Array(nRegions);
   const sumU = new Float64Array(nRegions);
@@ -136,8 +139,8 @@ export function checkRecovery(
   let violatingValues = 0;
   for (let i = 0; i < v.length; i += 1) {
     const e = Math.abs(v[i] - truth[i]);
-    if (e > maxErr) maxErr = e;
-    if (e > eps) violatingValues += 1;
+    if (!(e <= maxErr)) maxErr = Number.isNaN(e) ? Infinity : e;
+    if (!(e <= eps)) violatingValues += 1;
     sumV[labels[i]] += weights[i] * v[i];
     sumU[labels[i]] += weights[i] * truth[i];
   }
@@ -145,8 +148,8 @@ export function checkRecovery(
   let violatingRegions = 0;
   for (let k = 0; k < nRegions; k += 1) {
     const e = Math.abs(sumV[k] - sumU[k]);
-    if (e > maxInt) maxInt = e;
-    if (e > tau) violatingRegions += 1;
+    if (!(e <= maxInt)) maxInt = Number.isNaN(e) ? Infinity : e;
+    if (!(e <= tau)) violatingRegions += 1;
   }
   return { maxErr, maxErrOverEps: maxErr / eps, maxIntErr: maxInt, integralErrOverTau: maxInt / tau, violatingValues, violatingRegions };
 }
