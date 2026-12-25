@@ -15,11 +15,11 @@ HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parent / "data-pipeline")]
 
 from pipeline.io import contract  # noqa: E402
-from results import figures, report  # noqa: E402
+from results import certified, figures, report, tessellation  # noqa: E402
 from results.sources import Missing, Sources  # noqa: E402
 
-# the manuscripts' outputs come with the second unit: one module each, added here
-DOCS = {"tesela-technical-report": report, "certified-conservative-recovery": None, "bound-targeted-tessellation": None}
+DOCS = {"tesela-technical-report": report, "certified-conservative-recovery": certified,
+        "bound-targeted-tessellation": tessellation}
 REPORT_DOC = "tesela-technical-report"
 
 
@@ -32,10 +32,8 @@ def target(folder: Path, name: str, kind: str) -> Path:
 def build(doc: str, src: Sources, out_root: Path, log=print) -> int:
     """Write the outputs of one document; return the number skipped."""
     module = DOCS[doc]
-    if module is None:
-        log(f"skipped {doc}: its outputs are not in this script yet")
-        return 1
     folder = out_root / doc / "generated"
+    src.generated = folder
     skipped = 0
     for name, kind, make in module.outputs(src):
         path = target(folder, name, kind)

@@ -19,7 +19,8 @@ def camel(identifier: str) -> str:
     return "".join(DIGITS[int(p)] if p.isdigit() else p[0].upper() + p[1:] for p in parts)
 
 
-def write(src: Sources) -> str:
+def write(src: Sources, extra: tuple[tuple[str, str, str], ...] | list = ()) -> str:
+    """``extra`` are a document's own numbers as ``(command, path and form, value)``."""
     out: dict[str, tuple[str, str]] = {}
 
     def add(name: str, path: str, value: str) -> None:
@@ -61,5 +62,7 @@ def write(src: Sources) -> str:
         where = f"criteria[id={k['id']}]"
         add(f"tslCriterion{camel(k['id'])}", f"{where}.measured.en | text", tables.esc(k["measured"]["en"]))
         add(f"tslCriterionMet{camel(k['id'])}", f"{where}.met | met", "met" if k["met"] else "not met")
+    for name, path, value in extra:
+        add(name, path, value)
     head = "% Written by manuscripts/build_results.py from the method matrix. Do not edit.\n"
     return head + "".join(f"% {path}\n\\newcommand{{\\{name}}}{{{value}}}\n" for name, (path, value) in out.items())

@@ -97,31 +97,65 @@ def tabular(spec: str, rows: list[list[str] | str], notes: tuple[str, ...] = ())
     return "\n".join(lines) + "\n"
 
 
+def interval_cell(found: dict, n: int, n_runs: int) -> str:
+    """A median and interval computed from records, in the words of a matrix cell: no interval for one field, a mark for
+    fields of one run."""
+    if n == 1:
+        return f"{fmt(found['median'])} (no interval)"
+    return f"{fmt(found['median'])} {interval(found)}" + (ONE_RUN_MARK if n_runs == 1 else "")
+
+
+def counts(entry: dict | None) -> str:
+    """The fields and independent runs behind a cell, a comparison or a row."""
+    return "" if entry is None else f"{entry['n']} ({entry['n_runs']})"
+
+
+def longtable(spec: str, parts: list[tuple[list[list[str]], list]], notes: tuple[str, ...] = ()) -> str:
+    """One ``longtable`` a part ``(head rows, body rows)``, each with its head repeated on every page. The first takes the
+    document's caption and label through ``\\tslcaption``; the others do not step the table counter."""
+    width = len(re.sub(r"p\{[^}]*\}", "p", spec))
+    out = []
+    for k, (head, body) in enumerate(parts):
+        top = [r"\toprule"] + [" & ".join(row) + r" \\" for row in head] + [r"\midrule"]
+        lines = [r"\addtocounter{table}{-1}"] if k else []
+        lines.append(rf"\begin{{longtable}}{{{spec}}}")
+        lines += ([r"\tslcaption \\"] if not k else []) + top + [r"\endfirsthead"] + top + [r"\endhead", r"\bottomrule",
+                                                                                   r"\endlastfoot"]
+        lines += [row if isinstance(row, str) else " & ".join(row) + r" \\" for row in body]
+        if k == len(parts) - 1:
+            lines += [rf"\multicolumn{{{width}}}{{l}}{{\footnotesize {note}}} \\" for note in notes]
+        lines.append(r"\end{longtable}")
+        out.append("\n".join(lines) + "\n")
+    return "".join(out)
+
+
 def methods_by_case(src: Sources, bound: str, key: str, cases: list[str] | None = None, per_panel: int = 4,
-                    cell_text=None) -> str:
-    """Rows of methods by columns of cases, in panels of ``per_panel`` cases inside one tabular."""
+                    cell_text=None, methods: list[str] | None = None, notes: tuple[str, ...] = ()) -> str:
+    """Rows of methods by columns of cases, one ``longtable`` a panel of ``per_panel`` cases."""
     cases = cases or src.cases
+    methods = list(src.methods) if methods is None else methods
     text = cell_text or (lambda case, method: rate_cell(src.cell(case, method, bound), key))
-    rows: list = []
+    parts = []
     marked = False
     for start in range(0, len(cases), per_panel):
         panel = cases[start:start + per_panel]
-        if rows:
-            rows.append(r"\midrule")
         pad = [""] * (per_panel - len(panel))
-        rows += [["Method"] + [case_counts(src, c) for c in panel] + pad, r"\midrule"]
-        for method in src.methods:
+        body = []
+        for method in methods:
             values = [text(c, method) for c in panel]
             marked = marked or any(ONE_RUN_MARK in v for v in values)
-            rows.append([esc(src.name(method))] + values + pad)
-    return tabular("l" + "r" * per_panel, rows, (ONE_RUN_NOTE,) if marked else ())
+            body.append([esc(src.name(method))] + values + pad)
+        parts.append(([["Method"] + [case_counts(src, c) for c in panel] + pad], body))
+    return longtable("l" + "r" * per_panel, parts, notes + ((ONE_RUN_NOTE,) if marked else ()))
 
 
-def platform_table(src: Sources, methods: list[str]) -> str:
+def platform_table(src: Sources, methods: list[str], decoded: bool = False) -> str:
     """The worst error over the pointwise bound and over the integral tolerance on each decoder platform, over every
     measured cell of each method."""
     head = ["Method", "Cells"] + [f"{p} {u}" for p in ("CPU", "CUDA", "browser")
                                   for u in (r"$\max|e|/\varepsilon$", r"integral$/\tau$")]
+    if decoded:
+        head += [f"{p} fields decoded" for p in ("CPU", "CUDA", "browser")]
     rows: list = [head, r"\midrule"]
     for method in methods:
         cells = [c for c in src.matrix["cells"] if c["method_id"] == method and c["status"] == "measured"]
@@ -135,5 +169,7 @@ def platform_table(src: Sources, methods: list[str]) -> str:
                 else:
                     gap = len(values) - len(have)
                     row.append(fmt(max(have)) + (f" ({gap} cells not measured)" if gap else ""))
+        if decoded:
+            row += [str(sum(c["n"] for c in cells if c["decoders"][p] is not None)) for p in PLATFORMS]
         rows.append(row)
-    return tabular("lr" + "r" * 6, rows)
+    return tabular("lr" + "r" * (9 if decoded else 6), rows)

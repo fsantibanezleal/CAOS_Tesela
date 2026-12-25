@@ -39,8 +39,13 @@ def case_label(case: str) -> str:
     return "era5 (measured, not counted)" if case == ERA5 else case
 
 
-def new(width: float = 6.0, height: float = 4.0, rows: int = 1, cols: int = 1):
-    fig, axes = plt.subplots(rows, cols, figsize=(width, height), squeeze=False, layout="constrained")
+REFERENCE_GREY = "#999999"
+PAGE_HEIGHT = 9.0  # inches, no figure is taller than the text of a page
+
+
+def new(width: float = 6.0, height: float = 4.0, rows: int = 1, cols: int = 1, sharex=False, sharey=False):
+    fig, axes = plt.subplots(rows, cols, figsize=(width, height), squeeze=False, layout="constrained", sharex=sharex,
+                             sharey=sharey)
     return fig, axes
 
 
@@ -53,6 +58,18 @@ def save(fig, path: Path) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(path, format="pdf", metadata={"CreationDate": None})
     plt.close(fig)
+
+
+def family_panels(src, methods: list[str], cols: int = 2, width: float = 6.5, row_height: float = 2.4):
+    """One small panel a method family of ``methods`` on shared axes: ``(figure, {family: axes})``."""
+    families = list(dict.fromkeys(src.methods[m]["family"] for m in methods))
+    rows = -(-len(families) // cols)
+    fig, axes = new(width, min(row_height * rows, PAGE_HEIGHT), rows, cols, sharex=True, sharey=True)
+    for ax in axes.flat[len(families):]:
+        ax.set_axis_off()
+    for ax, family in zip(axes.flat, families):
+        ax.set_title(f"{family} methods", fontsize=7)
+    return fig, dict(zip(families, axes.flat))
 
 
 def paired_distribution(ax, groups: list[str], series: list[tuple[str, dict[str, list[float]]]], ylabel: str,

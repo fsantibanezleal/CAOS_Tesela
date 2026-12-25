@@ -2,6 +2,7 @@
 provider tree is the same), from the two root variables and from the repository; no machine path is written here."""
 from __future__ import annotations
 
+import csv
 import importlib.util
 import re
 from functools import cached_property
@@ -9,10 +10,12 @@ from pathlib import Path
 from typing import Any
 
 import numpy as np
+from pipeline import methods as methods_mod
 from pipeline import roots
 from pipeline.io import contract, formats
 
 REPO = Path(__file__).resolve().parents[2]
+DATA = Path(__file__).resolve().parents[1] / "data"  # copies of the engine's measurements (data/README.md)
 ABLATION_BOUND = "e1e-3"
 ERA5 = "era5"
 
@@ -22,11 +25,11 @@ class Missing(Exception):
 
 
 class Sources:
-    def __init__(self, matrix_path: str | Path, catalog: str | Path | None = None) -> None:
+    def __init__(self, matrix_path: str | Path) -> None:
         self.matrix_path = Path(matrix_path).resolve()
         self.derived = self.matrix_path.parent
         self.base = self.derived.parent.parent  # the repository, or the fixture provider tree
-        self.catalog_path = Path(catalog) if catalog else REPO / "docs" / "contracts" / "catalog.md"
+        self.generated: Path | None = None  # the folder of the document being written
         self.matrix: dict = formats.read_json(self.matrix_path)
         contract.require(self.matrix, "method-matrix", self.matrix_path.name)
         self.cases = [c["case_id"] for c in self.matrix["cases"]]
@@ -46,6 +49,10 @@ class Sources:
 
     def name(self, method: str) -> str:
         return self.methods[method]["name"]["en"]
+
+    def label(self, method: str) -> str:
+        """The name of a row, also of one the matrix does not list (the tolerance sweep has some)."""
+        return self.name(method) if method in self.methods else methods_mod.get(method).name["en"]
 
     @property
     def main_bound(self) -> str:
@@ -153,15 +160,28 @@ class Sources:
             raise Missing("train log (tesela/train-log.jsonl under the models root)")
         return rows
 
-    # ---- the repository ---------------------------------------------------------------------------------------------------
+    # ---- the other documents ----------------------------------------------------------------------------------------------
 
-    def catalog_rows(self) -> list[dict]:
-        if not self.catalog_path.is_file():
-            raise Missing("contract catalog")
-        section = self.catalog_path.read_text(encoding="utf-8").split("## Contracts", 1)[1].split("\n## ", 1)[0]
-        lines = [ln.strip() for ln in section.splitlines() if ln.strip().startswith("|")]
-        head = [h.strip() for h in lines[0].strip("|").split("|")]
-        return [dict(zip(head, (v.strip() for v in ln.strip("|").split("|")))) for ln in lines[2:]]
+    def tolerance(self) -> dict:
+        return self._json(self.derived / "tolerance.json", "tolerance sweep", "tolerance-sweep")
+
+    def recovery(self, case: str, bound: str) -> dict:
+        return self._json(self.derived / case / bound / "recovery.json", f"recovery fixture of {case} at {bound}",
+                          "recovery-fixture")
+
+    def engine_data(self, name: str) -> list[dict]:
+        """The rows of a CSV file copied from the engine's repository."""
+        path = DATA / name
+        if not path.is_file():
+            raise Missing(f"engine measurements ({name} is absent from manuscripts/data)")
+        with path.open(encoding="utf-8", newline="") as stream:
+            return list(csv.DictReader(stream))
+
+    def contexts(self) -> dict:
+        path = (self.generated or Path()) / "contexts.json"
+        if not path.is_file():
+            raise Missing("contexts.json (write it with manuscripts/causal_contexts.py)")
+        return formats.read_json(path)
 
 
 class Bundle:

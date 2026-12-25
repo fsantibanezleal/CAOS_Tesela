@@ -17,15 +17,6 @@ SPECTRUM_METHODS = ("lorenzo", "sz3", "sperr", "certified", "tessellation")
 SPECTRUM_BAND = 0.01
 TESSELLATION_LIMIT = 0.90
 CLASSES, SET_FIELD = "lorenzo-classes", "set-field"
-# who reads each contract, after the boundaries of docs/contracts/catalog.md and the schema descriptions
-CONSUMERS = {
-    "source-manifest": "ingest", "split-manifest": "train, infer, evaluate", "field-record": "features, train, infer",
-    "description-container": "evaluate, export", "tokenizer": "infer", "result-record": "method matrix, documents",
-    "method-matrix": "web", "case-index": "web, API", "case-manifest": "web, API", "case-bundle": "web",
-    "recovery-fixture": "web recovery", "tolerance-sweep": "web, documents", "readiness": "web, API", "api": "web",
-}
-
-
 # ---- tables --------------------------------------------------------------------------------------------------------------
 
 def tab_cases(src: Sources) -> str:
@@ -42,19 +33,6 @@ def tab_cases(src: Sources) -> str:
                      tables.esc(f"{man['variable']['name']} ({man['variable']['unit']})"), tables.esc(domain["kind"]), shape,
                      f"{counts['train']}/{counts['val']}/{counts['test']}", str(counts["evaluate"]), tables.esc(mode)])
     return tables.tabular("lp{3.5cm}llllrrl", rows)
-
-
-def tab_contracts(src: Sources) -> str:
-    rows: list = [["Contract", "Version", "Producer", "Consumers", "When the input is missing"], r"\midrule"]
-    for row in src.catalog_rows():
-        cid = row["id"]
-        if cid not in CONSUMERS:
-            raise ValueError(f"contract {cid} has no consumer named in results/report.py")
-        behaviour = row["missing-data behavior"].replace("`", "").split("; ")[0]
-        producer = row["owner"].replace("data-pipeline/pipeline/", "")
-        rows.append([tables.esc(cid), tables.esc(row["version"]), tables.esc(producer), tables.esc(CONSUMERS[cid]),
-                     tables.esc(behaviour)])
-    return tables.tabular("llp{3cm}p{2.5cm}p{6cm}", rows)
 
 
 def codec_of(method_id: str, modules: dict[str, str]) -> str:
@@ -87,24 +65,8 @@ def tab_ladder(src: Sources) -> str:
     return tables.tabular("p{4cm}lp{6cm}l", rows)
 
 
-def tab_rate_main(src: Sources) -> str:
-    return tables.methods_by_case(src, src.main_bound, "bpv")
-
-
-def _other_bounds(src: Sources) -> list[str]:
-    others = [b for b in src.bounds if b != src.main_bound]
-    if not others:
-        raise Missing("matrix cells at the bounds other than " + src.main_bound)
-    return others
-
-
-def _stack(blocks: list[tuple[str, str]]) -> str:
-    """Several tabulars of one layout under one another, each after a line that names it."""
-    return "\n".join(rf"\textbf{{{name}}}\par" + "\n" + block + r"\medskip" + "\n" for name, block in blocks)
-
-
-def tab_rate_all(src: Sources) -> str:
-    return _stack([(f"Bits per value at {b}", tables.methods_by_case(src, b, "bpv")) for b in _other_bounds(src)])
+def tab_rate(src: Sources, bound: str) -> str:
+    return tables.methods_by_case(src, bound, "bpv")
 
 
 def _worst_over_bounds(src: Sources, case: str, method: str, key: str) -> tuple[list[dict], str | None]:
@@ -127,10 +89,9 @@ def tab_bound(src: Sources) -> str:
         value = f"{tables.fmt(max(c['max_err_over_eps'] for c in have))} ({out}/{constant})"
         return value + (f", some bounds {status}" if status else "")
 
-    body = tables.methods_by_case(src, src.main_bound, "max_err_over_eps", cell_text=text)
     note = ("Each cell: worst $\\max|e|/\\varepsilon$ over the bounds, then the units-gate counts "
             "(fields out of range / constant fields).")
-    return body + "\n\\par{\\footnotesize " + note + "}\n"
+    return tables.methods_by_case(src, src.main_bound, "max_err_over_eps", cell_text=text, notes=(note,))
 
 
 def tab_integrals(src: Sources) -> str:
@@ -141,17 +102,18 @@ def tab_integrals(src: Sources) -> str:
         value = tables.fmt(max(c["integral_err_over_tau"] for c in have))
         return value + (f", some bounds {status}" if status else "")
 
-    body = tables.methods_by_case(src, src.main_bound, "integral_err_over_tau", cell_text=text)
+    return tables.methods_by_case(src, src.main_bound, "integral_err_over_tau", cell_text=text,
+                                  notes=("Worst region integral error over $\\tau$ over the bounds.",))
 
-    def excess(case: str, method: str) -> str:
-        have, status = _worst_over_bounds(src, case, method, "max_err_over_eps")
+
+def tab_integrals_lsq(src: Sources) -> str:
+    def excess(case: str) -> str:
+        have, status = _worst_over_bounds(src, case, "lsq-projection", "max_err_over_eps")
         return tables.fmt(max(c["max_err_over_eps"] for c in have)) if have else (status or "not run")
 
-    lsq = "lsq-projection"
     rows: list = [["Least-squares projection", r"worst $\max|e|/\varepsilon$"], r"\midrule"]
-    rows += [[tables.esc(c), excess(c, lsq)] for c in src.cases]
-    return _stack([(r"Worst region integral error over $\tau$", body),
-                   ("Pointwise error of the least-squares projection over the bound", tables.tabular("lr", rows))])
+    rows += [[tables.esc(c), excess(c)] for c in src.cases]
+    return tables.tabular("lr", rows)
 
 
 def _spectrum_text(src: Sources, bound: str):
@@ -166,22 +128,13 @@ def _spectrum_text(src: Sources, bound: str):
     return text
 
 
-def _accuracy_blocks(src: Sources, bound: str) -> list[tuple[str, str]]:
-    return [(rf"Weighted relative $L_2$ error at {bound}", tables.methods_by_case(src, bound, "rel_l2_weighted")),
-            (f"Share of the wavenumbers kept within 1\\,\\% at {bound}",
-             tables.methods_by_case(src, bound, "spectrum_kept", cell_text=_spectrum_text(src, bound)))]
-
-
-def tab_accuracy(src: Sources) -> str:
-    return _stack(_accuracy_blocks(src, src.main_bound))
-
-
-def tab_accuracy_all(src: Sources) -> str:
-    blocks = [block for b in _other_bounds(src) for block in _accuracy_blocks(src, b)]
-    for b in src.bounds:
-        blocks.append((rf"Relative $L_2$ error at {b}", tables.methods_by_case(src, b, "rel_l2")))
-        blocks.append((f"PSNR in decibels at {b}", tables.methods_by_case(src, b, "psnr")))
-    return _stack(blocks)
+def tab_accuracy(src: Sources, measure: str, bound: str) -> str:
+    """One measure of accuracy at one bound: ``weighted``, ``spectrum``, ``relative`` or ``psnr``."""
+    if measure == "spectrum":
+        return tables.methods_by_case(src, bound, "spectrum_kept", cell_text=_spectrum_text(src, bound),
+                                      notes=("Share of the wavenumbers whose power stays within 1\\,\\% of the source.",))
+    key = {"weighted": "rel_l2_weighted", "relative": "rel_l2", "psnr": "psnr"}[measure]
+    return tables.methods_by_case(src, bound, key)
 
 
 def tab_criteria(src: Sources) -> str:
@@ -200,7 +153,7 @@ def tab_platforms(src: Sources) -> str:
     return tables.platform_table(src, present)
 
 
-def tab_timing(src: Sources) -> str:
+def _grids(src: Sources) -> list[str]:
     grids = []
     for case in src.cases:
         domain = src.manifest(case)["domain"]
@@ -208,14 +161,103 @@ def tab_timing(src: Sources) -> str:
             grids.append(case)
     if not grids:
         raise Missing("two-dimensional grid cases in the matrix")
+    return grids
 
-    def block(key: str) -> str:
-        return tables.methods_by_case(
-            src, src.main_bound, key, cases=grids,
-            cell_text=lambda c, m: tables.rate_cell(src.cell(c, m, src.main_bound), key, scale=1e-3))
 
-    return _stack([(f"Encode time in seconds at {src.main_bound}", block("encode_ms")),
-                   (f"Decode time in seconds at {src.main_bound}", block("decode_ms"))])
+def tab_timing(src: Sources, key: str) -> str:
+    bound = src.main_bound
+    note = f"{'Encode' if key == 'encode_ms' else 'Decode'} time in seconds."
+    return tables.methods_by_case(src, bound, key, cases=_grids(src), notes=(note,),
+                                  cell_text=lambda c, m: tables.rate_cell(src.cell(c, m, bound), key, scale=1e-3))
+
+
+# ---- the measurements the engine publishes -------------------------------------------------------------------------------
+
+PRECISION_FILE = "decoder_precision_0_01_005.csv"
+BUDGET_FILE = "running_budget_settings_0_01_004.csv"
+PRECISION_RUNS = (("single", "SSE4 processor", "SingleProcessor"), ("double", "SSE4 processor", "DoubleProcessor"),
+                  ("double", "graphics card", "DoubleCard"))
+
+
+def precision_summary(src: Sources) -> dict[str, dict]:
+    """Per learned codec (the set-field sizes as one): the descriptions, and per precision and device those that leave
+    the bound and the largest move of a decoded value over the range."""
+    out: dict[str, dict] = {}
+    for row in src.engine_data(PRECISION_FILE):
+        codec = "set-field" if row["codec"].startswith("set-field") else row["codec"]
+        entry = out.setdefault(codec, {"descriptions": set(), "integrals": False,
+                                       "runs": {r[2]: {"beyond": 0, "move": 0.0} for r in PRECISION_RUNS}})
+        entry["descriptions"].add((row["case"], row["codec"], row["field"], row["bound"]))
+        entry["integrals"] |= row["largest_integral_over_tolerance"] != ""
+        (run,) = [name for precision, decoder, name in PRECISION_RUNS
+                  if (precision, decoder) == (row["precision"], row["decoder"])]
+        entry["runs"][run]["beyond"] += float(row["largest_error_over_bound"]) > 1.0
+        entry["runs"][run]["move"] = max(entry["runs"][run]["move"], float(row["largest_move_over_range"]))
+    return out
+
+
+def tab_precision(src: Sources) -> str:
+    head = ["Codec", "Descriptions"] + [f"Beyond the bound, {x}" for x in ("single, SSE4", "double, SSE4", "double, card")]
+    head += [f"Largest move over the range, {x}" for x in ("single, SSE4", "double, SSE4", "double, card")]
+    rows: list = [head, r"\midrule"]
+    for codec, entry in precision_summary(src).items():
+        rows.append([tables.esc(codec), str(len(entry["descriptions"]))] + [str(entry["runs"][r[2]]["beyond"]) for r in PRECISION_RUNS]
+                    + [tables.fmt(entry["runs"][r[2]]["move"]) for r in PRECISION_RUNS])
+    return tables.tabular("lrrrrrrr", rows)
+
+
+def precision_numbers(src: Sources, keep=lambda codec, entry: True) -> list[tuple[str, str, str]]:
+    """The ``\\precision...`` commands of the codecs ``keep`` selects; none when the file is absent."""
+    try:
+        summary = precision_summary(src)
+    except Missing:
+        return []
+    out = []
+    for codec, entry in summary.items():
+        if not keep(codec, entry):
+            continue
+        tail, where = numbers.camel(codec), f"{PRECISION_FILE}[codec={codec}]"
+        out.append((f"precisionDescriptions{tail}", f"{where}.descriptions | count", str(len(entry["descriptions"]))))
+        for _, _, run in PRECISION_RUNS:
+            out.append((f"precisionBeyond{run}{tail}", f"{where}.{run}.beyond | count", str(entry["runs"][run]["beyond"])))
+            out.append((f"precisionMove{run}{tail}", f"{where}.{run}.move | value", tables.fmt(entry["runs"][run]["move"])))
+    return out
+
+
+def budget_summary(src: Sources) -> dict[str, dict]:
+    """Per level ratio of the running budget: the pairs of field and bound where the early share 2 writes fewer, equal and
+    more bits than 1; and at the early share 2 the pairs where the ratio writes the fewest bits or as many as the best of
+    the ratios, and the largest excess of its median bits of a case and bound over the least of the ratios' medians there."""
+    bits = {(r["level_base"], float(r["early_share"]), r["dataset"], r["eps_rel"], r["field"]): int(r["bits"])
+            for r in src.engine_data(BUDGET_FILE)}
+    levels = list(dict.fromkeys(k[0] for k in bits))
+    pairs = list(dict.fromkeys(k[2:] for k in bits))
+    groups = list(dict.fromkeys(k[2:4] for k in bits))
+    least = {p: min(bits[(x, 2.0, *p)] for x in levels) for p in pairs}
+    medians = {(level, g): float(np.median([bits[(level, 2.0, *p)] for p in pairs if p[:2] == g]))
+               for level in levels for g in groups}
+    out = {}
+    for level in levels:
+        diff = [bits[(level, 2.0, *p)] - bits[(level, 1.0, *p)] for p in pairs]
+        out[level] = {"fewer": sum(d < 0 for d in diff), "equal": sum(d == 0 for d in diff), "more": sum(d > 0 for d in diff),
+                      "best": sum(bits[(level, 2.0, *p)] == least[p] for p in pairs),
+                      "pairs": len(pairs),
+                      "excess": max(medians[(level, g)] / min(medians[(x, g)] for x in levels) for g in groups) - 1.0}
+    return out
+
+
+def tab_budget_settings(src: Sources) -> str:
+    rows: list = [["Level ratio", "Early share 2 fewer bits than 1", "equal", "more", "Best or tied",
+                   "Largest excess of the median over the best"], r"\midrule"]
+    for level, e in budget_summary(src).items():
+        rows.append([tables.esc(level), str(e["fewer"]), str(e["equal"]), str(e["more"]), str(e["best"]),
+                     tables.fmt(100 * e["excess"]) + r"\,\%"])
+    pairs = next(iter(budget_summary(src).values()))["pairs"]
+    return tables.tabular("lrrrrr", rows, (f"{pairs} pairs of a validation field and a bound; the last two columns at the early share 2.",))
+
+
+def report_numbers(src: Sources) -> str:
+    return numbers.write(src, precision_numbers(src))
 
 
 def tab_learned(src: Sources) -> str:
@@ -265,7 +307,8 @@ def tab_residual(src: Sources) -> str:
             rows.append([tables.esc(case), tables.esc(bound), f"{comparison['n']} ({comparison['n_runs']})", ratio] + extra)
     if len(rows) == 2:
         raise Missing("comparisons of lorenzo-classes with lorenzo in the matrix")
-    return tables.tabular("llllrrr", rows)
+    notes = (tables.ONE_RUN_NOTE,) if any(isinstance(r, list) and tables.ONE_RUN_MARK in r[3] for r in rows) else ()
+    return tables.tabular("llllrrr", rows, notes)
 
 
 # ---- figures -----------------------------------------------------------------------------------------------------------
@@ -311,52 +354,76 @@ def fig_fields(src: Sources):
     return fig
 
 
+REFERENCE = "lorenzo"
+
+
 def fig_rd(src: Sources, case: str):
     src.manifest(case)
-    fig, axes = figures.new(6.0, 5.0)
-    ax = axes[0, 0]
-    drawn = 0
-    for i, method in enumerate(src.methods):
-        points = [(src.bound_rel[b], src.cell(case, method, b)["bpv"]["median"]) for b in src.bounds
-                  if src.measured(case, method, b)]
-        if not points:
-            continue
-        label = src.name(method) + (" (era5, not counted)" if case == "era5" else "")
-        ax.plot(*zip(*sorted(points)), label=label, **figures.style(i))
-        drawn += 1
-    if not drawn:
+    points = {}
+    for method in src.methods:
+        own = sorted((src.bound_rel[b], src.cell(case, method, b)["bpv"]["median"]) for b in src.bounds
+                     if src.measured(case, method, b))
+        if own:
+            points[method] = own
+    if not points:
         raise Missing(f"measured cells of {case}")
-    ax.set_xscale("log")
-    figures.plain_log_y(ax)
-    ax.set_xlabel(f"{case}: pointwise bound over the value range (dimensionless)")
-    ax.set_ylabel("median rate (bits per value)")
-    fig.legend(loc="outside lower center", ncols=2, fontsize=5)
+    fig, panels = figures.family_panels(src, list(points))
+    order = list(src.methods)
+    for family, ax in panels.items():
+        if REFERENCE in points and src.methods[REFERENCE]["family"] != family:
+            ax.plot(*zip(*points[REFERENCE]), color=figures.REFERENCE_GREY, linewidth=1.5, label="_reference")
+        for method, own in points.items():
+            if src.methods[method]["family"] != family:
+                continue
+            style = figures.style(order.index(method))
+            label = src.name(method) + (" (era5, not counted)" if case == "era5" else "")
+            if method == REFERENCE:
+                style["color"] = figures.REFERENCE_GREY
+            ax.plot(*zip(*own), label=label, **style)
+        ax.set_xscale("log")
+        figures.plain_log_y(ax)
+        figures.legend(ax, fontsize=4)
+    fig.supxlabel(f"{case}: pointwise bound over the value range (dimensionless)", fontsize=8)
+    fig.supylabel("median rate (bits per value)", fontsize=8)
+    fig.axes[0].set_xlabel(f"{case}: pointwise bound over the value range", fontsize=5)
     return fig
 
 
 def fig_pareto(src: Sources):
     cases = src.focus(("trl2d", "darcy"))
     bound = src.main_bound
-    fig, axes = figures.new(6.5, 6.0, 1, len(cases))
-    handles: dict = {}
-    for ax, case in zip(axes.flat, cases):
-        for i, method in enumerate(src.methods):
-            if not src.measured(case, method, bound):
-                continue
-            cell = src.cell(case, method, bound)
-            (line,) = ax.plot([cell["integral_err_over_tau"]], [cell["bpv"]["median"]], label=src.name(method),
-                              **figures.style(i, line=False))
-            handles.setdefault(src.name(method), line)
-        ax.axvline(1.0, color="black", linestyle="--", linewidth=0.8, label="_tolerance")
-        ax.set_xscale("symlog", linthresh=0.1)
-        worst = max((line.get_xdata()[0] for line in ax.lines if not str(line.get_label()).startswith("_")), default=1.0)
-        ax.set_xlim(-0.02, 2.0 * max(1.0, worst))
-        figures.plain_log_y(ax)
-        ax.set_xlabel(f"{case} at {bound}: worst integral error over tolerance")
-        ax.set_ylabel("median rate (bits per value)")
-    if not handles:
+    methods = [m for m in src.methods if any(src.measured(c, m, bound) for c in cases)]
+    if not methods:
         raise Missing("measured cells for the rate against the integral error")
-    fig.legend(handles.values(), handles.keys(), loc="outside lower center", ncols=2, fontsize=5)
+    families = list(dict.fromkeys(src.methods[m]["family"] for m in methods))
+    fig, axes = figures.new(6.5, min(2.0 * len(families), figures.PAGE_HEIGHT), len(families), len(cases), sharex="col",
+                            sharey="col")
+    order = list(src.methods)
+    for col, case in enumerate(cases):
+        worst = max((src.cell(case, m, bound)["integral_err_over_tau"] for m in methods if src.measured(case, m, bound)),
+                    default=1.0)
+        for row, family in enumerate(families):
+            ax = axes[row, col]
+            for method in methods:
+                if not src.measured(case, method, bound):
+                    continue
+                own = src.methods[method]["family"] == family
+                if not own and method != REFERENCE:
+                    continue
+                cell = src.cell(case, method, bound)
+                style = figures.style(order.index(method), line=False)
+                if method == REFERENCE:
+                    style["color"] = figures.REFERENCE_GREY
+                ax.plot([cell["integral_err_over_tau"]], [cell["bpv"]["median"]],
+                        label=src.name(method) if own else "_reference", **style)
+            ax.axvline(1.0, color="black", linestyle="--", linewidth=0.8, label="_tolerance")
+            ax.set_xscale("symlog", linthresh=0.1)
+            ax.set_xlim(-0.02, 2.0 * max(1.0, worst))
+            figures.plain_log_y(ax)
+            ax.set_title(f"{case}: {family} methods", fontsize=6)
+            figures.legend(ax, fontsize=4)
+        axes[-1, col].set_xlabel(f"{case} at {bound}: worst integral error over tolerance", fontsize=6)
+    fig.supylabel("median rate (bits per value)", fontsize=8)
     return fig
 
 
@@ -496,12 +563,13 @@ def fig_prefix_tightness(src: Sources):
     return fig
 
 
-def fig_tess_ratio(src: Sources):
+def fig_tess_ratio(src: Sources, cases: list[str] | None = None):
     a, b = "tessellation", SET_FIELD
+    cases = cases or src.cases
     series, notes = [], []
     for i, bound in enumerate(src.bounds):
         values = {}
-        for g, case in enumerate(src.cases):
+        for g, case in enumerate(cases):
             comparison = src.comparison(case, bound, a, b)
             if comparison is None:
                 continue
@@ -513,7 +581,7 @@ def fig_tess_ratio(src: Sources):
         raise Missing("comparisons of the tessellation with the set-field tokenizer")
     fig, axes = figures.new(7.0, 3.8)
     ax = axes[0, 0]
-    figures.paired_distribution(ax, src.cases, series, "bits of the tessellation over set-field", "case",
+    figures.paired_distribution(ax, cases, series, "bits of the tessellation over set-field", "case",
                                 line=TESSELLATION_LIMIT)
     step = 0.8 / len(series)
     for g, i, top, p in notes:
@@ -589,19 +657,30 @@ def _rd(case: str):
     return lambda src: fig_rd(src, case)
 
 
+def _bound_output(make, *args):
+    return lambda src: make(src, *args)
+
+
 def outputs(src: Sources) -> list[tuple[str, str, object]]:
     """``(id, kind, function)`` of every output of the report."""
-    out: list[tuple[str, str, object]] = [("tab-cases", "table", tab_cases), ("tab-contracts", "table", tab_contracts),
-                                         ("tab-ladder", "table", tab_ladder),
-                                         ("tab-rate-e1e-3", "table", tab_rate_main),
-                                         ("tab-rate-all", "table", tab_rate_all), ("tab-bound", "table", tab_bound),
-                                         ("tab-integrals", "table", tab_integrals),
-                                         ("tab-accuracy", "table", tab_accuracy),
-                                         ("tab-accuracy-all", "table", tab_accuracy_all),
-                                         ("tab-criteria", "table", tab_criteria),
-                                         ("tab-platforms", "table", tab_platforms), ("tab-timing", "table", tab_timing),
-                                         ("tab-learned", "table", tab_learned), ("tab-residual", "table", tab_residual),
-                                         ("fig-fields", "figure", fig_fields)]
+    out: list[tuple[str, str, object]] = [("tab-cases", "table", tab_cases), ("tab-ladder", "table", tab_ladder)]
+    main = src.main_bound
+    for bound in [main] + [b for b in src.bounds if b != main]:
+        out.append((f"tab-rate-{bound}", "table", _bound_output(tab_rate, bound)))
+    out += [("tab-bound", "table", tab_bound), ("tab-integrals", "table", tab_integrals),
+            ("tab-integrals-lsq", "table", tab_integrals_lsq)]
+    for bound in [main] + [b for b in src.bounds if b != main]:
+        for measure in ("weighted", "spectrum"):
+            out.append((f"tab-accuracy-{measure}-{bound}", "table", _bound_output(tab_accuracy, measure, bound)))
+    for bound in src.bounds:
+        for measure in ("relative", "psnr"):
+            out.append((f"tab-accuracy-{measure}-{bound}", "table", _bound_output(tab_accuracy, measure, bound)))
+    out += [("tab-criteria", "table", tab_criteria), ("tab-platforms", "table", tab_platforms),
+            (f"tab-timing-encode-{main}", "table", _bound_output(tab_timing, "encode_ms")),
+            (f"tab-timing-decode-{main}", "table", _bound_output(tab_timing, "decode_ms")),
+            ("tab-learned", "table", tab_learned), ("tab-residual", "table", tab_residual),
+            ("tab-precision", "table", tab_precision), ("tab-budget-settings", "table", tab_budget_settings),
+            ("fig-fields", "figure", fig_fields)]
     for case in src.cases:
         try:
             flat = src.is_2d(case)
@@ -614,5 +693,5 @@ def outputs(src: Sources) -> list[tuple[str, str, object]]:
             ("fig-tess-tree", "figure", fig_tess_tree), ("fig-prefix-tightness", "figure", fig_prefix_tightness),
             ("fig-tess-ratio", "figure", fig_tess_ratio), ("fig-streams", "figure", fig_streams),
             ("fig-classes", "figure", fig_classes), ("fig-training", "figure", fig_training),
-            ("numbers", "numbers", numbers.write)]
+            ("numbers", "numbers", report_numbers)]
     return out
