@@ -431,7 +431,7 @@ export function CasesTable({ matrix, manifests }: { matrix: MethodMatrix; manife
                     t('manifest not available', 'manifiesto no disponible')
                   )}
                 </td>
-                <td className="caos-col-text">{c.publish === 'fields' ? t('fields and metrics', 'campos y métricas') : t('metrics only', 'sólo métricas')}</td>
+                <td className="caos-col-text">{c.publish === 'fields' ? t('fields and metrics', 'campos y métricas') : t('metrics only', 'solo métricas')}</td>
               </tr>
             );
           })}

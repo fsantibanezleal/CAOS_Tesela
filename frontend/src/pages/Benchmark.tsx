@@ -39,7 +39,7 @@ export function BenchmarkPage({ matrix, manifests, tolerance = { state: 'loading
       <DocSection title={{ en: 'Choose the bound', es: 'Elegir la cota' }} area="live" noRefsReason={NOTE}>
         <P
           en="Every table below shows one bound at a time, as a share of the value range of the case: the same fields are coded at three bounds, and the tolerance on every region integral scales with the bound. The choice only selects which cells of the matrix are read; nothing is computed in the browser on this page, and every number is the committed one."
-          es="Cada tabla de abajo muestra una cota a la vez, como fracción del rango de valores del caso: los mismos campos se codifican con tres cotas, y la tolerancia de cada integral de región escala con la cota. La elección sólo selecciona qué celdas de la matriz se leen; en esta página no se calcula nada en el navegador, y cada número es el versionado."
+          es="Cada tabla de abajo muestra una cota a la vez, como fracción del rango de valores del caso: los mismos campos se codifican con tres cotas, y la tolerancia de cada integral de región escala con la cota. La elección solo selecciona qué celdas de la matriz se leen; en esta página no se calcula nada en el navegador, y cada número es el versionado."
         />
         {m ? (
           <ChipGroup
@@ -96,7 +96,7 @@ export function BenchmarkPage({ matrix, manifests, tolerance = { state: 'loading
       <DocSection title={{ en: 'Where every case comes from', es: 'De dónde viene cada caso' }} area="provenance" noRefsReason={NOTE}>
         <P
           en="Each row is a case with its domain, the number of held-out fields behind its medians, its split, the source and the licence the source carries, and whether the site publishes its fields or only its metrics. A licence that asks for share-alike is marked. A case whose manifest is not available shows that, and the matrix columns stay."
-          es="Cada fila es un caso con su dominio, el número de campos reservados detrás de sus medianas, su partición, la fuente y la licencia que esa fuente lleva, y si el sitio publica sus campos o sólo sus métricas. Una licencia que pide compartir igual está marcada. Un caso cuyo manifiesto no está disponible lo muestra, y las columnas de la matriz se mantienen."
+          es="Cada fila es un caso con su dominio, el número de campos reservados detrás de sus medianas, su partición, la fuente y la licencia que esa fuente lleva, y si el sitio publica sus campos o solo sus métricas. Una licencia que pide compartir igual está marcada. Un caso cuyo manifiesto no está disponible lo muestra, y las columnas de la matriz se mantienen."
         />
         {body((x) => <CasesTable matrix={x} manifests={mf} />)}
         {manifests.state !== 'ready' && matrix.state === 'ready' && <Pending state={manifests} />}

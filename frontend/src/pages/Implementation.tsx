@@ -52,7 +52,7 @@ export function Architecture() {
           cols={4}
           label={{ en: 'The architecture of the build', es: 'La arquitectura de la versión' }}
           nodes={[
-            { id: 'data', col: 0, row: 0, title: { en: 'Published datasets', es: 'Conjuntos publicados' }, sub: { en: 'read-only sources', es: 'fuentes de sólo lectura' }, tone: 'plain' },
+            { id: 'data', col: 0, row: 0, title: { en: 'Published datasets', es: 'Conjuntos publicados' }, sub: { en: 'read-only sources', es: 'fuentes de solo lectura' }, tone: 'plain' },
             { id: 'pipe', col: 1, row: 0, title: { en: 'Offline pipeline', es: 'Pipeline fuera de línea' }, sub: { en: 'stages, checks, bake', es: 'etapas, verificaciones, compilación' } },
             { id: 'art', col: 2, row: 0, title: { en: 'Committed artifacts', es: 'Artefactos versionados' }, sub: { en: 'matrix, manifests, bundles', es: 'matriz, manifiestos, paquetes' }, tone: 'good' },
             { id: 'site', col: 3, row: 0, title: { en: 'Static site', es: 'Sitio estático' }, sub: { en: 'replay, no server', es: 'reproducción, sin servidor' } },
@@ -105,7 +105,7 @@ export function Engine() {
       />
       <Equation
         tex={tex`|u_i - \hat u_i| \;\le\; \varepsilon_q + \delta + \sigma \;=\; \varepsilon \quad (\text{offset}), \qquad |u_i - \hat u_i| \;\le\; \varepsilon_q + b + \delta + \sigma \;=\; \varepsilon \quad (\text{projection})`}
-        caption={t('The decomposition of the certified bound: ε_q is the bound of the base codec, δ the decoder tolerance, σ the rounding margin, b the half-width of the box that only the projection needs, and ε the bound the user chose.', 'La descomposición de la cota certificada: ε_q es la cota del códec base, δ la tolerancia del decodificador, σ el margen de redondeo, b el semiancho de la caja que sólo la proyección necesita y ε la cota elegida por el usuario.')}
+        caption={t('The decomposition of the certified bound: ε_q is the bound of the base codec, δ the decoder tolerance, σ the rounding margin, b the half-width of the box that only the projection needs, and ε the bound the user chose.', 'La descomposición de la cota certificada: ε_q es la cota del códec base, δ la tolerancia del decodificador, σ el margen de redondeo, b el semiancho de la caja que solo la proyección necesita y ε la cota elegida por el usuario.')}
       />
       <Callout variant="honest" title={t('What is claimed and what is not', 'Qué se afirma y qué no')}>
         {t('The bound is claimed for the decoder platforms that were measured, and a platform that has not been measured is listed as not claimed on the Benchmark page, in the verdict of its criterion.', 'La cota se afirma para las plataformas de decodificación que se midieron, y una plataforma que no se midió figura como no afirmada en la página Benchmark, en el veredicto de su criterio.')}
@@ -123,7 +123,7 @@ export function Lanes() {
       />
       <P
         en="The split has a purpose beyond honesty about provenance. The offline lane carries the measurements that need hours and a GPU, the replay lane carries what a static host can serve, and the live lane carries only what is cheap enough to run on a page and can be checked against the offline reference. A view never mixes lanes without saying so."
-        es="La división tiene un propósito más allá de la honestidad sobre la procedencia. El carril fuera de línea lleva las mediciones que requieren horas y una GPU, el de reproducción lleva lo que puede servir un anfitrión estático, y el en vivo lleva sólo lo bastante barato para correr en una página y que puede verificarse contra la referencia fuera de línea. Una vista nunca mezcla carriles sin decirlo."
+        es="La división tiene un propósito más allá de la honestidad sobre la procedencia. El carril fuera de línea lleva las mediciones que requieren horas y una GPU, el de reproducción lleva lo que puede servir un anfitrión estático, y el en vivo lleva solo lo bastante barato para correr en una página y que puede verificarse contra la referencia fuera de línea. Una vista nunca mezcla carriles sin decirlo."
       />
     </DocSection>
   );
@@ -204,7 +204,7 @@ export function Deployment() {
     <DocSection title={{ en: 'Deployment', es: 'Despliegue' }} area="deployment" noRefsReason={THIS}>
       <P
         en="The site is a static build on GitHub Pages: every artifact it reads is committed, there is no server and no secret, and the live lane runs in the browser on the published case bundles. A bundle is published only for a case whose licence allows it; a case that does not publishes its metrics and the site says so. Before a release the measured gate runs the pages in a real browser, at every size, theme and language, and a failure stops the deploy."
-        es="El sitio es una compilación estática en GitHub Pages: todo artefacto que lee está versionado, no hay servidor ni secreto, y el carril en vivo corre en el navegador sobre los paquetes de casos publicados. Un paquete se publica sólo para un caso cuya licencia lo permite; un caso que no lo permite publica sus métricas y el sitio lo dice. Antes de una versión, la verificación medida recorre las páginas en un navegador real, en cada tamaño, tema e idioma, y una falla detiene el despliegue."
+        es="El sitio es una compilación estática en GitHub Pages: todo artefacto que lee está versionado, no hay servidor ni secreto, y el carril en vivo corre en el navegador sobre los paquetes de casos publicados. Un paquete se publica solo para un caso cuya licencia lo permite; un caso que no lo permite publica sus métricas y el sitio lo dice. Antes de una versión, la verificación medida recorre las páginas en un navegador real, en cada tamaño, tema e idioma, y una falla detiene el despliegue."
       />
     </DocSection>
   );
