@@ -214,7 +214,7 @@ export function Story() {
       verb: { en: 'Measure the field', es: 'Medir el campo' },
       headline: { en: `${formatNumber(nums.nValues, 'en', { decimals: 0 })} values, each held within ${f(nums.eps)} ${unit}`, es: `${formatNumber(nums.nValues, 'es', { decimals: 0 })} valores, cada uno dentro de ${f(nums.eps)} ${unit}` },
       summary: { en: 'The field and the two promises made about it: a pointwise bound and a tolerance on every region integral.', es: 'El campo y las dos promesas sobre él: una cota puntual y una tolerancia en cada integral de región.' },
-      body: <p>{t('Values run from', 'Los valores van de')} <strong>{f(nums.range[0])}</strong> {t('to', 'a')} <strong>{f(nums.range[1])} {unit}</strong>. {t('The integral of the', 'La integral de la')} {m.variable.name} {t('over the largest region is', 'sobre la mayor región es')} <strong>{f(nums.largestIntegral)}</strong>.</p>,
+      body: <p>{t('Values run from', 'Los valores van de')} <strong>{f(nums.range[0])}</strong> {t('to', 'a')} <strong>{f(nums.range[1])} {unit}</strong>. {t('The largest region integral of the source, in size, is', 'La mayor integral de región de la fuente, en tamaño, es')} <strong>{f(nums.largestIntegral)}</strong>.</p>,
     },
     describe: {
       verb: { en: 'Describe it in bits', es: 'Describirlo en bits' },
@@ -234,7 +234,7 @@ export function Story() {
       summary: nums.offsetsPerRegion === null
         ? { en: 'The committed recovery is shown: the offsets of this bound are not in the build.', es: 'Se muestra la recuperación guardada: los desplazamientos de esta cota no están en el build.' }
         : { en: `One offset per region, taken among ${formatNumber(nums.offsetsPerRegion, 'en', { decimals: 0 })}, holds its integral; every value stays in its bound.`, es: `Un desplazamiento por región, tomado entre ${formatNumber(nums.offsetsPerRegion, 'es', { decimals: 0 })}, conserva su integral; cada valor queda dentro de su cota.` },
-      body: <p>{formatNumber(nums.nCertified, lang, { decimals: 0 })} {t('of', 'de')} {formatNumber(nums.nRegions, lang, { decimals: 0 })} {t('regions hold their integral within the tolerance.', 'regiones conservan su integral dentro de la tolerancia.')} {t('The integral of the', 'La integral de la')} {m.variable.name} {t('over the largest region is', 'sobre la mayor región es')} <strong>{f(nums.largestIntegral)}</strong>.</p>,
+      body: <p>{formatNumber(nums.nCertified, lang, { decimals: 0 })} {t('of', 'de')} {formatNumber(nums.nRegions, lang, { decimals: 0 })} {t('regions hold their integral within the tolerance.', 'regiones conservan su integral dentro de la tolerancia.')} {t('The largest region integral of the source, in size, is', 'La mayor integral de región de la fuente, en tamaño, es')} <strong>{f(nums.largestIntegral)}</strong>.</p>,
     },
     decide: {
       verb: { en: 'Decide', es: 'Decidir' },
