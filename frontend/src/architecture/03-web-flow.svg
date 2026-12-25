@@ -48,13 +48,13 @@
   <text class="sub l-es" x="492" y="115">la recuperación</text>
   <rect class="bx-a" x="710" y="60" width="170" height="110" rx="8"/>
   <text class="it l-en" x="722" y="82">Recovery</text>
-  <text class="sub l-en" x="722" y="101">projection with</text>
-  <text class="sub l-en" x="722" y="115">the box share the</text>
-  <text class="sub l-en" x="722" y="129">reader chooses</text>
+  <text class="sub l-en" x="722" y="101">one offset per</text>
+  <text class="sub l-en" x="722" y="115">region, at the</text>
+  <text class="sub l-en" x="722" y="129">chosen tolerance</text>
   <text class="it l-es" x="722" y="82">Recuperación</text>
-  <text class="sub l-es" x="722" y="101">proyección con la</text>
-  <text class="sub l-es" x="722" y="115">parte de caja que</text>
-  <text class="sub l-es" x="722" y="129">elige el lector</text>
+  <text class="sub l-es" x="722" y="101">un desplazamiento</text>
+  <text class="sub l-es" x="722" y="115">por región, a la</text>
+  <text class="sub l-es" x="722" y="129">tolerancia elegida</text>
   <rect class="bx" x="480" y="220" width="190" height="110" rx="8"/>
   <text class="it l-en" x="492" y="242">Recovery fixture</text>
   <text class="sub l-en" x="492" y="261">reference the port</text>

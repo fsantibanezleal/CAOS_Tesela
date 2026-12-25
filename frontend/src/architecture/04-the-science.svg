@@ -35,12 +35,12 @@
   <text class="sub l-es" x="32" y="132">de la cota</text>
   <rect class="bx-a" x="250" y="60" width="200" height="96" rx="8"/>
   <text class="it l-en" x="262" y="82">Mean-anchored base</text>
-  <text class="sub l-en" x="262" y="101">region means lead the</text>
-  <text class="sub l-en" x="262" y="115">stream</text>
+  <text class="sub l-en" x="262" y="101">region means lead,</text>
+  <text class="sub l-en" x="262" y="115">projection only</text>
   <text class="it l-es" x="262" y="82">Base anclada en la</text>
   <text class="it l-es" x="262" y="99">media</text>
-  <text class="sub l-es" x="262" y="118">las medias de región</text>
-  <text class="sub l-es" x="262" y="132">abren el flujo</text>
+  <text class="sub l-es" x="262" y="118">medias de región al</text>
+  <text class="sub l-es" x="262" y="132">frente, solo proyección</text>
   <rect class="bx-a" x="480" y="60" width="200" height="96" rx="8"/>
   <text class="it l-en" x="492" y="82">Bound-targeted</text>
   <text class="it l-en" x="492" y="99">tessellation</text>
@@ -59,11 +59,12 @@
   <text class="sub l-es" x="722" y="115">prefijos</text>
   <rect class="bx-a" x="250" y="206" width="200" height="96" rx="8"/>
   <text class="it l-en" x="262" y="228">Certified recovery</text>
-  <text class="sub l-en" x="262" y="247">box-constrained</text>
-  <text class="sub l-en" x="262" y="261">projection</text>
+  <text class="sub l-en" x="262" y="247">one quantizer offset</text>
+  <text class="sub l-en" x="262" y="261">per region</text>
   <text class="it l-es" x="262" y="228">Recuperación</text>
   <text class="it l-es" x="262" y="245">certificada</text>
-  <text class="sub l-es" x="262" y="264">proyección con caja</text>
+  <text class="sub l-es" x="262" y="264">un desplazamiento</text>
+  <text class="sub l-es" x="262" y="278">por región</text>
   <rect class="bx-g" x="480" y="206" width="200" height="96" rx="8"/>
   <text class="it l-en" x="492" y="228">Guarantees</text>
   <text class="sub l-en" x="492" y="247">pointwise bound and</text>
