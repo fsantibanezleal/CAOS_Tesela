@@ -3,3 +3,5 @@
   the reader is addressed as "tú" throughout.
 - The Darcy page says that its fixed source value and its single kind of permeability are what the case does not vary, and points to the column of the bits
   per value; the Hurricane Isabel page says that the zeros are the cells that the ground occupies.
+- The Spanish sentences that the pipeline writes into the matrix follow the same words: the browser is "navegador", the tighter bound "cota puntual más
+  estricta", and four method names changed.

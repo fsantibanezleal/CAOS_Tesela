@@ -307,7 +307,7 @@ def test_the_tessellation_ablations_set_the_encode_time_switches_over_the_same_m
     assert free.params == {**tess.params, "tree_guard": False, "residual_coding": "adaptive"} and tess.params["tree_guard"] is True
     assert fixed.params["residual_coding"] == levels.params["residual_coding"] == "adaptive"
     assert methods.get("tessellation-no-guard").name["es"] and methods.get("certified-offsets-none").name == {
-        "en": "Certified recovery by projection without grid offsets", "es": "Recuperación certificada por proyección sin desplazamientos de rejilla"}
+        "en": "Certified recovery by projection without grid offsets", "es": "Recuperación certificada por proyección sin desplazamientos de grilla"}
     assert "the middle of the four" not in methods.get("certified-beta-fixed").reference["text"]
     assert "one of the six" in methods.get("certified-beta-fixed").reference["text"]
 

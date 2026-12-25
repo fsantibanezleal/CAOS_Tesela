@@ -56,7 +56,7 @@ def test_a_missing_entry_makes_the_row_not_measured_with_the_reason_to_run_selec
     for sel_case in (None, {"rows": {}}, elsewhere):  # a value chosen at another bound is not one for this
         with pytest.raises(selection.NotMeasured) as exc:
             selection.params_of(sel_case, row, TAG)
-        assert exc.value.reason == {"en": "no validated parameters; run `select`", "es": "sin parámetros validados; ejecute `select`"}
+        assert exc.value.reason == {"en": "no validated parameters; run `select`", "es": "sin parámetros validados; ejecuta `select`"}
     none_chosen = {"rows": {"legendre": {TAG: {"chosen": None, "reason": "every candidate failed; the first: boom", "candidates": []}}}}
     with pytest.raises(selection.NotMeasured, match="boom"):
         selection.params_of(none_chosen, row, TAG)

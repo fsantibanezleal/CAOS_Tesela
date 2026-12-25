@@ -73,6 +73,7 @@ PROJECTION_ABLATIONS = ("certified-beta-fixed", "certified-anchor-none", "certif
 SET_FIELD = methods_mod.SET_FIELD
 PLATFORMS = ("cpu", "cuda", "browser")
 PLATFORM_NAMES = {"cpu": "CPU", "cuda": "CUDA", "browser": "browser"}
+PLATFORM_NAMES_ES = {**PLATFORM_NAMES, "browser": "navegador"}
 OVERHEAD_LIMIT = 1.05          # the certified rate may exceed Lorenzo's by at most 5%
 TIGHTENED_LIMIT = 0.70         # and must be at least 30% below the tightened pointwise bound's
 COUNTED = ("trl2d", "darcy", "swe", "diffreact", "cavity", "airfrans")  # the cases the tessellation criteria count; era5 is reported
@@ -339,12 +340,12 @@ def _platform_sentence(plat: dict[str, tuple[float | None, int]], n_cells: int, 
     en, es = [], []
     for p in only:
         worst, missing = plat[p]
-        name = PLATFORM_NAMES[p]
+        name, name_es = PLATFORM_NAMES[p], PLATFORM_NAMES_ES[p]
         if worst is None:
             en.append(f"{name} not measured on {missing} of {n_cells} cells")
-            es.append(f"{name} sin medir en {missing} de {n_cells} celdas")
+            es.append(f"{name_es} sin medir en {missing} de {n_cells} celdas")
         else:
-            s = say("{name} {w} {unit}", "{name} {w} {unit}", name=name, w=float(worst), unit=unit)
+            s = say("{name} {w} {unit}", "{name_es} {w} {unit}", name=name, name_es=name_es, w=float(worst), unit=unit)
             miss_en = f" (not measured on {missing} of {n_cells} cells)" if missing else ""
             miss_es = f" (sin medir en {missing} de {n_cells} celdas)" if missing else ""
             en.append(s["en"] + miss_en)
@@ -397,7 +398,7 @@ def _recovery_over_base(cells: list[dict], comparisons: list[dict], method_id: s
     n = len(measured)
     b = _platform_sentence(bound, n, "eps")
     i = _platform_sentence(integral, n, "tau")
-    r = say("median rate {r} times {label} over {k} comparisons", "razón mediana de tasa {r} veces {label_es} en {k} comparaciones",
+    r = say("median rate {r} times {label} over {k} comparisons", "razón mediana de tasa sobre {label_es}: {r}, en {k} comparaciones",
             r=over, label=label, label_es=label_es, k=len(ratios)) if ratios else \
         say("no rate comparison with {label}", "sin comparación de tasa con {label_es}", label=label, label_es=label_es)
     sentence = {"en": f"Bound: {b['en']}. Integrals: {i['en']}. {r['en'][0].upper() + r['en'][1:]}.",
@@ -942,8 +943,8 @@ def criteria(cells: list[dict], comparisons: list[dict], bounds: list[str] | Non
     out.append(_rate_limit(
         cells, comparisons, "certified-rate-vs-tightened", "tightened-bound", TIGHTENED_LIMIT,
         say("On every case and bound, the median rate of the certified recovery is at least {pc}% below the tightened pointwise bound's.",
-            "En cada caso y cota, la tasa mediana de la recuperación certificada es al menos {pc}% menor que la de la cota puntual ajustada.",
-            pc=float(round((1.0 - TIGHTENED_LIMIT) * 100.0, 6))), "the tightened pointwise bound", "la cota puntual ajustada"))
+            "En cada caso y cota, la tasa mediana de la recuperación certificada es al menos {pc}% menor que la de la cota puntual más estricta.",
+            pc=float(round((1.0 - TIGHTENED_LIMIT) * 100.0, 6))), "the tightened pointwise bound", "la cota puntual más estricta"))
     out.append(_recovery_over_base(
         cells, comparisons, PROJECTION, "lorenzo", "certified-projection-recovery", "the Lorenzo predictor", "el predictor de Lorenzo",
         text("The certified recovery by projection keeps the pointwise bound and every region integral on every platform measured.",

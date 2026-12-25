@@ -105,6 +105,7 @@ def test_a_platform_not_measured_on_some_cells_is_not_met_and_the_count_is_state
     assert crit["certified-bound-browser"]["met"] is False
     assert "1 of 21 cells" in crit["certified-bound-browser"]["measured"]["en"]
     assert "1 de 21 celdas" in crit["certified-bound-browser"]["measured"]["es"]
+    assert "navegador" in crit["certified-bound-browser"]["measured"]["es"] and "browser" not in crit["certified-bound-browser"]["measured"]["es"]
     assert crit["certified-bound-cuda"]["met"] is True and crit["certified-bound-cpu"]["met"] is True
     assert crit["certified-integrals"]["met"] is True, "the integrals were measured on every platform"
 

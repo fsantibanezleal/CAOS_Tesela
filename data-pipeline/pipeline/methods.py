@@ -297,7 +297,7 @@ _ROWS = (
                   "neural audio codec. arXiv:2107.03312; finite scalar quantization per level: Mentzer et al. (2023), "
                   "arXiv:2309.15505. Error-bounded residual.", None, "https://arxiv.org/abs/2107.03312")),
     _learned("ae-predictor", "Autoencoder prediction with an error-bounded quantizer",
-             "Predicción por autocodificador con cuantizador acotado",
+             "Predicción por autocodificador con cuantizador de error acotado",
              _ref("Liu et al. (2021). Exploring autoencoder-based error-bounded compression for scientific data (AE-SZ). "
                   "arXiv:2105.11730. An autoencoder prediction inside the linear-scale error-bounded quantizer.", None,
                   "https://arxiv.org/abs/2105.11730")),
@@ -327,7 +327,7 @@ _ROWS = (
                 "conservation laws (ProbConserv). ICML. arXiv:2302.11002. Equality-constrained least-squares "
                 "correction in closed form.", None, "https://arxiv.org/abs/2302.11002"),
            True, False, _GRIDS, _conserving("lsq-projection"), integral_guaranteed=True),
-    Method("tightened-bound", _name("Tightened pointwise bound", "Cota puntual ajustada"), "constraint",
+    Method("tightened-bound", _name("Tightened pointwise bound", "Cota puntual más estricta"), "constraint",
            _own("the base codec at the pointwise bound that makes every region integral fall within its tolerance, with no "
                 "side stream."),
            True, True, _GRIDS, _conserving("tightened-bound"), integral_guaranteed=True),
@@ -403,7 +403,7 @@ _ROWS = (
                                                "Tokenizador de campos por conjuntos codificado por regiones"), "learned",
            _SET_FIELD_REF, False, True, _FIELD2D, _set_field_classes, dims=DIMS_2D, learned=True, tuned=SET_FIELD,
            release=SET_FIELD, only_bounds=(ABLATION_BOUND,)),
-    Method("certified-beta-fixed", _ablation_name("Certified recovery by projection with a fixed share", "Recuperación certificada por proyección con participación fija"),
+    Method("certified-beta-fixed", _ablation_name("Certified recovery by projection with a fixed share", "Recuperación certificada por proyección con fracción fija"),
            "certified", _own(f"{_CERT_ABLATION[:-1]}: the share of the bound left to the projection fixed at 0.05, one of the six the "
                              "automatic choice tries (0.02 to 0.16)."),
            True, True, _GRIDS, _certified_over("lorenzo", "projection", beta=0.05), integral_guaranteed=True, only_bounds=(ABLATION_BOUND,)),
@@ -414,7 +414,7 @@ _ROWS = (
            "certified", _own(f"{_CERT_ABLATION[:-1]}: the region means always transmitted as an anchor."),
            True, True, _GRIDS, _certified_over("lorenzo", "projection", anchor="means"), integral_guaranteed=True, only_bounds=(ABLATION_BOUND,)),
     Method("certified-offsets-none", _ablation_name("Certified recovery by projection without grid offsets",
-                                                    "Recuperación certificada por proyección sin desplazamientos de rejilla"),
+                                                    "Recuperación certificada por proyección sin desplazamientos de grilla"),
            "certified", _own(f"{_CERT_ABLATION[:-1]}: the ablation of the per-region grid offsets, one value grid for the whole "
                              "field (offsets fixed at 1)."),
            True, True, _GRIDS, _certified_over("lorenzo", "projection", offsets=1), integral_guaranteed=True, only_bounds=(ABLATION_BOUND,)),

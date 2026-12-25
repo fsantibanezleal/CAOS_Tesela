@@ -48,11 +48,11 @@ VQ_PATCHES = (4, 8, 16)
 VQ_BITS = (6, 8, 10, 12)
 VALUE_ORDERS = ("morton", "stored")  # the order in which the values of a mesh reach SZ3 and ZFP, which take one dimension
 MIN_GPU_BYTES = int(1.5 * 2 ** 30)
-NO_PARAMS = {"en": "no validated parameters; run `select`", "es": "sin parámetros validados; ejecute `select`"}
+NO_PARAMS = {"en": "no validated parameters; run `select`", "es": "sin parámetros validados; ejecuta `select`"}
 STALE_PARAMS = {"en": "the validated parameters were chosen on another split; run `select`",
-                "es": "los parámetros validados se eligieron con otra partición; ejecute `select`"}
+                "es": "los parámetros validados se eligieron con otra partición; ejecuta `select`"}
 OLD_PARAMS = {"en": "the validated parameters were measured with another engine version or among other candidates; run `select`",
-              "es": "los parámetros validados se midieron con otra versión del motor o entre otros candidatos; ejecute `select`"}
+              "es": "los parámetros validados se midieron con otra versión del motor o entre otros candidatos; ejecuta `select`"}
 
 
 class NotMeasured(Exception):
@@ -67,7 +67,7 @@ class NotMeasured(Exception):
 
 _ES: list[tuple[re.Pattern, str]] = [
     (re.compile(r"^The checkpoint manifest (.+) is absent from the manifests of (.+), so no released (.+) model exists\.$"),
-     r"El manifiesto de punto de control \1 no está entre los manifiestos de \2, así que no existe un modelo \3 liberado."),
+     r"El manifiesto de punto de control \1 no está entre los manifiestos de \2, así que no hay un modelo \3 publicado."),
     (re.compile(r"^The checkpoint manifest (.+) is not valid: (.+)\.$"),
      r"El manifiesto de punto de control \1 no es válido: \2."),
     (re.compile(r"^The checkpoint manifest (.+) is for case (.+) and key (.+), not for case (.+) and key (.+)\.$"),
@@ -77,7 +77,7 @@ _ES: list[tuple[re.Pattern, str]] = [
     (re.compile(r"^The checkpoint manifest (.+) was trained on another split: its split_sha256 differs from the committed split "
                 r"manifest\.$"),
      r"El manifiesto de punto de control \1 se entrenó con otra partición: su split_sha256 difiere del manifiesto de "
-     r"partición confirmado."),
+     r"partición versionado."),
     (re.compile(r"^The checkpoint manifest (.+) was written by teselado (.+) and the installed engine is (.+)\.$"),
      r"El manifiesto de punto de control \1 lo escribió teselado \2 y el motor instalado es \3."),
     (re.compile(r"^The weights file (.+) named by (.+) is absent from the models root\.$"),
