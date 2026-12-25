@@ -213,9 +213,81 @@
   },
   {
    "file": "data-pipeline/pipeline/fixtures.py",
+   "scope": "projection_fields",
+   "value": "-85.0",
+   "justification": "southernmost latitude of the synthetic sphere (degrees; the poles are left out because their weight is zero)"
+  },
+  {
+   "file": "data-pipeline/pipeline/fixtures.py",
+   "scope": "projection_fields",
+   "value": "0.0",
+   "justification": "lower edge of the unit square the synthetic points are drawn in (length, unit square)"
+  },
+  {
+   "file": "data-pipeline/pipeline/fixtures.py",
+   "scope": "projection_fields",
+   "value": "0.02",
+   "justification": "standard deviation of the seeded noise of the synthetic fields (field units; the smooth part has amplitude about 1)"
+  },
+  {
+   "file": "data-pipeline/pipeline/fixtures.py",
+   "scope": "projection_fields",
+   "value": "0.5",
+   "justification": "least integral weight of a synthetic point (area, arbitrary units; a synthetic cloud with no physical size)"
+  },
+  {
+   "file": "data-pipeline/pipeline/fixtures.py",
+   "scope": "projection_fields",
+   "value": "1.0",
+   "justification": "upper edge of the unit square the synthetic points are drawn in (length, unit square)"
+  },
+  {
+   "file": "data-pipeline/pipeline/fixtures.py",
+   "scope": "projection_fields",
+   "value": "2.0",
+   "justification": "greatest integral weight of a synthetic point (area, arbitrary units; a synthetic cloud with no physical size)"
+  },
+  {
+   "file": "data-pipeline/pipeline/fixtures.py",
+   "scope": "projection_fields",
+   "value": "10.0",
+   "justification": "longitude spacing of the synthetic sphere (degrees; 36 columns close the circle)"
+  },
+  {
+   "file": "data-pipeline/pipeline/fixtures.py",
+   "scope": "projection_fields",
+   "value": "85.0",
+   "justification": "northernmost latitude of the synthetic sphere (degrees; the poles are left out because their weight is zero)"
+  },
+  {
+   "file": "data-pipeline/pipeline/fixtures.py",
    "scope": "sandbox",
    "value": "1.0",
    "justification": "grid spacing of the fixture case in index units (length, index units; a synthetic field with no physical size)"
+  },
+  {
+   "file": "data-pipeline/pipeline/fixtures.py",
+   "scope": "write_projection_fixtures",
+   "value": "0.0001",
+   "justification": "relative pointwise bound of the projection fixtures at e1e-4 (dimensionless fraction of the range)"
+  },
+  {
+   "file": "data-pipeline/pipeline/fixtures.py",
+   "scope": "write_projection_fixtures",
+   "value": "0.001",
+   "justification": "numerical margin of the bound as a share of eps, delta over eps (dimensionless)"
+  },
+  {
+   "file": "data-pipeline/pipeline/fixtures.py",
+   "scope": "write_projection_fixtures",
+   "value": "0.01",
+   "justification": "relative pointwise bound of the projection fixtures at e1e-2 (dimensionless fraction of the range)"
+  },
+  {
+   "file": "data-pipeline/pipeline/fixtures.py",
+   "scope": "write_projection_fixtures",
+   "value": "0.2",
+   "justification": "share of eps the projection may move a value by, beta of the certified recovery (dimensionless)"
   },
   {
    "file": "data-pipeline/pipeline/methods.py",

@@ -145,6 +145,14 @@ describe('numbers are read, not typed', () => {
     const out = section('darcy', 'variants', 'en');
     expect(textOf(out)).toContain(String(Number(cell.bpv!.median.toPrecision(4))));
   });
+
+  it('a value over its limit is printed over it, in the table of the bounds', () => {
+    const cells = matrix.cells.map((c) => (c.case_id === 'darcy' && c.method_id === 'certified' ? { ...c, max_err_over_eps: 1.00004, integral_err_over_tau: 1.000002 } : c));
+    const over = state({ state: 'ready', data: { ...matrix, cells } });
+    expect(section('darcy', 'variants', 'en', manifest('darcy'), over)).toContain('1.00004');
+    expect(section('darcy', 'variants', 'en', manifest('darcy'), over)).toContain('1.000002');
+    expect(section('darcy', 'variants', 'es', manifest('darcy'), over)).toContain('1,000002');
+  });
 });
 
 describe('a case whose data is missing', () => {

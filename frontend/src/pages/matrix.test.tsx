@@ -2,7 +2,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { renderToString } from 'react-dom/server';
 import { setTestLang, shellWithLang } from '../test-lang';
 import type { CaseManifest, MatrixCell, MethodMatrix } from '../lib/contract.types';
-import { MethodsByCases, RateAgainstBound, RateCard, limitText, ratioToReference } from './matrix';
+import { limitText } from '../lib/limit-text';
+import { MethodsByCases, RateAgainstBound, RateCard, ratioToReference } from './matrix';
 
 vi.mock('@fasl-work/caos-app-shell', async (orig) => shellWithLang(orig as never));
 const strip = (html: string) => html.replace(/<!-- -->/g, '').replace(/<[^>]+>/g, ' ').replace(/&#x27;/g, "'").replace(/&[a-z#0-9]+;/g, ' ');

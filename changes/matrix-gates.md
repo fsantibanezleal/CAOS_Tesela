@@ -21,3 +21,6 @@
 - The method gates require a criterion to be met only where it is a guarantee (the bound, the integrals, lossless recovery, prefixes,
   never longer than the predictor). The other criteria are declared as reported: the matrix must state them, and no page or document
   may claim one that is missed. A test fails for a criterion in neither list.
+- The Spanish sentences of the criteria count the cells that are missing in Spanish, and the case pages print a value over its limit
+  with enough digits to be read as over it.
+- Every constant of the projection fixtures names its quantity in the unit baseline.

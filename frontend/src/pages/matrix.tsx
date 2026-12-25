@@ -7,6 +7,7 @@ import { UPlotChart, type ChartSeries } from '@fasl-work/caos-app-shell/chart';
 import { useState } from 'react';
 import { loadIndex, loadManifest, loadMatrix, useArtifact, type Loaded } from '../api/artifacts';
 import { P, useT } from '../content/bi';
+import { limitText } from '../lib/limit-text';
 import type { CaseIndex, CaseManifest, MatrixCell, MatrixMethod, MethodMatrix, Text, ToleranceSweep } from '../lib/contract.types';
 import { Axis, Marker, METHOD_TOKENS, axisTicks, makeScale, paddedDomain } from '../workbench/svgplot';
 
@@ -67,16 +68,6 @@ export function ratioToReference(matrix: MethodMatrix, methodId: string, bound: 
   });
   const m = median(xs);
   return m === null ? null : { value: m, cases: xs.length };
-}
-
-/** A ratio to a limit of one, to three digits, or to as many as it takes for a value above the limit to print above it. */
-export function limitText(v: number, lang: Lang): string {
-  const at = (digits: number) => formatNumber(v, lang, { digits });
-  if (v <= 1) return at(3);
-  const one = formatNumber(1, lang, { digits: 3 });
-  let digits = 3;
-  while (digits < 17 && at(digits) === one) digits += 1;
-  return at(digits);
 }
 
 export function Pending({ state, wait }: { state: Loaded<unknown>; wait?: string }) {

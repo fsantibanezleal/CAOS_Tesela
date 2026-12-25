@@ -266,6 +266,23 @@ def test_a_row_with_a_failed_or_unmeasured_cell_does_not_meet_its_bound_criterio
     assert crit["lorenzo-bound-holds"]["met"] is False and "1 not measured" in crit["lorenzo-bound-holds"]["measured"]["en"]
 
 
+def test_the_cells_that_are_not_measured_are_counted_in_the_words_of_each_language() -> None:
+    w = full_world(violations=1)
+    cells, comparisons = w.build()
+    absent = {"en": "no model", "es": "sin modelo"}
+    for method in sorted({c["method_id"] for c in cells}):
+        cells.append(export.not_measured_cell("trl2d", method, "e1e-5", absent))
+        cells += [dict(export.not_measured_cell("darcy", method, tag, absent), status="failed") for tag in ("e1e-5", "e1e-6")]
+    crit = [c for c in export.criteria(cells, comparisons) if "not measured" in c["measured"]["en"]]
+    assert len(crit) > 10
+    for c in crit:
+        en, es = c["measured"]["en"], c["measured"]["es"]
+        assert not re.search(r"not measured|failed|[Cc]ells", es), (c["id"], es)
+        assert "sin medir" in es and ("fallida" in es) == ("failed" in en), (c["id"], es)
+    lorenzo = next(c for c in crit if c["id"] == "lorenzo-bound-holds")["measured"]
+    assert "2 failed, 1 not measured" in lorenzo["en"] and "2 fallidas, 1 sin medir" in lorenzo["es"]
+
+
 def test_the_residual_prefixes_must_all_decode_and_the_codebook_use_is_reported() -> None:
     w = Planted()
     w.put("trl2d", "rfsq", "e1e-3", [rec("trl2d", "rfsq", i, 700, prefixes=[prefix(0, tightness=None), prefix(1, tightness=None)]) for i in range(N)])

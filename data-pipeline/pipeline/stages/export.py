@@ -303,8 +303,13 @@ def _cells_of(cells: list[dict], method_id: str) -> tuple[list[dict], dict[str, 
     return measured, {"failed": sum(c["status"] == "failed" for c in mine), "not measured": sum(c["status"] == "not-measured" for c in mine)}
 
 
-def _gaps(gaps: dict[str, int]) -> str:
-    return ", ".join(f"{n} {k}" for k, n in gaps.items() if n)
+GAP_WORDS = {"failed": {"en": ("failed", "failed"), "es": ("fallida", "fallidas")},
+             "not measured": {"en": ("not measured", "not measured"), "es": ("sin medir", "sin medir")}}
+
+
+def _gaps(gaps: dict[str, int], lang: str = "en") -> str:
+    """The counts of the cells that are not measured, by kind, in the language of the sentence they close."""
+    return ", ".join(f"{n} {GAP_WORDS[k][lang][n != 1]}" for k, n in gaps.items() if n)
 
 
 def _absent(cid: str, method_id: str, statement: dict, what: str) -> dict:
@@ -362,7 +367,7 @@ def _certified_guarantee(cells: list[dict], cid: str, method_id: str, platform: 
         sent = _platform_sentence(plat, len(measured), "tau")
         met = all(plat[p][0] is not None and plat[p][1] == 0 and plat[p][0] <= 1.0 for p in PLATFORMS) and not any(gaps.values())
     if any(gaps.values()):
-        sent = {"en": f"{sent['en']}; cells {_gaps(gaps)}", "es": f"{sent['es']}; celdas {_gaps(gaps)}"}
+        sent = {"en": f"{sent['en']}; cells {_gaps(gaps)}", "es": f"{sent['es']}; celdas {_gaps(gaps, 'es')}"}
     return {"id": cid, "method_id": method_id, "statement": statement, "measured": sent, "met": met}
 
 
@@ -398,7 +403,7 @@ def _recovery_over_base(cells: list[dict], comparisons: list[dict], method_id: s
     sentence = {"en": f"Bound: {b['en']}. Integrals: {i['en']}. {r['en'][0].upper() + r['en'][1:]}.",
                 "es": f"Cota: {b['es']}. Integrales: {i['es']}. {r['es'][0].upper() + r['es'][1:]}."}
     if any(gaps.values()):
-        sentence = {"en": f"{sentence['en']} Cells {_gaps(gaps)}.", "es": f"{sentence['es']} Celdas {_gaps(gaps)}."}
+        sentence = {"en": f"{sentence['en']} Cells {_gaps(gaps)}.", "es": f"{sentence['es']} Celdas {_gaps(gaps, 'es')}."}
     return {"id": cid, "method_id": method_id, "statement": statement, "measured": sentence, "met": ok}
 
 
@@ -427,9 +432,9 @@ def _rate_limit(cells: list[dict], comparisons: list[dict], cid: str, other: str
     for mid in (CERTIFIED, other):
         for kind, n in _cells_of(cells, mid)[1].items():
             gaps[kind] = gaps.get(kind, 0) + n
-    tail = f"; cells {_gaps(gaps)}" if any(gaps.values()) else ""
+    tail = {"en": f"; cells {_gaps(gaps)}", "es": f"; celdas {_gaps(gaps, 'es')}"} if any(gaps.values()) else {"en": "", "es": ""}
     return {"id": cid, "method_id": CERTIFIED, "statement": statement,
-            "measured": {"en": f"{sentence['en']}{tail}.", "es": f"{sentence['es']}{tail.replace('cells', 'celdas')}."},
+            "measured": {"en": f"{sentence['en']}{tail['en']}.", "es": f"{sentence['es']}{tail['es']}."},
             "met": within == len(mine) and not any(gaps.values())}
 
 
@@ -495,7 +500,7 @@ def _classes_never_longer(cells: list[dict], comparisons: list[dict]) -> dict:
                "{k} de {n} comparaciones con un campo que codifica más bits; mayor razón de un campo {w} ({case} en {tag}).",
                k=str(longer), n=str(len(mine)), w=float(worst["max_ratio"]), case=worst["case_id"], tag=worst["bound"])
     if any(gaps.values()):
-        sent = {"en": f"{sent['en']} Cells {_gaps(gaps)}.", "es": f"{sent['es']} Celdas {_gaps(gaps)}."}
+        sent = {"en": f"{sent['en']} Cells {_gaps(gaps)}.", "es": f"{sent['es']} Celdas {_gaps(gaps, 'es')}."}
     return {"id": "regional-classes-never-longer", "method_id": CLASSES, "statement": statement, "measured": sent,
             "met": longer == 0 and not any(gaps.values())}
 
@@ -512,7 +517,7 @@ def _gaps_of(cells: list[dict], ids: tuple[str, ...], tags: tuple[str, ...] | li
 
 
 def _cells_tail(gaps: dict[str, int]) -> tuple[str, str]:
-    return (f". Cells {_gaps(gaps)}", f". Celdas {_gaps(gaps)}") if any(gaps.values()) else ("", "")
+    return (f". Cells {_gaps(gaps)}", f". Celdas {_gaps(gaps, 'es')}") if any(gaps.values()) else ("", "")
 
 
 def _classes_rate(cells: list[dict], comparisons: list[dict], bounds: list[str]) -> dict:
@@ -581,7 +586,7 @@ def _certified_classes_rate(cells: list[dict], comparisons: list[dict], bounds: 
     sent = {"en": f"{'; '.join(en_parts)}. Bound: {b['en']}. Integrals: {i['en']}.",
             "es": f"{'; '.join(es_parts)}. Cota: {b['es']}. Integrales: {i['es']}."}
     if any(gaps.values()):
-        sent = {"en": f"{sent['en']} Cells {_gaps(gaps)}.", "es": f"{sent['es']} Celdas {_gaps(gaps)}."}
+        sent = {"en": f"{sent['en']} Cells {_gaps(gaps)}.", "es": f"{sent['es']} Celdas {_gaps(gaps, 'es')}."}
     return {"id": "certified-classes-below-lorenzo", "method_id": CERTIFIED_CLASSES, "statement": statement, "measured": sent,
             "met": ok}
 
@@ -737,7 +742,7 @@ def _learned_decoders_agree(cells: list[dict]) -> dict:
         add = say(" CUDA not measured on {m} of {n} cells.", " CUDA sin medir en {m} de {n} celdas.", m=str(missing), n=str(len(measured)))
         sent = {k: sent[k] + add[k] for k in sent}
     if any(gaps.values()):
-        sent = {"en": f"{sent['en']} Cells {_gaps(gaps)}.", "es": f"{sent['es']} Celdas {_gaps(gaps)}."}
+        sent = {"en": f"{sent['en']} Cells {_gaps(gaps)}.", "es": f"{sent['es']} Celdas {_gaps(gaps, 'es')}."}
     return {"id": cid, "method_id": mid, "statement": statement, "measured": sent,
             "met": worst <= 1.0 and missing == 0 and not any(gaps.values())}
 
@@ -773,7 +778,7 @@ def _prefix_bounds(cells: list[dict]) -> dict:
     if bare:
         sent = {"en": f"{sent['en']} {bare} cells have no prefix measured.", "es": f"{sent['es']} {bare} celdas no tienen prefijo medido."}
     if any(gaps.values()):
-        sent = {"en": f"{sent['en']} Cells {_gaps(gaps)}.", "es": f"{sent['es']} Celdas {_gaps(gaps)}."}
+        sent = {"en": f"{sent['en']} Cells {_gaps(gaps)}.", "es": f"{sent['es']} Celdas {_gaps(gaps, 'es')}."}
     return {"id": "tessellation-prefix-bounds", "method_id": "tessellation", "statement": statement, "measured": sent,
             "met": violations == 0 and bare == 0 and not any(gaps.values())}
 
@@ -808,7 +813,7 @@ def _ladder(cells: list[dict], mid: str, cid: str, statement: dict, check, descr
     bad = [c for c in measured if not check(c)]
     sent = describe(measured, bad)
     if any(gaps.values()):
-        sent = {"en": f"{sent['en']} Cells {_gaps(gaps)}.", "es": f"{sent['es']} Celdas {_gaps(gaps)}."}
+        sent = {"en": f"{sent['en']} Cells {_gaps(gaps)}.", "es": f"{sent['es']} Celdas {_gaps(gaps, 'es')}."}
     return {"id": cid, "method_id": mid, "statement": statement, "measured": sent, "met": not bad and not any(gaps.values())}
 
 

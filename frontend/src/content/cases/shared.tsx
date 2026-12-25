@@ -4,6 +4,7 @@
 import { formatNumber } from '@fasl-work/caos-app-shell';
 import { useContext, type ReactNode } from 'react';
 import { CaseContext } from '../../workbench/case-state';
+import { limitText } from '../../lib/limit-text';
 import type { CaseManifest, MatrixCell } from '../../lib/contract.types';
 import type { CaseSection, Lang } from './types';
 
@@ -113,8 +114,8 @@ export function VariantsTable({ m, lang }: { m: CaseManifest; lang: Lang }) {
                 <td>{n(b.eps, lang)} {m.variable.unit}</td>
                 <td>{n(b.tau, lang)}</td>
                 <td>{measured ? n(measured.bpv!.median, lang) : fallback && 'certified_bpv' in fallback ? n(fallback.certified_bpv, lang) : '-'}</td>
-                <td>{measured ? n(measured.max_err_over_eps!, lang) : fallback && 'certified_max_err_over_eps' in fallback ? n(fallback.certified_max_err_over_eps, lang) : '-'}</td>
-                <td>{measured ? n(measured.integral_err_over_tau!, lang) : fallback && 'certified_integral_err_over_tau' in fallback ? n(fallback.certified_integral_err_over_tau, lang) : '-'}</td>
+                <td>{measured ? limitText(measured.max_err_over_eps!, lang) : fallback && 'certified_max_err_over_eps' in fallback ? limitText(fallback.certified_max_err_over_eps, lang) : '-'}</td>
+                <td>{measured ? limitText(measured.integral_err_over_tau!, lang) : fallback && 'certified_integral_err_over_tau' in fallback ? limitText(fallback.certified_integral_err_over_tau, lang) : '-'}</td>
               </tr>
             );
           })}
