@@ -132,16 +132,23 @@ def cross_field_errors(root: Path) -> list[str]:
                 out += [f"{art['path']} {e}" for e in cs.errors("recovery-fixture", r)]
                 out += binary_errors(root, r, art["path"])
                 names = {a["name"] for a in r["arrays"]}
-                for want in ("v0", "box", "weights", "labels", "targets", "expected_v", "expected_lambda"):
+                offset = r.get("mechanism") == "offset"
+                for want in (("prediction", "residual.codes", "offsets", "weights", "labels", "expected_v") if offset else
+                             ("v0", "box", "weights", "labels", "targets", "expected_v", "expected_lambda")):
                     if want not in names:
                         out.append(f"{art['path']}: array {want} is not listed")
                 if not out:
                     labels = read_array(root, r, "labels")
                     if labels.min() != 0 or labels.max() != r["n_regions"] - 1:
                         out.append(f"{art['path']}: labels do not take the values 0..{r['n_regions'] - 1}")
-                    for a in ("targets", "expected_lambda"):
-                        if read_array(root, r, a).size != r["n_regions"] * r["functionals"]:
-                            out.append(f"{art['path']}: {a} does not have n_regions x functionals entries")
+                    if offset:
+                        index = read_array(root, r, "offsets")
+                        if index.size != r["n_regions"] or index.max() >= r["offset_count"]:
+                            out.append(f"{art['path']}: offsets does not hold n_regions indices in 0..{r['offset_count'] - 1}")
+                    else:
+                        for a in ("targets", "expected_lambda"):
+                            if read_array(root, r, a).size != r["n_regions"] * r["functionals"]:
+                                out.append(f"{art['path']}: {a} does not have n_regions x functionals entries")
     return out
 
 
@@ -188,7 +195,9 @@ def test_index_validates(fresh_bake: Path) -> None:
         assert cs.errors("case-index", index) == [], label
         ids = [c["case_id"] for c in index["cases"]]
         assert index["n_cases"] == len(ids) and index["default_case"] in ids and ids == sorted(ids), label
-        assert index["files"] == ["matrix.json"], label
+        # The sweep joins the files of a root that has one; a bake made by this code always does.
+        sweep = ["tolerance.json"] if label != "committed bake" or (root / "tolerance.json").is_file() else []
+        assert index["files"] == ["matrix.json", *sweep], label
 
 
 def test_manifests_validate(fresh_bake: Path) -> None:
@@ -218,8 +227,9 @@ def test_bundles_validate(fresh_bake: Path) -> None:
 
 
 def test_recovery_fixtures_validate_and_reproduce(fresh_bake: Path) -> None:
-    """The arrays of a fixture reproduce its expected output with the engine's own projection."""
+    """The arrays of a fixture reproduce its expected output: the offsets bit for bit, the projection with the engine's own."""
     from teselado.certify import project
+    from teselado.offsets import offset_of
 
     for label, root in _roots(fresh_bake).items():
         found = 0
@@ -228,14 +238,20 @@ def test_recovery_fixtures_validate_and_reproduce(fresh_bake: Path) -> None:
             assert cs.errors("recovery-fixture", r) == [], f"{label} {path}"
             assert binary_errors(root, r, str(path)) == [], f"{label} {path}"
             names = {a["name"]: a for a in r["arrays"]}
-            v0 = read_array(root, r, "v0").astype(np.float64).reshape(-1)
-            box = names["box"]["scale"] * read_array(root, r, "box").astype(np.float64).reshape(-1)
             w = (names["weights"]["scale"] or 1.0) * read_array(root, r, "weights").astype(np.float64).reshape(-1)
             labels = read_array(root, r, "labels").astype(np.int64).reshape(-1)
-            targets = read_array(root, r, "targets").astype(np.float64).reshape(r["n_regions"], r["functionals"])
             expected = read_array(root, r, "expected_v").astype(np.float64).reshape(-1)
-            v, _lam, _it = project(v0, w, labels, r["n_regions"], targets, box, r["functionals"])
-            assert np.abs(v - expected).max() <= r["tolerance"], f"{label} {path}: the projection does not reproduce expected_v"
+            if r["mechanism"] == "offset":
+                p = read_array(root, r, "prediction").astype(np.float64).reshape(-1)
+                q = read_array(root, r, "residual.codes").astype(np.int64).reshape(-1)
+                o = offset_of(r["step"], r["offset_count"], read_array(root, r, "offsets").astype(np.int64))
+                assert np.array_equal(p + (r["step"] * q + o[labels]), expected), f"{label} {path}"
+            else:
+                v0 = read_array(root, r, "v0").astype(np.float64).reshape(-1)
+                box = names["box"]["scale"] * read_array(root, r, "box").astype(np.float64).reshape(-1)
+                targets = read_array(root, r, "targets").astype(np.float64).reshape(r["n_regions"], r["functionals"])
+                v, _lam, _it = project(v0, w, labels, r["n_regions"], targets, box, r["functionals"])
+                assert np.abs(v - expected).max() <= r["tolerance"], f"{label} {path}: the projection does not reproduce expected_v"
             # the recovered field keeps the bound and every integral
             assert r["expected"]["max_err_over_eps"] <= 1.0 and r["expected"]["integral_err_over_tau"] <= 1.0, f"{label} {path}"
             found += 1
@@ -369,8 +385,11 @@ def test_version_1_2_0_matrix_fields_validate_and_drift_is_rejected() -> None:
 
 def test_the_catalog_and_the_schemas_name_the_contract_versions() -> None:
     catalog = (cs.CONTRACTS / "catalog.md").read_text(encoding="utf-8")
-    for cid, schema, version, date in (("method-matrix", "method-matrix", "2.0.0", "2026-12-24"),
-                                       ("result-record", "result-record", "2.0.0", "2026-12-24"),
+    for cid, schema, version, date in (("method-matrix", "method-matrix", "3.0.0", "2026-12-24"),
+                                       ("result-record", "result-record", "3.0.0", "2026-12-24"),
+                                       ("recovery-fixture", "recovery-fixture", "2.0.0", "2026-12-24"),
+                                       ("case-bundle", "case-bundle", "2.0.0", "2026-12-24"),
+                                       ("tolerance-sweep", "tolerance-sweep", "1.0.0", "2026-12-24"),
                                        ("tokenizer", "checkpoint-manifest", "1.2.0", "2026-12-24")):
         assert f"| {cid} | {version} |" in catalog and f"| {cid} | {version} | {date} |" in catalog
         assert f"Contract {schema} {version}" in cs.load_json(cs.SCHEMAS / f"{schema}.schema.json")["description"]

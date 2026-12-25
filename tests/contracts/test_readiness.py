@@ -19,7 +19,7 @@ CATALOG = ROOT / "docs" / "contracts" / "catalog.md"
 VERSION = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
 OLDER = VERSION.rsplit(".", 1)[0] + ".999"  # an engine version that is not VERSION
 ROWS = ["source-manifest", "split-manifest", "field-record", "description-container", "tokenizer", "result-record", "method-matrix",
-        "case-index", "case-manifest", "case-bundle", "recovery-fixture", "api"]
+        "case-index", "case-manifest", "case-bundle", "recovery-fixture", "tolerance-sweep", "api"]
 
 
 def _table(section: str) -> list[list[str]]:
@@ -376,3 +376,17 @@ def test_adversarial_check_readiness_fails_on_a_changed_catalog(tmp_path):
     assert p.returncode == 1, p.stdout + p.stderr
     assert "catalog_sha256" in p.stdout
     assert "python data-pipeline/run.py readiness" in p.stdout
+
+
+def test_the_tolerance_sweep_is_stale_by_its_own_engine_version(repo):
+    path = repo / "data" / "derived" / "tolerance.json"
+    doc = read_json(path)
+    set_index(repo, engine_version=OLDER)  # an older bake beside a sweep of this version
+    assert entry(run(repo), "tolerance-sweep")["state"] == "available"
+    set_index(repo, engine_version=VERSION)
+    write_json(path, {**doc, "engine_version": OLDER})
+    computed = run(repo)
+    e = entry(computed, "tolerance-sweep")
+    assert (e["state"], e["provenance"]) == ("stale", "real")
+    assert e["reason"] == fill(template("the sweep's own `engine_version`"), engine_version=OLDER, version=VERSION)
+    assert entry(computed, "method-matrix")["state"] == "available"

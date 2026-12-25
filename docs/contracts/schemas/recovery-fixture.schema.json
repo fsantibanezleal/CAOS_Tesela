@@ -2,18 +2,18 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "recovery-fixture.schema.json",
   "title": "RecoveryFixture",
-  "description": "Contract recovery-fixture 1.0.0 (boundary B9, the engine's reference recovery to the browser's recovery): the inputs and the reference output of the certified recovery for one field at one bound, written by data-pipeline/pipeline/stages/export.py to data/derived/<case_id>/<tag>/recovery.json, its arrays in the case bundle's binary file. The browser recomputes v from v0, box, weights, labels and targets and must match expected_v within tolerance; it then checks the bound and the integrals itself. Rules the schema cannot state, checked by the producer and consumer tests: arrays v0, box, weights, labels, targets, expected_v and expected_lambda exist; labels take values 0..n_regions-1; targets and expected_lambda have n_regions times functionals entries.",
+  "description": "Contract recovery-fixture 2.0.0 (boundary B9, the engine's reference recovery to the browser's recovery): the inputs and the reference output of the certified recovery for one field at one bound, written by data-pipeline/pipeline/stages/export.py to data/derived/<case_id>/<tag>/recovery.json, its arrays in the case bundle's binary file. mechanism names how the integrals are held. offset: the arrays are prediction (float64), residual.codes (int32), offsets (uint16, one index per region), weights, labels and expected_v, with step and offset_count; the browser computes v = prediction + (step * codes + (j - floor(offset_count / 2)) * step / offset_count) in float64 and must equal expected_v exactly. projection: the arrays are v0, box, weights, labels, targets, expected_v and expected_lambda, with functionals, solver and expected.iterations; the browser recomputes v within tolerance. Either way the browser checks the bound and the integrals itself. Rules the schema cannot state, checked by the producer and consumer tests: the arrays of the mechanism exist; labels take values 0..n_regions-1; offset indices lie in 0..offset_count-1; targets and expected_lambda have n_regions times functionals entries.",
   "type": "object",
   "additionalProperties": false,
   "required": [
     "schema",
+    "mechanism",
     "case_id",
     "sample_id",
     "bound",
     "n_values",
     "n_regions",
     "functionals",
-    "solver",
     "binary",
     "arrays",
     "expected",
@@ -107,7 +107,7 @@
     },
     "arrays": {
       "type": "array",
-      "minItems": 7,
+      "minItems": 6,
       "items": {
         "$ref": "#/$defs/array"
       }
@@ -117,8 +117,7 @@
       "additionalProperties": false,
       "required": [
         "max_err_over_eps",
-        "integral_err_over_tau",
-        "iterations"
+        "integral_err_over_tau"
       ],
       "properties": {
         "max_err_over_eps": {
@@ -138,7 +137,22 @@
     "tolerance": {
       "type": "number",
       "minimum": 0,
-      "description": "The largest |v_browser - expected_v| accepted: the declared decoder tolerance delta."
+      "description": "The largest |v_browser - expected_v| accepted: 0 for the offsets (the same float64 operations in the same order), the declared decoder tolerance delta for the projection."
+    },
+    "mechanism": {
+      "enum": [
+        "offset",
+        "projection"
+      ]
+    },
+    "step": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "offset_count": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 4096
     }
   },
   "$defs": {
@@ -241,5 +255,157 @@
         }
       }
     }
-  }
+  },
+  "oneOf": [
+    {
+      "properties": {
+        "mechanism": {
+          "const": "offset"
+        },
+        "functionals": {
+          "const": 1
+        },
+        "expected": {
+          "not": {
+            "required": [
+              "iterations"
+            ]
+          }
+        },
+        "arrays": {
+          "allOf": [
+            {
+              "contains": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "const": "prediction"
+                  },
+                  "dtype": {
+                    "const": "float64"
+                  }
+                },
+                "required": [
+                  "name",
+                  "dtype"
+                ]
+              }
+            },
+            {
+              "contains": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "const": "residual.codes"
+                  },
+                  "dtype": {
+                    "const": "int32"
+                  }
+                },
+                "required": [
+                  "name",
+                  "dtype"
+                ]
+              }
+            },
+            {
+              "contains": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "const": "offsets"
+                  },
+                  "dtype": {
+                    "const": "uint16"
+                  }
+                },
+                "required": [
+                  "name",
+                  "dtype"
+                ]
+              }
+            },
+            {
+              "not": {
+                "contains": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "enum": [
+                        "v0",
+                        "box",
+                        "targets",
+                        "expected_lambda"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "name"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      },
+      "required": [
+        "step",
+        "offset_count"
+      ],
+      "not": {
+        "required": [
+          "solver"
+        ]
+      }
+    },
+    {
+      "properties": {
+        "mechanism": {
+          "const": "projection"
+        },
+        "arrays": {
+          "minItems": 7,
+          "not": {
+            "contains": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "enum": [
+                    "prediction",
+                    "residual.codes",
+                    "offsets"
+                  ]
+                }
+              },
+              "required": [
+                "name"
+              ]
+            }
+          }
+        },
+        "expected": {
+          "required": [
+            "iterations"
+          ]
+        }
+      },
+      "required": [
+        "solver"
+      ],
+      "not": {
+        "anyOf": [
+          {
+            "required": [
+              "step"
+            ]
+          },
+          {
+            "required": [
+              "offset_count"
+            ]
+          }
+        ]
+      }
+    }
+  ]
 }

@@ -26,7 +26,8 @@ def rec(case, method, i, bits, *, tag="e1e-3", err=0.9, itau=0.5, cuda=0.9, brow
            "decoders": {"cpu": err, "cuda": cuda, "browser": browser},
            "decoders_integral": {"cpu": itau, "cuda": icuda, "browser": ibrowser},
            "units": {"non_finite": False, "out_of_range": False, "constant": False}, "model": None,
-           "stream_bits": streams or {"codes": bits}, "description_sha256": "0" * 64, "engine_version": "0.1.0", "seed": 0}
+           "stream_bits": streams or {"codes": bits}, "description_sha256": "0" * 64, "engine_version": "0.1.0", "seed": 0,
+           "conservation": None}
     if prefixes is not None:
         row["prefixes"] = copy.deepcopy(prefixes)
     if learned is not None:
@@ -129,6 +130,34 @@ def test_the_overhead_and_the_rate_limits() -> None:
     crit = full_world(certified_bits=140).criteria()  # 1.4 times Lorenzo, 0.875 times the tightened bound
     assert crit["certified-overhead"]["met"] is False and crit["certified-rate-vs-tightened"]["met"] is False
     assert crit["certified-overhead"]["measured"]["en"].count("1.3") >= 1
+
+
+def test_one_comparison_above_the_limit_among_many_below_fails_the_criterion_and_is_named() -> None:
+    w = full_world(certified_bits=100)
+    w.put("swe", "certified", "e1e-4", [rec("swe", "certified", i, 120 + 3 * i, tag="e1e-4") for i in range(N)])
+    crit = w.criteria()["certified-overhead"]
+    assert crit["met"] is False
+    for lang, unit in (("en", "bits per value"), ("es", "bits por valor")):
+        text = crit["measured"][lang]
+        assert "swe" in text and "e1e-4" in text and unit in text, text
+        assert "20 " in text and "21 " in text, text  # 20 of 21 comparisons within the limit
+    assert "every case and bound" in crit["statement"]["en"] and "cada caso y cota" in crit["statement"]["es"]
+
+
+def test_every_comparison_within_the_limit_passes_it() -> None:
+    crit = full_world(certified_bits=100).criteria()
+    assert crit["certified-overhead"]["met"] is True and crit["certified-rate-vs-tightened"]["met"] is True
+    assert "21 of 21" in crit["certified-overhead"]["measured"]["en"] and "21 de 21" in crit["certified-overhead"]["measured"]["es"]
+
+
+def test_the_projection_has_a_criterion_with_no_limit_and_the_published_methods_their_ladder_criteria() -> None:
+    w = full_world()
+    for method in ("certified-projection", "running-budget", "restore"):
+        w.put("trl2d", method, "e1e-3", [rec("trl2d", method, i, 200 + i) for i in range(N)])
+    crit = w.criteria()
+    assert crit["certified-projection-recovery"]["met"] is True and "times" in crit["certified-projection-recovery"]["measured"]["en"]
+    for mid in ("running-budget", "restore"):
+        assert crit[f"{mid}-bound-holds"]["met"] is True and crit[f"{mid}-integrals"]["met"] is True
 
 
 # ---- the other bases and the full codec ---------------------------------------------------------------------------------------
@@ -287,7 +316,7 @@ def test_every_criterion_has_a_unique_id_a_method_and_validates_in_a_matrix() ->
     assert all(c["method_id"] in methods.METHODS for c in crit)
     assert {"certified-bound-cpu", "certified-bound-cuda", "certified-bound-browser", "certified-integrals", "certified-overhead",
             "certified-rate-vs-tightened", "certified-sz3-recovery", "certified-set-field-recovery", "tessellation-rate",
-            "tessellation-prefix-bounds", "tessellation-bound-tightness", "tesela-recovery"} <= set(ids)
+            "tessellation-prefix-bounds", "tessellation-bound-tightness", "tesela-recovery", "certified-projection-recovery"} <= set(ids)
     doc = {"schema": "tesela.matrix/v1", "engine_version": "0.1.0", "teselado_version": "0.1.1", "bounds": [{"tag": "e1e-3", "bound_rel": 1e-3}],
            "methods": [], "cases": [], "cells": [], "comparisons": [], "criteria": crit}
     errs = contract.validate(doc, "method-matrix")
@@ -302,6 +331,10 @@ def test_comparisons_cover_the_declared_pairs() -> None:
     assert {("certified", "lorenzo"), ("certified", "tightened-bound"), ("certified", "lsq-projection"), ("tessellation", "set-field"),
             ("tesela", "tessellation"), ("tesela", "certified"), ("tesela", "sz3"), ("certified-sz3", "sz3"),
             ("certified-set-field", "set-field")} <= pairs
+    declared = set(export.pairs_of_comparison())
+    assert {("certified", o) for o in ("lsq-projection", "tightened-bound", "lorenzo", "certified-projection", "running-budget",
+                                       "restore", "lorenzo-offsets")} | {("certified-projection", "lorenzo"),
+            ("certified-smallest-error", "certified")} <= declared
 
 
 def test_ablation_comparisons_and_variants_exist_at_the_ablation_bound_only() -> None:
@@ -309,14 +342,14 @@ def test_ablation_comparisons_and_variants_exist_at_the_ablation_bound_only() ->
     for tag in ("e1e-2", methods.ABLATION_BOUND):
         for m, bits in (("tessellation", 800), ("tessellation-fixed-tree", 900), ("tessellation-fixed-levels", 950),
                         ("tessellation-no-bounds", 760), ("tessellation-no-guard", 820), ("set-field", 1000), ("set-field-p8", 1100), ("set-field-p16", 1000),
-                        ("certified", 104), ("certified-beta-fixed", 110), ("certified-anchor-none", 108), ("certified-anchor-means", 120),
+                        ("certified", 104), ("certified-projection", 106), ("certified-beta-fixed", 110), ("certified-anchor-none", 108), ("certified-anchor-means", 120),
                         ("certified-offsets-none", 130)):
             w.put("trl2d", m, tag, [rec("trl2d", m, i, bits + 3 * i, tag=tag) for i in range(N)])
     pairs = {(c["method_a"], c["method_b"]) for c in w.build()[1]}
     assert {("tessellation-fixed-tree", "tessellation"), ("tessellation-fixed-levels", "tessellation"),
             ("tessellation-no-bounds", "tessellation"), ("set-field-p8", "set-field"), ("set-field-p16", "set-field"),
-            ("certified-beta-fixed", "certified"), ("certified-anchor-none", "certified"),
-            ("certified-anchor-means", "certified"), ("certified-offsets-none", "certified"),
+            ("certified-beta-fixed", "certified-projection"), ("certified-anchor-none", "certified-projection"),
+            ("certified-anchor-means", "certified-projection"), ("certified-offsets-none", "certified-projection"),
             ("tessellation-no-guard", "tessellation")} <= pairs
 
 
@@ -325,20 +358,23 @@ def test_the_ablation_tables_give_median_bits_with_intervals_and_the_refine_shar
         return {"codes": bits - int(bits * share), "refine": int(bits * share)}
 
     results = {}
-    for m, bits, share in (("certified", 1000, 0.2), ("certified-beta-fixed", 1100, 0.3), ("certified-anchor-none", 1050, 0.25),
+    for m, bits, share in (("certified", 990, 0.0), ("certified-smallest-error", 1100, 0.0), ("certified-projection", 1000, 0.2), ("certified-beta-fixed", 1100, 0.3), ("certified-anchor-none", 1050, 0.25),
                            ("tessellation", 800, 0.0), ("tessellation-fixed-tree", 900, 0.0), ("set-field", 1000, 0.0),
                            ("set-field-p8", 1200, 0.0), ("certified-offsets-none", 1200, 0.3),
                            ("tessellation-no-guard", 850, 0.0)):
         results[m] = [rec("trl2d", m, i, bits + 10 * i, streams=streams(bits + 10 * i, share)) for i in range(N)]
     tables = export.ablation_tables("trl2d", methods.ABLATION_BOUND, results)
     by = {t["group"]: t for t in tables}
-    assert set(by) == {"certified", "tessellation", "set-field"}
-    assert "certified-offsets-none" in [r["method_id"] for r in by["certified"]["rows"]]
+    assert set(by) == {"certified", "projection", "tessellation", "set-field"}
+    assert [r["method_id"] for r in by["certified"]["rows"]] == ["certified", "certified-smallest-error", "lorenzo-offsets"]
+    assert all(r["refine_share"] is None for r in by["certified"]["rows"])
+    assert "certified-offsets-none" in [r["method_id"] for r in by["projection"]["rows"]]
     assert "tessellation-no-guard" in [r["method_id"] for r in by["tessellation"]["rows"]]
-    cert = {r["method_id"]: r for r in by["certified"]["rows"]}
-    assert cert["certified"]["bits"]["median"] == pytest.approx(1045) and cert["certified"]["refine_share"] == pytest.approx(0.2, abs=0.01)
+    cert = {r["method_id"]: r for r in by["projection"]["rows"]}
+    proj = cert["certified-projection"]
+    assert proj["bits"]["median"] == pytest.approx(1045) and proj["refine_share"] == pytest.approx(0.2, abs=0.01)
     assert cert["certified-anchor-means"]["bits"] is None and cert["certified-anchor-means"]["n"] == 0
-    assert cert["certified"]["bits"]["ci_low"] <= 1045 <= cert["certified"]["bits"]["ci_high"]
+    assert proj["bits"]["ci_low"] <= 1045 <= proj["bits"]["ci_high"]
     assert all(r["refine_share"] is None for r in by["tessellation"]["rows"])
     assert by["set-field"]["rows"][0]["method_id"] == "set-field"
 

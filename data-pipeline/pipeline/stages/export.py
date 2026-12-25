@@ -30,6 +30,7 @@ from teselado import __version__ as TESELADO_VERSION
 from teselado import certify
 from teselado.description import Description
 from teselado.domain import Domain
+from teselado.offsets import offset_of, region_errors
 
 from .. import __version__
 from .. import bounds as bounds_mod
@@ -46,6 +47,8 @@ from .split import sample_ids
 MATRIX_SCHEMA = "tesela.matrix/v1"
 ALIGN = 8
 CERTIFIED = "certified"
+PROJECTION = "certified-projection"
+PROJECTION_ABLATIONS = ("certified-beta-fixed", "certified-anchor-none", "certified-anchor-means", "certified-offsets-none")
 SET_FIELD = methods_mod.SET_FIELD
 PLATFORMS = ("cpu", "cuda", "browser")
 PLATFORM_NAMES = {"cpu": "CPU", "cuda": "CUDA", "browser": "browser"}
@@ -64,15 +67,17 @@ def pairs_of_comparison() -> list[tuple[str, str]]:
     """The (a, b) pairs compared per case and bound: the certified recovery against its competitors, the tessellation against the
     selected set-field and every variant against it, the full codec against its parts, each recovery against its own base, and
     each ablation against the row it ablates."""
-    out = [(CERTIFIED, other) for other in ("lsq-projection", "tightened-bound", "lorenzo")]
+    out = [(CERTIFIED, other) for other in ("lsq-projection", "tightened-bound", "lorenzo", PROJECTION, "running-budget", "restore",
+                                            "lorenzo-offsets")]
+    out += [(PROJECTION, "lorenzo")]
     out += [("tessellation", SET_FIELD)]
     out += [(m, SET_FIELD) for m in methods_mod.ABLATIONS if m.startswith("set-field-")]
     out += [("tesela", "tessellation"), ("tesela", CERTIFIED), ("tesela", "sz3"), ("certified-sz3", "sz3"),
             ("certified-set-field", SET_FIELD)]
     out += [(m, "tessellation") for m in ("tessellation-fixed-tree", "tessellation-fixed-levels", "tessellation-no-bounds",
                                            "tessellation-no-guard")]
-    out += [(m, CERTIFIED) for m in ("certified-beta-fixed", "certified-anchor-none", "certified-anchor-means",
-                                     "certified-offsets-none")]
+    out += [(m, PROJECTION) for m in PROJECTION_ABLATIONS]
+    out += [("certified-smallest-error", CERTIFIED)]
     return out
 
 
@@ -120,6 +125,23 @@ def _learned_stats(rows: list[dict]) -> dict | None:
             "perplexity": _ci([s["perplexity"] for s in stats], runs)}
 
 
+def _conservation(rows: list[dict]) -> dict | None:
+    """What conservation costs over the fields of a cell: the offset count's range, the median share of the payload the offsets
+    stream takes, the median distinct offsets and conserving share; the offset figures are null for the projection, the whole
+    block for a row that is not a certified recovery."""
+    have = [(r, r["conservation"]) for r in rows if r.get("conservation")]
+    if not have:
+        return None
+    if have[0][1]["mechanism"] != "offset":
+        return {"mechanism": "projection", "offset_count": None, "offset_share": None, "distinct_offsets": None,
+                "conserving_share": None}
+    ks = [c["offset_count"] for _, c in have]
+    return {"mechanism": "offset", "offset_count": {"min": min(ks), "max": max(ks)},
+            "offset_share": float(np.median([c["offset_bits"] / r["payload_bits"] for r, c in have])),
+            "distinct_offsets": float(np.median([c["distinct_offsets"] for _, c in have])),
+            "conserving_share": float(np.median([c["conserving_share"] for _, c in have]))}
+
+
 def build_cell(case_id: str, method_id: str, tag: str, rows: list[dict], n_expected: int, failure: dict | None) -> dict:
     base = {"case_id": case_id, "method_id": method_id, "bound": tag, "n": len(rows), "n_runs": n_runs(rows)}
     empty = _empty_cell_fields()
@@ -156,6 +178,7 @@ def build_cell(case_id: str, method_id: str, tag: str, rows: list[dict], n_expec
                               for p in PLATFORMS},
         "prefixes": _prefix_levels(rows),
         "learned_stats": _learned_stats(rows),
+        "conservation": _conservation(rows),
         "interval_reason": interval_reason,
     }
 
@@ -164,7 +187,7 @@ def _empty_cell_fields() -> dict:
     return {"bpv": None, "max_err_over_eps": None, "rel_l2": None, "psnr": None, "integral_err_over_tau": None,
             "bound_violations": None, "encode_ms": None, "decode_ms": None, "model": None,
             "units_violations": {"out_of_range": 0, "constant": 0}, "decoders": dict.fromkeys(PLATFORMS),
-            "decoders_integral": dict.fromkeys(PLATFORMS), "prefixes": [], "learned_stats": None, "interval_reason": None}
+            "decoders_integral": dict.fromkeys(PLATFORMS), "prefixes": [], "learned_stats": None, "conservation": None, "interval_reason": None}
 
 
 def _unmeasured_cell(case_id: str, method_id: str, tag: str, status: str, reason: dict) -> dict:
@@ -297,6 +320,37 @@ def _recovery_over_base(cells: list[dict], comparisons: list[dict], method_id: s
     return {"id": cid, "method_id": method_id, "statement": statement, "measured": sentence, "met": ok}
 
 
+def _rate_limit(cells: list[dict], comparisons: list[dict], cid: str, other: str, limit: float, statement: dict, label: str,
+                label_es: str) -> dict:
+    """The declared limit on the median rate ratio of the certified recovery, held on every (case, bound) comparison and not on
+    their median. A failed or not-measured cell of either row is a comparison that was not made, so the criterion is not met."""
+    mine = [c for c in comparisons if c["method_a"] == CERTIFIED and c["method_b"] == other]
+    if not mine:
+        return {"id": cid, "method_id": CERTIFIED, "statement": statement, "met": False,
+                "measured": say("No comparison of the certified recovery with {label}: a row is absent.",
+                                "Sin comparación de la recuperación certificada con {label_es}: falta una fila.",
+                                label=label, label_es=label_es)}
+    within = sum(c["median_ratio"] <= limit for c in mine)
+    worst = max(mine, key=lambda c: (c["median_ratio"], c["case_id"], c["bound"]))
+    rate = {c["method_id"]: c["bpv"]["median"] for c in cells
+            if c["case_id"] == worst["case_id"] and c["bound"] == worst["bound"] and c["status"] == "measured"}
+    sentence = say("{k} of {n} comparisons within the rate ratio (limit {lim}); median ratio {r}; worst {case} at {tag}: ratio {w}",
+                   "{k} de {n} comparaciones dentro de la razón (límite {lim}); razón mediana {r}; la peor, {case} en {tag}: razón {w}",
+                   k=str(within), n=str(len(mine)), lim=limit, r=float(np.median([c["median_ratio"] for c in mine])),
+                   case=worst["case_id"], tag=worst["bound"], w=float(worst["median_ratio"]))
+    if CERTIFIED in rate and other in rate:
+        diff = say(", {d} bits per value", ", {d} bits por valor", d=float(sig3(rate[CERTIFIED] - rate[other])))
+        sentence = {k: sentence[k] + diff[k] for k in sentence}
+    gaps = {}
+    for mid in (CERTIFIED, other):
+        for kind, n in _cells_of(cells, mid)[1].items():
+            gaps[kind] = gaps.get(kind, 0) + n
+    tail = f"; cells {_gaps(gaps)}" if any(gaps.values()) else ""
+    return {"id": cid, "method_id": CERTIFIED, "statement": statement,
+            "measured": {"en": f"{sentence['en']}{tail}.", "es": f"{sentence['es']}{tail.replace('cells', 'celdas')}."},
+            "met": within == len(mine) and not any(gaps.values())}
+
+
 def _tessellation_rate(comparisons: list[dict], bounds: list[str]) -> dict:
     statement = say("The tessellation codes at most {r} of the set-field tokenizer's bits and the paired Wilcoxon p is below {p}, "
                     "on at least {k} of the six counted cases at every bound.",
@@ -385,7 +439,7 @@ def _tightness(cells: list[dict]) -> dict:
 
 # the ladder rows with an acceptance criterion of their own: (method id, id of the criterion, kind)
 LADDER_BOUND_ROWS = ("lorenzo", "sz3", "zfp", "sperr", "patch-pca", "shape-gain-vq", "legendre", "vqvae", "fsq", "rfsq",
-                     "ae-predictor", SET_FIELD, "tightened-bound", "tessellation")
+                     "ae-predictor", SET_FIELD, "tightened-bound", "running-budget", "restore", "tessellation")
 
 
 def _ladder(cells: list[dict], mid: str, cid: str, statement: dict, check, describe) -> dict:
@@ -416,7 +470,7 @@ def _ladder_criteria(cells: list[dict]) -> list[dict]:
                 lambda c: c["max_err_over_eps"] <= 1.0 and not c["bound_violations"],
                 lambda m, bad: say("Largest error {e} eps over {n} cells; {b} cells above the bound.", "Mayor error {e} eps en {n} celdas; {b} celdas sobre la cota.",
                                    e=float(max(c["max_err_over_eps"] for c in m)), n=str(len(m)), b=str(len(bad)))))
-        if mid in ("lsq-projection", "tightened-bound"):
+        if mid in ("lsq-projection", "tightened-bound", "running-budget", "restore"):
             out.append(_ladder(
                 cells, mid, f"{mid}-integrals",
                 say(f"{name['en']} keeps every region integral within its tolerance.", f"{name['es']} mantiene cada integral por región dentro de su tolerancia."),
@@ -471,29 +525,21 @@ def criteria(cells: list[dict], comparisons: list[dict], bounds: list[str] | Non
     out.append(_certified_guarantee(cells, "certified-integrals", CERTIFIED, None,
                                     text("Every region integral of the certified recovery is within its tolerance on every decoder platform.",
                                          "Cada integral por región de la recuperación certificada está dentro de su tolerancia en cada plataforma de decodificación.")))
-    over, tight = _ratios(comparisons, CERTIFIED, "lorenzo"), _ratios(comparisons, CERTIFIED, "tightened-bound")
-    med_over = float(np.median(over)) if over else math.nan
-    med_tight = float(np.median(tight)) if tight else math.nan
-    out.append({"id": "certified-overhead", "method_id": CERTIFIED,
-                "statement": say("The median rate of the certified recovery exceeds the Lorenzo predictor's by at most {pc}%.",
-                                 "La tasa mediana de la recuperación certificada supera la del predictor de Lorenzo en a lo más {pc}%.",
-                                 pc=float(round((OVERHEAD_LIMIT - 1.0) * 100.0, 6))),
-                "measured": say("Median rate ratio {r} against the Lorenzo predictor over {n} comparisons (limit {lim}).",
-                                "Razón mediana de tasa {r} frente al predictor de Lorenzo en {n} comparaciones (límite {lim}).",
-                                r=med_over, n=str(len(over)), lim=OVERHEAD_LIMIT) if over else
-                text("No comparison of the certified recovery with the Lorenzo predictor: a row is absent.",
-                     "Sin comparación de la recuperación certificada con el predictor de Lorenzo: falta una fila."),
-                "met": bool(over) and med_over <= OVERHEAD_LIMIT})
-    out.append({"id": "certified-rate-vs-tightened", "method_id": CERTIFIED,
-                "statement": say("The median rate of the certified recovery is at least {pc}% below the tightened pointwise bound's.",
-                                 "La tasa mediana de la recuperación certificada es al menos {pc}% menor que la de la cota puntual ajustada.",
-                                 pc=float(round((1.0 - TIGHTENED_LIMIT) * 100.0, 6))),
-                "measured": say("Median rate ratio {r} against the tightened pointwise bound over {n} comparisons (limit {lim}).",
-                                "Razón mediana de tasa {r} frente a la cota puntual ajustada en {n} comparaciones (límite {lim}).",
-                                r=med_tight, n=str(len(tight)), lim=TIGHTENED_LIMIT) if tight else
-                text("No comparison of the certified recovery with the tightened pointwise bound: a row is absent.",
-                     "Sin comparación de la recuperación certificada con la cota puntual ajustada: falta una fila."),
-                "met": bool(tight) and med_tight <= TIGHTENED_LIMIT})
+    out.append(_rate_limit(
+        cells, comparisons, "certified-overhead", "lorenzo", OVERHEAD_LIMIT,
+        say("On every case and bound, the median rate of the certified recovery exceeds the Lorenzo predictor's by at most {pc}%.",
+            "En cada caso y cota, la tasa mediana de la recuperación certificada supera la del predictor de Lorenzo en a lo más {pc}%.",
+            pc=float(round((OVERHEAD_LIMIT - 1.0) * 100.0, 6))), "the Lorenzo predictor", "el predictor de Lorenzo"))
+    out.append(_rate_limit(
+        cells, comparisons, "certified-rate-vs-tightened", "tightened-bound", TIGHTENED_LIMIT,
+        say("On every case and bound, the median rate of the certified recovery is at least {pc}% below the tightened pointwise bound's.",
+            "En cada caso y cota, la tasa mediana de la recuperación certificada es al menos {pc}% menor que la de la cota puntual ajustada.",
+            pc=float(round((1.0 - TIGHTENED_LIMIT) * 100.0, 6))), "the tightened pointwise bound", "la cota puntual ajustada"))
+    out.append(_recovery_over_base(
+        cells, comparisons, PROJECTION, "lorenzo", "certified-projection-recovery", "the Lorenzo predictor", "el predictor de Lorenzo",
+        text("The certified recovery by projection keeps the pointwise bound and every region integral on every platform measured.",
+             "La recuperación certificada por proyección mantiene la cota puntual y cada integral por región en cada plataforma medida."),
+        every_platform=False))
     out.append(_recovery_over_base(
         cells, comparisons, "certified-sz3", "sz3", "certified-sz3-recovery", "SZ3", "SZ3",
         text("The certified recovery over SZ3 keeps the pointwise bound and every region integral on every platform measured.",
@@ -521,8 +567,8 @@ ABLATION_GROUPS = (
     ("tessellation", ("tessellation", "tessellation-fixed-tree", "tessellation-fixed-levels", "tessellation-no-bounds",
                       "tessellation-no-guard")),
     ("set-field", (SET_FIELD,) + tuple(m for m in methods_mod.ABLATIONS if m.startswith("set-field-"))),
-    ("certified", (CERTIFIED, "certified-beta-fixed", "certified-anchor-none", "certified-anchor-means",
-                   "certified-offsets-none")),
+    ("certified", (CERTIFIED, "certified-smallest-error", "lorenzo-offsets")),
+    ("projection", (PROJECTION,) + PROJECTION_ABLATIONS),
 )
 
 
@@ -533,7 +579,7 @@ def _refine_share(row: dict) -> float:
 
 def ablation_tables(case_id: str, tag: str, results: dict[str, list[dict]]) -> list[dict]:
     """The ablation tables of one case at the ablation bound: per group, the median total bits per field of each row with its
-    interval, and for the certified group the median share of the refine streams. A row with no record shows null bits and n 0."""
+    interval, and for the projection group the median share of the refine streams. A row with no record shows null bits and n 0."""
     out = []
     for group, ids in ABLATION_GROUPS:
         if not any(results.get(m) for m in ids[1:]):
@@ -543,7 +589,7 @@ def ablation_tables(case_id: str, tag: str, results: dict[str, list[dict]]) -> l
             recs = results.get(mid) or []
             bits = _ci([r["payload_bits"] for r in recs], [r["run"] for r in recs]) if recs else None
             rows.append({"method_id": mid, "n": len(recs), "n_runs": n_runs(recs), "bits": bits,
-                         "refine_share": float(np.median([_refine_share(r) for r in recs])) if recs and group == "certified" else None})
+                         "refine_share": float(np.median([_refine_share(r) for r in recs])) if recs and group == "projection" else None})
         out.append({"case_id": case_id, "bound": tag, "group": group, "rows": rows})
     return out
 
@@ -673,6 +719,31 @@ def _box_scale(box: np.ndarray) -> float:
     if not np.all((box == 0.0) | (box == top)):
         raise ValueError("the recovery fixture stores a two-valued box only")
     return top
+
+
+def recovery_run(inputs: dict, truth: np.ndarray):
+    """What the browser does for the whole field, as a callable to time: the decode and, for the offsets, the error of every region
+    over its K offsets; for the projection, the projection."""
+    labels = np.asarray(inputs["labels"], dtype=np.int64).reshape(-1)
+    w = inputs["weights"]
+    if inputs["mechanism"] != "offset":
+        n_regions, functionals = inputs["targets"].shape
+
+        def project() -> None:
+            certify.project(inputs["v0"], w, labels, n_regions, inputs["targets"], inputs["box"], functionals)
+
+        return project
+    step, k, n_regions = inputs["step"], int(inputs["offset_count"]), len(inputs["offsets"])
+    prediction = np.asarray(inputs["prediction"], dtype=np.float64).reshape(-1)
+    codes = np.asarray(inputs["codes"], dtype=np.int64).reshape(-1)
+    residual = np.asarray(truth, dtype=np.float64).reshape(-1) - prediction
+
+    def recover() -> None:
+        offsets = offset_of(step, k, inputs["offsets"])
+        _ = prediction + (step * codes + offsets[labels])
+        region_errors(residual, w, labels, n_regions, step, k)
+
+    return recover
 
 
 # ---- the codecs behind a bundle -------------------------------------------------------------------------------------------------
@@ -817,34 +888,64 @@ def tessellation_arrays(codec: Any, desc: Description, domain: Domain, truth: np
     return out, block
 
 
-def residual_codes(desc: Description, n_values: int) -> np.ndarray | None:
-    """The residual quantizer codes of a description (the ``residual`` stream, or the base's inside a certified one)."""
-    from teselado.entropy import decode_ints
-
-    streams = dict(desc.streams)
-    name = next((n for n in ("residual", "base.residual") if n in streams), None)
-    return None if name is None else decode_ints(streams[name], n_values).astype(np.int32)
-
-
 def add_recovery_arrays(binary: Binary, inputs: dict, shape: tuple[int, ...]) -> None:
-    """The arrays of the recovery fixture, in its order: v0, the box (a two-valued uint8 mask with its scale), the weights (a ones
-    mask and its scale when one weight holds everywhere, else the weight of every value), the targets and the engine's reference."""
-    box = inputs["box"]
-    scale_box = _box_scale(box)
-    binary.add("v0", inputs["v0"].reshape(shape))
-    binary.add("box", np.rint(box / scale_box).astype(np.uint8).reshape(shape), scale=scale_box, origin=0.0)
+    """The arrays of the recovery fixture after the labels, in its order, by the mechanism of ``inputs``. Offsets: the prediction,
+    the codes (stored once, as ``residual.codes``), the offset index of every region, the weights and the engine's decode.
+    Projection: v0, the box (a two-valued uint8 mask with its scale), the weights, the targets and the engine's reference. The
+    weights are a ones mask and its scale when one weight holds everywhere, else the weight of every value."""
+    offset = inputs["mechanism"] == "offset"
+    if offset:
+        codes = np.asarray(inputs["codes"])
+        if codes.size and (codes.min() < -2 ** 31 or codes.max() >= 2 ** 31):
+            raise ValueError("a residual code does not fit int32")
+        if int(inputs["offset_count"]) > 4096:
+            raise ValueError(f"the recovery fixture holds at most 4096 offsets, the description has {inputs['offset_count']}")
+        binary.add("prediction", np.asarray(inputs["prediction"], dtype=np.float64).reshape(shape))
+        binary.add("residual.codes", codes.astype(np.int32).reshape(shape))
+        binary.add("offsets", np.asarray(inputs["offsets"]).astype(np.uint16))
+    else:
+        box = inputs["box"]
+        scale_box = _box_scale(box)
+        binary.add("v0", inputs["v0"].reshape(shape))
+        binary.add("box", np.rint(box / scale_box).astype(np.uint8).reshape(shape), scale=scale_box, origin=0.0)
     w_all = np.asarray(inputs["weights"], dtype=np.float64)
     if np.all(w_all == w_all[0]):
         binary.add("weights", np.ones(shape, dtype=np.uint8), scale=float(w_all[0]), origin=0.0)
     else:
         binary.add("weights", w_all.reshape(shape))
-    binary.add("targets", inputs["targets"])
+    if not offset:
+        binary.add("targets", inputs["targets"])
     binary.add("expected_v", inputs["expected_v"].reshape(shape))
-    binary.add("expected_lambda", inputs["expected_lambda"])
+    if not offset:
+        binary.add("expected_lambda", inputs["expected_lambda"])
+
+
+RECOVERY_ARRAYS = {"offset": ("prediction", "residual.codes", "offsets", "weights", "labels", "expected_v"),
+                   "projection": ("v0", "box", "weights", "labels", "targets", "expected_v", "expected_lambda")}
+
+
+def recovery_document(inputs: dict, *, case_id: str, sample_id: str, bound: bounds_mod.Bound, n_values: int, binary: dict,
+                      arrays: list[dict], max_err: float, integral_err: float) -> dict:
+    """The recovery-fixture 2.0.0 document of one field, by the mechanism of ``inputs``."""
+    offset = inputs["mechanism"] == "offset"
+    doc = {
+        "schema": "tesela.recovery/v1", "mechanism": inputs["mechanism"], "case_id": case_id, "sample_id": sample_id,
+        "bound": {"tag": bound.tag, "eps": bound.eps, "eps_q": inputs["eps_q"], "delta": inputs["delta"], "tau": bound.tau},
+        "n_values": n_values, "binary": binary, "arrays": arrays,
+        "expected": {"max_err_over_eps": max_err, "integral_err_over_tau": integral_err},
+    }
+    if offset:  # the browser does the same float64 operations in the same order: no difference is accepted
+        doc.update(n_regions=int(len(inputs["offsets"])), functionals=1, step=float(inputs["step"]),
+                   offset_count=int(inputs["offset_count"]), tolerance=0.0)
+    else:
+        doc.update(n_regions=int(inputs["targets"].shape[0]), functionals=int(inputs["targets"].shape[1]),
+                   solver={"method": "closed-form", "tol": 1e-12, "max_iter": 1}, tolerance=inputs["delta"])
+        doc["expected"]["iterations"] = int(inputs["iterations"])
+    return doc
 
 
 def write_platform_input(directory: Path, bound: bounds_mod.Bound, inputs: dict, truth: np.ndarray, row: dict) -> Path:
-    """One field's input of the browser decoder platform, in the layout of recovery-fixture 1.0.0 (<sample>.json and its
+    """One field's input of the browser decoder platform, in the layout of recovery-fixture 2.0.0 (<sample>.json and its
     <sample>.bin) with the field's ``truth`` as one more array, so the runner measures the recovery itself. Returns the JSON path."""
     sample = row["sample_id"]
     binary = Binary([])
@@ -852,16 +953,9 @@ def write_platform_input(directory: Path, bound: bounds_mod.Bound, inputs: dict,
     binary.add("truth", np.asarray(truth, dtype=np.float64))
     add_recovery_arrays(binary, inputs, truth.shape)
     meta = binary.write(directory / f"{sample}.bin")
-    doc = {
-        "schema": "tesela.recovery/v1", "case_id": row["case_id"], "sample_id": sample,
-        "bound": {"tag": bound.tag, "eps": bound.eps, "eps_q": inputs["eps_q"], "delta": inputs["delta"], "tau": bound.tau},
-        "n_values": int(truth.size), "n_regions": int(inputs["targets"].shape[0]), "functionals": int(inputs["targets"].shape[1]),
-        "solver": {"method": "closed-form", "tol": 1e-12, "max_iter": 1},
-        "binary": {"path": f"{sample}.bin", **meta}, "arrays": binary.entries,
-        "expected": {"max_err_over_eps": row["max_err_over_eps"], "integral_err_over_tau": row["integral_err_over_tau"],
-                     "iterations": int(inputs["iterations"])},
-        "tolerance": inputs["delta"],
-    }
+    doc = recovery_document(inputs, case_id=row["case_id"], sample_id=sample, bound=bound, n_values=int(truth.size),
+                            binary={"path": f"{sample}.bin", **meta}, arrays=binary.entries, max_err=row["max_err_over_eps"],
+                            integral_err=row["integral_err_over_tau"])
     contract.require(doc, "recovery-fixture", f"{row['case_id']} {row['method_id']} {bound.tag} {sample}")
     formats.write_json(directory / f"{sample}.json", doc)
     return directory / f"{sample}.json"
@@ -873,7 +967,8 @@ def build_bound_documents(case: Case, tree: Tesela, derived_root: Path, bound: b
     """Write bundle.json, bundle.bin and recovery.json of one bound; return their sizes and the gate verdicts.
 
     The main description is the full codec ``tesela`` when its row is measured and its model resolves, else the certified recovery
-    on the Lorenzo base; the prefix decodes, the tessellation, the pruning record and the residual codes come from it, the radial
+    on the Lorenzo base, both holding the integrals by offsets; the prefix decodes, the tessellation, the pruning record, the
+    prediction, the codes and the offsets come from it, the radial
     spectra and the error arrays from every measured row."""
     tag = bound.tag
     out_dir = derived_root / case.id / tag
@@ -892,8 +987,8 @@ def build_bound_documents(case: Case, tree: Tesela, derived_root: Path, bound: b
     main_desc = description_of(main_id)
     recovered = np.asarray(main_codec.decode(main_desc, domain), dtype=np.float32)
     inputs = certify.recovery_inputs(main_desc, domain, codec=main_codec)
-    n_regions = int(inputs["targets"].shape[0])
-    functionals = int(inputs["targets"].shape[1])
+    mechanism = inputs["mechanism"]
+    n_regions = int(len(inputs["offsets"]) if mechanism == "offset" else inputs["targets"].shape[0])
     binary = Binary([])
     binary.add("truth", truth)
     binary.add("recovered", recovered)
@@ -910,9 +1005,6 @@ def build_bound_documents(case: Case, tree: Tesela, derived_root: Path, bound: b
         arrays, tessellation = tessellation_arrays(main_codec, main_desc, domain, truth, float(inputs["eps_q"]))
         for name, array in arrays:
             binary.add(name, array)
-        codes = residual_codes(main_desc, domain.n_values)
-        if codes is not None:
-            binary.add("residual.codes", codes.reshape(truth.shape))
     spectral = domain.kind in ("grid", "latlon")
     spectra: dict[str, np.ndarray] = {}
     if spectral:
@@ -939,14 +1031,13 @@ def build_bound_documents(case: Case, tree: Tesela, derived_root: Path, bound: b
             spectra[mid] = radial_spectrum(dec)[1]
     for name, power in spectra.items():
         binary.add(f"spectrum.{name}", power)
-    box = inputs["box"]
     add_recovery_arrays(binary, inputs, truth.shape)
     bin_path = out_dir / "bundle.bin"
     meta = binary.write(bin_path)
     if meta["bytes"] > BUNDLE_BYTES_LIMIT:
         bin_path.unlink()
         raise evaluate.EvaluationError(f"{case.id} {tag}: the bundle is {meta['bytes']} bytes, over the {BUNDLE_BYTES_LIMIT} budget: "
-                                       "move the geometry to one file per case (case-bundle 1.2.0)")
+                                       "move the geometry to one file per case (case-bundle 2.1.0)")
     binary_doc = {"path": bin_path.relative_to(derived_root).as_posix(), **meta}
     arrays = binary.entries
     main_row = rows_by_method[main_id]
@@ -970,27 +1061,14 @@ def build_bound_documents(case: Case, tree: Tesela, derived_root: Path, bound: b
     }
     contract.require(bundle, "case-bundle", f"{case.id} {tag}")
     bundle_bytes = formats.write_json(out_dir / "bundle.json", bundle)
-    wanted = {"v0", "box", "weights", "labels", "targets", "expected_v", "expected_lambda"}
-    recovery = {
-        "schema": "tesela.recovery/v1", "case_id": case.id, "sample_id": sample_id,
-        "bound": {"tag": tag, "eps": bound.eps, "eps_q": inputs["eps_q"], "delta": inputs["delta"], "tau": bound.tau},
-        "n_values": int(domain.n_values), "n_regions": n_regions, "functionals": functionals,
-        "solver": {"method": "closed-form", "tol": 1e-12, "max_iter": 1},
-        "binary": binary_doc, "arrays": [a for a in arrays if a["name"] in wanted],
-        "expected": {"max_err_over_eps": main_row["max_err_over_eps"], "integral_err_over_tau": main_row["integral_err_over_tau"],
-                     "iterations": int(inputs["iterations"])},
-        "tolerance": inputs["delta"],
-    }
+    wanted = set(RECOVERY_ARRAYS[mechanism])
+    recovery = recovery_document(inputs, case_id=case.id, sample_id=sample_id, bound=bound, n_values=int(domain.n_values),
+                                 binary=binary_doc, arrays=[a for a in arrays if a["name"] in wanted],
+                                 max_err=main_row["max_err_over_eps"], integral_err=main_row["integral_err_over_tau"])
     contract.require(recovery, "recovery-fixture", f"{case.id} {tag}")
     recovery_bytes = formats.write_json(out_dir / "recovery.json", recovery)
 
-    labels = inputs["labels"].astype(np.int64)
-    w, k = inputs["weights"], functionals
-
-    def project() -> None:
-        certify.project(inputs["v0"], w, labels, n_regions, inputs["targets"], box, k)
-
-    run_ms.append(gate.measure_ms(project, repeats=5))
+    run_ms.append(gate.measure_ms(recovery_run(inputs, truth), repeats=5))
     base = f"{case.id}/{tag}"
     return {
         "bound": tag,
@@ -1082,7 +1160,8 @@ def run(case: Case, source: dict, split: dict, tree: Tesela, stats: dict, ev: ev
     default = formats.read_json(derived / manifest.INDEX_REL)["default_case"] if (derived / manifest.INDEX_REL).is_file() else case.id
     if default not in {e["case_id"] for e in entries}:
         default = case.id
-    index = manifest.build_index(entries, default, ["matrix.json"])
+    files = ["matrix.json"] + (["tolerance.json"] if (derived / "tolerance.json").is_file() else [])
+    index = manifest.build_index(entries, default, files)
     contract.require(index, "case-index", "index")
     formats.write_json(derived / manifest.INDEX_REL, index)
     return {"matrix": matrix, "manifest": man, "index": index, "sample_id": sample_id}

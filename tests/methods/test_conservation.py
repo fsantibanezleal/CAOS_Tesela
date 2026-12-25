@@ -1,4 +1,4 @@
-"""Gates of the integral-preserving rows built on the Lorenzo base: the least-squares projection and the tightened bound (SDD S-6, S-7)."""
+"""Gates of the integral-preserving rows built on the Lorenzo base: the least-squares projection and the tightened bound (SDD S-6 to S-9)."""
 from __future__ import annotations
 
 import numpy as np
@@ -41,7 +41,39 @@ def test_tightened_bound_keeps_integrals(gate, domain, truth, bound) -> None:
          ("tightened-bound-bound-holds", "tightened-bound-integrals"))
 
 
-LIVE = [live_least_squares_projection_keeps_integrals, live_tightened_bound_keeps_integrals]
+def live_running_budget_keeps_bound_and_integrals(domain, truth, bound) -> None:
+    _live_both_guarantees("running-budget", domain, truth, bound)
+
+
+def test_running_budget_keeps_bound_and_integrals(gate, domain, truth, bound) -> None:
+    live_running_budget_keeps_bound_and_integrals(domain, truth, bound)
+    _gate_both_guarantees(gate, "running-budget")
+
+
+def live_restore_keeps_bound_and_integrals(domain, truth, bound) -> None:
+    _live_both_guarantees("restore", domain, truth, bound)
+
+
+def test_restore_keeps_bound_and_integrals(gate, domain, truth, bound) -> None:
+    live_restore_keeps_bound_and_integrals(domain, truth, bound)
+    _gate_both_guarantees(gate, "restore")
+
+
+def _live_both_guarantees(mid: str, domain, truth, bound) -> None:
+    decoded = _decode(mid, domain, truth, bound)
+    assert err_over_eps(truth, decoded, bound.eps) <= 1.0 + SLACK, "every value is within eps"
+    assert integral_err(domain, truth, decoded, bound) <= 1.0 + SLACK, "every region integral is within tau"
+
+
+def _gate_both_guarantees(gate, mid: str) -> None:
+    gate(mid, lambda c: within_bound(c) or (None if c["integral_err_over_tau"] is not None
+                                            and c["integral_err_over_tau"] <= 1.0 + SLACK
+                                            else f"integral error {c['integral_err_over_tau']} tau"),
+         (f"{mid}-bound-holds", f"{mid}-integrals"))
+
+
+LIVE = [live_least_squares_projection_keeps_integrals, live_tightened_bound_keeps_integrals,
+        live_running_budget_keeps_bound_and_integrals, live_restore_keeps_bound_and_integrals]
 
 
 @pytest.mark.parametrize("live", LIVE, ids=lambda f: f.__name__)

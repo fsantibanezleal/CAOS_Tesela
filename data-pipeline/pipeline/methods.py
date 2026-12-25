@@ -280,7 +280,7 @@ METHODS: dict[str, Method] = {m.id: m for m in (
            True, True, _GRIDS, _conserving("tightened-bound"), integral_guaranteed=True),
     Method("running-budget", _name("Running budget of the region error", "Presupuesto acumulado del error por región"),
            "constraint",
-           _ref("Jiao, Di, Guo, Wu, Tian, Liang, Cappello and others (2022). Toward quantity-of-interest preserving lossy "
+           _ref("Jiao, Di, Guo, Zhao, Tian, Tao, Liang and Cappello (2022). Toward quantity-of-interest preserving lossy "
                 "compression for scientific data. PVLDB 16(4):697-710, Section 5.2 and Algorithm 1. Each value takes its bound "
                 "from the error budget its region has left, over the Lorenzo prediction, with the accumulated error taken by its "
                 "absolute value (the printed formula is signed). Run at the setting that codes the fewest bits measured: the bound doubled while more "
@@ -292,7 +292,7 @@ METHODS: dict[str, Method] = {m.id: m for m in (
            True, True, _GRIDS, _conserving("running-budget", early_share=2.0, tighten="auto"), integral_guaranteed=True),
     Method("restore", _name("Exact restore of values in regions out of tolerance",
                             "Restitución exacta de valores en regiones fuera de tolerancia"), "constraint",
-           _ref("Liu, Jiao, Zhao, Di, Liang, Cappello and others (2025). QPET: a versatile and portable "
+           _ref("Liu, Jiao, Zhao, Liang, Di and Cappello (2025). QPET: a versatile and portable "
                 "quantity-of-interest-preservation framework for error-bounded lossy compression. PVLDB 18(8):2440-2453, "
                 "Section 5.4. The Lorenzo description at a bound, then source values stored exactly in every region out of "
                 "tolerance; the bound is searched in half steps over the same range as the running budget, keeping the smallest "

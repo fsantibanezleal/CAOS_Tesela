@@ -264,14 +264,15 @@ def test_failed_and_unmeasured_cells_count_the_runs_of_the_records_they_have() -
 
 
 def test_the_comparisons_and_the_ablation_rows_count_runs() -> None:
-    results = {"certified": uneven("certified"), "lorenzo": uneven("lorenzo", 3), "certified-beta-fixed": uneven("certified", 5)}
+    results = {"certified": uneven("certified"), "lorenzo": uneven("lorenzo", 3),
+               "certified-projection": uneven("certified"), "certified-beta-fixed": uneven("certified", 5)}
     for rows in results.values():
         for r in rows:
             r["stream_bits"] = {"codes": r["payload_bits"]}
     comps = export.build_comparisons("c", "e1e-3", results)
     assert comps and all(c["n"] == 10 and c["n_runs"] == 4 for c in comps)
-    table = next(t for t in export.ablation_tables("c", "e1e-3", results) if t["group"] == "certified")
+    table = next(t for t in export.ablation_tables("c", "e1e-3", results) if t["group"] == "projection")
     by = {r["method_id"]: r for r in table["rows"]}
-    assert by["certified"]["n_runs"] == 4 and by["certified-anchor-means"]["n_runs"] == 0
-    lo, hi = reference_ci([r["payload_bits"] for r in results["certified"]], [r["run"] for r in results["certified"]])
-    assert (by["certified"]["bits"]["ci_low"], by["certified"]["bits"]["ci_high"]) == (lo, hi)
+    assert by["certified-projection"]["n_runs"] == 4 and by["certified-anchor-means"]["n_runs"] == 0
+    lo, hi = reference_ci([r["payload_bits"] for r in results["certified-projection"]], [r["run"] for r in results["certified-projection"]])
+    assert (by["certified-projection"]["bits"]["ci_low"], by["certified-projection"]["bits"]["ci_high"]) == (lo, hi)

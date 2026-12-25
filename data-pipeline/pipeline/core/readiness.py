@@ -23,7 +23,8 @@ CHECKPOINTS_REL = "tokenizer"
 MARKER_REL = "training/tokenizer"
 STATUSES = ("real", "active")  # the catalog's status vocabulary (its Contracts section), exactly, lower case
 MODEL_SLOT = "tokenizer"
-DERIVED_ROWS = ("case-index", "case-manifest", "case-bundle", "recovery-fixture", "method-matrix")
+TOLERANCE_REL = "tolerance.json"
+DERIVED_ROWS = ("case-index", "case-manifest", "case-bundle", "recovery-fixture", "method-matrix", "tolerance-sweep")
 BUNDLE_SCHEMAS = ("tesela.bundle/v1", "binary")
 RECOVERY_SCHEMA = "tesela.recovery/v1"
 
@@ -35,6 +36,7 @@ T_MANIFESTS = ("{n} of {total} manifests are absent.", "Faltan {n} de {total} ma
 T_BUNDLES = ("{n} of {total} bundle files are absent.", "Faltan {n} de {total} archivos de paquete.")
 T_RECOVERY = ("{n} of {total} recovery fixtures are absent.", "Faltan {n} de {total} fixtures de recuperación.")
 T_NO_MATRIX = ("The method matrix has not been exported.", "La matriz de métodos no se ha exportado.")
+T_NO_TOLERANCE = ("The tolerance sweep has not been measured.", "El barrido de tolerancias no se ha medido.")
 T_STALE = ("Baked by {engine_version}; the product is {version}.",
            "Generado por {engine_version}; el producto es {version}.")
 T_NO_SOURCES = ("No source manifest is committed.", "No hay un manifiesto de fuentes versionado.")
@@ -128,6 +130,9 @@ class _Facts:
                         if not present:
                             self.recovery_missing.append(art["path"])
         self.matrix_present = (derived_root / MATRIX_REL).is_file()
+        sweep = _json(derived_root / TOLERANCE_REL)  # a command of its own writes it: its version is its own
+        self.tolerance_present = isinstance(sweep, dict)
+        self.tolerance_version = str(sweep.get("engine_version")) if isinstance(sweep, dict) else ""
         self.sources_present = any((repo_root / SOURCES_REL).glob("*.json")) if (repo_root / SOURCES_REL).is_dir() else False
         self.splits_missing = [f"{SPLITS_REL}/{c}.json" for c in self.cases if not (repo_root / SPLITS_REL / f"{c}.json").is_file()]
         ckpt_dir = models_dir / CHECKPOINTS_REL
@@ -172,8 +177,11 @@ def _rule(row: dict[str, str], f: _Facts) -> dict:
                       f.recovery_missing)
     if rid == "method-matrix" and not f.matrix_present:
         return _entry(row, "missing", None, _fill(T_NO_MATRIX))
-    if derived and f.engine_version != f.version:
-        return _entry(row, "stale", "real", _fill(T_STALE, engine_version=f.engine_version, version=f.version))
+    if rid == "tolerance-sweep" and not f.tolerance_present:
+        return _entry(row, "missing", None, _fill(T_NO_TOLERANCE))
+    baked = f.tolerance_version if rid == "tolerance-sweep" else f.engine_version
+    if derived and baked != f.version:
+        return _entry(row, "stale", "real", _fill(T_STALE, engine_version=baked, version=f.version))
     if rid == "source-manifest" and not f.sources_present:
         return _entry(row, "missing", None, _fill(T_NO_SOURCES))
     if rid == "split-manifest" and f.splits_missing:

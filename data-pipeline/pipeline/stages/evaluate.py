@@ -21,6 +21,7 @@ leaves of certified over measured taken. The vector-quantized row records the us
 A row of the guarded tessellation or of the full codec records which tree the engine's guard kept (``guard``)."""
 from __future__ import annotations
 
+import dataclasses
 import hashlib
 import math
 import time
@@ -33,6 +34,7 @@ from teselado import __version__ as TESELADO_VERSION
 from teselado import certify, metrics
 from teselado.description import Description
 from teselado.domain import Domain
+from teselado.offsets import region_errors
 
 from .. import bounds as bounds_mod
 from .. import methods as methods_mod
@@ -238,6 +240,31 @@ def _wrapped_guard(codec: Any, parsed: Description) -> dict | None:
     return {"kept": "fixed" if fixed else "pruned", "patch": base["fixed_patch"] if fixed else None, "candidates": None}
 
 
+# ---- what conservation costs ------------------------------------------------------------------------------------------------
+
+CONSERVING_CODECS = ("certified", "tesela")
+
+
+def conservation_of(codec: Any, parsed: Description, truth: np.ndarray, domain: Domain, tau: float) -> dict | None:
+    """How a certified description holds its integrals and what that costs: the mechanism and, for the offsets, the offset count K,
+    the bits of the ``offsets`` stream (0 without it), the distinct offsets used and the median over regions of the share of the
+    K offsets whose region error is at most ``tau``. None for a row that is not a certified recovery."""
+    header = parsed.header["codec"]
+    if header["id"] not in CONSERVING_CODECS:
+        return None
+    if header["params"].get("mechanism", "projection") != "offset":
+        return {"mechanism": "projection", "offset_count": None, "offset_bits": None, "distinct_offsets": None,
+                "conserving_share": None}
+    inputs = certify.recovery_inputs(parsed, domain, codec=codec)
+    k = int(inputs["offset_count"])
+    residual = np.asarray(truth, dtype=np.float64).reshape(-1) - np.asarray(inputs["prediction"], dtype=np.float64).reshape(-1)
+    errors = region_errors(residual, inputs["weights"], inputs["labels"], len(inputs["offsets"]), inputs["step"], k)
+    share = (np.abs(errors) <= tau).mean(axis=1)
+    bits = sum(8 * int(s["bytes"]) for s in parsed.header["streams"] if s["name"] == "offsets")
+    return {"mechanism": "offset", "offset_count": k, "offset_bits": int(bits),
+            "distinct_offsets": int(np.unique(inputs["offsets"]).size), "conserving_share": float(np.median(share))}
+
+
 # ---- one sample: the work a process does ------------------------------------------------------------------------------------
 
 _CONTEXTS: dict[tuple, Context] = {}
@@ -271,7 +298,7 @@ def _bound(case: Case, tag: str, span: float, ctx: Context) -> bounds_mod.Bound:
 
 def _sample_job(job: dict) -> dict:
     """Encode, serialise, parse, decode and measure one held-out field with one row at one bound. Returns ``{"row": record}``, or
-    ``{"failed": reason}`` for a codec that cannot encode the field. Everything it needs is in ``job``, so a worker process runs it."""
+    ``{"failed": reason, "exception": type name}`` for a codec that cannot encode the field. Everything it needs is in ``job``, so a worker process runs it."""
     case, method_id, tag, s, plan = job["case"], job["method_id"], job["tag"], job["sample"], job["plan"]
     method = methods_mod.get(method_id)
     base = job["base"]
@@ -279,7 +306,10 @@ def _sample_job(job: dict) -> dict:
     where = f"{case.id} {method_id} {tag} {s.sample_id}"
     ctx = _context(case, base, s)
     bound = _bound(case, tag, job["span"], ctx)
-    bkey = (case.id, method_id, tag, s.sample_id if case.per_sample else "")
+    share = job.get("tau_share")
+    if share is not None and share != bounds_mod.TAU_SHARE:  # the tolerance sweep: the same pointwise bound, another tau
+        bound = dataclasses.replace(bound, tau=bound.tau / bounds_mod.TAU_SHARE * share)
+    bkey = (case.id, method_id, tag, share, s.sample_id if case.per_sample else "")
     if bkey not in _BUILT:
         _BUILT[bkey] = selection_mod.materialize(method, plan, bound)
     codec, kwargs = _BUILT[bkey]
@@ -295,14 +325,14 @@ def _sample_job(job: dict) -> dict:
         else:
             desc = codec.encode(values, domain, bound.eps, value_range=job["vrange"], **kwargs)
     except Exception as exc:  # a codec that cannot encode a field is a failure of the cell, never a drop
-        return {"failed": f"{s.sample_id}: {exc}"}
+        return {"failed": f"{s.sample_id}: {exc}", "exception": type(exc).__name__}
     encode_ms = (time.perf_counter() - t0) * 1000.0
     try:
         blob = desc.to_bytes()
         parsed = Description.from_bytes(blob)
     except Exception as exc:
         raise EvaluationError(f"{where}: the description does not parse ({exc})") from exc
-    desc_dir = tree.descriptions_dir(case.id, method_id, tag)
+    desc_dir = Path(job["desc_dir"]) if job.get("desc_dir") else tree.descriptions_dir(case.id, method_id, tag)
     desc_dir.mkdir(parents=True, exist_ok=True)
     (desc_dir / f"{s.sample_id}.tsd").write_bytes(blob)
     t0 = time.perf_counter()
@@ -325,6 +355,7 @@ def _sample_job(job: dict) -> dict:
         "decoders": {"cpu": m["max_err_over_eps"], "cuda": None, "browser": None},
         "decoders_integral": {"cpu": m["integral_err_over_tau"], "cuda": None, "browser": None},
         "stream_bits": {e["name"]: 8 * int(e["bytes"]) for e in parsed.header["streams"]},
+        "conservation": conservation_of(codec, parsed, values, domain, bound.tau),
         "model": plan.model, "guard": guard or _wrapped_guard(codec, parsed), "prefixes": prefixes, "learned_stats": vq_stats(parsed) if method_id == "vqvae" else None,
         "description_sha256": hashlib.sha256(blob).hexdigest(), "engine_version": TESELADO_VERSION, "seed": job["seed"],
     }

@@ -13,6 +13,7 @@ router = APIRouter(prefix="/api")
 
 NOT_BAKED = {"en": "The pipeline has not baked this build.", "es": "El pipeline no ha generado esta versión."}
 NO_MATRIX = {"en": "The method matrix has not been exported.", "es": "La matriz de métodos no se ha exportado."}
+NO_TOLERANCE = {"en": "The tolerance sweep has not been measured.", "es": "El barrido de tolerancias no se ha medido."}
 NO_READINESS = {"en": "The readiness document is not in this build.",
                 "es": "El documento de disponibilidad no está en esta versión."}
 
@@ -74,6 +75,18 @@ def get_matrix() -> Any:
         raise _unreadable(exc) from exc
     if doc is None:
         raise _unavailable(NO_MATRIX)
+    return doc
+
+
+@router.get("/tolerance")
+def get_tolerance() -> Any:
+    """The tolerance sweep (contract tolerance-sweep): what each way of holding the integrals costs as the tolerance moves."""
+    try:
+        doc = content.load_tolerance()
+    except content.Unreadable as exc:
+        raise _unreadable(exc) from exc
+    if doc is None:
+        raise _unavailable(NO_TOLERANCE)
     return doc
 
 

@@ -292,3 +292,10 @@ def test_an_unknown_method_names_the_known_ones() -> None:
     with pytest.raises(KeyError, match="lorenzo"):
         methods.get("no-such-row")
     assert Domain.grid((4, 4)).n_values == 16
+
+
+def test_the_published_methods_name_their_authors_as_the_doi_records_do() -> None:
+    # Surnames and their order as the DOI records give them (and the engine's docs/references.md).
+    for mid, authors in (("running-budget", "Jiao, Di, Guo, Zhao, Tian, Tao, Liang and Cappello (2022). "),
+                         ("restore", "Liu, Jiao, Zhao, Liang, Di and Cappello (2025). ")):
+        assert methods.get(mid).reference["text"].startswith(authors), mid

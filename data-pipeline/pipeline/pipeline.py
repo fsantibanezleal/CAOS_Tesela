@@ -15,6 +15,7 @@ case through ``pipeline.fixtures``) so they cannot mutate committed scientific e
     python data-pipeline/run.py trl2d --workers 8 --manifests-dir DIR [--selection FILE]   # the bake reads the models in DIR and the values in FILE
     python data-pipeline/run.py pack-models --output PATH.zip [--manifests-dir DIR]   # one archive of the trained weights
     python data-pipeline/run.py fetch-models [--from URL|PATH] [--manifests-dir DIR] [--force]   # install them, hashes checked
+    python data-pipeline/run.py tolerance darcy|all     # the sweep of the integral tolerance (data/derived/tolerance.json)
     python data-pipeline/run.py readiness               # recompute data/derived/readiness.json from the catalog (no bake)
     python data-pipeline/run.py fixtures                # regenerate the provider tree docs/contracts/fixtures
 
@@ -38,6 +39,7 @@ from teselado.description import Description
 
 from . import models_archive, registry, roots
 from . import selection as selection_mod
+from . import tolerance as tolerance_mod
 from .cases.base import Case
 from .core import readiness
 from .io import contract, formats
@@ -306,7 +308,7 @@ def _cmd_calibrate(case_id: str, device: str, keys: list[str] | None, cap_minute
 
 # ---- the browser decoder platform -----------------------------------------------------------------------------------------------
 
-PLATFORM_ROWS = ("certified", "certified-sz3", "certified-set-field", "tesela")
+PLATFORM_ROWS = ("certified", "certified-projection", "certified-sz3", "certified-set-field", "tesela")
 BROWSER_RUNNER = REPO_ROOT / "frontend" / "scripts" / "browser-decoder.mjs"
 TEMP_ENV = "CAOS_TEMP_ROOT"
 
@@ -370,7 +372,7 @@ def run_platforms(case: Case, source: dict, spl: dict, tree: Tesela, temp_root: 
                 desc = Description.from_bytes((tree.descriptions_dir(case.id, mid, tag) / f"{r['sample_id']}.tsd").read_bytes())
                 truth = preprocess.load_record(tree, case.id, r["sample_id"]).values
                 inputs = certify.recovery_inputs(desc, ctx.domain, codec=made[0])
-                if inputs["targets"].shape[1] != 1:
+                if inputs["mechanism"] == "projection" and inputs["targets"].shape[1] != 1:
                     report["excluded"].append({"key": f"{mid}/{tag}/{r['sample_id']}",
                                                "reason": f"{inputs['targets'].shape[1]} functionals per region: the web ships the K=1 projection"})
                     by_sample.pop(r["sample_id"], None)
@@ -385,7 +387,8 @@ def run_platforms(case: Case, source: dict, spl: dict, tree: Tesela, temp_root: 
                 report["fields"] += 1
                 report["max_diff_expected"] = max(report["max_diff_expected"], res["max_diff_expected"])
                 row = by_sample[sample]
-                if res["max_diff_expected"] > max(res["tolerance"], 1e-12):
+                limit = res["tolerance"] if res.get("mechanism") == "offset" else max(res["tolerance"], 1e-12)
+                if res["max_diff_expected"] > limit:
                     report["failures"].append({"key": f"{mid}/{tag}/{sample}",
                                                "error": f"the browser decode differs from the engine's by {res['max_diff_expected']:.3g} (delta {res['tolerance']:.3g})"})
                     continue
@@ -436,6 +439,18 @@ def _cmd_platforms(case_arg: str, output: Path | None, selection_path: Path | No
     return 1 if failed else 0
 
 
+def _cmd_tolerance(case_arg: str, output: Path | None, workers: int, seed: int) -> int:
+    """The tolerance sweep of a case (``all``: of every 2-D case), then the readiness document."""
+    paths = PipelinePaths.from_output(output)
+    cases = [c for c in registry.list_cases() if c.ndim == 2] if case_arg == "all" else [registry.get_case(case_arg)]
+    for case in cases:
+        source, spl = split.load_source(case.dataset_id), split.load(case.id)
+        tolerance_mod.run_case(case, source, spl, Tesela(roots.tesela_root()), paths.root, seed=seed, workers=workers, log=_log)
+    write_readiness(paths)
+    print(f"tolerance: {len(cases)} cases -> {paths.root / tolerance_mod.FILE}")
+    return 0
+
+
 def _cmd_pack_models(output: Path | None, manifests_dir: Path | None) -> int:
     """Write the archive of the trained weights the manifests name (the models root holds them)."""
     if output is None:
@@ -484,7 +499,7 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="pipeline.pipeline")
     ap.add_argument("command", nargs="?", default="all",
                     help="ingest, splits, preprocess, export (from the results of an earlier bake), pack-models, fetch-models, fixtures, "
-                    "readiness, a case id, or 'all'")
+                    "tolerance, readiness, a case id, or 'all'")
     ap.add_argument("case", nargs="?", help="the case of ingest and preprocess")
     ap.add_argument("--seed", type=int, default=42)
     ap.add_argument("--output", type=Path, help="sandbox output root; omit only for an intentional canonical release bake (pack-models: the archive to write)")
@@ -549,6 +564,8 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "platforms":
         return _cmd_platforms(args.case or registry.default_case(), args.output, args.selection, args.manifests_dir, args.temp_root,
                               bounds, args.seed, args.no_train)
+    if args.command == "tolerance":
+        return _cmd_tolerance(args.case or registry.default_case(), args.output, args.workers, args.seed)
     if args.command == "readiness":
         doc = write_readiness(paths)
         print(f"readiness -> {paths.root / 'readiness.json'} " + ", ".join(f"{e['id']}={e['state']}" for e in doc["contracts"]))

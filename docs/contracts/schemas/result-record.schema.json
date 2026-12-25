@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "result-record.schema.json",
   "title": "ResultRecord",
-  "description": "Contract result-record 2.0.0 (boundary B6, evaluate stage to the matrix and the manuscripts): one measurement of one method on one held-out field at one bound, one JSON object per line in <data root>/tesela/results/<case_id>.jsonl, never committed (archived with each release). Rules the schema cannot state, checked by data-pipeline/pipeline/stages/evaluate.py and its tests: bpv equals payload_bits / n_values; one record per (case, sample, method, bound); stream_bits sums to payload_bits except for a row that recounts another row's descriptions without a stream (tessellation-no-bounds), whose payload_bits is the sum of its own stream_bits; a null decoder value means that platform was not run, never that it was met. Version 1.2.0 (additive, both optional): prefixes, one entry per prefix level of the description's header (the evaluate stage decodes each prefix against the field: its bits, the largest error over eps, and for a description that certifies a bound per value the largest certified bound over eps, the number of values whose error exceeds their certified bound and the median over leaves of certified over measured; a level is never interpolated), and learned_stats, the codebook usage and perplexity of the symbols of a vector-quantized description on this field. Version 1.3.0 (additive, optional): guard, the tree the engine's tree guard kept: for a row of the tessellation with adapt_tree and tree_guard the engine's own record, with every candidate tree and its payload bits; for the full codec tesela the kept tree read from the description header, with null candidates (its guard runs once per trial); null on every other row. Version 2.0.0: run, the independent run of the field copied from its field record, is required.",
+  "description": "Contract result-record 3.0.0 (boundary B6, evaluate stage to the matrix and the manuscripts): one measurement of one method on one held-out field at one bound, one JSON object per line in <data root>/tesela/results/<case_id>.jsonl, never committed (archived with each release). Rules the schema cannot state, checked by data-pipeline/pipeline/stages/evaluate.py and its tests: bpv equals payload_bits / n_values; one record per (case, sample, method, bound); stream_bits sums to payload_bits except for a row that recounts another row's descriptions without a stream (tessellation-no-bounds), whose payload_bits is the sum of its own stream_bits; a null decoder value means that platform was not run, never that it was met. Version 1.2.0 (additive, both optional): prefixes, one entry per prefix level of the description's header (the evaluate stage decodes each prefix against the field: its bits, the largest error over eps, and for a description that certifies a bound per value the largest certified bound over eps, the number of values whose error exceeds their certified bound and the median over leaves of certified over measured; a level is never interpolated), and learned_stats, the codebook usage and perplexity of the symbols of a vector-quantized description on this field. Version 1.3.0 (additive, optional): guard, the tree the engine's tree guard kept: for a row of the tessellation with adapt_tree and tree_guard the engine's own record, with every candidate tree and its payload bits; for the full codec tesela the kept tree read from the description header, with null candidates (its guard runs once per trial); null on every other row. Version 2.0.0: run, the independent run of the field copied from its field record, is required. Version 3.0.0: required conservation, null for a row that is not a certified recovery; else the mechanism and, for the offsets, the offset count K, the bits of the offsets stream (0 without it), the distinct offsets used and the median over regions of the share of the K offsets whose region error is at most tau; for the projection those four are null.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -30,7 +30,8 @@
     "stream_bits",
     "description_sha256",
     "engine_version",
-    "seed"
+    "seed",
+    "conservation"
   ],
   "properties": {
     "schema": {
@@ -351,6 +352,13 @@
                   "payload_bits": {
                     "type": "integer",
                     "minimum": 0
+                  },
+                  "priced_on": {
+                    "enum": [
+                      "codes",
+                      "differences"
+                    ],
+                    "description": "What the node costs of this tree were priced on under the adaptive residual coding of engine 0.1.4; absent under the plain coding."
                   }
                 }
               }
@@ -390,6 +398,108 @@
             "perplexity": {
               "type": "number",
               "minimum": 1
+            }
+          }
+        }
+      ]
+    },
+    "conservation": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "mechanism",
+            "offset_count",
+            "offset_bits",
+            "distinct_offsets",
+            "conserving_share"
+          ],
+          "properties": {
+            "mechanism": {
+              "enum": [
+                "offset",
+                "projection"
+              ]
+            },
+            "offset_count": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 1
+            },
+            "offset_bits": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 0
+            },
+            "distinct_offsets": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 1
+            },
+            "conserving_share": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "minimum": 0,
+              "maximum": 1
+            }
+          },
+          "if": {
+            "properties": {
+              "mechanism": {
+                "const": "offset"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "offset_count": {
+                "not": {
+                  "type": "null"
+                }
+              },
+              "offset_bits": {
+                "not": {
+                  "type": "null"
+                }
+              },
+              "distinct_offsets": {
+                "not": {
+                  "type": "null"
+                }
+              },
+              "conserving_share": {
+                "not": {
+                  "type": "null"
+                }
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "offset_count": {
+                "type": "null"
+              },
+              "offset_bits": {
+                "type": "null"
+              },
+              "distinct_offsets": {
+                "type": "null"
+              },
+              "conserving_share": {
+                "type": "null"
+              }
             }
           }
         }

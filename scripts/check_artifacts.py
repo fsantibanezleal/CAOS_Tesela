@@ -56,17 +56,71 @@ def unit_violations(path: Path) -> list[str]:
     return out
 
 
+def _swept_cases(derived: Path, cases: list[str]) -> list[str]:
+    """The sweep's cases against the case index of the tree, when it has one: every 2-D case the index lists is swept and no
+    case the index does not list. The index does not say the dimension, so it is read from the case manifest: the shape of a
+    grid, two for a 2-D mesh."""
+    index_path = derived / "manifests" / "index.json"
+    if not index_path.is_file():
+        return []
+    out, listed = [], set()
+    try:
+        entries = json.loads(index_path.read_text(encoding="utf-8"))["cases"]
+        for entry in entries:
+            case_id = entry["case_id"]
+            listed.add(case_id)
+            domain = json.loads((derived / entry["manifest_path"]).read_text(encoding="utf-8"))["domain"]
+            if domain["shape"] is None and domain["kind"] != "mesh2d":
+                out.append(f"tolerance: the manifest of {case_id} does not say whether the case is two-dimensional")
+                continue
+            two = domain["shape"] is None or len(domain["shape"]) == 2
+            if two and case_id not in cases:
+                out.append(f"tolerance: the sweep lacks the 2-D case {case_id}")
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        return [f"tolerance: the case index cannot be read against the sweep ({exc})"]
+    return out + [f"tolerance: the sweep holds {c}, which the case index does not list" for c in cases if c not in listed]
+
+
+def tolerance_violations(path: Path) -> list[str]:
+    """The tolerance sweep, when the tree holds it: every 2-D case of the index, every (case, share, method) present, a point
+    not measured with its reason, every measured point inside the pointwise bound and, but for the reference, inside the
+    integral tolerance."""
+    if not path.is_file():
+        return []
+    try:
+        doc = json.loads(path.read_text(encoding="utf-8"))
+        have = {(p["case_id"], p["share"], p["method_id"]): p for p in doc["points"]}
+        wanted = [(c, s, m) for c in doc["cases"] for s in doc["shares"] for m in doc["methods"]]
+        wanted += [(c, None, doc["reference"]) for c in doc["cases"]]
+    except (OSError, ValueError, KeyError) as exc:
+        return [f"unreadable tolerance sweep: {path} ({exc})"]
+    out = _swept_cases(path.parent, doc["cases"])
+    out += [f"tolerance: the point {k} is absent" for k in wanted if k not in have]
+    for key, p in have.items():
+        if p["status"] != "measured":
+            if not p.get("reason"):
+                out.append(f"tolerance: the point {key} is not measured and gives no reason")
+            continue
+        for field in ("max_err_over_eps", "integral_err_over_tau"):
+            value = p.get(field)
+            if value is None and field == "integral_err_over_tau" and p["method_id"] == doc["reference"]:
+                continue
+            if value is None or value > 1.0 + 1e-12:
+                out.append(f"tolerance: the point {key} has {field} {value}")
+    return out
+
+
 TOTAL_BYTES_LIMIT = 120_000_000   # everything under data/derived
 BUNDLE_BYTES_LIMIT = 25_000_000   # the files of one bound of one case (bundle.json and bundle.bin), the airfrans bundle included
 
 
 def size_violations(derived: Path) -> list[str]:
     """The size budget: data/derived at most 120 MB in all and no bound's bundle over 25 MB; a tree over either is refused
-    with the figures, and the way out (the geometry in one file per case, case-bundle 1.2.0)."""
+    with the figures, and the way out (the geometry in one file per case, case-bundle 2.1.0)."""
     out = []
     total = sum(f.stat().st_size for f in derived.rglob("*") if f.is_file()) if derived.is_dir() else 0
     if total > TOTAL_BYTES_LIMIT:
-        out.append(f"size budget: {derived.name} holds {total} bytes, over {TOTAL_BYTES_LIMIT}; move the geometry to one file per case (case-bundle 1.2.0)")
+        out.append(f"size budget: {derived.name} holds {total} bytes, over {TOTAL_BYTES_LIMIT}; move the geometry to one file per case (case-bundle 2.1.0)")
     for d in sorted(p.parent for p in derived.glob("*/*/bundle.json")):
         size = sum(f.stat().st_size for f in d.iterdir() if f.name in ("bundle.json", "bundle.bin"))
         if size > BUNDLE_BYTES_LIMIT:
@@ -128,6 +182,7 @@ def main() -> int:
             if (a.get("gate") or {}).get("lane") != a.get("lane"):
                 errs.append(f"lane/gate mismatch: {entry['case_id']} {a['path']}")
     errs += unit_violations(DERIVED / "matrix.json")
+    errs += tolerance_violations(DERIVED / "tolerance.json")
     errs += size_violations(DERIVED)
     if errs:
         print("CONTRACT 2 DRIFT:")

@@ -1,4 +1,4 @@
-"""Catalog row result-record 2.0.0 (boundary B6, evaluate to the matrix and the manuscripts): evaluate writes valid records,
+"""Catalog row result-record 3.0.0 (boundary B6, evaluate to the matrix and the manuscripts): evaluate writes valid records,
 the matrix aggregates any valid records, and the example is swappable for what evaluate writes."""
 from __future__ import annotations
 
@@ -150,3 +150,12 @@ def test_version_1_3_0_guard_is_optional_and_typed():
                   {"kept": "pruned", "patch": None, "candidates": [{"tree": "pruned", "patch": None, "payload_bits": -1}]},
                   {"kept": "pruned", "patch": None}):
         assert any("guard" in e for e in errors("result-record", {**base, "guard": guard})), guard
+
+
+def test_a_guard_candidate_may_say_what_its_tree_was_priced_on_and_nothing_else_is_accepted() -> None:
+    base = load_json(EXAMPLE)
+    cand = {"tree": "fixed", "patch": 8, "payload_bits": 5296, "priced_on": "differences"}
+    guard = {"kept": "fixed", "patch": 8, "candidates": [cand, {**cand, "priced_on": "codes"}]}
+    assert errors("result-record", {**base, "guard": guard}) == []
+    for bad in ({**cand, "priced_on": "bits"}, {**cand, "other": 1}):
+        assert errors("result-record", {**base, "guard": {**guard, "candidates": [bad]}}), bad

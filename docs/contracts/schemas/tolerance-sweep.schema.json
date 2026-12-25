@@ -1,0 +1,279 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "tolerance-sweep.schema.json",
+  "title": "ToleranceSweep",
+  "description": "Contract tolerance-sweep 1.0.0 (export of data-pipeline/pipeline/tolerance.py to the web and the manuscripts): what a tighter or looser integral tolerance costs with each way of holding it, on every 2-D case at the bound e1e-3, written to data/derived/tolerance.json. One point per (case, tau share of eps times the weight of a full region, method) and one per case for the Lorenzo predictor, the reference, whose share is null. bpv is the median bits per value with the bootstrap interval over independent runs, ratio_vs_lorenzo the median over fields of bits over the reference's, the errors the worst over the fields. A tolerance a codec refuses is a not-measured point with the engine's reason. Rules the schema cannot state, checked by the producer tests and scripts/check_artifacts.py: every (case, share, method) is present; every measured point holds the pointwise bound and, but for the reference, every region integral.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "engine_version",
+    "teselado_version",
+    "bound",
+    "bound_rel",
+    "shares",
+    "methods",
+    "reference",
+    "cases",
+    "points"
+  ],
+  "properties": {
+    "schema": {
+      "const": "tesela.tolerance/v1"
+    },
+    "engine_version": {
+      "type": "string"
+    },
+    "teselado_version": {
+      "type": "string"
+    },
+    "bound": {
+      "type": "string",
+      "pattern": "^e[0-9]+e-[0-9]+$"
+    },
+    "bound_rel": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "shares": {
+      "type": "array",
+      "items": {
+        "type": "number",
+        "exclusiveMinimum": 0
+      },
+      "minItems": 1
+    },
+    "methods": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9][a-z0-9-]*$"
+      }
+    },
+    "reference": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]*$"
+    },
+    "cases": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9][a-z0-9-]*$"
+      }
+    },
+    "points": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "case_id",
+          "share",
+          "method_id",
+          "n",
+          "n_runs",
+          "status",
+          "reason",
+          "bpv",
+          "ratio_vs_lorenzo",
+          "max_err_over_eps",
+          "integral_err_over_tau",
+          "offset_count"
+        ],
+        "properties": {
+          "case_id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]*$"
+          },
+          "share": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "number",
+                "exclusiveMinimum": 0
+              }
+            ]
+          },
+          "method_id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]*$"
+          },
+          "n": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "n_runs": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "status": {
+            "enum": [
+              "measured",
+              "not-measured"
+            ]
+          },
+          "reason": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "en",
+                  "es"
+                ],
+                "properties": {
+                  "en": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "es": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                }
+              }
+            ]
+          },
+          "bpv": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "median",
+                  "ci_low",
+                  "ci_high"
+                ],
+                "properties": {
+                  "median": {
+                    "type": "number"
+                  },
+                  "ci_low": {
+                    "type": "number"
+                  },
+                  "ci_high": {
+                    "type": "number"
+                  }
+                }
+              }
+            ]
+          },
+          "ratio_vs_lorenzo": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "number",
+                "minimum": 0
+              }
+            ]
+          },
+          "max_err_over_eps": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "number",
+                "minimum": 0
+              }
+            ]
+          },
+          "integral_err_over_tau": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "number",
+                "minimum": 0
+              }
+            ]
+          },
+          "offset_count": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "min",
+                  "max"
+                ],
+                "properties": {
+                  "min": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "max": {
+                    "type": "integer",
+                    "minimum": 1
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "if": {
+          "properties": {
+            "status": {
+              "const": "measured"
+            }
+          }
+        },
+        "then": {
+          "properties": {
+            "reason": {
+              "type": "null"
+            },
+            "bpv": {
+              "not": {
+                "type": "null"
+              }
+            },
+            "max_err_over_eps": {
+              "not": {
+                "type": "null"
+              }
+            }
+          }
+        },
+        "else": {
+          "properties": {
+            "reason": {
+              "not": {
+                "type": "null"
+              }
+            },
+            "bpv": {
+              "type": "null"
+            },
+            "ratio_vs_lorenzo": {
+              "type": "null"
+            },
+            "max_err_over_eps": {
+              "type": "null"
+            },
+            "integral_err_over_tau": {
+              "type": "null"
+            },
+            "offset_count": {
+              "type": "null"
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,4 +1,4 @@
-"""Catalog row description 1.1.0 (boundary B4, the container the engine writes): the engine's headers validate against the
+"""Catalog row description 1.2.0 (boundary B4, the container the engine writes): the engine's headers validate against the
 vendored schema, which is held identical to the installed engine's, and the provider tree's description is swappable."""
 from __future__ import annotations
 

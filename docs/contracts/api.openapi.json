@@ -3,8 +3,8 @@
   "jsonSchemaDialect": "https://json-schema.org/draft/2020-12/schema",
   "info": {
     "title": "Tesela dormant API",
-    "version": "2.0.0",
-    "summary": "Catalog row api 2.0.0: the read-only API of app/ (ADR-0057), dormant until the API lane is activated.",
+    "version": "2.1.0",
+    "summary": "Catalog row api 2.1.0: the read-only API of app/ (ADR-0057), dormant until the API lane is activated.",
     "description": "Serves the committed documents of data/derived unchanged, GET only. A document that does not exist yet is a declared state, never an empty body that looks like data: the API answers 503 with the state missing and its reason. The schemas are the catalog's schema files; this document and docs/contracts/schemas/ are the single source the TypeScript types are generated from (frontend/src/lib/contract.gen.ts)."
   },
   "paths": {
@@ -169,6 +169,27 @@
         }
       }
     },
+    "/api/tolerance": {
+      "get": {
+        "operationId": "getTolerance",
+        "summary": "The tolerance sweep (catalog row tolerance-sweep).",
+        "responses": {
+          "200": {
+            "description": "The committed sweep.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ToleranceSweep"
+                }
+              }
+            }
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
     "/api/readiness": {
       "get": {
         "operationId": "getReadiness",
@@ -205,6 +226,9 @@
       },
       "RecoveryFixture": {
         "$ref": "./schemas/recovery-fixture.schema.json"
+      },
+      "ToleranceSweep": {
+        "$ref": "./schemas/tolerance-sweep.schema.json"
       },
       "MethodMatrix": {
         "$ref": "./schemas/method-matrix.schema.json"

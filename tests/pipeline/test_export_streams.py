@@ -132,7 +132,7 @@ def _minimal_record() -> dict:
             "integral_err_over_tau": 0.1, "encode_ms": 1.0, "decode_ms": 1.0, "decoders": {"cpu": 0.5, "cuda": None, "browser": None},
             "decoders_integral": {"cpu": 0.1, "cuda": None, "browser": None}, "model": None,
             "units": {"non_finite": False, "out_of_range": False, "constant": False}, "stream_bits": {"symbols": 100},
-            "description_sha256": "0" * 64, "engine_version": "0.1.0", "seed": 0}
+            "description_sha256": "0" * 64, "engine_version": "0.1.0", "seed": 0, "conservation": None}
 
 
 # ---- the streams of a case bundle ---------------------------------------------------------------------------------------------
@@ -142,7 +142,7 @@ from pathlib import Path  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 
-from teselado import certify  # noqa: E402
+from teselado.offsets import offset_of  # noqa: E402
 from test_evaluate_rows import TRAINED, make_rig  # noqa: E402, F401
 
 from pipeline import bounds as bounds_mod  # noqa: E402
@@ -277,12 +277,12 @@ def test_the_main_recovery_of_the_bundle_keeps_the_bound_and_the_fixture_reprodu
         assert err <= eps * (1 + 1e-6)
         rec = formats.read_json(derived / rig.case.id / tag / "recovery.json")
         assert contract.validate(rec, "recovery-fixture") == [] and rec["binary"] == bundle["binary"]
-        box = names["box"]["scale"] * read("box").astype(np.float64).reshape(-1)
-        w = names["weights"]["scale"] * read("weights").astype(np.float64).reshape(-1)
-        v, _, _ = certify.project(read("v0").astype(np.float64).reshape(-1), w, read("labels").astype(np.int64).reshape(-1),
-                                  rec["n_regions"], read("targets").astype(np.float64).reshape(rec["n_regions"], rec["functionals"]),
-                                  box, rec["functionals"])
-        assert np.abs(v - read("expected_v").astype(np.float64).reshape(-1)).max() <= max(rec["tolerance"], 1e-12)
+        assert rec["mechanism"] == "offset" and rec["tolerance"] == 0.0
+        codes = read("residual.codes").astype(np.int64).reshape(-1)
+        j = read("offsets").astype(np.int64).reshape(-1)
+        table = offset_of(rec["step"], rec["offset_count"], j)
+        v = read("prediction").astype(np.float64).reshape(-1) + (rec["step"] * codes + table[read("labels").astype(np.int64).reshape(-1)])
+        assert np.array_equal(v, read("expected_v").astype(np.float64).reshape(-1))
 
 
 def test_exporting_again_from_the_records_gives_byte_identical_bundles_and_matrix(baked, tmp_path) -> None:
@@ -360,7 +360,7 @@ def test_a_tree_over_the_budget_is_refused_with_its_figures_and_a_tree_within_it
     (big / "bundle.bin").write_bytes(b"\0" * 1_000)
     (tmp_path / "filler.bin").write_bytes(b"\0" * (check.TOTAL_BYTES_LIMIT + 1))
     found = check.size_violations(tmp_path)
-    assert len(found) == 1 and "120000000" in found[0] and "case-bundle 1.2.0" in found[0]
+    assert len(found) == 1 and "120000000" in found[0] and "case-bundle 2.1.0" in found[0]
 
 
 def test_the_committed_tree_is_within_the_budget() -> None:
@@ -380,7 +380,8 @@ def test_the_export_refuses_a_bundle_over_the_budget(baked, monkeypatch, tmp_pat
 def test_the_browser_runner_defines_no_projection_of_its_own() -> None:
     text = (ROOT / "frontend" / "scripts" / "browser-decoder.mjs").read_text(encoding="utf-8")
     assert "src', 'engine', 'recovery.ts'" in text and "projectK1" in text and "checkRecovery" in text
-    for own in ("function projectK1", "function solveRegion", "function checkRecovery", "bisect"):
+    assert "src', 'engine', 'offsets.ts'" in text and "decodeOffsets" in text
+    for own in ("function projectK1", "function solveRegion", "function checkRecovery", "function decodeOffsets", "bisect"):
         assert own not in text, own
 
 

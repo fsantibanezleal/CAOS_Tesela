@@ -101,7 +101,8 @@ def test_the_matrix_of_the_world_validates_and_lists_every_cell(world) -> None:
     assert {(c["method_id"], c["bound"]) for c in m["cells"]} == {(x, t) for x in world.case.methods for t, _ in world.case.bounds}
     assert all(c["status"] == "measured" and c["n"] == world.case_counts["evaluate"] for c in m["cells"])
     assert {(c["method_a"], c["method_b"]) for c in m["comparisons"]} == {
-        ("certified", "lsq-projection"), ("certified", "tightened-bound"), ("certified", "lorenzo")}
+        ("certified", "lsq-projection"), ("certified", "tightened-bound"), ("certified", "lorenzo"),
+        ("certified", "certified-projection"), ("certified-projection", "lorenzo")}
     assert m["cases"][0]["case_id"] == world.case.id and m["cases"][0]["publish"] == "fields"
     assert [x["method_id"] for x in m["methods"]] == list(world.case.methods)
 
@@ -117,7 +118,7 @@ def test_the_criteria_of_the_certified_recovery_each_with_a_measured_value(world
         c = crit[f"certified-bound-{platform}"]
         assert c["met"] is False and "not measured on" in c["measured"]["en"] and "sin medir en" in c["measured"]["es"]
     assert all(c["method_id"] == "certified" and c["statement"]["en"] and c["measured"]["en"]
-               for k, c in crit.items() if k.startswith("certified-") and k.count("-") <= 2 and k != "certified-sz3-recovery")
+               for k, c in crit.items() if k.startswith("certified-") and k.count("-") <= 2 and k not in ("certified-sz3-recovery", "certified-projection-recovery"))
 
 
 def test_the_matrix_is_deterministic_apart_from_the_timings(world, tmp_path) -> None:
@@ -152,7 +153,7 @@ def test_bundles_validate_and_their_binary_matches_size_and_hash(world) -> None:
         assert all(spans[i][1] <= spans[i + 1][0] for i in range(len(spans) - 1)), "arrays overlap"
         assert spans[-1][1] <= bundle["binary"]["bytes"]
         names = array_index(bundle)
-        for want in ("truth", "recovered", "labels", "v0", "box", "weights", "targets", "expected_v", "expected_lambda"):
+        for want in ("truth", "recovered", "labels", "prediction", "residual.codes", "offsets", "weights", "expected_v"):
             assert want in names, want
         for m in bundle["methods"]:
             assert m["error_array"] in names and names[m["error_array"]]["dtype"] == "uint8"
@@ -162,8 +163,9 @@ def test_bundles_validate_and_their_binary_matches_size_and_hash(world) -> None:
         for a in ("truth", "recovered", "labels"):
             assert int(np.prod(names[a]["shape"])) == n, a
         assert names["truth"]["dtype"] == "float32" and names["recovered"]["dtype"] == "float32"
-        assert names["labels"]["dtype"] == "uint16" and names["v0"]["dtype"] == "float64"
-        assert names["box"]["dtype"] == "uint8" and names["box"]["origin"] == 0
+        assert names["labels"]["dtype"] == "uint16" and names["prediction"]["dtype"] == "float64"
+        assert names["residual.codes"]["dtype"] == "int32" and names["offsets"]["dtype"] == "uint16"
+        assert not {"v0", "box", "targets", "expected_lambda"} & set(names), "the arrays of the projection are not written"
 
 
 def read_array(derived, bundle: dict, name: str) -> np.ndarray:
@@ -194,7 +196,7 @@ def preprocess_values(world, sample_id: str) -> np.ndarray:
 
 
 def test_the_recovery_fixture_reproduces_the_decode_from_its_arrays(world) -> None:
-    from teselado.certify import project
+    from teselado.offsets import offset_of
 
     for tag, _ in world.case.bounds:
         d = world.derived / world.case.id / tag
@@ -203,19 +205,18 @@ def test_the_recovery_fixture_reproduces_the_decode_from_its_arrays(world) -> No
         assert contract.validate(rec, "recovery-fixture") == []
         assert rec["binary"] == bundle["binary"] and rec["sample_id"] == bundle["sample_id"]
         names = array_index(rec)
-        assert {"v0", "box", "weights", "labels", "targets", "expected_v", "expected_lambda"} <= set(names)
-        v0 = read_array(world.derived, rec, "v0").astype(np.float64).reshape(-1)
-        box = names["box"]["scale"] * read_array(world.derived, rec, "box").astype(np.float64).reshape(-1)
-        w = names["weights"]["scale"] * read_array(world.derived, rec, "weights").astype(np.float64).reshape(-1)
+        assert rec["mechanism"] == "offset"
+        assert set(names) == {"prediction", "residual.codes", "offsets", "weights", "labels", "expected_v"}
+        prediction = read_array(world.derived, rec, "prediction").astype(np.float64).reshape(-1)
+        codes = read_array(world.derived, rec, "residual.codes").astype(np.int64).reshape(-1)
+        offsets = read_array(world.derived, rec, "offsets").astype(np.int64).reshape(-1)
         labels = read_array(world.derived, rec, "labels").astype(np.int64).reshape(-1)
-        targets = read_array(world.derived, rec, "targets").astype(np.float64).reshape(rec["n_regions"], rec["functionals"])
         expected = read_array(world.derived, rec, "expected_v").astype(np.float64).reshape(-1)
-        v, lam, _ = project(v0, w, labels, rec["n_regions"], targets, box, rec["functionals"])
-        assert np.abs(v - expected).max() <= max(rec["tolerance"], 1e-12)
-        assert labels.min() == 0 and labels.max() == rec["n_regions"] - 1
-        assert targets.size == rec["n_regions"] * rec["functionals"]
+        v = prediction + (rec["step"] * codes + offset_of(rec["step"], rec["offset_count"], offsets)[labels])
+        assert np.array_equal(v, expected), "the same float64 operations in the same order give the same bits"
+        assert labels.min() == 0 and labels.max() == rec["n_regions"] - 1 and offsets.size == rec["n_regions"]
         assert rec["expected"]["max_err_over_eps"] <= 1.0 and rec["expected"]["integral_err_over_tau"] <= 1.0
-        assert rec["tolerance"] == pytest.approx(rec["bound"]["delta"])
+        assert rec["tolerance"] == 0.0
 
 
 def test_the_manifest_names_every_artifact_with_its_measured_lane(world) -> None:
@@ -237,6 +238,6 @@ def test_the_manifest_names_every_artifact_with_its_measured_lane(world) -> None
 def test_the_index_names_the_matrix_and_the_manifest(world) -> None:
     idx = world.index
     assert contract.validate(idx, "case-index") == []
-    assert idx["files"] == ["matrix.json"] and idx["default_case"] == world.case.id and idx["n_cases"] == 1
+    assert idx["files"] == ["matrix.json", "tolerance.json"] and idx["default_case"] == world.case.id and idx["n_cases"] == 1
     assert idx["cases"][0]["manifest_path"] == f"manifests/{world.case.id}.json"
     assert idx["cases"][0]["n_bounds"] == len(world.case.bounds) and idx["cases"][0]["domain_kind"] == "grid"

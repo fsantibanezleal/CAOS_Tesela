@@ -1,5 +1,5 @@
 """The run id is required, with its pattern, in the three contracts that carry the independent run: field-record 2.0.0,
-result-record 2.0.0 and method-matrix 2.0.0 (the count ``n_runs``)."""
+result-record and method-matrix (2.0.0 added the count ``n_runs``)."""
 from __future__ import annotations
 
 import copy
@@ -39,7 +39,7 @@ def test_the_matrix_states_the_runs_of_every_cell_comparison_and_ablation_row() 
         assert any("n_runs" in e for e in errors("method-matrix", bad))
 
 
-@pytest.mark.parametrize("contract,version", [("field-record", "2.0.0"), ("result-record", "2.0.0"), ("method-matrix", "2.0.0")])
+@pytest.mark.parametrize("contract,version", [("field-record", "2.0.0"), ("result-record", "3.0.0"), ("method-matrix", "3.0.0")])
 def test_the_catalog_and_the_schema_name_the_version(contract: str, version: str) -> None:
     catalog = (CONTRACTS / "catalog.md").read_text(encoding="utf-8")
     assert f"| {contract} | {version} |" in catalog and f"| {contract} | {version} | 2026-12-24 |" in catalog

@@ -1,5 +1,6 @@
 """The measured lane gate (ADR-0054), per artifact. A recovery fixture may be replayed LIVE in the browser iff its
-binary is small and the Python projection of its inputs runs within the interaction budget (the engine is pure numpy);
+binary is small and the Python run of what the browser computes for the whole field (the decode and the errors of every
+region over its offsets; the projection for a projection fixture) fits the interaction budget (the engine is pure numpy);
 a bundle and its binary hold what the encoders produced offline, so they are PRECOMPUTE. The verdict and the budgets go
 into the manifest, and scripts/check_artifacts.py fails on a mislabelled lane. The measured run time decides the lane
 and is not stored: a committed manifest is a pure function of its inputs, the live runtime is measured in the browser."""
@@ -21,7 +22,7 @@ def _gate(lane: str, bytes_: int, reasons: list[str]) -> dict:
 def classify_recovery(*, binary_bytes: int, run_ms: float) -> dict:
     reasons: list[str] = []
     if run_ms > RUN_MS_GATE:
-        reasons.append(f"the projection exceeds the {RUN_MS_GATE:.0f} ms budget")
+        reasons.append(f"the recovery exceeds the {RUN_MS_GATE:.0f} ms budget")
     if binary_bytes > BINARY_BYTES_GATE:
         reasons.append(f"the binary is over the {BINARY_BYTES_GATE} bytes budget")
     return _gate("precompute" if reasons else "live", binary_bytes, reasons)

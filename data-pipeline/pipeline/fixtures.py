@@ -16,6 +16,7 @@ from typing import Any
 
 from . import bounds as bounds_mod
 from . import pipeline as pl
+from . import tolerance as tolerance_mod
 from .cases import fx_grid
 from .cases.base import Case
 from .cases.trl2d import METHODS, _expect
@@ -96,6 +97,8 @@ def sandbox(base: str | Path, *, bounds: list[str] | None = None, seed: int = 0)
     derived = base / "derived"
     case = fx_grid.CASE
     docs = pl.bake_case(case, source, spl, tree, derived, seed=seed, bounds=bounds, baseline_dir=None, log=lambda m: None)
+    tolerance_mod.run_case(case, source, spl, tree, derived, seed=seed)
+    docs["index"] = formats.read_json(derived / "manifests" / "index.json")
     stats = formats.read_json(tree.stats_path(case.id))
     results = {(m, t): formats.read_jsonl(tree.results_path(case.id, m, t)) for t, _ in case.bounds for m in case.methods}
     models = base / "models"

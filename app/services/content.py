@@ -79,6 +79,11 @@ def load_matrix() -> dict | None:
     return _read("matrix.json")
 
 
+def load_tolerance() -> dict | None:
+    """The tolerance sweep, or None when it has not been measured."""
+    return _read("tolerance.json")
+
+
 def artifact_entries(manifest: dict) -> list[dict]:
     """The artifacts a manifest names: ``{path, format, ...}`` each."""
     arts = manifest.get("artifacts")

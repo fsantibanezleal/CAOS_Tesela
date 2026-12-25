@@ -108,7 +108,8 @@ def test_every_row_of_the_case_has_a_result_a_marker_or_a_reason(rig, ev) -> Non
     assert {"zstd", "lorenzo", "sz3", "zfp", "sperr", "patch-pca", "shape-gain-vq", "legendre", "vqvae", "set-field", "certified",
             "certified-sz3", "certified-set-field", "tessellation", "tesela", "tessellation-fixed-tree", "tessellation-fixed-levels",
             "tessellation-no-bounds", "tessellation-no-guard", "set-field-p8", "set-field-p16", "certified-beta-fixed",
-            "certified-anchor-none", "certified-anchor-means", "certified-offsets-none"} <= measured
+            "certified-anchor-none", "certified-anchor-means", "certified-offsets-none", "certified-projection", "running-budget",
+            "restore", "certified-smallest-error", "lorenzo-offsets"} <= measured
 
 
 def test_every_record_is_valid_and_holds_what_its_row_guarantees(rig, ev) -> None:
@@ -138,7 +139,8 @@ def test_the_stream_bits_are_the_description_s_streams(rig, ev) -> None:
             assert r["stream_bits"] == {e["name"]: 8 * e["bytes"] for e in parsed.header["streams"]}, mid
             assert sum(r["stream_bits"].values()) == r["payload_bits"], mid
     assert {"tree", "levels", "means", "gains", "bounds"} <= set(ev.results[("tessellation", TAG)][0]["stream_bits"])
-    assert any(k.startswith("refine") for k in ev.results[("certified", TAG)][0]["stream_bits"])
+    assert any(k.startswith("refine") for k in ev.results[("certified-projection", TAG)][0]["stream_bits"])
+    assert not any(k.startswith("refine") for k in ev.results[("certified", TAG)][0]["stream_bits"])
 
 
 # ---- fitted rows and the values the selection chose ------------------------------------------------------------------------------
@@ -222,7 +224,7 @@ def test_the_certified_ablations_hold_the_bound_and_the_integrals_and_record_the
         assert desc_of(rig, mid).header["codec"]["params"][name] == value, mid
         for r in ev.results[(mid, TAG)]:
             assert r["max_err_over_eps"] <= 1.0 and r["integral_err_over_tau"] <= 1.0, mid
-    chosen = desc_of(rig, "certified").header["codec"]["params"]
+    chosen = desc_of(rig, "certified-projection").header["codec"]["params"]
     assert chosen["beta"] != "auto" and chosen["anchor"] in ("none", "means")  # the automatic choice is resolved in the description
 
 
@@ -231,7 +233,10 @@ def test_the_record_says_which_tree_the_guard_kept(rig, ev) -> None:
         guard = r["guard"]
         cands = guard["candidates"]
         assert guard["kept"] in ("pruned", "fixed") and cands[0]["tree"] == "pruned" and len(cands) > 1
-        kept = next(c for c in cands if c["tree"] == guard["kept"] and c["patch"] == guard["patch"])
+        # under the adaptive residual coding every tree is coded twice (node costs priced on codes and on differences)
+        same = [c for c in cands if c["tree"] == guard["kept"] and c["patch"] == guard["patch"]]
+        assert {c["priced_on"] for c in same} == {"codes", "differences"}
+        kept = min(same, key=lambda c: c["payload_bits"])
         assert r["payload_bits"] == kept["payload_bits"] == min(c["payload_bits"] for c in cands)
         parsed = desc_of(rig, "tessellation", r["sample_id"])
         assert parsed.header["codec"]["params"]["adapt_tree"] is (guard["kept"] == "pruned")
