@@ -18,3 +18,6 @@
 - The case index follows the method matrix: an export drops the entries of the cases the matrix does not hold and removes their
   manifest and folder, and `check_artifacts.py` fails when the two list different cases or when a manifest or a folder belongs to
   no indexed case.
+- The method gates require a criterion to be met only where it is a guarantee (the bound, the integrals, lossless recovery, prefixes,
+  never longer than the predictor). The other criteria are declared as reported: the matrix must state them, and no page or document
+  may claim one that is missed. A test fails for a criterion in neither list.

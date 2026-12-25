@@ -9,10 +9,6 @@ from teselado.description import Description
 
 from pipeline import methods
 
-PLATFORM_CRITERIA = ("certified-bound-cpu", "certified-bound-cuda", "certified-bound-browser", "certified-integrals",
-                     "certified-overhead", "certified-rate-vs-tightened")
-
-
 # the numbers a decoder computes for itself in each mechanism, by the name the engine's test hook gives them: the prediction the
 # offsets are added to, or the projection's starting field and its multipliers
 STAGES = {"certified": {"p"}, "certified-projection": {"v0", "lambda"}}
@@ -67,7 +63,7 @@ def test_bound_and_integrals_hold_under_decoder_perturbation(gate, domain, truth
             return f"integral error {c['integral_err_over_tau']} tau"
         return None
 
-    gate("certified", cell, PLATFORM_CRITERIA)
+    gate("certified", cell)
 
 
 @pytest.mark.parametrize("live", [live_bound_and_integrals_hold_under_decoder_perturbation,

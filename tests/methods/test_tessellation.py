@@ -51,8 +51,7 @@ def test_pruning_minimizes_coded_bits_and_prefix_bounds_hold(gate) -> None:
         bad = [p["level"] for p in c["prefixes"] if p["violations"]]
         return f"prefix levels {bad} violate their bound" if bad else None
 
-    gate("tessellation", cell, ("tessellation-bound-holds", "tessellation-rate", "tessellation-prefix-bounds",
-                                "tessellation-bound-tightness"))
+    gate("tessellation", cell)
 
 
 @pytest.mark.parametrize("live", [live_pruning_minimizes_coded_bits_and_prefix_bounds_hold], ids=lambda f: f.__name__)

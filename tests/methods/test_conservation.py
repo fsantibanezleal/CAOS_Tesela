@@ -25,7 +25,7 @@ def live_least_squares_projection_keeps_integrals(domain, truth, bound) -> None:
 def test_least_squares_projection_keeps_integrals(gate, domain, truth, bound) -> None:
     live_least_squares_projection_keeps_integrals(domain, truth, bound)
     gate("lsq-projection", lambda c: None if c["integral_err_over_tau"] is not None and c["integral_err_over_tau"] <= 1.0 + SLACK
-         else f"integral error {c['integral_err_over_tau']} tau", ("lsq-projection-integrals",))
+         else f"integral error {c['integral_err_over_tau']} tau")
 
 
 def live_tightened_bound_keeps_integrals(domain, truth, bound) -> None:
@@ -37,8 +37,7 @@ def live_tightened_bound_keeps_integrals(domain, truth, bound) -> None:
 def test_tightened_bound_keeps_integrals(gate, domain, truth, bound) -> None:
     live_tightened_bound_keeps_integrals(domain, truth, bound)
     gate("tightened-bound", lambda c: within_bound(c) or (None if c["integral_err_over_tau"] <= 1.0 + SLACK
-                                                         else f"integral error {c['integral_err_over_tau']} tau"),
-         ("tightened-bound-bound-holds", "tightened-bound-integrals"))
+                                                         else f"integral error {c['integral_err_over_tau']} tau"))
 
 
 def live_running_budget_keeps_bound_and_integrals(domain, truth, bound) -> None:
@@ -68,8 +67,7 @@ def _live_both_guarantees(mid: str, domain, truth, bound) -> None:
 def _gate_both_guarantees(gate, mid: str) -> None:
     gate(mid, lambda c: within_bound(c) or (None if c["integral_err_over_tau"] is not None
                                             and c["integral_err_over_tau"] <= 1.0 + SLACK
-                                            else f"integral error {c['integral_err_over_tau']} tau"),
-         (f"{mid}-bound-holds", f"{mid}-integrals"))
+                                            else f"integral error {c['integral_err_over_tau']} tau"))
 
 
 LIVE = [live_least_squares_projection_keeps_integrals, live_tightened_bound_keeps_integrals,

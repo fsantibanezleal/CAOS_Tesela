@@ -31,7 +31,7 @@ def live_lossless_reference_is_exact(domain, truth) -> None:
 
 def test_lossless_reference_is_exact(gate, domain, truth) -> None:
     live_lossless_reference_is_exact(domain, truth)
-    gate("zstd", lambda c: None if c["max_err_over_eps"] == 0.0 else f"max error {c['max_err_over_eps']} eps", ("zstd-exact",))
+    gate("zstd", lambda c: None if c["max_err_over_eps"] == 0.0 else f"max error {c['max_err_over_eps']} eps")
 
 
 def live_lorenzo_bound_holds(domain, truth) -> None:
@@ -40,7 +40,7 @@ def live_lorenzo_bound_holds(domain, truth) -> None:
 
 def test_lorenzo_bound_holds(gate, domain, truth) -> None:
     live_lorenzo_bound_holds(domain, truth)
-    gate("lorenzo", within_bound, ("lorenzo-bound-holds",))
+    gate("lorenzo", within_bound)
 
 
 def live_classed_residual_bound_holds(domain, truth, bound) -> None:
@@ -52,7 +52,7 @@ def live_classed_residual_bound_holds(domain, truth, bound) -> None:
 
 def test_classed_residual_bound_holds(gate, domain, truth, bound) -> None:
     live_classed_residual_bound_holds(domain, truth, bound)
-    gate("lorenzo-classes", within_bound, ("regional-classes-never-longer", "regional-classes-rate"))
+    gate("lorenzo-classes", within_bound)
 
 
 def live_sz3_bound_holds(domain, truth) -> None:
@@ -61,7 +61,7 @@ def live_sz3_bound_holds(domain, truth) -> None:
 
 def test_sz3_bound_holds(gate, domain, truth) -> None:
     live_sz3_bound_holds(domain, truth)
-    gate("sz3", within_bound, ("sz3-bound-holds",))
+    gate("sz3", within_bound)
 
 
 def live_zfp_bound_holds(domain, truth) -> None:
@@ -70,7 +70,7 @@ def live_zfp_bound_holds(domain, truth) -> None:
 
 def test_zfp_bound_holds(gate, domain, truth) -> None:
     live_zfp_bound_holds(domain, truth)
-    gate("zfp", within_bound, ("zfp-bound-holds",))
+    gate("zfp", within_bound)
 
 
 def live_sperr_bound_holds(domain, truth) -> None:
@@ -79,7 +79,7 @@ def live_sperr_bound_holds(domain, truth) -> None:
 
 def test_sperr_bound_holds(gate, domain, truth) -> None:
     live_sperr_bound_holds(domain, truth)
-    gate("sperr", within_bound, ("sperr-bound-holds",))
+    gate("sperr", within_bound)
 
 
 def live_patch_pca_bound_holds(domain, truth) -> None:
@@ -89,7 +89,7 @@ def live_patch_pca_bound_holds(domain, truth) -> None:
 
 def test_patch_pca_bound_holds(gate, domain, truth) -> None:
     live_patch_pca_bound_holds(domain, truth)
-    gate("patch-pca", within_bound, ("patch-pca-bound-holds",))
+    gate("patch-pca", within_bound)
 
 
 def live_shape_gain_vq_bound_holds(domain, truth) -> None:
@@ -99,7 +99,7 @@ def live_shape_gain_vq_bound_holds(domain, truth) -> None:
 
 def test_shape_gain_vq_bound_holds(gate, domain, truth) -> None:
     live_shape_gain_vq_bound_holds(domain, truth)
-    gate("shape-gain-vq", within_bound, ("shape-gain-vq-bound-holds",))
+    gate("shape-gain-vq", within_bound)
 
 
 def live_legendre_exact_on_polynomials(domain) -> None:
@@ -120,7 +120,7 @@ def live_legendre_exact_on_polynomials(domain) -> None:
 
 def test_legendre_exact_on_polynomials(gate, domain) -> None:
     live_legendre_exact_on_polynomials(domain)
-    gate("legendre", within_bound, ("legendre-bound-holds",))
+    gate("legendre", within_bound)
 
 
 LIVE = [live_lossless_reference_is_exact, live_lorenzo_bound_holds, live_classed_residual_bound_holds, live_sz3_bound_holds, live_zfp_bound_holds, live_sperr_bound_holds,

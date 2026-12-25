@@ -28,8 +28,7 @@ def live_vqvae_tokenizer_bound_holds(domain, truth) -> None:
 
 def test_vqvae_tokenizer_bound_holds(gate, domain, truth) -> None:
     live_vqvae_tokenizer_bound_holds(domain, truth)
-    gate("vqvae", lambda c: within_bound(c) or (None if c.get("learned_stats") else "no codebook usage and perplexity"),
-         ("vqvae-bound-holds", "vqvae-usage-perplexity"))
+    gate("vqvae", lambda c: within_bound(c) or (None if c.get("learned_stats") else "no codebook usage and perplexity"))
 
 
 def live_fsq_tokenizer_bound_holds(domain, truth) -> None:
@@ -39,7 +38,7 @@ def live_fsq_tokenizer_bound_holds(domain, truth) -> None:
 
 def test_fsq_tokenizer_bound_holds(gate, domain, truth) -> None:
     live_fsq_tokenizer_bound_holds(domain, truth)
-    gate("fsq", within_bound, ("fsq-bound-holds",))
+    gate("fsq", within_bound)
 
 
 def live_residual_fsq_prefixes_decode(domain, truth) -> None:
@@ -58,8 +57,7 @@ def live_residual_fsq_prefixes_decode(domain, truth) -> None:
 
 def test_residual_fsq_prefixes_decode(gate, domain, truth) -> None:
     live_residual_fsq_prefixes_decode(domain, truth)
-    gate("rfsq", lambda c: within_bound(c) or (None if c["prefixes"] else "no prefix measured"),
-         ("rfsq-bound-holds", "rfsq-prefixes-decode"))
+    gate("rfsq", lambda c: within_bound(c) or (None if c["prefixes"] else "no prefix measured"))
 
 
 def live_learned_predictor_bound_holds(domain, truth) -> None:
@@ -69,7 +67,7 @@ def live_learned_predictor_bound_holds(domain, truth) -> None:
 
 def test_learned_predictor_bound_holds(gate, domain, truth) -> None:
     live_learned_predictor_bound_holds(domain, truth)
-    gate("ae-predictor", within_bound, ("ae-predictor-bound-holds",))
+    gate("ae-predictor", within_bound)
 
 
 def live_set_field_tokenizer_bound_holds(domain, truth) -> None:
@@ -80,7 +78,7 @@ def live_set_field_tokenizer_bound_holds(domain, truth) -> None:
 
 def test_set_field_tokenizer_bound_holds(gate, domain, truth) -> None:
     live_set_field_tokenizer_bound_holds(domain, truth)
-    gate("set-field", within_bound, ("set-field-bound-holds",))
+    gate("set-field", within_bound)
 
 
 LIVE = [live_vqvae_tokenizer_bound_holds, live_fsq_tokenizer_bound_holds, live_residual_fsq_prefixes_decode,
