@@ -227,18 +227,18 @@ The table is reconciled with the pins by `scripts/check_tech_matrix.py` at every
 
 ## Resources
 
-Measured on the development workstation (Windows 11, one 8 GB laptop GPU shared with other jobs); every row is replaced
-by its measurement when the stage first runs on real data, with the command and output in
-[`measured-resources.md`](measured-resources.md).
+The budget of each stage on the development workstation (Windows 11, one 8 GB laptop GPU shared with other jobs). What each
+stage took is in [`measured-resources.md`](measured-resources.md), written by `scripts/measure_resources.py` from the records of
+the runs; the CI compares its table of the committed artifacts with the tree.
 
 | stage | memory | disk | time | where it runs |
 |---|---|---|---|---|
 | ingest (downloads of every case) | under 2 GB | about 50 GB in the data root | hours, network bound | workstation, never CI |
-| bake (encode and decode every method x case x eps on the held-out fields) | under 8 GB | under 5 GB of results in the data root, under 30 MB exported | hours | workstation, never CI |
+| bake (encode and decode every method x case x eps on the held-out fields) | under 8 GB | under 5 GB of results in the data root, at most 120 MB exported and 25 MB per bundle (`scripts/check_artifacts.py`) | hours | workstation, never CI |
 | training (the learned tokenizers, one at a time) | under 2.5 GB of GPU memory, under 8 GB of RAM | under 2 GB of checkpoints in the models root | under 2 hours per model | workstation GPU, never CI |
 | tests (pytest and vitest) | under 2 GB | temporary files only | minutes | workstation and CI (no training, no data) |
-| build (`npm run build`) | under 1 GB | under 40 MB in `frontend/dist` | under a minute | workstation and CI |
-| deploy payload (GitHub Pages) | none | under 40 MB | one Pages deploy | CI after main |
+| build (`npm run build`) | under 1 GB | the exported tree plus under 10 MB of pages in `frontend/dist` | under a minute | workstation and CI |
+| deploy payload (GitHub Pages) | none | the size of `frontend/dist`, under the 1 GB limit of a Pages site | one Pages deploy | CI after main |
 
 ## Lanes
 
