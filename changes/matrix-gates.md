@@ -4,3 +4,6 @@
 - `run.py platforms <case>|all` decodes the recovery inputs of the certified rows with the web's own projection (`frontend/scripts/browser-decoder.mjs`, node) and writes the browser decoder's errors into the result records; a field that cannot be decoded is a named failure.
 - `tests/methods/` holds the method gates: each reads the committed matrix and fails naming the rows it lacks, and runs a live engine check on a fixture field (the certified gate perturbs the decoder within delta; the tessellation gate compares the pruned tree with every fixed tree).
 - `scripts/check_unit_constants.py` and its baseline: every float literal of the pipeline has a justification naming its quantity; a CI step runs it.
+- A criterion now counts every cell that the registry of cases declares and the matrix lacks as not measured, so a criterion on every case
+  and bound is not met while a case, a bound or a row is absent, and its sentence names the absent cases. A prefix level whose violations
+  were not counted is no longer read as zero. The criterion `learned-decoders-agree` is now `learned-bound-cuda`.

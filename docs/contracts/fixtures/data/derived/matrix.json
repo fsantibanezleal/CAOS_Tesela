@@ -991,7 +991,7 @@
       }
     },
     {
-      "id": "learned-decoders-agree",
+      "id": "learned-bound-cuda",
       "measured": {
         "en": "No measured cell of tessellation: the row is absent from the matrix, so the agreement of the decoders is not checked.",
         "es": "Ninguna celda medida de tessellation: la fila falta en la matriz, así que the agreement of the decoders no se comprueba."

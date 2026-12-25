@@ -357,7 +357,7 @@ on the 36 new fields of the cavity once, to test the code. In the last ones the 
 grid offsets (median over the bounds) and 1.05 with them at 1e-3 on the radiative layer, and 1.07 at 1e-3 on the cavity, above
 the limit. No limit moved after any of these readings.
 
-A criterion is not met when a cell it reads, among the cases and bounds it counts, failed or was not measured. A gap outside that
+A criterion is not met when a cell it reads, among the cases and bounds it counts, failed, was not measured or is absent from the matrix. A gap outside that
 scope does not decide it.
 
 **BS-2 Bound-targeted tessellation with certified prefixes.** Hypothesis: choosing the tessellation and the number of

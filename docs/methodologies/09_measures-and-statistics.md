@@ -110,7 +110,7 @@ Parameters that depend on a case are chosen on at most 16 validation fields at t
 | Tessellation and its recovery | no prefix value above its bound; median tightness at most 1.25 |
 | Methods that state a bound | every value within $`\varepsilon`$ on every cell |
 
-The six counted cases are the radiative layer, Darcy, shallow water, diffusion-reaction, cavity and mesh. **What a failed criterion means.** A miss is stated with its number. It does not change the limit and does not remove the row from the tables. A criterion is also not met when a row or platform it needs has not been measured, or a cell has failed among the cases and bounds it reads, and its sentence says what is missing. A large rate ratio on a nearly empty field is read with the difference in bits per value beside it.
+The six counted cases are the radiative layer, Darcy, shallow water, diffusion-reaction, cavity and mesh. **What a failed criterion means.** A miss is stated with its number. It does not change the limit and does not remove the row from the tables. A criterion is also not met when a row or platform it needs has not been measured, a cell has failed, or a case, bound or row that the registry of cases declares is absent from the matrix, among the cases and bounds it reads; its sentence says what is missing and names the absent cases. A large rate ratio on a nearly empty field is read with the difference in bits per value beside it.
 
 A method that does not apply to a case is shown with the reason, not left out. A learned method without a released model, or a tuned method without a validated value, is reported as not measured.
 

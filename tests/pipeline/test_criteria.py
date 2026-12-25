@@ -4,11 +4,14 @@ decoder platform not measured is never met; Spanish prints decimal commas, Engli
 from __future__ import annotations
 
 import copy
+import dataclasses
+import hashlib
+import json
 import re
 
 import pytest
 
-from pipeline import methods
+from pipeline import methods, registry
 from pipeline.io import contract
 from pipeline.stages import export
 
@@ -318,7 +321,7 @@ def test_every_criterion_has_a_unique_id_a_method_and_validates_in_a_matrix() ->
             "certified-rate-vs-tightened", "certified-sz3-recovery", "certified-set-field-recovery", "tessellation-rate",
             "tessellation-prefix-bounds", "tessellation-bound-tightness", "tesela-recovery", "certified-projection-recovery",
             "certified-sperr-recovery", "regional-classes-never-longer", "regional-classes-rate", "certified-classes-below-lorenzo",
-            "learned-decoders-agree", "lorenzo-classes-bound-holds", "certified-price-of-integrals",
+            "learned-bound-cuda", "lorenzo-classes-bound-holds", "certified-price-of-integrals",
             "certified-offsets-below-projection", "residual-coding-share", "learned-symbols-rare"} <= set(ids)
     doc = {"schema": "tesela.matrix/v1", "engine_version": "0.1.0", "teselado_version": "0.1.1", "bounds": [{"tag": "e1e-3", "bound_rel": 1e-3}],
            "methods": [], "cases": [], "cells": [], "comparisons": [], "criteria": crit}
@@ -469,19 +472,19 @@ def test_the_tessellation_sentence_states_how_much_of_the_gain_is_the_residual_c
     assert "1.584" in crit["measured"]["en"] and "0.5042" in crit["measured"]["en"] and "1,584" in crit["measured"]["es"]
 
 
-def test_the_learned_decoders_agree_criterion_needs_the_cuda_decoder_on_every_cell() -> None:
+def test_the_learned_bound_on_cuda_criterion_needs_the_cuda_decoder_on_every_cell() -> None:
     w = full_world()
-    crit = w.criteria()["learned-decoders-agree"]
+    crit = w.criteria()["learned-bound-cuda"]
     assert crit["met"] is True, crit["measured"]["en"]
     assert "0.9" in crit["measured"]["en"] and "840 descriptions" in crit["measured"]["en"]  # set-field, over it, tessellation and tesela
     rows = w.results[("swe", "tessellation", "e1e-3")]
     rows[0]["decoders"].update(cpu=0.9, cuda=0.95)
-    crit = w.criteria()["learned-decoders-agree"]
+    crit = w.criteria()["learned-bound-cuda"]
     assert crit["met"] is True and "0.05" in crit["measured"]["en"] and "0,05" in crit["measured"]["es"]
     rows[0]["decoders"]["cuda"] = 1.02
-    crit = w.criteria()["learned-decoders-agree"]
+    crit = w.criteria()["learned-bound-cuda"]
     assert crit["met"] is False and "1.02" in crit["measured"]["en"]
-    crit = full_world(cuda=None).criteria()["learned-decoders-agree"]
+    crit = full_world(cuda=None).criteria()["learned-bound-cuda"]
     assert crit["met"] is False and "not measured" in crit["measured"]["en"] and "sin medir" in crit["measured"]["es"]
 
 
@@ -667,3 +670,109 @@ def test_every_row_of_the_attribution_is_compared_with_the_lorenzo_predictor() -
     assert {(m, "lorenzo") for m in ("tessellation", "tessellation-plain-residual", "tessellation-no-symbols", "set-field",
                                      "set-field-classes", "lorenzo-classes")} <= declared
     assert len(export.pairs_of_comparison()) == len(declared)
+
+
+# ---- cells the registry declares and the matrix lacks --------------------------------------------------------------------------
+
+SNAPSHOT = "bc1b04dab70b29c464f8a174b6ca7be2c1a203032235979044f3073c6017fd62"  # the criteria of full_world() before absent cells
+
+
+def digest(crit: list[dict]) -> str:
+    blob = json.dumps(crit, sort_keys=True, ensure_ascii=False).replace("learned-bound-cuda", "learned-decoders-agree")
+    return hashlib.sha256(blob.encode()).hexdigest()
+
+
+def declared_of(w: Planted) -> list[tuple[str, str, str]]:
+    return [(c, m, t) for c, m, t in w.results]
+
+
+def by_id(cells, comparisons, declared) -> dict[str, dict]:
+    return {c["id"]: c for c in export.criteria(cells, comparisons, declared=declared)}
+
+
+def without(w: Planted, **gone) -> Planted:
+    out = Planted()
+    out.results = {k: v for k, v in w.results.items()
+                   if not all(k[{"case": 0, "method": 1, "tag": 2}[name]] == value for name, value in gone.items())}
+    return out
+
+
+def test_a_complete_matrix_keeps_its_verdicts_and_sentences_byte_for_byte() -> None:
+    cells, comparisons = full_world().build()
+    assert digest(export.criteria(cells, comparisons)) == SNAPSHOT
+    assert digest(export.criteria(cells, comparisons, declared=declared_of(full_world()))) == SNAPSHOT
+
+
+def test_an_absent_case_is_counted_as_not_measured_and_named_once_in_both_languages() -> None:
+    cells, comparisons = without(full_world(certified_bits=100), case="swe").build()
+    assert by_id(cells, comparisons, None)["certified-overhead"]["met"] is True, "without the declared cells nothing changes"
+    crit = by_id(cells, comparisons, declared_of(full_world()))
+    for cid in ("certified-bound-cpu", "certified-bound-cuda", "certified-integrals", "certified-overhead",
+                "certified-rate-vs-tightened", "tessellation-rate", "tessellation-prefix-bounds", "tessellation-bound-tightness",
+                "tessellation-bound-holds", "lorenzo-bound-holds", "tesela-recovery", "certified-sz3-recovery",
+                "certified-set-field-recovery", "learned-bound-cuda", "set-field-bound-holds"):
+        sent = crit[cid]["measured"]
+        assert crit[cid]["met"] is False, (cid, sent["en"])
+        assert sent["en"].endswith("Absent from the matrix: swe."), (cid, sent["en"])
+        assert sent["es"].endswith("Faltan en la matriz: swe."), (cid, sent["es"])
+        assert sent["en"].count("Absent from the matrix") == 1
+    assert "not measured" in crit["certified-overhead"]["measured"]["en"]
+    assert "18 of 18 comparisons" in crit["certified-overhead"]["measured"]["en"], "the counts given before stay"
+
+
+def test_an_absent_bound_or_row_of_a_present_case_names_the_case() -> None:
+    declared = declared_of(full_world())
+    for gone in ({"case": "darcy", "tag": "e1e-4", "method": "certified"}, {"case": "darcy", "method": "certified"}):
+        cells, comparisons = without(full_world(certified_bits=100), **gone).build()
+        crit = by_id(cells, comparisons, declared)["certified-overhead"]
+        assert crit["met"] is False and crit["measured"]["en"].endswith("Absent from the matrix: darcy."), crit["measured"]["en"]
+
+
+def test_an_absent_cell_outside_a_criterion_s_scope_does_not_decide_it() -> None:
+    declared = declared_of(full_world())
+    cells, comparisons = without(full_world(tess_ratio=0.8), case="era5").build()
+    crit = by_id(cells, comparisons, declared)
+    assert crit["tessellation-rate"]["met"] is True, crit["tessellation-rate"]["measured"]["en"]
+    assert "Absent" not in crit["tessellation-rate"]["measured"]["en"]
+    assert crit["certified-bound-cpu"]["met"] is False and "era5" in crit["certified-bound-cpu"]["measured"]["en"]
+    # the price of the integrals is judged at 1e-3 and 1e-4 on the six counted cases only
+    offsets = [("trl2d", "lorenzo-offsets", "e1e-2"), ("era5", "lorenzo-offsets", "e1e-3")]
+    crit = by_id(*full_world().build(), declared + offsets)["certified-price-of-integrals"]
+    assert "Absent" not in crit["measured"]["en"]
+    crit = by_id(*full_world().build(), declared + [("trl2d", "lorenzo-offsets", "e1e-3")])["certified-price-of-integrals"]
+    assert crit["measured"]["en"].endswith("Absent from the matrix: trl2d.")
+
+
+def test_a_prefix_level_whose_violations_were_not_counted_is_not_zero() -> None:
+    w = full_world()
+    w.put("darcy", "tessellation", "e1e-3", [rec("darcy", "tessellation", i, 800 + 3 * i,
+                                                 prefixes=[prefix(0, violations=None), prefix(1)]) for i in range(N)])
+    crit = w.criteria()["tessellation-prefix-bounds"]
+    assert crit["met"] is False and "1 not measured" in crit["measured"]["en"], crit["measured"]["en"]
+
+
+def test_an_empty_matrix_with_declared_cells_meets_nothing() -> None:
+    crit = export.criteria([], [], declared=declared_of(full_world()))
+    assert crit and not any(c["met"] for c in crit)
+
+
+def test_the_declared_cells_of_the_registry_follow_the_domain_and_the_bounds_of_each_row() -> None:
+    cells = set(export.declared_cells(registry.list_cases()))
+    assert {c for c, _, _ in cells} == {c.id for c in registry.list_cases()} and len(registry.list_cases()) == 10
+    nyx = {(m, t) for c, m, t in cells if c == "nyx"}
+    assert ("lorenzo", "e1e-2") in nyx and not any(m == "tessellation" for m, _ in nyx), "a row not applicable to the case is not declared"
+    ablated = {t for c, m, t in cells if c == "trl2d" and m == "set-field-p8"}
+    assert ablated == {methods.ABLATION_BOUND}, "a row measured at one bound is expected at that bound only"
+
+
+def test_the_written_matrix_counts_the_registry_s_cells_only_when_it_holds_a_case_of_the_product(tmp_path) -> None:
+    w = full_world()
+    cells, comparisons = w.build()
+    case = registry.get_case("trl2d")
+    mine = [c for c in cells if c["case_id"] == "trl2d"]
+    doc = export.write_matrix(tmp_path / "product", case, mine, [c for c in comparisons if c["case_id"] == "trl2d"], N)
+    crit = {c["id"]: c for c in doc["criteria"]}["certified-overhead"]
+    assert crit["met"] is False and "darcy" in crit["measured"]["en"] and "nyx" in crit["measured"]["en"]
+    toy = dataclasses.replace(case, id="fx-toy")
+    doc = export.write_matrix(tmp_path / "toy", toy, [{**c, "case_id": "fx-toy"} for c in mine], [], N)
+    assert not any("Absent from the matrix" in c["measured"]["en"] for c in doc["criteria"])

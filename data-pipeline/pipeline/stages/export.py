@@ -32,7 +32,7 @@ from teselado.description import Description
 from teselado.domain import Domain
 from teselado.offsets import offset_of, region_errors
 
-from .. import __version__
+from .. import __version__, registry
 from .. import bounds as bounds_mod
 from .. import methods as methods_mod
 from ..cases.base import Case
@@ -715,9 +715,9 @@ def _learned_decoders_agree(cells: list[dict]) -> dict:
     learned = [c for c in cells if methods_mod.METHODS[c["method_id"]].learned and not methods_mod.METHODS[c["method_id"]].derived_from]
     measured = [c for c in learned if c["status"] == "measured"]
     gaps = {"failed": sum(c["status"] == "failed" for c in learned), "not measured": sum(c["status"] == "not-measured" for c in learned)}
-    cid, mid = "learned-decoders-agree", "tessellation"
+    cid, mid = "learned-bound-cuda", "tessellation"
     if not measured:
-        return _absent(cid, mid, statement, "the agreement of the decoders")
+        return _absent(cid, mid, statement, "the bound on CUDA")
     have = [c for c in measured if (c.get("decoders") or {}).get("cuda") is not None]
     missing = len(measured) - len(have)
     if not have:
@@ -757,6 +757,8 @@ def _prefix_bounds(cells: list[dict]) -> dict:
                 "measured": text("No measured cell of the tessellation or the full codec: the prefix bounds are not checked.",
                                  "Ninguna celda medida de la teselación ni del códec completo: las cotas de prefijo no se comprueban.")}
     violations = sum(p["violations"] or 0 for c in measured for p in c["prefixes"])
+    uncounted = sum(1 for c in measured if any(p["violations"] is None for p in c["prefixes"]))  # never read as zero
+    gaps["not measured"] += uncounted
     levels = sum(len(c["prefixes"]) for c in measured)
     sent = say("{v} violations over {l} prefix levels of {n} cells.", "{v} violaciones en {l} niveles de prefijo de {n} celdas.",
                v=str(violations), l=str(levels), n=str(len(measured)))
@@ -856,12 +858,58 @@ def _usage_sentence(measured: list[dict], bad: list[dict]) -> dict:
                u=usage, p=perp, n=str(len(stats)), k=str(stats[0]["codebook_size"]))
 
 
-def criteria(cells: list[dict], comparisons: list[dict], bounds: list[str] | None = None) -> list[dict]:
+def declared_cells(cases: list[Case]) -> list[tuple[str, str, str]]:
+    """The (case, method, bound) cells the registry asks for: every method of a case at every bound where it applies and is measured."""
+    return [(case.id, mid, tag) for case in cases for tag, _ in case.bounds for mid in case.methods
+            if evaluate._applies_at(methods_mod.get(mid), tag) and evaluate.applicability(case, methods_mod.get(mid)) is None]
+
+
+# The rows, the cases (only the counted ones) and the bounds (None: all) that each criterion reads; a criterion not listed reads
+# every cell of its own method.
+_SCOPES = {
+    "certified-overhead": ((CERTIFIED, "lorenzo"), False, None),
+    "certified-rate-vs-tightened": ((CERTIFIED, "tightened-bound"), False, None),
+    "regional-classes-never-longer": ((CLASSES, "lorenzo"), False, None),
+    "regional-classes-rate": ((CLASSES, "lorenzo"), True, None),
+    "certified-classes-below-lorenzo": ((CERTIFIED_CLASSES, "lorenzo"), False, None),
+    "certified-price-of-integrals": ((CERTIFIED, OFFSETS_FOR_RATE), True, PRICE_BOUNDS),
+    "certified-offsets-below-projection": ((CERTIFIED, PROJECTION), False, None),
+    "tessellation-rate": (("tessellation", SET_FIELD), True, None),
+    "tessellation-prefix-bounds": (("tessellation", "tesela"), False, None),
+    "tessellation-bound-tightness": (("tessellation", "tesela"), False, None),
+    "residual-coding-share": (("tessellation", CLASSES, "lorenzo"), True, GAIN_BOUNDS),
+    "learned-symbols-rare": (("tessellation",), True, None),
+    "learned-bound-cuda": (tuple(m for m in methods_mod.all_ids()
+                                 if methods_mod.METHODS[m].learned and not methods_mod.METHODS[m].derived_from), False, None),
+}
+
+
+def _name_absent(criterion: dict, absent: list[tuple[str, str, str]]) -> dict:
+    """The criterion with the cases of its own scope that the matrix lacks named once after its sentence; such a criterion is not met."""
+    methods, counted, tags = _SCOPES.get(criterion["id"], ((criterion["method_id"],), False, None))
+    cases = sorted({case for case, mid, tag in absent
+                    if mid in methods and (not counted or case in COUNTED) and (tags is None or tag in tags)})
+    if not cases:
+        return criterion
+    named = ", ".join(cases)
+    add = {"en": f"Absent from the matrix: {named}.", "es": f"Faltan en la matriz: {named}."}
+    sentence = {k: f"{v.removesuffix('.')}. {add[k]}" for k, v in criterion["measured"].items()}
+    return {**criterion, "measured": sentence, "met": False}
+
+
+def criteria(cells: list[dict], comparisons: list[dict], bounds: list[str] | None = None,
+             declared: list[tuple[str, str, str]] | None = None) -> list[dict]:
     """The declared criteria, each with the value measured over every case and bound, computed from the cells and the comparisons
     alone: the certified recovery on the Lorenzo base, on the other bases, the tessellation, the full codec and every row of the
-    ladder. A criterion whose inputs are absent is not met and its sentence says what is missing."""
-    if bounds is None:
-        bounds = sorted({c["bound"] for c in cells}, key=lambda t: -float(t[1:]))
+    ladder. A criterion whose inputs are absent is not met and its sentence says what is missing.
+
+    ``declared`` lists the (case, method, bound) cells the product asks for: each one that ``cells`` lacks counts as not measured in
+    every criterion that reads it, and the absent cases are named. Without it only the cells given are read."""
+    present = {(c["case_id"], c["method_id"], c["bound"]) for c in cells}
+    absent = [d for d in (declared or []) if d not in present]
+    cells = cells + [{"case_id": case, "method_id": mid, "bound": tag, "status": "not-measured"} for case, mid, tag in absent]
+    if bounds is None or absent:
+        bounds = sorted(set(bounds or []) | {c["bound"] for c in cells}, key=lambda t: -float(t[1:]))
     out = []
     bound_statement = {
         "cpu": text("The certified recovery decodes every value within the pointwise bound on the CPU decoder.",
@@ -922,7 +970,7 @@ def criteria(cells: list[dict], comparisons: list[dict], bounds: list[str] | Non
              "El códec completo mantiene la cota puntual y cada integral por región en cada plataforma de decodificación."), every_platform=True))
     out.append(_learned_decoders_agree(cells))
     out += _ladder_criteria(cells)
-    return out
+    return [_name_absent(c, absent) for c in out]
 
 
 # ---- the ablation tables ------------------------------------------------------------------------------------------------------
@@ -1028,7 +1076,9 @@ def write_matrix(derived_root: Path, case: Case, cells: list[dict], comparisons:
         "ablation": sorted(all_abl, key=lambda a: (a["case_id"], a["group"])),
         "criteria": [],
     }
-    doc["criteria"] = criteria(doc["cells"], doc["comparisons"], order)
+    product = {c.id for c in registry.list_cases()}
+    declared = declared_cells(registry.list_cases()) if product & set(cases) else None  # a matrix of test cases declares nothing
+    doc["criteria"] = criteria(doc["cells"], doc["comparisons"], order, declared)
     contract.require(doc, "method-matrix", "matrix")
     formats.write_json(derived_root / "matrix.json", doc)
     return doc
